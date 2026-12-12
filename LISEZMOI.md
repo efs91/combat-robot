@@ -29,11 +29,13 @@ docker compose up -d --build
 Le serveur écoute seulement en local (`127.0.0.1:9080`) : seul Apache peut le joindre, via `/ws`.
 Pour voir les journaux : `docker compose logs -f game`.
 
-**4. Jouer**
-- **Élèves** : ouvrir `https://combat-robot.efs91.fr`, écrire son prénom, cliquer sur **Rejoindre la classe**. L'adresse du serveur est remplie automatiquement : `wss://combat-robot.efs91.fr/ws`.
-- **Maître** : même adresse, taper le code, cliquer sur **Rejoindre en maître**.
-
-Si le serveur de jeu redémarre, les élèves cliquent à nouveau sur « Rejoindre ». Leur programme est gardé dans leur navigateur.
+**4. Comptes et classes**
+- Tout le monde crée un compte sur `https://combat-robot.efs91.fr` : prénom, email, mot de passe. Un **code à 6 chiffres** arrive par mail, on le tape dans le jeu.
+- **Maître (admin)** : en créant son compte, il tape aussi le **code administrateur** (`MASTER_CODE` du fichier `.env`). Il peut ensuite créer des classes. Chaque classe a un code (ex : `K7M2QX`), qu'il envoie aux élèves **par mail** ou **par message dans le jeu**.
+- **Élève** : il tape le code dans « Rejoindre une classe » (ou clique sur « Rejoindre » dans le message reçu). Il peut être dans plusieurs classes.
+- Pour jouer, chacun clique sur **Entrer** à côté de la classe. Le maître, lui, entre en maître et crée les groupes et les matchs.
+- Les mails partent par le relais SMTP déjà présent sur le VPS (port 2525, réglages dans `.env`).
+- Comptes, classes et programmes des élèves sont gardés dans `data/comptes.json` (à sauvegarder de temps en temps).
 
 (Sur une machine sans Apache, `docker compose --profile caddy up -d --build` fait tout, https compris, avec Caddy.)
 

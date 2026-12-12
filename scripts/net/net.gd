@@ -20,11 +20,16 @@ signal my_program_received(program: Array)
 signal sim_started(mid: int)
 signal sim_snapshot(mid: int)
 signal sim_ended(mid: int)
+signal link_ready                          # connecte au serveur (mode comptes), pas encore identifie
+signal auth_step(step: String, msg: String) # confirm | reset | error | info | logged_out
+signal account_changed
+signal left_class(msg: String)
 
 const WS_PORT := 9080
 const HTTP_PORT := 8080
 const SNAP_EVERY := 2          # 1 instantane tous les 2 pas de simulation (15 / s)
 const BUF := 8 * 1024 * 1024
+const SESSION := "user://session.cfg"
 
 # ------------------------------------------------------------ cote client
 var role := ""                 # "", "student", "master", "server"
@@ -38,22 +43,31 @@ var programs := {}             # (maitre) programme de chaque eleve
 var ui_states := {}            # (maitre) etat d'ecran de chaque eleve
 var sims := {}                 # mid -> {"info": {...}, "snap": {}, "res": null}
 var _pending_hello: Array = []
+var _link_mode := false
+var account := {}              # (mode comptes) mon compte : name, email, admin, classes, messages
+var class_code := ""           # classe dans laquelle je suis entre
 
 # ------------------------------------------------------------ cote serveur
 var master_code := "prof"
-var _students := {}            # key -> {name, peer, online, group, program, ui}
-var _peers := {}               # peer_id -> {role, key}
+# Chaque classe a sa salle : ses eleves, ses groupes, ses matchs.
+# _students / _groups / _matches pointent sur ceux de la salle en cours (_use_room).
+var _rooms := {}               # code -> {students, groups, matches, locked, dirty, cool}
+var _room := {}
+var _room_code := ""
+var _students := {}            # key -> {key, name, peer, online, group, program, ui, acc}
+var _peers := {}               # peer_id -> {role, key, room, acc}
 var _groups := {}              # gid -> {name, color}
 var _matches := {}             # mid -> match record
 var _next_mid := 1
 var _next_gid := 1
-var _locked := false
 var _acc := 0.0
 var _ticks := 0
-var _lobby_dirty := false
-var _lobby_cool := 0.0
+var _save_cool := 0.0
 var _server_running := false
 var web: WebServer = null
+var accounts: Accounts = null  # mode comptes (serveur dedie) ; null sinon
+var mailer: Mailer = null
+var site_url := "https://combat-robot.efs91.fr"
 
 
 func _ready() -> void:
@@ -87,7 +101,7 @@ func host(code: String, with_master: bool = true, with_web: bool = true) -> Erro
 	_server_running = true
 	if with_master:
 		role = "master"
-		_peers[1] = {"role": "master", "key": ""}
+		_peers[1] = {"role": "master", "key": "", "room": ""}
 	else:
 		role = "server"
 	if with_web:
@@ -133,6 +147,31 @@ func join(address: String, p_name: String, as_master: bool, code: String, progra
 	return OK
 
 
+## Mode comptes : on se connecte au serveur, puis on s'identifie (signal link_ready).
+func connect_link(address: String) -> Error:
+	reset()
+	var peer := _new_peer()
+	var err := peer.create_client(address.strip_edges())
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = peer
+	_link_mode = true
+	return OK
+
+
+## Serveur dedie : active les comptes, les classes et l'envoi de mails.
+func enable_accounts(data_dir: String) -> void:
+	accounts = Accounts.new()
+	DirAccess.make_dir_recursive_absolute(data_dir)
+	accounts.load_file(data_dir.path_join("comptes.json"))
+	mailer = Mailer.new()
+	mailer.name = "Mailer"
+	add_child(mailer)
+	if OS.get_environment("SITE_URL") != "":
+		site_url = OS.get_environment("SITE_URL")
+	print("Comptes : %d, classes : %d (%s)" % [accounts.users.size(), accounts.classes.size(), accounts.path])
+
+
 ## Un eleve seul, sans serveur : tout tourne en local.
 func start_offline(p_name: String, program: Array) -> void:
 	reset()
@@ -156,17 +195,42 @@ func reset() -> void:
 	is_host = false
 	offline = false
 	my_key = ""
+	_clear_class_view()
+	account = {}
+	_link_mode = false
+	if mailer != null:
+		mailer.queue_free()
+		mailer = null
+	accounts = null
+	_rooms = {}
+	_use_room("")
+	_peers = {}
+	_server_running = false
+	_pending_hello = []
+
+
+func _clear_class_view() -> void:
+	class_code = ""
 	lobby = {"students": {}, "groups": {}, "matches": {}, "locked": false}
 	programs = {}
 	ui_states = {}
 	sims = {}
-	_students = {}
-	_peers = {}
-	_groups = {}
-	_matches = {}
-	_locked = false
-	_server_running = false
-	_pending_hello = []
+
+
+## Salle (classe) sur laquelle travaillent les fonctions du serveur.
+func _use_room(code: String) -> void:
+	if not _rooms.has(code):
+		var r := {"students": {}, "groups": {}, "matches": {}, "locked": false, "dirty": false, "cool": 0.0}
+		if accounts != null and code != "":
+			for u in accounts.members(code):
+				r["students"][u["id"]] = {"key": u["id"], "name": u["name"], "peer": -1, "online": false,
+					"group": "", "program": BlockDefs.sanitize(u["program"]), "ui": {}, "acc": u["id"]}
+		_rooms[code] = r
+	_room_code = code
+	_room = _rooms[code]
+	_students = _room["students"]
+	_groups = _room["groups"]
+	_matches = _room["matches"]
 
 
 func local_addresses() -> Array:
@@ -179,7 +243,9 @@ func local_addresses() -> Array:
 
 
 func _on_connected_to_server() -> void:
-	if _pending_hello.size() == 4:
+	if _link_mode:
+		link_ready.emit()
+	elif _pending_hello.size() == 4:
 		_to_server("c_hello", _pending_hello)
 
 
@@ -224,7 +290,7 @@ func _to_server(method: String, args: Array = []) -> void:
 func _master_peers() -> Array:
 	var out: Array = []
 	for pid in _peers:
-		if _peers[pid]["role"] == "master":
+		if _peers[pid]["role"] == "master" and _peers[pid].get("room", "") == _room_code:
 			out.append(pid)
 	return out
 
@@ -234,12 +300,18 @@ func _to_masters(method: String, args: Array) -> void:
 		_send(pid, method, args)
 
 
+## (place aussi le serveur dans la salle de ce maitre)
 func _is_master(pid: int) -> bool:
-	return _peers.has(pid) and _peers[pid]["role"] == "master"
+	if _peers.has(pid) and _peers[pid]["role"] == "master":
+		_use_room(_peers[pid].get("room", ""))
+		return true
+	return false
 
 
+## (place aussi le serveur dans la salle de cet eleve)
 func _student_of(pid: int) -> Dictionary:
 	if _peers.has(pid) and _peers[pid]["role"] == "student":
+		_use_room(_peers[pid].get("room", ""))
 		return _students.get(_peers[pid]["key"], {})
 	return {}
 
@@ -393,33 +465,41 @@ func _on_peer_disconnected(pid: int) -> void:
 		return
 	if _peers.has(pid):
 		var p: Dictionary = _peers[pid]
+		_use_room(p.get("room", ""))
 		if p["role"] == "student" and _students.has(p["key"]):
 			var st: Dictionary = _students[p["key"]]
 			if st["peer"] == pid:
 				st["online"] = false
 				_remove_tests_of(p["key"])
 		_peers.erase(pid)
-		_lobby_dirty = true
+		_room["dirty"] = true
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_hello(p_name: String, as_master: bool, code: String, program: Array) -> void:
 	var pid := _sender()
+	if accounts != null:
+		_send(pid, "s_error", ["Ce serveur demande un compte : connecte-toi avec ton email."])
+		return
+	_use_room("")
 	if as_master:
 		if code != master_code:
 			_send(pid, "s_error", ["Code maître incorrect."])
 			return
-		_peers[pid] = {"role": "master", "key": ""}
+		_peers[pid] = {"role": "master", "key": "", "room": ""}
 		_send(pid, "s_welcome", ["", "master"])
 		_send_full_state(pid)
-		_lobby_dirty = true
+		_room["dirty"] = true
 		return
 	var nm := p_name.strip_edges().substr(0, 24)
 	if nm == "":
 		_send(pid, "s_error", ["Écris ton prénom."])
 		return
-	var key := nm.to_lower()
-	var prog := BlockDefs.sanitize(program)
+	_student_enter(pid, nm.to_lower(), nm, BlockDefs.sanitize(program), "")
+
+
+## Un eleve entre dans la salle en cours (nouvelle connexion ou retour).
+func _student_enter(pid: int, key: String, nm: String, prog: Array, acc: String) -> void:
 	if _students.has(key):
 		var st: Dictionary = _students[key]
 		if st["online"] and st["peer"] != pid and _peers.has(st["peer"]):
@@ -430,11 +510,13 @@ func c_hello(p_name: String, as_master: bool, code: String, program: Array) -> v
 				multiplayer.multiplayer_peer.disconnect_peer(old)
 		st["peer"] = pid
 		st["online"] = true
-		if not prog.is_empty():
+		st["name"] = nm
+		if not prog.is_empty() and (acc == "" or st["program"].is_empty()):
 			st["program"] = prog
 	else:
-		_students[key] = {"name": nm, "peer": pid, "online": true, "group": "", "program": prog, "ui": {}}
-	_peers[pid] = {"role": "student", "key": key}
+		_students[key] = {"key": key, "name": nm, "peer": pid, "online": true, "group": "",
+			"program": prog, "ui": {}, "acc": acc}
+	_peers[pid] = {"role": "student", "key": key, "room": _room_code, "acc": acc}
 	_send(pid, "s_welcome", [key, "student"])
 	_send(pid, "s_your_program", [_students[key]["program"].duplicate(true)])
 	_to_masters("s_program", [key, _students[key]["program"]])
@@ -445,7 +527,7 @@ func c_hello(p_name: String, as_master: bool, code: String, program: Array) -> v
 			_send(pid, "s_sim_started", [mid, _sim_info(m)])
 			if m["res"] != null:
 				_send(pid, "s_sim_ended", [mid, m["res"]])
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 func _send_full_state(pid: int) -> void:
@@ -466,10 +548,13 @@ func _send_full_state(pid: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func c_program(program: Array) -> void:
 	var st := _student_of(_sender())
-	if st.is_empty() or _locked:
+	if st.is_empty() or _room["locked"]:
 		return
 	st["program"] = BlockDefs.sanitize(program)
 	_to_masters("s_program", [_key_of(st), st["program"]])
+	if accounts != null and accounts.users.has(st.get("acc", "")):
+		accounts.users[st["acc"]]["program"] = st["program"].duplicate(true)
+		accounts.dirty = true
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -519,7 +604,7 @@ func c_live() -> void:
 
 
 func _key_of(st: Dictionary) -> String:
-	return str(st["name"]).to_lower()
+	return str(st["key"])
 
 
 func _remove_tests_of(key: String) -> void:
@@ -527,7 +612,7 @@ func _remove_tests_of(key: String) -> void:
 		var m: Dictionary = _matches[mid]
 		if m["kind"] == "test" and m["owner"] == key:
 			_matches.erase(mid)
-			_lobby_dirty = true
+			_room["dirty"] = true
 
 
 func _active_match_of(key: String) -> int:
@@ -550,7 +635,7 @@ func m_group_create(gname: String) -> void:
 	var gid := "g%d" % _next_gid
 	_groups[gid] = {"name": gname, "color": (_next_gid - 1) % Simulation.TEAM_COLORS.size()}
 	_next_gid += 1
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -561,7 +646,7 @@ func m_group_delete(gid: String) -> void:
 	for k in _students:
 		if _students[k]["group"] == gid:
 			_students[k]["group"] = ""
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -569,7 +654,7 @@ func m_group_set(key: String, gid: String) -> void:
 	if not _is_master(_sender()) or not _students.has(key):
 		return
 	_students[key]["group"] = gid if _groups.has(gid) else ""
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 ## Repartit au hasard les eleves connectes dans des groupes de "size".
@@ -595,7 +680,7 @@ func m_groups_auto(size: int) -> void:
 				_students[keys[i]]["group"] = gid
 				i += 1
 		gi += 1
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 func _team_label(i: int) -> String:
@@ -608,8 +693,8 @@ func _team_label(i: int) -> String:
 func m_lock(locked: bool) -> void:
 	if not _is_master(_sender()):
 		return
-	_locked = locked
-	_lobby_dirty = true
+	_room["locked"] = locked
+	_room["dirty"] = true
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -619,7 +704,7 @@ func m_kick_offline() -> void:
 	for k in _students.keys():
 		if not _students[k]["online"]:
 			_students.erase(k)
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 ## Cree un ou plusieurs matchs. cfg :
@@ -704,7 +789,7 @@ func m_create_matches(cfg: Dictionary) -> void:
 		title += (str(mm[1][0]) + " (seul)") if teams.size() == 1 else " vs ".join(PackedStringArray(mm[1]))
 		m["title"] = title
 		m["fmt"] = fmt
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 ## [[membres, nom], ...] -> matchs de 2 equipes ; une equipe restante rejoint le dernier match.
@@ -731,7 +816,7 @@ func m_go(mid: int) -> void:
 	for id in _matches.keys():
 		if (mid < 0 or id == mid) and _matches[id]["phase"] == "prep":
 			_launch(_matches[id], false)
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -746,7 +831,7 @@ func m_stop(mid: int) -> void:
 			_finish(m)
 		elif m["phase"] == "prep":
 			_matches.erase(id)
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -756,7 +841,7 @@ func m_clear_ended() -> void:
 	for id in _matches.keys():
 		if _matches[id]["phase"] == "end":
 			_matches.erase(id)
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 func _online_keys() -> Array:
@@ -783,7 +868,7 @@ func _new_match_record(kind: String, map_id: String, teams: Array, team_names: A
 	}
 	_matches[_next_mid] = m
 	_next_mid += 1
-	_lobby_dirty = true
+	_room["dirty"] = true
 	return m
 
 
@@ -807,7 +892,7 @@ func _launch(m: Dictionary, skip_countdown: bool) -> void:
 	var info := _sim_info(m)
 	for pid in _audience(m):
 		_send(pid, "s_sim_started", [m["id"], info])
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 func _sim_info(m: Dictionary) -> Dictionary:
@@ -834,12 +919,31 @@ func _finish(m: Dictionary) -> void:
 	for pid in _audience(m):
 		_send(pid, "s_snap", [m["id"], snap])
 		_send(pid, "s_sim_ended", [m["id"], m["res"]])
-	_lobby_dirty = true
+	_room["dirty"] = true
 
 
 func _process(delta: float) -> void:
 	if not _server_running or not multiplayer.is_server():
 		return
+	_acc += delta
+	var steps := 0
+	while _acc >= Simulation.DT and steps < 6:
+		_acc -= Simulation.DT
+		steps += 1
+	if _acc > 1.0:
+		_acc = 0.0
+	for code in _rooms.keys():
+		_use_room(code)
+		_process_room(delta, steps)
+	_ticks += steps
+	if accounts != null:
+		_save_cool -= delta
+		if accounts.dirty and _save_cool <= 0.0:
+			_save_cool = 5.0
+			accounts.save()
+
+
+func _process_room(delta: float, steps: int) -> void:
 	# preparations qui se terminent
 	for id in _matches.keys():
 		var m: Dictionary = _matches[id]
@@ -848,29 +952,23 @@ func _process(delta: float) -> void:
 			if m["prep"] <= 0.0:
 				_launch(m, false)
 	# simulation a pas fixe
-	_acc += delta
-	var steps := 0
-	while _acc >= Simulation.DT and steps < 6:
-		_acc -= Simulation.DT
-		steps += 1
-		_ticks += 1
+	for n in steps:
+		var tick := _ticks + n + 1
 		for id in _matches.keys():
 			var m: Dictionary = _matches[id]
 			if m["phase"] == "run":
 				m["sim"].step()
 				if m["sim"].phase == "ended":
 					_finish(m)
-				elif _ticks % SNAP_EVERY == 0:
+				elif tick % SNAP_EVERY == 0:
 					var snap: Dictionary = m["sim"].snapshot()
 					for pid in _audience(m):
 						_send(pid, "s_snap", [id, snap])
-	if _acc > 1.0:
-		_acc = 0.0
 	# lobby
-	_lobby_cool -= delta
-	if _lobby_dirty and _lobby_cool <= 0.0:
-		_lobby_dirty = false
-		_lobby_cool = 0.15
+	_room["cool"] -= delta
+	if _room["dirty"] and _room["cool"] <= 0.0:
+		_room["dirty"] = false
+		_room["cool"] = 0.15
 		_broadcast_lobby()
 
 
@@ -885,6 +983,429 @@ func _broadcast_lobby() -> void:
 		ms[id] = {"kind": m["kind"], "phase": m["phase"], "prep": m["prep"], "map": m["map"],
 			"title": m["title"], "parts": m["parts"], "teams": m["teams"], "team_names": m["team_names"],
 			"owner": m["owner"], "live": m["live"], "fmt": m["fmt"]}
-	var data := {"students": st, "groups": _groups.duplicate(true), "matches": ms, "locked": _locked}
+	var data := {"students": st, "groups": _groups.duplicate(true), "matches": ms, "locked": _room["locked"]}
 	for pid in _peers:
-		_send(pid, "s_lobby", [data.duplicate(true)])
+		var p: Dictionary = _peers[pid]
+		if p.get("room", "") == _room_code and (p["role"] == "student" or p["role"] == "master"):
+			_send(pid, "s_lobby", [data.duplicate(true)])
+
+
+# ================================================================ comptes : API client
+
+func saved_token() -> String:
+	var c := ConfigFile.new()
+	c.load(SESSION)
+	return str(c.get_value("session", "token", ""))
+
+
+func _save_token(t: String) -> void:
+	var c := ConfigFile.new()
+	c.set_value("session", "token", t)
+	c.save(SESSION)
+
+
+func logout() -> void:
+	_to_server("a_logout", [saved_token()])
+	_save_token("")
+	account = {}
+	role = ""
+
+
+## Retour a la liste des classes (on reste connecte au compte).
+func exit_class() -> void:
+	_to_server("a_exit_class", [])
+	_clear_class_view()
+	role = "account"
+	my_key = ""
+
+
+# ================================================================ comptes : recu par les clients
+
+@rpc("authority", "call_remote", "reliable")
+func s_auth(step: String, msg: String) -> void:
+	if _from_server():
+		auth_step.emit(step, msg)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_account(data: Dictionary, token: String) -> void:
+	if not _from_server():
+		return
+	account = data
+	my_name = str(data.get("name", ""))
+	if role == "":
+		role = "account"
+	if token != "":
+		_save_token(token)
+	account_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_left_class(msg: String) -> void:
+	if not _from_server():
+		return
+	_clear_class_view()
+	role = "account"
+	my_key = ""
+	left_class.emit(msg)
+
+
+# ================================================================ comptes : serveur
+
+func _user_of(pid: int) -> Dictionary:
+	if accounts == null or not _peers.has(pid):
+		return {}
+	return accounts.users.get(_peers[pid].get("acc", ""), {})
+
+
+func _auth(pid: int, step: String, msg: String) -> void:
+	_send(pid, "s_auth", [step, msg])
+
+
+func _login_ok(pid: int, u: Dictionary, token: String = "") -> void:
+	if token == "":
+		token = accounts.new_token(u)
+	_peers[pid] = {"role": "account", "key": "", "room": "", "acc": u["id"]}
+	_send(pid, "s_account", [accounts.public_view(u), token])
+
+
+## Renvoie la vue du compte a toutes ses connexions.
+func _push_account(u: Dictionary) -> void:
+	var view := accounts.public_view(u)
+	for pid in _peers:
+		if _peers[pid].get("acc", "") == u["id"]:
+			_send(pid, "s_account", [view.duplicate(true), ""])
+
+
+func _mail_page(title: String, body: String) -> String:
+	return ("<div style=\"font-family:Arial,sans-serif;font-size:16px;max-width:520px\">"
+		+ "<h2 style=\"color:#e76f51\">Robot Combat</h2><h3>%s</h3>%s" % [title, body]
+		+ "<p style=\"color:#888;font-size:13px\"><a href=\"%s\">%s</a></p></div>" % [site_url, site_url])
+
+
+func _send_code(pid: int, u: Dictionary, purpose: String) -> void:
+	var code := accounts.new_mail_code(u, purpose)
+	if code != "":
+		var big := "<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">%s</p>" % code
+		var nm := str(u["name"]).xml_escape()
+		if purpose == "confirm":
+			mailer.send(u["email"], "Ton code Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
+				"<p>Voici ton code pour confirmer ton compte :</p>" + big + "<p>Tape-le dans le jeu. Il est valable 30 minutes.</p>"))
+		else:
+			mailer.send(u["email"], "Nouveau mot de passe Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
+				"<p>Voici ton code pour choisir un nouveau mot de passe :</p>" + big
+				+ "<p>Si tu n'as rien demandé, ignore ce mail.</p>"))
+	_auth(pid, "confirm" if purpose == "confirm" else "reset", u["email"])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_register(p_name: String, email: String, password: String, admin_code: String) -> void:
+	var pid := _sender()
+	if accounts == null:
+		return
+	var nm := p_name.strip_edges().substr(0, 24)
+	email = Accounts.clean_email(email)
+	if nm == "":
+		_auth(pid, "error", "Écris ton prénom.")
+		return
+	if not Accounts.valid_email(email):
+		_auth(pid, "error", "Cet email n'est pas valide.")
+		return
+	if password.length() < 6:
+		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
+		return
+	if admin_code != "" and admin_code != master_code:
+		_auth(pid, "error", "Code administrateur incorrect.")
+		return
+	var u := accounts.user_by_email(email)
+	if not u.is_empty() and u["confirmed"]:
+		_auth(pid, "error", "Un compte existe déjà avec cet email : connecte-toi.")
+		return
+	if u.is_empty():
+		u = accounts.create_user(nm, email, password, admin_code != "")
+	else:
+		# compte jamais confirme : on le remet a jour
+		u["name"] = nm
+		u["admin"] = admin_code != ""
+		accounts.set_password(u, password)
+	_send_code(pid, u, "confirm")
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_confirm(email: String, code: String) -> void:
+	var pid := _sender()
+	if accounts == null:
+		return
+	var u := accounts.user_by_email(email)
+	if u.is_empty() or not accounts.check_mail_code(u, "confirm", code):
+		_auth(pid, "error", "Code incorrect ou trop vieux.")
+		return
+	u["confirmed"] = true
+	accounts.dirty = true
+	_login_ok(pid, u)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_resend(email: String, purpose: String) -> void:
+	var pid := _sender()
+	if accounts == null:
+		return
+	var u := accounts.user_by_email(email)
+	if u.is_empty() or (purpose == "confirm" and u["confirmed"]):
+		return
+	if accounts.new_mail_code(u, purpose) == "" and Accounts.now() - int(u["code_sent"]) < Accounts.RESEND_DELAY:
+		_auth(pid, "error", "Attends une minute avant de redemander un code.")
+		return
+	u["code_sent"] = 0
+	_send_code(pid, u, "confirm" if purpose == "confirm" else "reset")
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_login(email: String, password: String) -> void:
+	var pid := _sender()
+	if accounts == null:
+		return
+	var u := accounts.user_by_email(email)
+	if not u.is_empty() and Accounts.now() < int(u["lock_until"]):
+		_auth(pid, "error", "Trop d'essais : attends une minute.")
+		return
+	if u.is_empty() or not accounts.check_password(u, password):
+		if not u.is_empty():
+			u["fails"] = int(u["fails"]) + 1
+			if u["fails"] >= 5:
+				u["fails"] = 0
+				u["lock_until"] = Accounts.now() + 60
+		_auth(pid, "error", "Email ou mot de passe incorrect.")
+		return
+	u["fails"] = 0
+	if not u["confirmed"]:
+		_send_code(pid, u, "confirm")
+		return
+	_login_ok(pid, u)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_token(token: String) -> void:
+	var pid := _sender()
+	if accounts == null:
+		return
+	var u := accounts.user_by_token(token)
+	if u.is_empty() or not u["confirmed"]:
+		_auth(pid, "logged_out", "")
+		return
+	_login_ok(pid, u, token)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_forgot(email: String) -> void:
+	var pid := _sender()
+	if accounts == null:
+		return
+	var u := accounts.user_by_email(email)
+	if u.is_empty():
+		_auth(pid, "error", "Aucun compte avec cet email.")
+		return
+	_send_code(pid, u, "reset")
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_reset(email: String, code: String, password: String) -> void:
+	var pid := _sender()
+	if accounts == null:
+		return
+	if password.length() < 6:
+		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
+		return
+	var u := accounts.user_by_email(email)
+	if u.is_empty() or not accounts.check_mail_code(u, "reset", code):
+		_auth(pid, "error", "Code incorrect ou trop vieux.")
+		return
+	accounts.set_password(u, password)
+	u["confirmed"] = true
+	_login_ok(pid, u)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_logout(token: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty():
+		return
+	u["tokens"].erase(token)
+	accounts.dirty = true
+	_leave_room(pid)
+	_peers.erase(pid)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_join_class(code: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty():
+		return
+	code = code.strip_edges().to_upper()
+	if not accounts.classes.has(code):
+		_auth(pid, "error", "Ce code de classe n'existe pas.")
+		return
+	if accounts.classes[code]["owner"] == u["id"]:
+		_auth(pid, "error", "C'est ta propre classe.")
+		return
+	if not u["classes"].has(code):
+		u["classes"].append(code)
+		accounts.dirty = true
+		if _rooms.has(code):
+			_use_room(code)
+			if not _students.has(u["id"]):
+				_students[u["id"]] = {"key": u["id"], "name": u["name"], "peer": -1, "online": false,
+					"group": "", "program": BlockDefs.sanitize(u["program"]), "ui": {}, "acc": u["id"]}
+			_room["dirty"] = true
+	_push_account(u)
+	var owner: Dictionary = accounts.users.get(accounts.classes[code]["owner"], {})
+	if not owner.is_empty():
+		_push_account(owner)
+	_auth(pid, "info", "Tu as rejoint la classe « %s »." % accounts.classes[code]["name"])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_leave_class(code: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or not u["classes"].has(code):
+		return
+	u["classes"].erase(code)
+	accounts.dirty = true
+	if _rooms.has(code):
+		_use_room(code)
+		if _students.has(u["id"]) and not _students[u["id"]]["online"]:
+			_students.erase(u["id"])
+			_room["dirty"] = true
+	_push_account(u)
+	var owner: Dictionary = accounts.users.get(accounts.classes.get(code, {}).get("owner", ""), {})
+	if not owner.is_empty():
+		_push_account(owner)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_class_create(cname: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or not u["admin"]:
+		return
+	cname = cname.strip_edges().substr(0, 40)
+	if cname == "":
+		_auth(pid, "error", "Donne un nom à la classe.")
+		return
+	var c := accounts.create_class(u, cname)
+	_push_account(u)
+	_auth(pid, "info", "Classe « %s » créée : code %s" % [cname, c["code"]])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_class_delete(code: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or accounts.classes.get(code, {}).get("owner", "") != u["id"]:
+		return
+	var mem := accounts.members(code)
+	for p in _peers.keys():
+		if _peers[p].get("room", "") == code:
+			_peers[p]["role"] = "account"
+			_peers[p]["room"] = ""
+			_send(p, "s_left_class", ["La classe a été supprimée."])
+	_rooms.erase(code)
+	_use_room("")
+	accounts.delete_class(code)
+	_push_account(u)
+	for m in mem:
+		_push_account(m)
+
+
+## Envoie le code d'une classe : via "mail", "message" (dans le jeu) ou "both".
+@rpc("any_peer", "call_remote", "reliable")
+func a_invite(code: String, email: String, via: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or accounts.classes.get(code, {}).get("owner", "") != u["id"]:
+		return
+	email = Accounts.clean_email(email)
+	if not Accounts.valid_email(email):
+		_auth(pid, "error", "Cet email n'est pas valide.")
+		return
+	var c: Dictionary = accounts.classes[code]
+	var target := accounts.user_by_email(email)
+	var done: Array = []
+	if via == "message" or via == "both":
+		if target.is_empty():
+			if via == "message":
+				_auth(pid, "error", "Aucun compte avec cet email : envoie plutôt le code par mail.")
+				return
+		else:
+			accounts.add_message(target, u["name"], "Rejoins ma classe « %s » : le code est %s" % [c["name"], code], code)
+			_push_account(target)
+			done.append("message")
+	if via == "mail" or via == "both":
+		mailer.send(email, "Invitation : classe « %s » sur Robot Combat" % c["name"], _mail_page(
+			"%s t'invite dans sa classe !" % str(u["name"]).xml_escape(),
+			"<p>Classe : <b>%s</b></p><p>Code de la classe :</p>" % str(c["name"]).xml_escape()
+			+ "<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">%s</p>" % code
+			+ "<p>Va sur <a href=\"%s\">%s</a>, crée ton compte (ou connecte-toi), puis tape ce code dans « Rejoindre une classe ».</p>" % [site_url, site_url]))
+		done.append("mail")
+	_auth(pid, "info", "Code envoyé à %s (%s)." % [email, " + ".join(PackedStringArray(done))])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_msg_delete(index: int) -> void:
+	var u := _user_of(_sender())
+	if u.is_empty() or index < 0 or index >= u["messages"].size():
+		return
+	u["messages"].remove_at(index)
+	accounts.dirty = true
+	_push_account(u)
+
+
+## Entre dans une classe : maitre si c'est la sienne, eleve si on en fait partie.
+@rpc("any_peer", "call_remote", "reliable")
+func a_enter_class(code: String, program: Array) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or not accounts.classes.has(code):
+		return
+	_leave_room(pid)
+	var mine: bool = accounts.classes[code]["owner"] == u["id"]
+	if not mine and not u["classes"].has(code):
+		_auth(pid, "error", "Tu ne fais pas partie de cette classe.")
+		return
+	_use_room(code)
+	if mine:
+		_peers[pid] = {"role": "master", "key": "", "room": code, "acc": u["id"]}
+		_send(pid, "s_welcome", ["", "master"])
+		_send_full_state(pid)
+		_room["dirty"] = true
+		return
+	var prog: Array = BlockDefs.sanitize(u["program"])
+	if prog.is_empty():
+		prog = BlockDefs.sanitize(program)
+	_student_enter(pid, u["id"], u["name"], prog, u["id"])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_exit_class() -> void:
+	var pid := _sender()
+	if _user_of(pid).is_empty():
+		return
+	_leave_room(pid)
+
+
+func _leave_room(pid: int) -> void:
+	if not _peers.has(pid):
+		return
+	var p: Dictionary = _peers[pid]
+	if p["role"] == "student" or p["role"] == "master":
+		_use_room(p.get("room", ""))
+		if p["role"] == "student" and _students.has(p["key"]) and _students[p["key"]]["peer"] == pid:
+			_students[p["key"]]["online"] = false
+			_remove_tests_of(p["key"])
+		_room["dirty"] = true
+	p["role"] = "account"
+	p["room"] = ""
+	p["key"] = ""

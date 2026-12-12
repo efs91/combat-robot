@@ -4,6 +4,7 @@ extends Control
 ##   godot --headless --path . -- --server [--code=prof]
 
 const SETTINGS := "user://reglages.cfg"
+const ONLINE_URL := "wss://combat-robot.efs91.fr/ws"
 
 var screen: Control = null
 var menu: Control
@@ -11,6 +12,7 @@ var name_edit: LineEdit
 var addr_edit: LineEdit
 var code_edit: LineEdit
 var status: Label
+var account_screen: AccountScreen = null
 var _cfg := ConfigFile.new()
 
 
@@ -20,11 +22,48 @@ func _ready() -> void:
 	Net.connected_ok.connect(_on_connected)
 	Net.connection_failed.connect(_on_failed)
 	Net.disconnected.connect(_on_disconnected)
+	Net.left_class.connect(_on_left_class)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--server"):
 		_start_dedicated(args)
 		return
 	_build_menu()
+	# Jeu en ligne (site du VPS) : on commence directement par le compte
+	if OS.has_feature("web") and _online_address() != "":
+		_open_account(_online_address())
+
+
+## Adresse du serveur en ligne quand la page vient du VPS ("" si page servie par le PC du maitre).
+func _online_address() -> String:
+	if not OS.has_feature("web"):
+		return ONLINE_URL
+	var host = JavaScriptBridge.eval("window.location.host", true)
+	var proto = JavaScriptBridge.eval("window.location.protocol", true)
+	var port = JavaScriptBridge.eval("window.location.port", true)
+	if not host is String or host == "" or str(port) == str(Net.HTTP_PORT):
+		return ""
+	return ("wss://" if proto == "https:" else "ws://") + str(host) + "/ws"
+
+
+func _open_account(addr: String) -> void:
+	if menu != null:
+		menu.visible = false
+	if account_screen == null:
+		account_screen = AccountScreen.new()
+		account_screen.address = addr
+		account_screen.back_requested.connect(_account_back)
+		add_child(account_screen)
+	else:
+		account_screen.visible = true
+		account_screen.connect_server()
+
+
+func _account_back() -> void:
+	Net.reset()
+	if account_screen != null:
+		account_screen.queue_free()
+		account_screen = null
+	_back_to_menu("")
 
 
 func _start_dedicated(args: PackedStringArray) -> void:
@@ -34,6 +73,14 @@ func _start_dedicated(args: PackedStringArray) -> void:
 			code = a.substr(7)
 	# --no-web : pas de serveur web integre (en Docker, c'est Caddy qui sert le jeu)
 	var err := Net.host(code, false, not args.has("--no-web"))
+	if err == OK and not args.has("--no-accounts"):
+		var data_dir := "user://"
+		for a in args:
+			if a.begins_with("--data="):
+				data_dir = a.substr(7)
+		if OS.get_environment("DATA_DIR") != "":
+			data_dir = OS.get_environment("DATA_DIR")
+		Net.enable_accounts(data_dir)
 	var l := UiTheme.label("", 18)
 	add_child(l)
 	if err != OK:
@@ -97,6 +144,9 @@ func _build_menu() -> void:
 	v.add_child(b1)
 	var b2 := UiTheme.button("Jouer seul (hors ligne)", _offline, UiTheme.PANEL_LIGHT)
 	v.add_child(b2)
+	if _online_address() != "":
+		var b3 := UiTheme.button("Mon compte en ligne (classes)", func() -> void: _open_account(_online_address()), UiTheme.WARN.darkened(0.3))
+		v.add_child(b3)
 
 	v.add_child(HSeparator.new())
 	v.add_child(UiTheme.label("Espace maître", 17, UiTheme.WARN))
@@ -183,6 +233,8 @@ func _on_connected() -> void:
 		return
 	if menu != null:
 		menu.visible = false
+	if account_screen != null:
+		account_screen.visible = false
 	if screen != null:
 		screen.queue_free()
 	if Net.role == "master":
@@ -194,8 +246,29 @@ func _on_connected() -> void:
 
 
 func _quit_to_menu() -> void:
+	if account_screen != null and not Net.account.is_empty():
+		# mode comptes : retour a la liste des classes
+		Net.exit_class()
+		_close_screen()
+		account_screen.visible = true
+		account_screen.connect_server()
+		return
 	Net.reset()
 	_back_to_menu("")
+
+
+func _close_screen() -> void:
+	if screen != null:
+		screen.queue_free()
+		screen = null
+
+
+func _on_left_class(msg: String) -> void:
+	_close_screen()
+	if account_screen != null:
+		account_screen.visible = true
+		account_screen.connect_server()
+		account_screen.show_message(msg)
 
 
 func _back_to_menu(msg: String) -> void:
@@ -215,4 +288,10 @@ func _on_failed(msg: String) -> void:
 
 
 func _on_disconnected(msg: String) -> void:
+	if account_screen != null:
+		_close_screen()
+		account_screen.visible = true
+		account_screen.connect_server()
+		account_screen.show_message(msg)
+		return
 	_back_to_menu(msg)

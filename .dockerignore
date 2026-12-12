@@ -2,3 +2,4 @@
 build/
 .env
 *.import.bak
+data/

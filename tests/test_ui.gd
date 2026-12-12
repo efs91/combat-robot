@@ -86,11 +86,11 @@ func _run() -> void:
 	await frames(5)
 	check(main.screen is MasterScreen, "ecran maitre affiche")
 	# un eleve "virtuel" ajoute directement cote serveur
-	net._students["lea"] = {"name": "Léa", "peer": 999, "online": true, "group": "", "program": [rep.duplicate(true)], "ui": {"m": Vector2(300, 300), "ws": 0, "pal": 0, "drag": ""}}
-	net._students["tom"] = {"name": "Tom", "peer": 998, "online": true, "group": "", "program": [], "ui": {}}
+	net._students["lea"] = {"key": "lea", "name": "Léa", "peer": 999, "online": true, "group": "", "program": [rep.duplicate(true)], "ui": {"m": Vector2(300, 300), "ws": 0, "pal": 0, "drag": ""}}
+	net._students["tom"] = {"key": "tom", "name": "Tom", "peer": 998, "online": true, "group": "", "program": [], "ui": {}}
 	net.programs["lea"] = net._students["lea"]["program"]
 	net.ui_states["lea"] = net._students["lea"]["ui"]
-	net._lobby_dirty = true
+	net._room["dirty"] = true
 	await get_tree().create_timer(0.5).timeout
 	var ms: MasterScreen = main.screen
 	check(ms.thumbs.size() == 2, "2 miniatures d'eleves")

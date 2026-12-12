@@ -1,0 +1,164 @@
+extends Node
+## Test des comptes et des classes (tout en local, mails captures + faux serveur SMTP).
+##   godot --headless --path . res://tests/test_accounts.tscn
+
+var failures := 0
+var net: Node
+
+
+func check(cond: bool, msg: String) -> void:
+	print(("  ok   " if cond else "  FAIL ") + msg)
+	if not cond:
+		failures += 1
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func last_code() -> String:
+	var html: String = net.mailer.sent.back()["html"]
+	var r := RegEx.create_from_string("\\b(\\d{6})\\b")
+	var m := r.search(html)
+	return m.get_string(1) if m else ""
+
+
+func _ready() -> void:
+	net = get_node("/root/Net")
+	var dir := OS.get_cache_dir().path_join("robot_combat_test_%d" % Time.get_ticks_msec())
+	net.host("prof", false, false)
+	net.enable_accounts(dir)
+	net.mailer.capture = true
+	var steps: Array = []
+	net.auth_step.connect(func(st: String, msg: String) -> void: steps.append([st, msg]))
+
+	print("Inscription admin")
+	net.a_register("Prof", "prof@ecole.fr", "secret1", "mauvais")
+	check(steps.back()[0] == "error", "mauvais code admin refuse")
+	net.a_register("Prof", "prof@ecole.fr", "secret1", "prof")
+	check(steps.back()[0] == "confirm" and net.mailer.sent.size() == 1, "code envoye par mail")
+	net.a_confirm("prof@ecole.fr", "000000" if last_code() != "000000" else "111111")
+	check(steps.back()[0] == "error", "mauvais code refuse")
+	net.a_confirm("prof@ecole.fr", last_code())
+	check(net.account.get("admin", false), "admin connecte")
+	check(net.saved_token() != "", "session gardee")
+	net.a_class_create("CM2 mardi")
+	var cl: Array = net.account["classes"]
+	check(cl.size() == 1 and cl[0]["mine"], "classe creee")
+	var code: String = cl[0]["code"]
+
+	print("Inscription eleve")
+	net.a_register("Léa", "Lea@Ecole.fr ", "abcdef", "")
+	net.a_login("lea@ecole.fr", "abcdef")
+	check(steps.back()[0] == "confirm", "connexion avant confirmation : redemande le code")
+	net.a_confirm("lea@ecole.fr", last_code())
+	check(net.account.get("name", "") == "Léa" and not net.account["admin"], "eleve connectee")
+	net.a_join_class("ZZZZZZ")
+	check(steps.back()[0] == "error", "code de classe inconnu refuse")
+	net.a_join_class(code.to_lower())
+	check(net.account["classes"].size() == 1, "classe rejointe")
+	net.a_enter_class(code, [])
+	await frames(20)
+	check(net.role == "student", "entree en eleve")
+	var prog := [BlockDefs.make("move", {"n": "30"})]
+	net.c_program(prog)
+	var lea: Dictionary = net.accounts.user_by_email("lea@ecole.fr")
+	check(lea["program"].size() == 1, "programme garde dans le compte")
+	net.request_test("course_1")
+	await frames(5)
+	check(net.active_sim_for(lea["id"]) >= 0, "test lance dans la classe")
+	net.exit_class()
+	await frames(5)
+
+	print("Maitre")
+	net.a_login("prof@ecole.fr", "faux")
+	check(steps.back()[0] == "error", "mauvais mot de passe refuse")
+	net.a_login("prof@ecole.fr", "secret1")
+	check(net.account["classes"][0]["members"].size() == 1, "le maitre voit l'eleve inscrite")
+	net.a_enter_class(code, [])
+	await frames(20)
+	check(net.role == "master" and net.lobby["students"].has(lea["id"]), "maitre dans la classe, voit Lea")
+	net.a_invite(code, "lea@ecole.fr", "message")
+	check(lea["messages"].size() == 1, "invitation par message")
+	var n: int = net.mailer.sent.size()
+	net.a_invite(code, "nouveau@ecole.fr", "message")
+	check(steps.back()[0] == "error", "message a un email sans compte refuse")
+	net.a_invite(code, "nouveau@ecole.fr", "mail")
+	check(net.mailer.sent.size() == n + 1 and net.mailer.sent.back()["html"].contains(code), "invitation par mail")
+
+	print("Mot de passe oublie")
+	net.a_forgot("lea@ecole.fr")
+	net.a_reset("lea@ecole.fr", last_code(), "nouveau1")
+	check(net.account.get("name", "") == "Léa", "nouveau mot de passe")
+	var t: String = net.saved_token()
+	net.a_token(t)
+	check(net.account.get("name", "") == "Léa", "reconnexion par session")
+
+	print("Sauvegarde")
+	net.accounts.save()
+	var a2 := Accounts.new()
+	a2.load_file(net.accounts.path)
+	check(a2.users.size() == 2 and a2.classes.has(code) and a2.user_by_email("lea@ecole.fr")["classes"].has(code), "fichier relu")
+
+	print("SMTP (faux serveur local)")
+	await _test_smtp()
+
+	print("TESTS COMPTES: " + ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _test_smtp() -> void:
+	var srv := TCPServer.new()
+	srv.listen(2599, "127.0.0.1")
+	var m := Mailer.new()
+	add_child(m)
+	m.host = "127.0.0.1"
+	m.port = 2599
+	m.send("eleve@ecole.fr", "Ton code : 123456 é", "<p>Bonjour Léa</p>")
+	var conn: StreamPeerTCP = null
+	var t0 := Time.get_ticks_msec()
+	while conn == null and Time.get_ticks_msec() - t0 < 3000:
+		if srv.is_connection_available():
+			conn = srv.take_connection()
+		await get_tree().process_frame
+	check(conn != null, "le mailer se connecte")
+	if conn == null:
+		return
+	conn.put_data("220 test\r\n".to_utf8_buffer())
+	var got := ""
+	var in_data := false
+	var done := false
+	t0 = Time.get_ticks_msec()
+	while not done and Time.get_ticks_msec() - t0 < 5000:
+		conn.poll()
+		var n := conn.get_available_bytes()
+		if n > 0:
+			got += conn.get_utf8_string(n)
+			while got.contains("\r\n") and not done:
+				if in_data:
+					var e := got.find("\r\n.\r\n")
+					if e < 0:
+						break
+					var body := got.substr(0, e)
+					check(body.contains("Bonjour Léa") and body.contains("=?UTF-8?B?"), "contenu du mail")
+					got = got.substr(e + 5)
+					in_data = false
+					conn.put_data("250 ok\r\n".to_utf8_buffer())
+					continue
+				var i := got.find("\r\n")
+				var line := got.substr(0, i)
+				got = got.substr(i + 2)
+				if line.begins_with("EHLO"):
+					conn.put_data("250-test\r\n250 OK\r\n".to_utf8_buffer())
+				elif line.begins_with("MAIL") or line.begins_with("RCPT"):
+					conn.put_data("250 ok\r\n".to_utf8_buffer())
+				elif line == "DATA":
+					conn.put_data("354 go\r\n".to_utf8_buffer())
+					in_data = true
+				elif line == "QUIT":
+					conn.put_data("221 bye\r\n".to_utf8_buffer())
+					done = true
+		await get_tree().process_frame
+	check(done, "dialogue SMTP complet")
+	srv.stop()
