@@ -89,10 +89,10 @@ func _new_peer() -> WebSocketMultiplayerPeer:
 
 
 ## Le PC du maitre heberge la classe (et sert le jeu web aux eleves).
-func host(code: String, with_master: bool = true, with_web: bool = true) -> Error:
+func host(code: String, with_master: bool = true, with_web: bool = true, bind: String = "*") -> Error:
 	reset()
 	var peer := _new_peer()
-	var err := peer.create_server(WS_PORT)
+	var err := peer.create_server(WS_PORT, bind)
 	if err != OK:
 		return err
 	multiplayer.multiplayer_peer = peer

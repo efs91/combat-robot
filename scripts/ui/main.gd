@@ -72,7 +72,9 @@ func _start_dedicated(args: PackedStringArray) -> void:
 		if a.begins_with("--code="):
 			code = a.substr(7)
 	# --no-web : pas de serveur web integre (en Docker, c'est Caddy qui sert le jeu)
-	var err := Net.host(code, false, not args.has("--no-web"))
+	# BIND_ADDRESS=127.0.0.1 : n'ecoute qu'en local (seul Apache peut joindre le serveur)
+	var bind := OS.get_environment("BIND_ADDRESS") if OS.get_environment("BIND_ADDRESS") != "" else "*"
+	var err := Net.host(code, false, not args.has("--no-web"), bind)
 	if err == OK and not args.has("--no-accounts"):
 		var data_dir := "user://"
 		for a in args:

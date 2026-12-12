@@ -13,16 +13,15 @@ services:
     environment:
       MASTER_CODE: ${MASTER_CODE:-prof}     # code administrateur (creation des comptes maitres)
       DATA_DIR: /data                        # comptes et classes : ./data/comptes.json
-      SMTP_HOST: ${SMTP_HOST:-host.docker.internal}
+      SMTP_HOST: ${SMTP_HOST:-127.0.0.1}
       SMTP_PORT: ${SMTP_PORT:-2525}
       MAIL_FROM: ${MAIL_FROM:-noreply@efs91.fr}
       SITE_URL: ${SITE_URL:-https://combat-robot.efs91.fr}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"  # pour joindre le relais SMTP de la machine
+      BIND_ADDRESS: 127.0.0.1                # ecoute seulement en local : Apache relaie /ws
+    # meme reseau que la machine : le relais SMTP (127.0.0.1:2525) est joignable
+    network_mode: host
     volumes:
       - ./data:/data
-    ports:
-      - "127.0.0.1:9080:9080"
     restart: unless-stopped
 
   # Optionnel : seulement si la machine n'a PAS deja Apache/nginx sur 80/443.
