@@ -15,6 +15,7 @@ const SHOT_SPEED := 450.0
 const SHOT_DMG := 25.0
 const SHOT_R := 16.0           # rayon d'un tir (touche si le capteur "ennemi" le voit)
 const SHOOT_TIME := 0.5
+const SHOT_ANIMATION_TIME := 0.35
 const MAX_HP := 100.0
 const SHIELD_DRAIN := 30.0     # energie / s quand le bouclier est sorti
 const SHIELD_REGEN := 15.0
@@ -186,6 +187,7 @@ func _reset_robot(r: Robot) -> void:
 	r.action = {}
 	r.vars = {}
 	r.jump_h = 0.0
+	r.shoot_t = 0.0
 	r.falling = false
 	r.stack = [{"l": r.program, "i": 0, "k": "seq"}]
 
@@ -609,7 +611,7 @@ func _check_finish(r: Robot) -> bool:
 
 
 func _fire(r: Robot) -> void:
-	r.shoot_t = 0.35
+	r.shoot_t = SHOT_ANIMATION_TIME
 	var d := Vector2.from_angle(deg_to_rad(r.ang))
 	shots.append({"p": r.pos + d * (R + 4.0), "v": d * SHOT_SPEED, "o": r, "life": 1.6})
 
@@ -680,15 +682,24 @@ func snapshot() -> Dictionary:
 		if ak == "move" or ak == "jump": fl |= 32
 		if r.shoot_t > 0.0: fl |= 64
 		var jp := 0.0
+		var move_ang: float = r.ang
+		if ak == "move":
+			var direction: Vector2 = r.action["v"]
+			move_ang = rad_to_deg(direction.angle())
 		if ak == "jump":
 			jp = clampf(r.action["t"] / r.action["dur"], 0.0, 1.0)
 		rs.append([snappedf(r.pos.x, 0.1), snappedf(r.pos.y, 0.1), snappedf(r.ang, 0.1), int(ceil(r.hp)), fl,
 			int(r.energy), r.cur_block, r.kills, snappedf(r.jump_h, 0.01), r.deaths,
-			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01)])
+			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01),
+			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001)])
 	var ss: Array = []
+	var shot_angles: Array = []
 	for s in shots:
 		ss.append(Vector2(snappedf(s["p"].x, 0.1), snappedf(s["p"].y, 0.1)))
-	return {"ph": phase, "cd": countdown, "t": time, "tl": maxf(0.0, duration - time), "r": rs, "s": ss}
+		var velocity: Vector2 = s["v"]
+		shot_angles.append(snappedf(rad_to_deg(velocity.angle()), 0.1))
+	return {"ph": phase, "cd": countdown, "t": time, "tl": maxf(0.0, duration - time), "r": rs, "s": ss,
+		"sa": shot_angles}
 
 
 ## Classement final. ranking : [{id, name, team, txt}] ; teams : [{team, name, score}]

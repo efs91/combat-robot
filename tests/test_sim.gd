@@ -9,6 +9,7 @@ func _init() -> void:
 	_test_race_naive_vs_loop()
 	_test_race_obstacles()
 	_test_combat()
+	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
 	quit(1 if failures else 0)
@@ -102,6 +103,29 @@ func _test_combat() -> void:
 	sim.set_program("a", [BlockDefs.make("shield_on")])
 	run(sim, 1.0)
 	check(sim.robots[0].shield, "programme change en cours de partie")
+
+
+func _test_animation_snapshot() -> void:
+	print("Animations")
+	var sim := Simulation.new()
+	sim.setup("combat_1", 60.0)
+	sim.add_robot("a", "Robot", 0, [BlockDefs.make("add_y", {"n": "20"}), BlockDefs.make("shoot")])
+	sim.start()
+	sim.phase = "running"
+	var robot: Simulation.Robot = sim.robots[0]
+	robot.pos = Vector2(500, 700)
+	robot.ang = 135.0
+	sim.step()
+	var state: Array = sim.snapshot()["r"][0]
+	check(state[14] == -90.0 and state[2] == 135.0, "montee vers le nord, visee conservee")
+	while robot.shoot_t == 0.0 and sim.time < 1.0:
+		sim.step()
+	var snap := sim.snapshot()
+	check(snap["sa"].size() == 1 and is_equal_approx(snap["sa"][0], 135.0), "projectile dirige a 135 degres")
+	check(is_equal_approx(snap["r"][0][15], Simulation.SHOT_ANIMATION_TIME), "animation declenchee au tir")
+	sim.step()
+	state = sim.snapshot()["r"][0]
+	check(state[15] > 0.0 and state[15] < Simulation.SHOT_ANIMATION_TIME, "animation du tir en cours")
 
 
 func _test_sanitize() -> void:

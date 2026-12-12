@@ -13,9 +13,14 @@ var _hover := false           # souris au-dessus de la carte
 var _hover_pos := Vector2.ZERO
 
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
-const MECHA := preload("res://assets/sprites/mecha.png")
+const GLOUPON_DIRECTIONS := preload("res://assets/sprites/gloupon_directions.png")
+const MECHA_DIRECTIONS := preload("res://assets/sprites/mecha_directions.png")
 const CELL := 192.0
 const SPRITE := 170.0             # taille du personnage dans le monde (en pas)
+# Colonnes de l'atlas : est, sud, nord, sud-est, nord-est.
+const BODY_COLUMNS := [0, 3, 1, 3, 0, 4, 2, 4]
+const WALK_ROWS := [0, 2, 1, 2]
+const BODY_RECT := Rect2(-SPRITE / 2.0, -SPRITE + 6.0, SPRITE, SPRITE)
 
 
 func _ready() -> void:
@@ -125,8 +130,9 @@ func _draw() -> void:
 		draw_colored_polygon(pts, Color("b5774f"))
 		pts.append(pts[0])
 		draw_polyline(pts, Color("7a4a2c"), 2.0)
-	_draw_sim()
-	_draw_preview()
+	var base := Transform2D(0.0, Vector2(s, s), 0.0, off)
+	_draw_sim(base)
+	_draw_preview(base)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_rulers(off, s)
 	_draw_texts(off, s)
@@ -200,7 +206,7 @@ func _focus_pos() -> Vector2:
 
 
 ## Hors partie : le personnage attend (animation de repos) a son point de depart.
-func _draw_preview() -> void:
+func _draw_preview(base: Transform2D) -> void:
 	if mid >= 0 and Net.sims.has(mid):
 		return
 	var pos := _focus_pos()
@@ -209,14 +215,14 @@ func _draw_preview() -> void:
 	var race: bool = _map["mode"] == "race"
 	var col := Color("ffd166")
 	var t := Time.get_ticks_msec() / 1000.0
-	var cell := Vector2i(int(t * 5.0) % 4, 3) if race else Vector2i(0, 4)
-	var tex: Texture2D = GLOUPON if race else MECHA
 	draw_circle(pos, Simulation.R + 9.0, Color(1, 0.88, 0.3, 0.45))
 	draw_circle(pos, Simulation.R, Color(col, 0.35))
 	draw_arc(pos, Simulation.R, 0, TAU, 28, col.darkened(0.2), 3.0)
-	var src := Rect2(cell.x * CELL, cell.y * CELL, CELL, CELL)
 	var mod := col.lightened(0.35) if race else Color.WHITE
-	draw_texture_rect_region(tex, Rect2(pos.x - SPRITE / 2.0, pos.y - SPRITE + 6.0, SPRITE, SPRITE), src, mod)
+	var aim := 0.0
+	if not race:
+		aim = rad_to_deg((Vector2.ONE * Maps.SIZE / 2.0 - pos).angle())
+	_draw_character(base, pos, race, aim, aim, 1, [], t, mod)
 	if race:
 		queue_redraw()   # animation de repos
 
@@ -229,7 +235,7 @@ func _draw_ellipse(c: Vector2, r: Vector2, col: Color) -> void:
 	draw_colored_polygon(pts, col)
 
 
-func _draw_sim() -> void:
+func _draw_sim(base: Transform2D) -> void:
 	if mid < 0 or not Net.sims.has(mid):
 		return
 	var sim: Dictionary = Net.sims[mid]
@@ -237,7 +243,11 @@ func _draw_sim() -> void:
 	if snap.is_empty():
 		return
 	var meta: Array = sim["info"]["meta"]
-	for p in snap["s"]:
+	var shot_angles: Array = snap.get("sa", [])
+	for i in snap["s"].size():
+		var p: Vector2 = snap["s"][i]
+		if i < shot_angles.size():
+			p += _cannon_offset(Vector2.from_angle(deg_to_rad(shot_angles[i])))
 		draw_circle(p, Simulation.SHOT_R + 4.0, Color(1.0, 0.45, 0.1, 0.35))
 		draw_circle(p, Simulation.SHOT_R - 2.0, Color("ff7b00"))
 		draw_circle(p, Simulation.SHOT_R - 7.0, Color("ffd60a"))
@@ -247,13 +257,14 @@ func _draw_sim() -> void:
 	# du haut vers le bas : ceux de devant passent par-dessus
 	var order: Array = range(mini(rs.size(), meta.size()))
 	order.sort_custom(func(a: int, b: int) -> bool: return _pos_of(a, rs).y < _pos_of(b, rs).y)
-	var base := Transform2D(0.0, Vector2(_xf()[1], _xf()[1]), 0.0, _xf()[0])
 	var now := Time.get_ticks_msec() / 1000.0
 	for i in order:
 		var r: Array = rs[i]
 		var pos := _pos_of(i, rs)
 		var ang: float = _disp[i][1] if i < _disp.size() else float(r[2])
 		var fl: int = r[4]
+		if snap["ph"] != "running":
+			fl &= ~(32 | 64)
 		var col := Color.html(meta[i]["color"])
 		var alive := fl & 1 != 0
 		var jump: float = r[8]
@@ -268,21 +279,17 @@ func _draw_sim() -> void:
 		var side := fwd.orthogonal()
 		draw_colored_polygon(PackedVector2Array([tip, pos + fwd * (Simulation.R + 1.0) + side * 7.0,
 			pos + fwd * (Simulation.R + 1.0) - side * 7.0]), col.darkened(0.2))
-		# personnage (vu de profil, tourne vers la gauche ou la droite)
-		var flip := -1.0 if fwd.x < -0.05 else 1.0
 		var lift := jump * 26.0
-		var anim := _anim_frame(race, fl, r, now + i * 0.37)
-		var tex: Texture2D = GLOUPON if race else MECHA
-		var src := Rect2(anim.x * CELL, anim.y * CELL, CELL, CELL)
+		var facing := ang
+		if (fl & 32) != 0 and (fl & 4) == 0 and r.size() > 14:
+			facing = float(r[14])
+		var aim := float(r[2]) if fl & 64 else ang
 		var mod := col.lightened(0.35) if race else Color.WHITE.lerp(col, 0.25)
 		if not alive:
 			mod = Color(0.4, 0.4, 0.4, 0.5)
 		elif fl & 16:
 			mod = mod.darkened(0.6)
-		var shrink := 0.6 if fl & 16 else 1.0
-		draw_set_transform_matrix(base * Transform2D(0.0, Vector2(flip * shrink, shrink), 0.0, pos + Vector2(0, -lift)))
-		draw_texture_rect_region(tex, Rect2(-SPRITE / 2.0, -SPRITE + 6.0, SPRITE, SPRITE), src, mod)
-		draw_set_transform_matrix(base)
+		_draw_character(base, pos + Vector2(0, -lift), race, facing, aim, fl, r, now + i * 0.37, mod)
 		if fl & 2:
 			var c := pos + Vector2(0, -SPRITE * 0.4 - lift)
 			draw_arc(c, SPRITE * 0.55, 0, TAU, 32, Color(0.3, 0.85, 1.0, 0.9), 3.0)
@@ -300,29 +307,80 @@ func _pos_of(i: int, rs: Array) -> Vector2:
 	return Vector2(rs[i][0], rs[i][1])
 
 
-## Case (colonne, ligne) de la planche a afficher.
-## Gloupon : 0 marche (8), 1 course (8), 2 saut (8), 3 repos (4)
-## Mecha   : 0 marche (7), 1 course (7), 3 saut (7), 4 : tir 0-4, bouclier 5-10
-func _anim_frame(race: bool, fl: int, r: Array, t: float) -> Vector2i:
+func _draw_character(base: Transform2D, pos: Vector2, race: bool, facing: float,
+		aim: float, fl: int, r: Array, t: float, mod: Color) -> void:
+	var octant := posmod(roundi(facing / 45.0), 8)
+	var column: int = BODY_COLUMNS[octant]
+	var flip := -1.0 if octant >= 3 and octant <= 5 else 1.0
 	var jump_prog: float = r[13] if r.size() > 13 else 0.0
-	var moving := fl & 32 != 0
-	var jumping := fl & 4 != 0
-	if race:
+	var moving := fl & 32 != 0 and fl & 1 != 0
+	var jumping := fl & 4 != 0 and fl & 1 != 0
+	var fast := r.size() > 12 and float(r[12]) >= 1.2
+	var tex: Texture2D = GLOUPON_DIRECTIONS if race else MECHA_DIRECTIONS
+	var row := 2
+	var bob := 0.0
+	if race and column == 0:
+		# La planche d'origine contient un cycle complet pour le profil.
+		tex = GLOUPON
+		column = int(t * 5.0) % 4
+		row = 3
 		if jumping:
-			return Vector2i(clampi(int(jump_prog * 8.0), 0, 7), 2)
-		if moving:
-			var fast: bool = float(r[12]) >= 1.2
-			return Vector2i(int(t * (14.0 if fast else 10.0)) % 8, 1 if fast else 0)
-		return Vector2i(int(t * 5.0) % 4, 3)
-	if jumping:
-		return Vector2i(clampi(int(jump_prog * 7.0), 0, 6), 3)
-	if fl & 2:
-		return Vector2i(6 + int(t * 8.0) % 4, 4)
-	if fl & 64:
-		return Vector2i(1 + int(t * 12.0) % 4, 4)
-	if moving:
-		return Vector2i(int(t * 10.0) % 7, 0)
-	return Vector2i(0, 4)
+			column = clampi(int(jump_prog * 8.0), 0, 7)
+			row = 2
+		elif moving:
+			column = int(t * (14.0 if fast else 10.0)) % 8
+			row = 1 if fast else 0
+	else:
+		if race:
+			column -= 1
+		if jumping and jump_prog > 0.12 and jump_prog < 0.88:
+			row = 3
+		elif moving and not jumping:
+			var step := t * (8.0 if fast else 6.0)
+			row = WALK_ROWS[int(step * 2.0) % WALK_ROWS.size()]
+			bob = sin(fposmod(step, 1.0) * PI) * (4.0 if fast else 2.5)
+	var shrink := 0.6 if fl & 16 else 1.0
+	var feet := pos - Vector2(0.0, bob)
+	var weapon_base := base * Transform2D(0.0, Vector2.ONE * shrink, 0.0, feet)
+	var angle := deg_to_rad(aim)
+	var shot_phase := 1.0
+	if fl & 64 and fl & 1:
+		var remaining: float = r[15] if r.size() > 15 else Simulation.SHOT_ANIMATION_TIME
+		shot_phase = clampf(1.0 - remaining / Simulation.SHOT_ANIMATION_TIME, 0.0, 1.0)
+	var weapon_behind := sin(angle) < -0.45
+	if not race and weapon_behind:
+		_draw_cannon(weapon_base, angle, shot_phase, mod)
+	draw_set_transform_matrix(base * Transform2D(0.0, Vector2(flip * shrink, shrink), 0.0, feet))
+	draw_texture_rect_region(tex, BODY_RECT, Rect2(column * CELL, row * CELL, CELL, CELL), mod)
+	if not race and not weapon_behind:
+		_draw_cannon(weapon_base, angle, shot_phase, mod)
+	draw_set_transform_matrix(base)
+
+
+func _cannon_offset(direction: Vector2) -> Vector2:
+	var side := lerpf(-34.0, 34.0, smoothstep(-0.65, 0.0, direction.x))
+	return Vector2(absf(direction.y) * side, -49.0)
+
+
+func _draw_cannon(base: Transform2D, angle: float, shot_phase: float, mod: Color) -> void:
+	var direction := Vector2.from_angle(angle)
+	var recoil := 9.0 * maxf(0.0, 1.0 - shot_phase * 2.5)
+	var mount := _cannon_offset(direction) - direction * recoil
+	draw_set_transform_matrix(base * Transform2D(angle, mount))
+	draw_circle(Vector2(10, 0), 13.0, Color("182138") * mod, true, -1.0, true)
+	draw_line(Vector2(11, 0), Vector2(47, 0), Color("171d37") * mod, 25.0, true)
+	draw_line(Vector2(13, 0), Vector2(34, 0), Color("f6a02c") * mod, 19.0, true)
+	draw_line(Vector2(14, -5), Vector2(34, -5), Color("ffd384") * mod, 4.0, true)
+	draw_line(Vector2(36, 0), Vector2(48, 0), Color("394e79") * mod, 23.0, true)
+	draw_line(Vector2(46, 0), Vector2(52, 0), Color("17213b") * mod, 19.0, true)
+	draw_line(Vector2(52, -6), Vector2(52, 6), Color("71c5ea") * mod, 3.0, true)
+	if shot_phase < 0.44:
+		var fade := 1.0 - shot_phase / 0.44
+		var tip := 67.0 + 26.0 * fade
+		draw_colored_polygon(PackedVector2Array([Vector2(52, -8), Vector2(63, -14 * fade),
+			Vector2(tip, 0), Vector2(63, 14 * fade), Vector2(52, 8)]), Color(1.0, 0.42, 0.05, fade))
+		draw_colored_polygon(PackedVector2Array([Vector2(52, -4), Vector2(tip - 7, 0),
+			Vector2(52, 4)]), Color(1.0, 0.95, 0.65, fade))
 
 
 func _draw_hospital_labels(off: Vector2, s: float) -> void:
