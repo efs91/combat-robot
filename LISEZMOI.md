@@ -1,6 +1,6 @@
 # Robot Combat
 
-Jeu pour apprendre à programmer : chaque élève (ou chaque équipe) programme son robot avec des blocs inspirés de Scratch, puis l'envoie sur une course ou dans une arène de combat. Le maître voit en direct l'écran de chaque élève.
+Jeu pour apprendre à programmer : chaque élève programme son robot avec des blocs inspirés de Scratch, puis l'envoie sur une course ou dans une arène de combat. Le maître voit en direct l'écran de chaque élève.
 
 Fait avec Godot 4.7.2 (rendu « Compatibility », donc WebGL 2 dans le navigateur).
 
@@ -85,6 +85,8 @@ En test individuel de combat, un mannequin sert de cible.
 - **Variables** : mettre [variable] à X, ajouter X à [variable], et la comparaison `a < = > b`. Dans une case de nombre, on peut écrire le nom d'une variable, ou `x`, `y`, `direction`, `vie`, `energie`.
 
 Le bloc en cours d'exécution est surligné en jaune.
+
+Sur la carte, il y a une ligne tous les 50 pas et une ligne plus foncée tous les 100 pas, avec des graduations sur les bords. Quand on passe la souris sur la carte, on voit la position et la distance en pas depuis son robot.
 
 ## Exporter le jeu (à faire une fois)
 

@@ -9,6 +9,8 @@ var focus_id := ""            # robot de l'eleve (mis en valeur)
 var _map: Dictionary = {}
 var _disp: Array = []         # positions affichees (lissees)
 var _font: Font
+var _hover := false           # souris au-dessus de la carte
+var _hover_pos := Vector2.ZERO
 
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const MECHA := preload("res://assets/sprites/mecha.png")
@@ -39,6 +41,12 @@ func set_sim(p_mid: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var lm := get_local_mouse_position()
+	var over := Rect2(Vector2.ZERO, size).has_point(lm) and is_visible_in_tree()
+	if over or _hover:
+		_hover = over
+		_hover_pos = lm
+		queue_redraw()
 	if mid < 0 or not Net.sims.has(mid):
 		return
 	var snap: Dictionary = Net.sims[mid]["snap"]
@@ -75,11 +83,13 @@ func _draw() -> void:
 	draw_set_transform(off, 0.0, Vector2(s, s))
 	var race: bool = _map["mode"] == "race"
 	draw_rect(Rect2(0, 0, Maps.SIZE, Maps.SIZE), Color("eef1f4") if race else Color("e4ead9"))
-	# quadrillage : un carreau = 100 pas
-	for i in range(1, 10):
-		var c := Color(0, 0, 0, 0.06)
-		draw_line(Vector2(i * 100, 0), Vector2(i * 100, Maps.SIZE), c, 1.0)
-		draw_line(Vector2(0, i * 100), Vector2(Maps.SIZE, i * 100), c, 1.0)
+	# quadrillage : une ligne tous les 50 pas, plus foncee tous les 100 pas
+	for i in range(1, 20):
+		var major := i % 2 == 0
+		var c := Color(0.15, 0.25, 0.45, 0.4 if major else 0.2)
+		var w := (2.0 if major else 1.0) / maxf(s, 0.01)   # epaisseur fixe a l'ecran
+		draw_line(Vector2(i * 50, 0), Vector2(i * 50, Maps.SIZE), c, w)
+		draw_line(Vector2(0, i * 50), Vector2(Maps.SIZE, i * 50), c, w)
 	for h in _map["hospitals"]:
 		draw_rect(h, Color("ffffff"))
 		draw_rect(h, Color("d62828"), false, 4.0)
@@ -115,7 +125,73 @@ func _draw() -> void:
 		draw_polyline(pts, Color("7a4a2c"), 2.0)
 	_draw_sim()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_rulers(off, s)
 	_draw_texts(off, s)
+	_draw_hover(off, s)
+
+
+## Graduations en pas sur les bords (x en haut, y a gauche, y vers le haut comme Scratch).
+func _draw_rulers(off: Vector2, s: float) -> void:
+	var fs := 11
+	var bg := Color(1, 1, 1, 0.8)
+	var fg := Color("1d3557")
+	for i in range(1, 10):
+		var v := i * 100
+		var tx := str(v)
+		var tw := _font.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var px := off + Vector2(v * s - tw / 2.0, 2)
+		draw_rect(Rect2(px - Vector2(2, 0), Vector2(tw + 4, fs + 3)), bg)
+		draw_string(_font, px + Vector2(0, fs), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
+		var ty := str(int(Maps.SIZE) - v)
+		var py := off + Vector2(2, v * s - fs / 2.0)
+		var tw2 := _font.get_string_size(ty, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_rect(Rect2(py - Vector2(0, 1), Vector2(tw2 + 4, fs + 3)), bg)
+		draw_string(_font, py + Vector2(2, fs), ty, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
+
+
+## Position de la souris en pas, et distance depuis le robot de l'eleve.
+func _draw_hover(off: Vector2, s: float) -> void:
+	if not _hover or s <= 0.0:
+		return
+	var w := (_hover_pos - off) / s
+	if w.x < 0 or w.y < 0 or w.x > Maps.SIZE or w.y > Maps.SIZE:
+		return
+	var lines := ["x : %d   y : %d" % [int(w.x), int(Maps.SIZE - w.y)]]
+	var robot := _focus_pos()
+	if robot.x >= 0.0:
+		var d := robot.distance_to(w)
+		draw_dashed_line(off + robot * s, _hover_pos, Color("e63946"), 2.0, 6.0)
+		lines.append("%d pas depuis ton robot" % int(round(d)))
+		var dx := int(round(w.x - robot.x))
+		var dy := int(round(robot.y - w.y))
+		lines.append("(%+d en x, %+d en y)" % [dx, dy])
+	draw_line(_hover_pos - Vector2(8, 0), _hover_pos + Vector2(8, 0), Color.BLACK, 1.0)
+	draw_line(_hover_pos - Vector2(0, 8), _hover_pos + Vector2(0, 8), Color.BLACK, 1.0)
+	var fs := 13
+	var bw := 0.0
+	for l in lines:
+		bw = maxf(bw, _font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var bh := lines.size() * (fs + 4) + 6.0
+	var bp := _hover_pos + Vector2(14, 14)
+	if bp.x + bw + 12 > size.x:
+		bp.x = _hover_pos.x - bw - 26
+	if bp.y + bh > size.y:
+		bp.y = _hover_pos.y - bh - 10
+	draw_rect(Rect2(bp, Vector2(bw + 12, bh)), Color(0.1, 0.12, 0.16, 0.9))
+	for i in lines.size():
+		draw_string(_font, bp + Vector2(6, 4 + (i + 1) * (fs + 4) - 4), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+
+
+## Position du robot de l'eleve (ou son point de depart si aucune partie), (-1,-1) si inconnu.
+func _focus_pos() -> Vector2:
+	if mid >= 0 and Net.sims.has(mid):
+		var meta: Array = Net.sims[mid]["info"]["meta"]
+		for i in meta.size():
+			if meta[i]["id"] == focus_id and i < _disp.size():
+				return _disp[i][0]
+	elif _map["mode"] == "race":
+		return Vector2(_map["start"].end.x + Simulation.R + 10.0, _map["lanes"][0])
+	return Vector2(-1, -1)
 
 
 func _draw_ellipse(c: Vector2, r: Vector2, col: Color) -> void:
@@ -274,5 +350,6 @@ func _draw_texts(off: Vector2, s: float) -> void:
 		draw_string_outline(_font, bp2, big, HORIZONTAL_ALIGNMENT_LEFT, -1, bs, 8, Color(0, 0, 0, 0.8))
 		draw_string(_font, bp2, big, HORIZONTAL_ALIGNMENT_LEFT, -1, bs, big_col)
 	var tl := "Temps : " + UiTheme.fmt_time(float(snap["tl"]))
-	draw_string_outline(_font, Vector2(8, 20), tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
-	draw_string(_font, Vector2(8, 20), tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	var tpos := Vector2(off.x + 40, off.y + Maps.SIZE * s - 10)
+	draw_string_outline(_font, tpos, tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+	draw_string(_font, tpos, tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)

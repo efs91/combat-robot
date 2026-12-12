@@ -75,7 +75,7 @@ func _build_menu() -> void:
 	v.add_child(sub)
 	v.add_child(HSeparator.new())
 
-	name_edit = _field(v, "Ton prénom (ou celui de ton équipe)", _cfg.get_value("menu", "name", ""))
+	name_edit = _field(v, "Ton prénom", _cfg.get_value("menu", "name", ""))
 	name_edit.max_length = 24
 	var default_addr := "127.0.0.1"
 	if OS.has_feature("web"):
