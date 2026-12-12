@@ -124,6 +124,7 @@ func _draw() -> void:
 		pts.append(pts[0])
 		draw_polyline(pts, Color("7a4a2c"), 2.0)
 	_draw_sim()
+	_draw_preview()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_rulers(off, s)
 	_draw_texts(off, s)
@@ -135,15 +136,15 @@ func _draw_rulers(off: Vector2, s: float) -> void:
 	var fs := 11
 	var bg := Color(1, 1, 1, 0.8)
 	var fg := Color("1d3557")
-	for i in range(1, 10):
+	for i in range(0, 10):
 		var v := i * 100
 		var tx := str(v)
 		var tw := _font.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var px := off + Vector2(v * s - tw / 2.0, 2)
+		var px := off + Vector2(maxf(v * s - tw / 2.0, 2.0), 2)
 		draw_rect(Rect2(px - Vector2(2, 0), Vector2(tw + 4, fs + 3)), bg)
 		draw_string(_font, px + Vector2(0, fs), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
-		var ty := str(int(Maps.SIZE) - v)
-		var py := off + Vector2(2, v * s - fs / 2.0)
+		var ty := str(int(Maps.SIZE) - v - 100)
+		var py := off + Vector2(2, minf((v + 100) * s - fs / 2.0, Maps.SIZE * s - fs - 4.0))
 		var tw2 := _font.get_string_size(ty, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_rect(Rect2(py - Vector2(0, 1), Vector2(tw2 + 4, fs + 3)), bg)
 		draw_string(_font, py + Vector2(2, fs), ty, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
@@ -191,7 +192,31 @@ func _focus_pos() -> Vector2:
 				return _disp[i][0]
 	elif _map["mode"] == "race":
 		return Vector2(_map["start"].end.x + Simulation.R + 10.0, _map["lanes"][0])
+	elif not _map["spawns"].is_empty():
+		return _map["spawns"][0]
 	return Vector2(-1, -1)
+
+
+## Hors partie : le personnage attend (animation de repos) a son point de depart.
+func _draw_preview() -> void:
+	if mid >= 0 and Net.sims.has(mid):
+		return
+	var pos := _focus_pos()
+	if pos.x < 0.0:
+		return
+	var race: bool = _map["mode"] == "race"
+	var col := Color("ffd166")
+	var t := Time.get_ticks_msec() / 1000.0
+	var cell := Vector2i(int(t * 5.0) % 4, 3) if race else Vector2i(0, 4)
+	var tex: Texture2D = GLOUPON if race else MECHA
+	draw_circle(pos, Simulation.R + 9.0, Color(1, 0.88, 0.3, 0.45))
+	draw_circle(pos, Simulation.R, Color(col, 0.35))
+	draw_arc(pos, Simulation.R, 0, TAU, 28, col.darkened(0.2), 3.0)
+	var src := Rect2(cell.x * CELL, cell.y * CELL, CELL, CELL)
+	var mod := col.lightened(0.35) if race else Color.WHITE
+	draw_texture_rect_region(tex, Rect2(pos.x - SPRITE / 2.0, pos.y - SPRITE + 6.0, SPRITE, SPRITE), src, mod)
+	if race:
+		queue_redraw()   # animation de repos
 
 
 func _draw_ellipse(c: Vector2, r: Vector2, col: Color) -> void:
