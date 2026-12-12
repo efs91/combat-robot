@@ -86,7 +86,7 @@ Comme dans Scratch : les blocs s'emboîtent comme des pièces de puzzle et se po
 - **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.
 - **Capteurs** (dans les « si » et les « jusqu'à ») : `un` / `pas de` + `mur | obstacle | trou | ennemi` + une zone :
   - « juste devant » : au contact, à moins de 30 pas ;
-  - « devant » : plus loin (300 pas, ou 500 pour un ennemi) ;
+  - « devant » : sans limite de distance, en ligne droite (un mur cache un ennemi) ;
   - la même chose derrière, au-dessus (= à gauche du robot) et en dessous (= à droite du robot).
 
   Les murs cachent les ennemis.
