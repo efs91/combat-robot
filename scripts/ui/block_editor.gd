@@ -1,9 +1,9 @@
 class_name BlockEditor
 extends HBoxContainer
-## Editeur de blocs facon Scratch : palette a gauche, programme a droite.
-## Glisser un bloc de la palette vers le programme pour l'ajouter,
-## le glisser dans un "repeter" / "si" pour l'imbriquer,
-## le glisser sur la palette pour le supprimer.
+## Editeur de blocs facon Scratch : palette a gauche, plan de travail libre a droite.
+## Les blocs forment des piles posees ou l'on veut. Attraper un bloc emporte ceux du dessous.
+## Seules les piles sous "quand le programme est lance" s'executent.
+## Glisser sur la palette pour supprimer.
 
 signal program_changed
 
@@ -17,7 +17,7 @@ var palette_scroll: ScrollContainer
 var palette_box: VBoxContainer
 var ws_panel: PanelContainer
 var ws_scroll: ScrollContainer
-var ws_root: VBoxContainer
+var ws_root: Control
 var trash_label: Label
 
 var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
@@ -98,16 +98,10 @@ func _build_workspace() -> void:
 	add_child(ws_panel)
 	ws_scroll = ScrollContainer.new()
 	ws_panel.add_child(ws_scroll)
-	var m := MarginContainer.new()
-	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	m.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side in ["left", "top", "right", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, 12)
-	ws_scroll.add_child(m)
-	ws_root = UiTheme.vbox(3)
-	ws_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ws_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	m.add_child(ws_root)
+	ws_root = Control.new()   # plan de travail libre : les piles y sont placees en x, y
+	ws_root.mouse_filter = Control.MOUSE_FILTER_PASS
+	ws_root.custom_minimum_size = Vector2(900, 700)
+	ws_scroll.add_child(ws_root)
 
 
 func _scroll_palette_to(cid: String) -> void:
@@ -115,21 +109,10 @@ func _scroll_palette_to(cid: String) -> void:
 		palette_scroll.scroll_vertical = int(_cat_headers[cid].position.y)
 
 
-func _block_style(col: Color, hl: bool) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = col
-	s.set_corner_radius_all(6)
-	s.content_margin_left = 8
-	s.content_margin_right = 8
-	s.content_margin_top = 5
-	s.content_margin_bottom = 5
+func _block_style(col: Color, hl: bool, hat: bool = false) -> StyleBox:
 	if hl:
-		s.set_border_width_all(3)
-		s.border_color = HIGHLIGHT
-	else:
-		s.border_width_bottom = 3
-		s.border_color = col.darkened(0.25)
-	return s
+		return PuzzleStyle.new(col, HIGHLIGHT, 3.0, hat)
+	return PuzzleStyle.new(col, col.darkened(0.3), 1.5, hat)
 
 
 func _block_label(text: String) -> Label:
@@ -148,7 +131,7 @@ func _build_block(b: Dictionary, interactive: bool, depth: int, anc: Array) -> P
 	var col := BlockDefs.color_of(type)
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	panel.add_theme_stylebox_override("panel", _block_style(col, false))
+	panel.add_theme_stylebox_override("panel", _block_style(col, false, BlockDefs.shape_of(type) == "hat"))
 	panel.set_meta("bid", int(b["id"]))
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var v := VBoxContainer.new()
@@ -299,10 +282,12 @@ func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Contr
 	m.mouse_filter = Control.MOUSE_FILTER_PASS
 	var holder := PanelContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
-	holder.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WORKSPACE.darkened(0.04), 4, 4))
+	var hb := UiTheme.box(UiTheme.WORKSPACE.darkened(0.04), 4, 4)
+	hb.content_margin_top = 8   # place pour la piece du premier bloc
+	holder.add_theme_stylebox_override("panel", hb)
 	m.add_child(holder)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
+	v.add_theme_constant_override("separation", 0)
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.custom_minimum_size = Vector2(60, 22)
 	holder.add_child(v)
@@ -319,7 +304,7 @@ func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Contr
 # ================================================================ rendu
 
 func set_program(p: Array) -> void:
-	program = p
+	program = p if BlockDefs.is_stacks(p) else BlockDefs.sanitize(p)
 	_render()
 
 
@@ -338,12 +323,49 @@ func _render() -> void:
 		c.queue_free()
 	_lists.clear()
 	_widgets.clear()
-	for b in program:
-		ws_root.add_child(_build_block(b, true, 0, []))
-	if program.is_empty():
-		ws_root.add_child(UiTheme.label("Glisse des blocs ici pour programmer ton robot !", 16, Color("8a93a3")))
-	_lists.append({"node": ws_root, "arr": program, "depth": 0, "anc": []})
+	var has_start := false
+	for st in program:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 0)
+		box.mouse_filter = Control.MOUSE_FILTER_PASS
+		box.position = Vector2(float(st["x"]), float(st["y"]))
+		box.set_meta("stack", int(st["id"]))
+		ws_root.add_child(box)
+		for b in st["c"]:
+			box.add_child(_build_block(b, true, 0, []))
+			has_start = has_start or b["t"] == "start"
+		_lists.append({"node": box, "arr": st["c"], "depth": 0, "anc": [], "stack": st})
+	if not has_start:
+		var hint := UiTheme.label("Pour que ton robot bouge, colle tes blocs sous « quand le programme est lancé » (catégorie Événements).", 14, Color("8a93a3"))
+		hint.position = Vector2(12, 4)
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ws_root.add_child(hint)
+	_fit_canvas.call_deferred()
 	_apply_highlight()
+
+
+## Agrandit le plan de travail pour contenir toutes les piles (+ de la marge).
+func _fit_canvas() -> void:
+	var need := ws_scroll.size
+	for ch in ws_root.get_children():
+		if ch.has_meta("stack"):
+			var c := ch as Control
+			need = need.max(c.position + c.get_combined_minimum_size() + Vector2(300, 300))
+	ws_root.custom_minimum_size = need
+
+
+## Pile (dict) qui contient cette liste, ou {}.
+func _stack_of(arr: Array) -> Dictionary:
+	for st in program:
+		if is_same(st["c"], arr):
+			return st
+	return {}
+
+
+func _remove_empty_stacks() -> void:
+	for i in range(program.size() - 1, -1, -1):
+		if (program[i]["c"] as Array).is_empty():
+			program.remove_at(i)
 
 
 func set_highlight(id: int) -> void:
@@ -358,7 +380,7 @@ func _apply_highlight() -> void:
 		var w: PanelContainer = _widgets[id]
 		if is_instance_valid(w):
 			var type := str(_find_type(id))
-			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), id == _highlight))
+			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), id == _highlight, type == "start"))
 
 
 func _find_type(id: int) -> String:
@@ -372,11 +394,12 @@ func get_ui_state() -> Dictionary:
 	var dt := ""
 	if not _drag.is_empty():
 		dt = BlockDefs.block_text(_drag["block"])
-	return {"ws": ws_scroll.scroll_vertical, "pal": palette_scroll.scroll_vertical, "drag": dt}
+	return {"ws": ws_scroll.scroll_vertical, "wsx": ws_scroll.scroll_horizontal, "pal": palette_scroll.scroll_vertical, "drag": dt}
 
 
 func apply_ui_state(st: Dictionary) -> void:
 	ws_scroll.scroll_vertical = int(st.get("ws", 0))
+	ws_scroll.scroll_horizontal = int(st.get("wsx", 0))
 	palette_scroll.scroll_vertical = int(st.get("pal", 0))
 
 
@@ -432,13 +455,14 @@ func _begin_drag() -> void:
 			_press = {}
 			return
 		blocks = (fp[0] as Array).slice(fp[1])
-		_drag = {"block": blocks[0], "blocks": blocks, "new": false, "off": _press["off"]}
+		_drag = {"block": blocks[0], "blocks": blocks, "new": false, "off": _press["off"],
+			"src_arr": fp[0], "src_i": fp[1]}
 		for b in blocks:
 			if _widgets.has(int(b["id"])):
 				_widgets[int(b["id"])].modulate.a = 0.35
 	_press = {}
 	var gv := VBoxContainer.new()
-	gv.add_theme_constant_override("separation", 3)
+	gv.add_theme_constant_override("separation", 0)
 	gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for b in blocks:
 		gv.add_child(_build_block(b, false, 0, []))
@@ -478,6 +502,8 @@ func _process(delta: float) -> void:
 			ws_scroll.scroll_vertical -= int(600 * delta)
 		elif mp.y > r.end.y - 30:
 			ws_scroll.scroll_vertical += int(600 * delta)
+	if mp.y > r.position.y and mp.y < r.end.y and mp.x > r.end.x - 30 and mp.x < r.end.x:
+		ws_scroll.scroll_horizontal += int(600 * delta)
 
 
 func _compute_drop(mp: Vector2) -> Dictionary:
@@ -485,21 +511,40 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 		return {"delete": true}
 	if not ws_panel.get_global_rect().has_point(mp):
 		return {}
-	var best: Dictionary = {}
+	var new_pos: Vector2 = (mp - _drag["off"] - ws_root.global_position).max(Vector2.ZERO)
 	var drag_ids: Array = []
 	for b in _drag["blocks"]:
 		drag_ids.append(int(b["id"]))
+	var whole_stack: bool = not _drag["new"] and int(_drag.get("src_i", -1)) == 0 \
+		and not _stack_of(_drag.get("src_arr", [])).is_empty()
+	# un evenement se pose seul, ou au-dessus d'une pile qui n'en a pas
+	if _drag["blocks"][0]["t"] == "start":
+		for L in _lists:
+			if not L.has("stack") or L["arr"].is_empty() or L["arr"][0]["t"] == "start":
+				continue
+			if not _drag["new"] and is_same(L["arr"], _drag.get("src_arr")):
+				continue
+			var node: Control = L["node"]
+			var top := Rect2(node.global_position + Vector2(-30, -60), Vector2(node.size.x + 60, 80))
+			if top.has_point(mp):
+				return {"top": L, "line": Rect2(node.global_position.x, node.global_position.y - 3.0, maxf(node.size.x, 160.0), 4.0)}
+		return {"new": new_pos}
+	var best: Dictionary = {}
 	for L in _lists:
 		var node: Control = L["node"]
 		if not is_instance_valid(node) or not node.is_visible_in_tree():
 			continue
 		if not _drag["new"] and _shares(L["anc"], drag_ids):
 			continue
-		var rect := ws_panel.get_global_rect() if L["depth"] == 0 else node.get_global_rect().grow(3)
+		if whole_stack and is_same(L["arr"], _drag["src_arr"]):
+			continue   # on deplace toute la pile : elle ne se colle pas a elle-meme
+		var rect := node.get_global_rect().grow(3)
+		if L.has("stack"):
+			rect = node.get_global_rect().grow_individual(16, 10, 16, 34)
 		if rect.has_point(mp) and (best.is_empty() or L["depth"] > best["depth"]):
 			best = L
 	if best.is_empty():
-		return {}
+		return {"new": new_pos}
 	var node: Control = best["node"]
 	var kids: Array = []
 	for ch in node.get_children():
@@ -510,12 +555,16 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 	if not kids.is_empty():
 		var last: Control = kids.back()
 		y = last.global_position.y + last.size.y + 1.0
-	for i in kids.size():
-		var r: Rect2 = kids[i].get_global_rect()
+	for k in kids.size():
+		var r: Rect2 = kids[k].get_global_rect()
 		if mp.y < r.get_center().y:
-			idx = i
+			idx = k
 			y = r.position.y - 2.0
 			break
+	var arr: Array = best["arr"]
+	if idx == 0 and not arr.is_empty() and arr[0]["t"] == "start":
+		idx = 1   # rien au-dessus d'un evenement
+		y = kids[0].get_global_rect().end.y + 1.0 if kids.size() > 0 else y
 	return {"L": best, "index": idx, "line": Rect2(node.global_position.x, y - 1.0, maxf(node.size.x, 160.0), 4.0)}
 
 
@@ -527,39 +576,55 @@ func _shares(a: Array, b: Array) -> bool:
 
 
 func _end_drag() -> void:
-	var block: Dictionary = _drag["block"]
 	var blocks: Array = _drag["blocks"]
 	var n := blocks.size()
 	var is_new: bool = _drag["new"]
+	var src_arr: Array = _drag.get("src_arr", [])
+	var src_i: int = _drag.get("src_i", -1)
 	var changed := false
 	if _drop.has("delete"):
 		if not is_new:
-			var fp := BlockDefs.find_parent(program, int(block["id"]))
-			if not fp.is_empty():
+			for k in n:
+				src_arr.remove_at(src_i)
+			changed = true
+	elif _drop.has("new"):
+		var pos: Vector2 = _drop["new"]
+		var src_stack := _stack_of(src_arr) if not is_new else {}
+		if not is_new and src_i == 0 and not src_stack.is_empty():
+			src_stack["x"] = pos.x   # toute la pile : on la deplace
+			src_stack["y"] = pos.y
+		else:
+			if not is_new:
 				for k in n:
-					fp[0].remove_at(fp[1])
-				changed = true
+					src_arr.remove_at(src_i)
+			program.append(BlockDefs.make_stack(blocks, pos.x, pos.y))
+		changed = true
+	elif _drop.has("top"):
+		var arr: Array = _drop["top"]["arr"]
+		if not is_new:
+			for k in n:
+				src_arr.remove_at(src_i)
+		for k in n:
+			arr.insert(k, blocks[k])
+		changed = true
 	elif _drop.has("L"):
 		var arr: Array = _drop["L"]["arr"]
 		var idx: int = _drop["index"]
 		var ok := true
 		if not is_new:
-			var fp := BlockDefs.find_parent(program, int(block["id"]))
-			if not fp.is_empty():
-				var parr: Array = fp[0]
-				var pi: int = fp[1]
-				if is_same(parr, arr) and idx >= pi and idx <= pi + n:
-					ok = false   # depose a sa propre place : rien ne change
-				else:
-					if is_same(parr, arr) and pi < idx:
-						idx -= n
-					for k in n:
-						parr.remove_at(pi)
+			if is_same(src_arr, arr) and idx >= src_i and idx <= src_i + n:
+				ok = false   # depose a sa propre place : rien ne change
+			else:
+				if is_same(src_arr, arr) and src_i < idx:
+					idx -= n
+				for k in n:
+					src_arr.remove_at(src_i)
 		if ok:
 			idx = clampi(idx, 0, arr.size())
 			for k in n:
 				arr.insert(idx + k, blocks[k])
 			changed = true
+	_remove_empty_stacks()
 	if _ghost != null:
 		_ghost.queue_free()
 		_ghost = null

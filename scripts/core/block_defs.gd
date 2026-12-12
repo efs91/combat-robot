@@ -2,7 +2,11 @@ class_name BlockDefs
 extends RefCounted
 ## Catalogue des blocs de programmation (facon Scratch).
 ##
-## Un programme est un Array de blocs. Un bloc est un Dictionary :
+## Un programme est un Array de piles posees librement (comme Scratch) :
+##   { "t": "stack", "id": int, "x": float, "y": float, "c": [blocs] }
+## Seules les piles qui commencent par l'evenement "quand le programme est lance" s'executent.
+## (Ancien format : un simple Array de blocs ; sanitize() le convertit.)
+## Un bloc est un Dictionary :
 ##   { "id": int, "t": "move", "p": {"n": "50"}, "c": [...], "e": [...] }
 ##   - "p" : parametres (texte saisi par l'eleve, ou "cond" pour une condition)
 ##   - "c" : blocs a l'interieur (repeter, si...)
@@ -12,6 +16,7 @@ extends RefCounted
 ##     "a": "compteur", "o": "<"|"="|">", "b": "10" }
 
 const CATEGORIES := [
+	{"id": "evenements", "name": "Événements", "color": "ffbf00"},
 	{"id": "mouvement", "name": "Mouvement", "color": "4c97ff"},
 	{"id": "capteurs", "name": "Capteurs", "color": "2bb673"},
 	{"id": "controle", "name": "Contrôle", "color": "ffab19"},
@@ -19,8 +24,9 @@ const CATEGORIES := [
 	{"id": "variables", "name": "Variables", "color": "ff7a1a"},
 ]
 
-## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon)
+## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon), "hat" (evenement)
 const DEFS := {
+	"start": {"cat": "evenements", "text": "quand le programme est lancé", "p": {}, "shape": "hat"},
 	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
 	"back": {"cat": "mouvement", "text": "reculer de {n} pas", "p": {"n": "50"}},
 	"turn_r": {"cat": "mouvement", "text": "pivoter à droite de {n} degrés", "p": {"n": "90"}},
@@ -64,6 +70,9 @@ const OP_OPTIONS := ["<", "=", ">"]
 
 ## Contenu de la palette, par categorie. Chaque entree : [type, preset de parametres]
 const PALETTE := {
+	"evenements": [
+		["start", {}],
+	],
 	"mouvement": [
 		["move", {}], ["back", {}], ["turn_r", {}], ["turn_l", {}],
 		["add_x", {}], ["add_y", {}], ["jump", {}],
@@ -188,9 +197,61 @@ static func speed_factor(block_count: int) -> float:
 	return clampf(1.0 + (12.0 - block_count) * 0.1, 0.4, 2.0)
 
 
+## Le programme est-il au format "piles" ?
+static func is_stacks(prog) -> bool:
+	if not (prog is Array):
+		return false
+	for b in prog:
+		if b is Dictionary and str(b.get("t", "")) == "stack":
+			return true
+	return false
+
+
+## Nouvelle pile.
+static func make_stack(blocks: Array, x: float, y: float) -> Dictionary:
+	return {"t": "stack", "id": new_id(), "x": x, "y": y, "c": blocks}
+
+
+## Blocs a executer : ceux des piles qui commencent par "quand le programme est lance"
+## (de haut en bas). Ancien format : tout le programme.
+static func runnable(prog: Array) -> Array:
+	if not is_stacks(prog):
+		return prog
+	var stacks: Array = []
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "stack":
+			var c: Array = st.get("c", [])
+			if not c.is_empty() and c[0] is Dictionary and str(c[0].get("t", "")) == "start":
+				stacks.append(st)
+	stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("y", 0)) < float(b.get("y", 0)))
+	var out: Array = []
+	for st in stacks:
+		out.append_array((st["c"] as Array).slice(1))
+	return out
+
+
 ## Nettoie un programme recu (reseau, fichier) : types connus, ids entiers, taille limitee.
+## Renvoie toujours le format "piles" (un programme vide = juste l'evenement de depart).
 static func sanitize(prog) -> Array:
-	return _sanitize(prog, 0, [0])
+	var counter := [0]
+	if not is_stacks(prog):
+		var blocks := _sanitize(prog, 0, counter)
+		if blocks.is_empty() or blocks[0]["t"] != "start":
+			blocks.push_front(make("start"))
+		return [make_stack(blocks, 20.0, 20.0)]
+	var out: Array = []
+	for st in prog:
+		if not (st is Dictionary) or str(st.get("t", "")) != "stack":
+			continue
+		var c := _sanitize(st.get("c", []), 0, counter)
+		if c.is_empty():
+			continue
+		out.append({"t": "stack", "id": int(st.get("id", new_id())),
+			"x": clampf(float(st.get("x", 20)), 0.0, 4000.0),
+			"y": clampf(float(st.get("y", 20)), 0.0, 4000.0), "c": c})
+		if out.size() >= 60:
+			break
+	return out
 
 
 static func _sanitize(prog, depth: int, counter: Array) -> Array:
@@ -203,6 +264,8 @@ static func _sanitize(prog, depth: int, counter: Array) -> Array:
 		var type := str(b.get("t", ""))
 		if not DEFS.has(type):
 			continue
+		if type == "start" and (depth > 0 or not out.is_empty()):
+			continue   # un evenement ne peut etre qu'en haut d'une pile
 		counter[0] += 1
 		if counter[0] > MAX_BLOCKS:
 			break

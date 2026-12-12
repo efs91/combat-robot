@@ -79,6 +79,8 @@ En test individuel de combat, un mannequin sert de cible.
 
 ## Les blocs
 
+Comme dans Scratch : les blocs s'emboîtent comme des pièces de puzzle et se posent librement sur le plan de travail. **Seules les piles collées sous l'événement « quand le programme est lancé »** (catégorie Événements) s'exécutent. Attraper un bloc emporte ceux du dessous ; on peut ainsi séparer et recoller des morceaux de programme.
+
 - **Mouvement** : avancer / reculer de X pas, pivoter à droite / à gauche de X degrés, ajouter X à x, ajouter X à y (comme dans Scratch, y vers le haut), sauter.
 - **Actions** : tirer, sortir le bouclier, ranger le bouclier.
 - **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.

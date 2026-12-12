@@ -17,6 +17,20 @@ func frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+func stack_list(ed: BlockEditor, arr: Array) -> Dictionary:
+	for L in ed._lists:
+		if L.has("stack") and is_same(L["arr"], arr):
+			return L
+	return {}
+
+
+func inner_list(ed: BlockEditor, arr: Array) -> Dictionary:
+	for L in ed._lists:
+		if is_same(L["arr"], arr):
+			return L
+	return {}
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -41,49 +55,69 @@ func _run() -> void:
 	ed.set_program([rep])
 	ed.program_changed.emit()
 	await frames(3)
-	check(ed._lists.size() == 2, "zones de depot : racine + interieur de la boucle")
-	# glisser-deposer simule : ajout d'un bloc "sauter" a la fin
+	check(ed.program.size() == 1 and ed.program[0]["c"][0]["t"] == "start", "ancien programme : place sous l'evenement")
+	check(ed._lists.size() == 2, "zones de depot : pile + interieur de la boucle")
+	var S: Array = ed.program[0]["c"]
+	var loop: Dictionary = S[1]
+	# ajout d'un bloc "sauter" a la fin de la pile
 	var jb := BlockDefs.make("jump")
 	ed._drag = {"block": jb, "blocks": [jb], "new": true, "off": Vector2.ZERO}
-	ed._drop = {"L": ed._lists.back(), "index": 1}
+	ed._drop = {"L": stack_list(ed, S), "index": 3}
 	ed._end_drag()
-	check(ed.program.size() == 2 and ed.program[1]["t"] == "jump", "ajout par glisser-deposer")
+	check(S.size() == 3 and S[2]["t"] == "jump", "ajout par glisser-deposer")
 	# deplacement du bloc "sauter" dans la boucle
 	await frames(1)
-	var inner: Dictionary = {}
-	for L in ed._lists:
-		if L["depth"] == 1:
-			inner = L
-	ed._drag = {"block": ed.program[1], "blocks": [ed.program[1]], "new": false, "off": Vector2.ZERO}
-	ed._drop = {"L": inner, "index": 0}
+	ed._drag = {"block": S[2], "blocks": [S[2]], "new": false, "off": Vector2.ZERO, "src_arr": S, "src_i": 2}
+	ed._drop = {"L": inner_list(ed, loop["c"]), "index": 0}
 	ed._end_drag()
-	check(ed.program.size() == 1 and ed.program[0]["c"][0]["t"] == "jump", "imbrication dans la boucle")
+	check(S.size() == 2 and loop["c"][0]["t"] == "jump", "imbrication dans la boucle")
 	# suppression du dernier bloc de la boucle
 	await frames(1)
-	ed._drag = {"block": ed.program[0]["c"][1], "blocks": [ed.program[0]["c"][1]], "new": false, "off": Vector2.ZERO}
+	ed._drag = {"block": loop["c"][1], "blocks": [loop["c"][1]], "new": false, "off": Vector2.ZERO, "src_arr": loop["c"], "src_i": 1}
 	ed._drop = {"delete": true}
 	ed._end_drag()
-	check(ed.program[0]["c"].size() == 1, "suppression")
-	# sortir un bloc de la boucle (comme Scratch : il emporte ceux du dessous)
+	check(loop["c"].size() == 1, "suppression")
+	# sortir des blocs de la boucle et les poser a cote (nouvelle pile, qui ne s'execute pas)
 	await frames(1)
-	ed.program[0]["c"].append(BlockDefs.make("move", {"n": "5"}))
+	loop["c"].append(BlockDefs.make("move", {"n": "5"}))
 	ed._render()
 	await frames(1)
-	var w_in: Control = ed._widgets[int(ed.program[0]["c"][0]["id"])]
+	var jid := int(loop["c"][0]["id"])
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
-	ed._on_block_gui(ev, int(ed.program[0]["c"][0]["id"]), w_in)
-	ed._on_block_gui(ev.duplicate(), int(ed.program[0]["id"]), ed._widgets[int(ed.program[0]["id"])])
-	check(ed._press["id"] == int(ed.program[0]["c"][0]["id"]), "clic sur un bloc interieur : c'est lui qui est pris")
+	ed._on_block_gui(ev, jid, ed._widgets[jid])
+	ed._on_block_gui(ev.duplicate(), int(loop["id"]), ed._widgets[int(loop["id"])])
+	check(ed._press["id"] == jid, "clic sur un bloc interieur : c'est lui qui est pris")
 	ed._begin_drag()
 	check(ed._drag["blocks"].size() == 2, "il emporte le bloc du dessous")
-	ed._drop = {"L": ed._lists.back(), "index": 1}
+	ed._drop = {"new": Vector2(300, 250)}
 	ed._end_drag()
-	check(ed.program.size() == 3 and ed.program[0]["c"].is_empty(), "blocs sortis de la boucle")
-	ed.program = [ed.program[0]]
-	ed.program[0]["c"].append(BlockDefs.make("move", {"n": "20"}))
-	ed._render()
+	check(ed.program.size() == 2 and loop["c"].is_empty(), "blocs poses a part (nouvelle pile)")
+	check(BlockDefs.runnable(ed.program).size() == 1, "une pile sans evenement ne s'execute pas")
+	# detacher la boucle de l'evenement
+	ed._drag = {"block": S[1], "blocks": [S[1]], "new": false, "off": Vector2.ZERO, "src_arr": S, "src_i": 1}
+	ed._drop = {"new": Vector2(40, 400)}
+	ed._end_drag()
+	check(ed.program.size() == 3 and BlockDefs.runnable(ed.program).is_empty(), "boucle detachee de l'evenement")
+	# recoller toute la pile "sauter / avancer" sous l'evenement
+	await frames(1)
+	var loose: Dictionary = ed.program[1]
+	ed._drag = {"block": loose["c"][0], "blocks": (loose["c"] as Array).slice(0), "new": false, "off": Vector2.ZERO, "src_arr": loose["c"], "src_i": 0}
+	ed._drop = {"L": stack_list(ed, S), "index": 1}
+	ed._end_drag()
+	check(ed.program.size() == 2 and S.size() == 3 and BlockDefs.runnable(ed.program).size() == 2, "pile recollee sous l'evenement")
+	# deplacer toute une pile
+	var sx: float = ed.program[0]["x"]
+	ed._drag = {"block": S[0], "blocks": S.slice(0), "new": false, "off": Vector2.ZERO, "src_arr": S, "src_i": 0}
+	ed._drop = {"new": Vector2(sx + 100, 80)}
+	ed._end_drag()
+	check(ed.program.size() == 2 and float(ed.program[0]["x"]) == sx + 100, "pile deplacee")
+	# programme pour la suite : repeter jusqu'a mur { avancer de 20 }
+	var rep2 := BlockDefs.make("until", {"cond": {"w": "mur", "z": 0}})
+	rep2["c"].append(BlockDefs.make("move", {"n": "20"}))
+	ed.set_program([rep2])
+	ed.program_changed.emit()
 	scr._flush_program()
 	scr.map_select.select(0)
 	scr._on_test()

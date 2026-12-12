@@ -107,9 +107,12 @@ func _test_combat() -> void:
 func _test_sanitize() -> void:
 	print("Nettoyage")
 	var bad := [{"t": "move", "p": {"n": 5}, "id": 3.0}, {"t": "hack"}, "x", {"t": "repeat", "c": [{"t": "jump"}]}]
-	var s := BlockDefs.sanitize(bad)
-	check(s.size() == 2, "blocs inconnus retires")
+	var s := BlockDefs.runnable(BlockDefs.sanitize(bad))
+	check(s.size() == 2, "blocs inconnus retires, ancien programme place sous l'evenement")
 	check(typeof(s[0]["id"]) == TYPE_INT, "ids entiers")
 	check(s[1]["c"].size() == 1, "enfants conserves")
-	var j = JSON.parse_string(JSON.stringify(_loop_program()))
-	check(BlockDefs.count_blocks(BlockDefs.sanitize(j)) == 6, "aller-retour JSON")
+	var j = JSON.parse_string(JSON.stringify(BlockDefs.sanitize(_loop_program())))
+	check(BlockDefs.count_blocks(BlockDefs.runnable(BlockDefs.sanitize(j))) == 6, "aller-retour JSON")
+	var loose := BlockDefs.sanitize(j)
+	loose.append(BlockDefs.make_stack([BlockDefs.make("jump")], 300, 300))
+	check(BlockDefs.count_blocks(BlockDefs.runnable(loose)) == 6, "pile sans evenement ignoree")

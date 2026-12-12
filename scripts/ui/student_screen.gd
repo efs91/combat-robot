@@ -173,7 +173,7 @@ func _on_my_program(program: Array) -> void:
 
 
 func _update_speed() -> void:
-	var n := BlockDefs.count_blocks(editor.program)
+	var n := BlockDefs.count_blocks(BlockDefs.runnable(editor.program))
 	speed_label.text = "%d bloc%s - vitesse en course x%.1f" % [n, "s" if n > 1 else "", BlockDefs.speed_factor(n)]
 
 

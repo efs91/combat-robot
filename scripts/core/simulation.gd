@@ -106,6 +106,7 @@ func add_robot(id: String, p_name: String, team: int, program: Array, dummy: boo
 
 
 func _set_program_data(r: Robot, program: Array) -> void:
+	program = BlockDefs.runnable(program)
 	r.program = program
 	r.block_count = BlockDefs.count_blocks(program)
 	r.speed_factor = BlockDefs.speed_factor(r.block_count) if speed_bonus else 1.0
