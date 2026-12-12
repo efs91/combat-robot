@@ -13,6 +13,7 @@ const JUMP_LANDING := 0.15     # un saut est un peu plus lent que marcher
 const ROCK_R := 19.0
 const SHOT_SPEED := 450.0
 const SHOT_DMG := 25.0
+const SHOT_R := 16.0           # rayon d'un tir (touche si le capteur "ennemi" le voit)
 const SHOOT_TIME := 0.5
 const MAX_HP := 100.0
 const SHIELD_DRAIN := 30.0     # energie / s quand le bouclier est sorti
@@ -432,7 +433,7 @@ func _sense(r: Robot, what: String, angle_deg: float, max_gap: float) -> bool:
 		"ennemi":
 			for o in robots:
 				if o != r and o.alive and not o.finished and _is_enemy(r, o):
-					if _ray_circle(r.pos, d, o.pos, R + R, max_gap) and _line_clear(r.pos, o.pos):
+					if _ray_circle(r.pos, d, o.pos, R + SHOT_R, max_gap) and _line_clear(r.pos, o.pos):
 						return true
 	return false
 
@@ -627,7 +628,7 @@ func _tick_shots() -> void:
 				break
 			for o in robots:
 				if o.alive and o != s["o"] and _is_enemy(s["o"], o) and o.jump_h < 0.3 \
-						and o.pos.distance_to(s["p"]) < R + 3.0:
+						and o.pos.distance_to(s["p"]) < R + SHOT_R:
 					_hit(o, s["o"])
 					hit = true
 					break

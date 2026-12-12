@@ -15,7 +15,7 @@ var _hover_pos := Vector2.ZERO
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const MECHA := preload("res://assets/sprites/mecha.png")
 const CELL := 192.0
-const SPRITE := 84.0              # taille du personnage dans le monde (en pas)
+const SPRITE := 110.0             # taille du personnage dans le monde (en pas)
 
 
 func _ready() -> void:
@@ -236,8 +236,10 @@ func _draw_sim() -> void:
 		return
 	var meta: Array = sim["info"]["meta"]
 	for p in snap["s"]:
-		draw_circle(p, 5.0, Color("ffd60a"))
-		draw_circle(p, 2.5, Color("fff3b0"))
+		draw_circle(p, Simulation.SHOT_R + 4.0, Color(1.0, 0.45, 0.1, 0.35))
+		draw_circle(p, Simulation.SHOT_R - 2.0, Color("ff7b00"))
+		draw_circle(p, Simulation.SHOT_R - 7.0, Color("ffd60a"))
+		draw_circle(p, 4.0, Color("fff3b0"))
 	var rs: Array = snap["r"]
 	var race: bool = _map["mode"] == "race"
 	# du haut vers le bas : ceux de devant passent par-dessus
