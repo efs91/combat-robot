@@ -398,11 +398,15 @@ func _cond(r: Robot, c) -> bool:
 			">": res = a > b
 			_: res = absf(a - b) < 0.0001
 	else:
-		var z := clampi(int(c.get("z", 0)), 0, 7)
-		var rel: float = [0.0, 180.0, -90.0, 90.0][z / 2]
+		var z := clampi(int(c.get("z", 0)), 0, 11)
 		var just := z % 2 == 0
 		var gap := JUST_GAP if just else (ENEMY_GAP if w == "ennemi" else FAR_GAP)
-		res = _sense(r, w, r.ang + rel, gap)
+		var angle: float
+		if z / 2 < 4:
+			angle = r.ang + [0.0, 180.0, -90.0, 90.0][z / 2]   # par rapport au robot
+		else:
+			angle = -90.0 if z / 2 == 4 else 90.0              # haut / bas de l'ecran
+		res = _sense(r, w, angle, gap)
 	if c.get("n", false):
 		res = not res
 	return res

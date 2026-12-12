@@ -87,7 +87,7 @@ Comme dans Scratch : les blocs s'emboîtent comme des pièces de puzzle et se po
 - **Capteurs** (dans les « si » et les « jusqu'à ») : `un` / `pas de` + `mur | obstacle | trou | ennemi` + une zone :
   - « juste devant » : au contact, à moins de 30 pas ;
   - « devant » : sans limite de distance, en ligne droite (un mur cache un ennemi) ;
-  - la même chose derrière, au-dessus (= à gauche du robot) et en dessous (= à droite du robot).
+  - la même chose derrière, à gauche, à droite (par rapport au robot), au-dessus et en dessous (le haut et le bas de l'écran).
 
   Les murs cachent les ennemis.
 - **Variables** : mettre [variable] à X, ajouter X à [variable], et la comparaison `a < = > b`. Dans une case de nombre, on peut écrire le nom d'une variable, ou `x`, `y`, `direction`, `vie`, `energie`.

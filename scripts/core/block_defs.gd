@@ -56,12 +56,14 @@ const WHAT_OPTIONS := [
 	["ennemi", "ennemi"],
 	["cmp", "comparaison..."],
 ]
-## Zones : index pair = "juste" (contact), impair = a distance.
-## "au-dessus" = a gauche du robot, "en dessous" = a sa droite
-## (quand le robot regarde vers la droite de l'ecran, comme au depart d'une course).
+## Zones : index pair = "juste" (contact), impair = a distance (sans limite).
+## devant / derriere / a gauche / a droite : par rapport au robot (la ou il regarde).
+## au-dessus / en dessous : le haut et le bas de l'ecran, quelle que soit sa direction.
 const ZONE_OPTIONS := [
 	"juste devant", "devant",
 	"juste derrière", "derrière",
+	"juste à gauche", "à gauche",
+	"juste à droite", "à droite",
 	"juste au-dessus", "au-dessus",
 	"juste en dessous", "en dessous",
 ]
