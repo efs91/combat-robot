@@ -331,7 +331,7 @@ func _refresh_status() -> void:
 				txt += "  (modifie ton programme puis Envoyer au robot)"
 			col = UiTheme.GOOD
 	if Net.lobby["locked"]:
-		txt = "Le maître a verrouillé les programmes. " + txt
+		txt = "Le professeur a verrouillé les programmes. " + txt
 		col = UiTheme.BAD.lightened(0.2)
 	status_label.text = txt
 	status_label.add_theme_color_override("font_color", col)

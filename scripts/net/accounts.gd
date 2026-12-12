@@ -1,7 +1,7 @@
 class_name Accounts
 extends RefCounted
 ## Comptes et classes (serveur dedie). Tout est garde dans un fichier JSON.
-##   users   : id -> {id, name, email, salt, hash, admin, confirmed, code, code_exp, code_for,
+##   users   : id -> {id, name, login, email (peut etre vide), salt, hash, admin, confirmed, code, code_exp, code_for,
 ##                    code_sent, classes[], program[], messages[], tokens[], fails, lock_until}
 ##   classes : code -> {code, name, owner}
 
@@ -15,6 +15,7 @@ var users := {}
 var classes := {}
 var next_id := 1
 var _by_email := {}
+var _by_login := {}
 var dirty := false
 
 
@@ -31,7 +32,43 @@ func load_file(p: String) -> void:
 	classes = data.get("classes", {})
 	next_id = int(data.get("next_id", 1))
 	for id in users:
-		_by_email[str(users[id]["email"])] = id
+		var u: Dictionary = users[id]
+		if not u.has("login"):
+			u["login"] = free_login(str(u["email"]).get_slice("@", 0))
+		if not u.has("pending_email"):
+			u["pending_email"] = ""
+		_index(u)
+
+
+func _index(u: Dictionary) -> void:
+	if str(u["email"]) != "":
+		_by_email[str(u["email"])] = u["id"]
+	_by_login[str(u["login"])] = u["id"]
+
+
+static func clean_login(l: String) -> String:
+	return l.strip_edges().to_lower()
+
+
+static func valid_login(l: String) -> bool:
+	return RegEx.create_from_string("^[a-z0-9._-]{3,24}$").search(l) != null
+
+
+## Identifiant libre a partir d'une base (ajoute un numero si besoin).
+func free_login(base: String) -> String:
+	var b := ""
+	for ch in clean_login(base):
+		if "abcdefghijklmnopqrstuvwxyz0123456789._-".contains(ch):
+			b += ch
+	b = b.substr(0, 20)
+	while b.length() < 3:
+		b += "x"
+	var l := b
+	var n := 2
+	while _by_login.has(l):
+		l = b + str(n)
+		n += 1
+	return l
 
 
 func save() -> void:
@@ -79,21 +116,40 @@ func user_by_email(email: String) -> Dictionary:
 	return users.get(id, {})
 
 
-func create_user(p_name: String, email: String, password: String, admin: bool) -> Dictionary:
+func user_by_login(login: String) -> Dictionary:
+	var id = _by_login.get(clean_login(login), "")
+	return users.get(id, {})
+
+
+## Identifiant ou email.
+func user_by_ident(ident: String) -> Dictionary:
+	return user_by_email(ident) if ident.contains("@") else user_by_login(ident)
+
+
+func create_user(p_name: String, login: String, email: String, password: String, admin: bool, confirmed: bool = false) -> Dictionary:
 	var id := "u%d" % next_id
 	next_id += 1
 	var salt := _random_hex(16)
 	var u := {
-		"id": id, "name": p_name, "email": clean_email(email), "salt": salt,
-		"hash": hash_password(password, salt), "admin": admin, "confirmed": false,
+		"id": id, "name": p_name, "login": clean_login(login), "email": clean_email(email),
+		"pending_email": "", "salt": salt,
+		"hash": hash_password(password, salt), "admin": admin, "confirmed": confirmed,
 		"code": "", "code_exp": 0, "code_for": "", "code_sent": 0,
 		"classes": [], "program": [], "messages": [], "tokens": [],
 		"fails": 0, "lock_until": 0, "created": now(),
 	}
 	users[id] = u
-	_by_email[u["email"]] = id
+	_index(u)
 	dirty = true
 	return u
+
+
+func set_email(u: Dictionary, email: String) -> void:
+	_by_email.erase(str(u["email"]))
+	u["email"] = clean_email(email)
+	u["pending_email"] = ""
+	_index(u)
+	dirty = true
 
 
 func check_password(u: Dictionary, password: String) -> bool:
@@ -107,7 +163,7 @@ func set_password(u: Dictionary, password: String) -> void:
 	dirty = true
 
 
-## Nouveau code a 6 chiffres. purpose : "confirm" ou "reset". "" si trop tot pour en renvoyer un.
+## Nouveau code a 6 chiffres. purpose : "confirm", "reset" ou "email". "" si trop tot pour en renvoyer un.
 func new_mail_code(u: Dictionary, purpose: String) -> String:
 	if now() - int(u["code_sent"]) < RESEND_DELAY and u["code_for"] == purpose and now() < int(u["code_exp"]):
 		return ""
@@ -189,7 +245,6 @@ func add_message(u: Dictionary, from_name: String, text: String, class_code: Str
 ## Ce que le client recoit de son compte.
 func public_view(u: Dictionary) -> Dictionary:
 	var cl: Array = []
-	var seen := {}
 	for code in classes:
 		var c: Dictionary = classes[code]
 		var mine: bool = c["owner"] == u["id"]
@@ -199,9 +254,9 @@ func public_view(u: Dictionary) -> Dictionary:
 			if mine:
 				var mem: Array = []
 				for m in members(code):
-					mem.append({"name": m["name"], "email": m["email"]})
+					mem.append({"id": m["id"], "name": m["name"], "login": m["login"], "email": m["email"]})
 				e["members"] = mem
 			cl.append(e)
-			seen[code] = true
-	return {"id": u["id"], "name": u["name"], "email": u["email"], "admin": u["admin"],
+	return {"id": u["id"], "name": u["name"], "login": u["login"], "email": u["email"],
+		"pending_email": u["pending_email"], "admin": u["admin"],
 		"classes": cl, "messages": u["messages"].duplicate(true)}

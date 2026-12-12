@@ -89,7 +89,7 @@ func _start_dedicated(args: PackedStringArray) -> void:
 		l.text = "Erreur : impossible d'ouvrir le port %d" % Net.WS_PORT
 		printerr(l.text)
 		return
-	l.text = "Serveur dédié actif - port %d - code maître : %s" % [Net.WS_PORT, code]
+	l.text = "Serveur dédié actif - port %d - code professeur : %s" % [Net.WS_PORT, code]
 	print(l.text)
 	print("Adresses : ", Net.local_addresses())
 
@@ -119,7 +119,7 @@ func _build_menu() -> void:
 	var title := UiTheme.label("Robot Combat", 40, UiTheme.WARN)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var sub := UiTheme.label("Programme ton robot avec des blocs, puis affronte la classe !", 16, UiTheme.TEXT_DIM)
+	var sub := UiTheme.label("Programme ton robot avec des blocs, puis affronte les autres !", 16, UiTheme.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	v.add_child(HSeparator.new())
@@ -139,29 +139,29 @@ func _build_menu() -> void:
 				default_addr = str(host).get_slice(":", 0)
 			else:
 				default_addr = ("wss://" if proto == "https:" else "ws://") + str(host) + "/ws"
-	addr_edit = _field(v, "Adresse du serveur (PC du maître)", _cfg.get_value("menu", "addr", default_addr) if not OS.has_feature("web") else default_addr)
+	addr_edit = _field(v, "Adresse du serveur (PC du professeur)", _cfg.get_value("menu", "addr", default_addr) if not OS.has_feature("web") else default_addr)
 
-	var b1 := UiTheme.button("Rejoindre la classe (élève)", _join_student, UiTheme.GOOD)
+	var b1 := UiTheme.button("Rejoindre le groupe (élève)", _join_student, UiTheme.GOOD)
 	b1.add_theme_font_size_override("font_size", 20)
 	v.add_child(b1)
 	var b2 := UiTheme.button("Jouer seul (hors ligne)", _offline, UiTheme.PANEL_LIGHT)
 	v.add_child(b2)
 	if _online_address() != "":
-		var b3 := UiTheme.button("Mon compte en ligne (classes)", func() -> void: _open_account(_online_address()), UiTheme.WARN.darkened(0.3))
+		var b3 := UiTheme.button("Mon compte en ligne (groupes)", func() -> void: _open_account(_online_address()), UiTheme.WARN.darkened(0.3))
 		v.add_child(b3)
 
 	v.add_child(HSeparator.new())
-	v.add_child(UiTheme.label("Espace maître", 17, UiTheme.WARN))
-	code_edit = _field(v, "Code maître", "")
+	v.add_child(UiTheme.label("Espace professeur", 17, UiTheme.WARN))
+	code_edit = _field(v, "Code professeur", "")
 	code_edit.secret = true
 	code_edit.placeholder_text = "prof"
 	var h := UiTheme.hbox(8)
 	v.add_child(h)
 	if not OS.has_feature("web"):
-		var bh := UiTheme.button("Héberger la classe (ce PC)", _host, UiTheme.ACCENT)
+		var bh := UiTheme.button("Héberger le groupe (ce PC)", _host, UiTheme.ACCENT)
 		bh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(bh)
-	var bm := UiTheme.button("Rejoindre en maître", _join_master, UiTheme.ACCENT.darkened(0.3))
+	var bm := UiTheme.button("Rejoindre en professeur", _join_master, UiTheme.ACCENT.darkened(0.3))
 	bm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(bm)
 	status = UiTheme.label("", 15, UiTheme.BAD.lightened(0.3))

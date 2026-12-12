@@ -7,7 +7,7 @@ signal quit_requested
 const FORMATS := [
 	["solo", "Individuel (chacun seul sur sa carte)"],
 	["ffa", "Tous contre tous"],
-	["groups", "Groupe contre groupe"],
+	["groups", "Équipe contre équipe"],
 	["random", "Équipes au hasard (1v1, 2v2, 3v3...)"],
 ]
 const PREPS := [[0, "Départ manuel (bouton GO)"], [30, "30 secondes"], [60, "1 minute"],
@@ -79,7 +79,7 @@ func _ready() -> void:
 	root.add_child(top)
 	var h := UiTheme.hbox(10)
 	top.add_child(h)
-	h.add_child(UiTheme.label("Maître", 18, UiTheme.WARN))
+	h.add_child(UiTheme.label("Professeur", 18, UiTheme.WARN))
 	info_label = UiTheme.label("", 14, UiTheme.TEXT_DIM)
 	info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_label.clip_text = true
@@ -114,7 +114,7 @@ func _update_info() -> void:
 		if Net.web != null and not Net.web.has_files():
 			t += "  - export Web introuvable dans %s" % Net.web.root
 	else:
-		t = "Connecté au serveur de la classe."
+		t = "Connecté au serveur du groupe."
 	var n_on := 0
 	for k in Net.lobby["students"]:
 		if Net.lobby["students"][k]["online"]:
@@ -263,12 +263,12 @@ func _zoom_step(d: int) -> void:
 
 func _build_groups_tab() -> void:
 	var page := UiTheme.hbox(12)
-	page.name = "Groupes"
+	page.name = "Équipes"
 	tabs.add_child(page)
 	var left := UiTheme.vbox(6)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(left)
-	left.add_child(UiTheme.label("Élèves et leur groupe", 17, UiTheme.WARN))
+	left.add_child(UiTheme.label("Élèves et leur équipe", 17, UiTheme.WARN))
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(sc)
@@ -278,17 +278,17 @@ func _build_groups_tab() -> void:
 	var right := UiTheme.vbox(8)
 	right.custom_minimum_size.x = 520
 	page.add_child(right)
-	right.add_child(UiTheme.label("Groupes / équipes", 17, UiTheme.WARN))
+	right.add_child(UiTheme.label("Équipes", 17, UiTheme.WARN))
 	var r1 := UiTheme.hbox(6)
 	right.add_child(r1)
 	group_name_edit = LineEdit.new()
-	group_name_edit.placeholder_text = "Nom du nouveau groupe"
+	group_name_edit.placeholder_text = "Nom de la nouvelle équipe"
 	group_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r1.add_child(group_name_edit)
-	r1.add_child(UiTheme.button("Créer le groupe", _create_group, UiTheme.GOOD))
+	r1.add_child(UiTheme.button("Créer l'équipe", _create_group, UiTheme.GOOD))
 	var r2 := UiTheme.hbox(6)
 	right.add_child(r2)
-	r2.add_child(UiTheme.label("Groupes au hasard de"))
+	r2.add_child(UiTheme.label("Équipes au hasard de"))
 	group_size_spin = SpinBox.new()
 	group_size_spin.min_value = 1
 	group_size_spin.max_value = 15
@@ -333,7 +333,7 @@ func _refresh_groups() -> void:
 		row.add_child(nl)
 		var o := OptionButton.new()
 		o.focus_mode = Control.FOCUS_NONE
-		o.add_item("- aucun groupe -")
+		o.add_item("- aucune équipe -")
 		var sel := 0
 		for i in gids.size():
 			o.add_item(str(Net.lobby["groups"][gids[i]]["name"]))
@@ -368,7 +368,7 @@ func _refresh_groups() -> void:
 		row.add_child(UiTheme.button("Supprimer", func() -> void: Net.master_cmd("m_group_delete", [g_id])))
 		groups_list.add_child(p)
 	if gids.is_empty():
-		groups_list.add_child(UiTheme.label("Aucun groupe pour l'instant.", 14, UiTheme.TEXT_DIM))
+		groups_list.add_child(UiTheme.label("Aucune équipe pour l'instant.", 14, UiTheme.TEXT_DIM))
 
 
 # ================================================================ matchs
@@ -415,7 +415,7 @@ func _build_matches_tab() -> void:
 	size_opt = _opt(["1 contre 1", "2 contre 2", "3 contre 3", "4 contre 4", "5 contre 5"])
 	size_row = _row(form, "Équipes", size_opt)
 	pair_check = CheckBox.new()
-	pair_check.text = "Tirer au sort les rencontres (sinon tous les groupes ensemble)"
+	pair_check.text = "Tirer au sort les rencontres (sinon toutes les équipes ensemble)"
 	pair_check.button_pressed = true
 	form.add_child(pair_check)
 	prep_opt = _opt(PREPS)
@@ -440,7 +440,7 @@ func _build_matches_tab() -> void:
 	students_section.add_child(students_box)
 	groups_section = UiTheme.vbox(6)
 	form.add_child(groups_section)
-	groups_section.add_child(UiTheme.label("Groupes qui jouent (chaque groupe = une équipe)"))
+	groups_section.add_child(UiTheme.label("Équipes qui jouent"))
 	groups_box = UiTheme.vbox(4)
 	groups_section.add_child(groups_box)
 	form.add_child(UiTheme.button("Créer le(s) match(s)", _create_matches, UiTheme.GOOD))
@@ -510,7 +510,7 @@ func _refresh_match_form() -> void:
 		cb.toggled.connect(func(on: bool) -> void: sel_students[key] = on)
 		students_box.add_child(cb)
 	pool_opt.clear()
-	pool_opt.add_item("Parmi le groupe...")
+	pool_opt.add_item("Parmi l'équipe...")
 	var gids := _sorted_groups()
 	for gid in gids:
 		pool_opt.add_item(str(Net.lobby["groups"][gid]["name"]))
@@ -531,7 +531,7 @@ func _refresh_match_form() -> void:
 		cb.toggled.connect(func(on: bool) -> void: sel_groups[g_id] = on)
 		groups_box.add_child(cb)
 	if gids.is_empty():
-		groups_box.add_child(UiTheme.label("Crée d'abord des groupes dans l'onglet Groupes.", 13, UiTheme.TEXT_DIM))
+		groups_box.add_child(UiTheme.label("Crée d'abord des équipes dans l'onglet Équipes.", 13, UiTheme.TEXT_DIM))
 
 
 func _create_matches() -> void:

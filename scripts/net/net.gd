@@ -479,12 +479,12 @@ func _on_peer_disconnected(pid: int) -> void:
 func c_hello(p_name: String, as_master: bool, code: String, program: Array) -> void:
 	var pid := _sender()
 	if accounts != null:
-		_send(pid, "s_error", ["Ce serveur demande un compte : connecte-toi avec ton email."])
+		_send(pid, "s_error", ["Ce serveur demande un compte : connecte-toi avec ton compte."])
 		return
 	_use_room("")
 	if as_master:
 		if code != master_code:
-			_send(pid, "s_error", ["Code maître incorrect."])
+			_send(pid, "s_error", ["Code professeur incorrect."])
 			return
 		_peers[pid] = {"role": "master", "key": "", "room": ""}
 		_send(pid, "s_welcome", ["", "master"])
@@ -631,7 +631,7 @@ func m_group_create(gname: String) -> void:
 		return
 	gname = gname.strip_edges().substr(0, 24)
 	if gname == "":
-		gname = "Groupe %d" % _next_gid
+		gname = "Équipe %d" % _next_gid
 	var gid := "g%d" % _next_gid
 	_groups[gid] = {"name": gname, "color": (_next_gid - 1) % Simulation.TEAM_COLORS.size()}
 	_next_gid += 1
@@ -772,7 +772,7 @@ func m_create_matches(cfg: Dictionary) -> void:
 				i += size
 			matches = _pair_teams(tl)
 	if matches.is_empty():
-		_send(pid, "s_error", ["Aucun participant : vérifie la sélection (élèves connectés, groupes...)."])
+		_send(pid, "s_error", ["Aucun participant : vérifie la sélection (élèves connectés, équipes...)."])
 		return
 	for mm in matches:
 		var teams: Array = mm[0]
@@ -1083,30 +1083,36 @@ func _mail_page(title: String, body: String) -> String:
 		+ "<p style=\"color:#888;font-size:13px\"><a href=\"%s\">%s</a></p></div>" % [site_url, site_url])
 
 
+## Code envoye a u["email"] (ou a u["pending_email"] pour "email"). Le client recoit l'adresse.
 func _send_code(pid: int, u: Dictionary, purpose: String) -> void:
+	var to: String = u["pending_email"] if purpose == "email" else u["email"]
 	var code := accounts.new_mail_code(u, purpose)
 	if code != "":
 		var big := "<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">%s</p>" % code
 		var nm := str(u["name"]).xml_escape()
-		if purpose == "confirm":
-			mailer.send(u["email"], "Ton code Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
-				"<p>Voici ton code pour confirmer ton compte :</p>" + big + "<p>Tape-le dans le jeu. Il est valable 30 minutes.</p>"))
-		else:
-			mailer.send(u["email"], "Nouveau mot de passe Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
+		if purpose == "reset":
+			mailer.send(to, "Nouveau mot de passe Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
 				"<p>Voici ton code pour choisir un nouveau mot de passe :</p>" + big
-				+ "<p>Si tu n'as rien demandé, ignore ce mail.</p>"))
-	_auth(pid, "confirm" if purpose == "confirm" else "reset", u["email"])
+				+ "<p>Ton identifiant : <b>%s</b></p><p>Si tu n'as rien demandé, ignore ce mail.</p>" % str(u["login"]).xml_escape()))
+		else:
+			mailer.send(to, "Ton code Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
+				"<p>Voici ton code pour confirmer ton email :</p>" + big + "<p>Tape-le dans le jeu. Il est valable 30 minutes.</p>"))
+	_auth(pid, purpose, to)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func a_register(p_name: String, email: String, password: String, admin_code: String) -> void:
+func a_register(p_name: String, login: String, email: String, password: String, admin_code: String) -> void:
 	var pid := _sender()
 	if accounts == null:
 		return
 	var nm := p_name.strip_edges().substr(0, 24)
+	login = Accounts.clean_login(login)
 	email = Accounts.clean_email(email)
 	if nm == "":
 		_auth(pid, "error", "Écris ton prénom.")
+		return
+	if not Accounts.valid_login(login):
+		_auth(pid, "error", "Identifiant : 3 à 24 lettres sans accent, chiffres, point ou tiret.")
 		return
 	if not Accounts.valid_email(email):
 		_auth(pid, "error", "Cet email n'est pas valide.")
@@ -1115,28 +1121,35 @@ func a_register(p_name: String, email: String, password: String, admin_code: Str
 		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
 		return
 	if admin_code != "" and admin_code != master_code:
-		_auth(pid, "error", "Code administrateur incorrect.")
+		_auth(pid, "error", "Code professeur incorrect.")
 		return
 	var u := accounts.user_by_email(email)
 	if not u.is_empty() and u["confirmed"]:
 		_auth(pid, "error", "Un compte existe déjà avec cet email : connecte-toi.")
 		return
+	var other := accounts.user_by_login(login)
+	if not other.is_empty() and (u.is_empty() or other["id"] != u["id"]):
+		_auth(pid, "error", "Cet identifiant est déjà pris, choisis-en un autre.")
+		return
 	if u.is_empty():
-		u = accounts.create_user(nm, email, password, admin_code != "")
+		u = accounts.create_user(nm, login, email, password, admin_code != "")
 	else:
 		# compte jamais confirme : on le remet a jour
 		u["name"] = nm
 		u["admin"] = admin_code != ""
+		accounts._by_login.erase(u["login"])
+		u["login"] = login
+		accounts._index(u)
 		accounts.set_password(u, password)
 	_send_code(pid, u, "confirm")
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func a_confirm(email: String, code: String) -> void:
+func a_confirm(ident: String, code: String) -> void:
 	var pid := _sender()
 	if accounts == null:
 		return
-	var u := accounts.user_by_email(email)
+	var u := accounts.user_by_ident(ident)
 	if u.is_empty() or not accounts.check_mail_code(u, "confirm", code):
 		_auth(pid, "error", "Code incorrect ou trop vieux.")
 		return
@@ -1146,26 +1159,28 @@ func a_confirm(email: String, code: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func a_resend(email: String, purpose: String) -> void:
+func a_resend(ident: String, purpose: String) -> void:
 	var pid := _sender()
 	if accounts == null:
 		return
-	var u := accounts.user_by_email(email)
+	var u := accounts.user_by_ident(ident)
+	if purpose == "email":
+		u = _user_of(pid)
 	if u.is_empty() or (purpose == "confirm" and u["confirmed"]):
 		return
-	if accounts.new_mail_code(u, purpose) == "" and Accounts.now() - int(u["code_sent"]) < Accounts.RESEND_DELAY:
+	if Accounts.now() - int(u["code_sent"]) < Accounts.RESEND_DELAY:
 		_auth(pid, "error", "Attends une minute avant de redemander un code.")
 		return
 	u["code_sent"] = 0
-	_send_code(pid, u, "confirm" if purpose == "confirm" else "reset")
+	_send_code(pid, u, purpose if purpose in ["confirm", "reset", "email"] else "confirm")
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func a_login(email: String, password: String) -> void:
+func a_login(ident: String, password: String) -> void:
 	var pid := _sender()
 	if accounts == null:
 		return
-	var u := accounts.user_by_email(email)
+	var u := accounts.user_by_ident(ident)
 	if not u.is_empty() and Accounts.now() < int(u["lock_until"]):
 		_auth(pid, "error", "Trop d'essais : attends une minute.")
 		return
@@ -1175,7 +1190,7 @@ func a_login(email: String, password: String) -> void:
 			if u["fails"] >= 5:
 				u["fails"] = 0
 				u["lock_until"] = Accounts.now() + 60
-		_auth(pid, "error", "Email ou mot de passe incorrect.")
+		_auth(pid, "error", "Identifiant ou mot de passe incorrect.")
 		return
 	u["fails"] = 0
 	if not u["confirmed"]:
@@ -1197,32 +1212,142 @@ func a_token(token: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func a_forgot(email: String) -> void:
+func a_forgot(ident: String) -> void:
 	var pid := _sender()
 	if accounts == null:
 		return
-	var u := accounts.user_by_email(email)
+	var u := accounts.user_by_ident(ident)
 	if u.is_empty():
-		_auth(pid, "error", "Aucun compte avec cet email.")
+		_auth(pid, "error", "Aucun compte avec cet identifiant ou cet email.")
+		return
+	if str(u["email"]) == "":
+		_auth(pid, "error", "Pas d'email sur ce compte : demande un nouveau mot de passe à ton professeur.")
 		return
 	_send_code(pid, u, "reset")
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func a_reset(email: String, code: String, password: String) -> void:
+func a_reset(ident: String, code: String, password: String) -> void:
 	var pid := _sender()
 	if accounts == null:
 		return
 	if password.length() < 6:
 		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
 		return
-	var u := accounts.user_by_email(email)
+	var u := accounts.user_by_ident(ident)
 	if u.is_empty() or not accounts.check_mail_code(u, "reset", code):
 		_auth(pid, "error", "Code incorrect ou trop vieux.")
 		return
 	accounts.set_password(u, password)
 	u["confirmed"] = true
 	_login_ok(pid, u)
+
+
+## L'eleve ajoute (ou change) son email : un code est envoye a la nouvelle adresse.
+@rpc("any_peer", "call_remote", "reliable")
+func a_set_email(email: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty():
+		return
+	email = Accounts.clean_email(email)
+	if not Accounts.valid_email(email):
+		_auth(pid, "error", "Cet email n'est pas valide.")
+		return
+	var other := accounts.user_by_email(email)
+	if not other.is_empty() and other["id"] != u["id"]:
+		_auth(pid, "error", "Cet email est déjà utilisé par un autre compte.")
+		return
+	u["pending_email"] = email
+	u["code_sent"] = 0
+	_send_code(pid, u, "email")
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_confirm_email(code: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or str(u["pending_email"]) == "":
+		return
+	if not accounts.check_mail_code(u, "email", code):
+		_auth(pid, "error", "Code incorrect ou trop vieux.")
+		return
+	accounts.set_email(u, u["pending_email"])
+	_push_account(u)
+	_auth(pid, "info", "Email enregistré.")
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func a_set_password(old: String, password: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty():
+		return
+	if not accounts.check_password(u, old):
+		_auth(pid, "error", "Ancien mot de passe incorrect.")
+		return
+	if password.length() < 6:
+		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
+		return
+	accounts.set_password(u, password)
+	var t := accounts.new_token(u)
+	_send(pid, "s_account", [accounts.public_view(u), t])
+	_auth(pid, "info", "Mot de passe changé.")
+
+
+## Le professeur cree un compte eleve (prenom, identifiant, mot de passe), deja dans son groupe.
+@rpc("any_peer", "call_remote", "reliable")
+func a_create_student(code: String, p_name: String, login: String, password: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or accounts.classes.get(code, {}).get("owner", "") != u["id"]:
+		return
+	var nm := p_name.strip_edges().substr(0, 24)
+	login = Accounts.clean_login(login)
+	if nm == "":
+		_auth(pid, "error", "Écris le prénom de l'élève.")
+		return
+	if not Accounts.valid_login(login):
+		_auth(pid, "error", "Identifiant : 3 à 24 lettres sans accent, chiffres, point ou tiret.")
+		return
+	if not accounts.user_by_login(login).is_empty():
+		_auth(pid, "error", "L'identifiant « %s » est déjà pris (proposition : %s)." % [login, accounts.free_login(login)])
+		return
+	if password.length() < 4:
+		_auth(pid, "error", "Le mot de passe doit faire au moins 4 caractères.")
+		return
+	var st := accounts.create_user(nm, login, "", password, false, true)
+	st["classes"].append(code)
+	_add_to_room(code, st)
+	_push_account(u)
+	_auth(pid, "info", "Compte créé pour %s : identifiant « %s »." % [nm, login])
+
+
+## Le professeur donne un nouveau mot de passe a un eleve de son groupe.
+@rpc("any_peer", "call_remote", "reliable")
+func a_member_password(code: String, uid: String, password: String) -> void:
+	var pid := _sender()
+	var u := _user_of(pid)
+	if u.is_empty() or accounts.classes.get(code, {}).get("owner", "") != u["id"]:
+		return
+	var st: Dictionary = accounts.users.get(uid, {})
+	if st.is_empty() or not st["classes"].has(code):
+		return
+	if password.length() < 4:
+		_auth(pid, "error", "Le mot de passe doit faire au moins 4 caractères.")
+		return
+	accounts.set_password(st, password)
+	_auth(pid, "info", "Nouveau mot de passe pour %s (identifiant « %s »)." % [st["name"], st["login"]])
+
+
+func _add_to_room(code: String, st: Dictionary) -> void:
+	if not _rooms.has(code):
+		return
+	_use_room(code)
+	if not _students.has(st["id"]):
+		_students[st["id"]] = {"key": st["id"], "name": st["name"], "peer": -1, "online": false,
+			"group": "", "program": BlockDefs.sanitize(st["program"]), "ui": {}, "acc": st["id"]}
+	_room["dirty"] = true
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1245,25 +1370,20 @@ func a_join_class(code: String) -> void:
 		return
 	code = code.strip_edges().to_upper()
 	if not accounts.classes.has(code):
-		_auth(pid, "error", "Ce code de classe n'existe pas.")
+		_auth(pid, "error", "Ce code de groupe n'existe pas.")
 		return
 	if accounts.classes[code]["owner"] == u["id"]:
-		_auth(pid, "error", "C'est ta propre classe.")
+		_auth(pid, "error", "C'est ton propre groupe.")
 		return
 	if not u["classes"].has(code):
 		u["classes"].append(code)
 		accounts.dirty = true
-		if _rooms.has(code):
-			_use_room(code)
-			if not _students.has(u["id"]):
-				_students[u["id"]] = {"key": u["id"], "name": u["name"], "peer": -1, "online": false,
-					"group": "", "program": BlockDefs.sanitize(u["program"]), "ui": {}, "acc": u["id"]}
-			_room["dirty"] = true
+		_add_to_room(code, u)
 	_push_account(u)
 	var owner: Dictionary = accounts.users.get(accounts.classes[code]["owner"], {})
 	if not owner.is_empty():
 		_push_account(owner)
-	_auth(pid, "info", "Tu as rejoint la classe « %s »." % accounts.classes[code]["name"])
+	_auth(pid, "info", "Tu as rejoint le groupe « %s »." % accounts.classes[code]["name"])
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1293,11 +1413,11 @@ func a_class_create(cname: String) -> void:
 		return
 	cname = cname.strip_edges().substr(0, 40)
 	if cname == "":
-		_auth(pid, "error", "Donne un nom à la classe.")
+		_auth(pid, "error", "Donne un nom au groupe.")
 		return
 	var c := accounts.create_class(u, cname)
 	_push_account(u)
-	_auth(pid, "info", "Classe « %s » créée : code %s" % [cname, c["code"]])
+	_auth(pid, "info", "Groupe « %s » créé : code %s" % [cname, c["code"]])
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1311,7 +1431,7 @@ func a_class_delete(code: String) -> void:
 		if _peers[p].get("room", "") == code:
 			_peers[p]["role"] = "account"
 			_peers[p]["room"] = ""
-			_send(p, "s_left_class", ["La classe a été supprimée."])
+			_send(p, "s_left_class", ["Le groupe a été supprimé."])
 	_rooms.erase(code)
 	_use_room("")
 	accounts.delete_class(code)
@@ -1322,35 +1442,34 @@ func a_class_delete(code: String) -> void:
 
 ## Envoie le code d'une classe : via "mail", "message" (dans le jeu) ou "both".
 @rpc("any_peer", "call_remote", "reliable")
-func a_invite(code: String, email: String, via: String) -> void:
+func a_invite(code: String, ident: String, via: String) -> void:
 	var pid := _sender()
 	var u := _user_of(pid)
 	if u.is_empty() or accounts.classes.get(code, {}).get("owner", "") != u["id"]:
 		return
-	email = Accounts.clean_email(email)
-	if not Accounts.valid_email(email):
-		_auth(pid, "error", "Cet email n'est pas valide.")
-		return
+	ident = ident.strip_edges().to_lower()
 	var c: Dictionary = accounts.classes[code]
-	var target := accounts.user_by_email(email)
+	var target := accounts.user_by_ident(ident)
+	var email := ident if ident.contains("@") else str(target.get("email", ""))
 	var done: Array = []
-	if via == "message" or via == "both":
+	if via == "message":
 		if target.is_empty():
-			if via == "message":
-				_auth(pid, "error", "Aucun compte avec cet email : envoie plutôt le code par mail.")
-				return
-		else:
-			accounts.add_message(target, u["name"], "Rejoins ma classe « %s » : le code est %s" % [c["name"], code], code)
-			_push_account(target)
-			done.append("message")
-	if via == "mail" or via == "both":
-		mailer.send(email, "Invitation : classe « %s » sur Robot Combat" % c["name"], _mail_page(
-			"%s t'invite dans sa classe !" % str(u["name"]).xml_escape(),
-			"<p>Classe : <b>%s</b></p><p>Code de la classe :</p>" % str(c["name"]).xml_escape()
+			_auth(pid, "error", "Aucun compte avec cet identifiant ou cet email.")
+			return
+		accounts.add_message(target, u["name"], "Rejoins mon groupe « %s » : le code est %s" % [c["name"], code], code)
+		_push_account(target)
+		done.append("message")
+	else:
+		if not Accounts.valid_email(email):
+			_auth(pid, "error", "Pas d'email valide pour « %s »." % ident)
+			return
+		mailer.send(email, "Invitation : groupe « %s » sur Robot Combat" % c["name"], _mail_page(
+			"%s t'invite dans son groupe !" % str(u["name"]).xml_escape(),
+			"<p>Groupe : <b>%s</b></p><p>Code du groupe :</p>" % str(c["name"]).xml_escape()
 			+ "<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">%s</p>" % code
-			+ "<p>Va sur <a href=\"%s\">%s</a>, crée ton compte (ou connecte-toi), puis tape ce code dans « Rejoindre une classe ».</p>" % [site_url, site_url]))
+			+ "<p>Va sur <a href=\"%s\">%s</a>, crée ton compte (ou connecte-toi), puis tape ce code dans « Rejoindre un groupe ».</p>" % [site_url, site_url]))
 		done.append("mail")
-	_auth(pid, "info", "Code envoyé à %s (%s)." % [email, " + ".join(PackedStringArray(done))])
+	_auth(pid, "info", "Code envoyé à %s (%s)." % [ident, " + ".join(PackedStringArray(done))])
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1373,7 +1492,7 @@ func a_enter_class(code: String, program: Array) -> void:
 	_leave_room(pid)
 	var mine: bool = accounts.classes[code]["owner"] == u["id"]
 	if not mine and not u["classes"].has(code):
-		_auth(pid, "error", "Tu ne fais pas partie de cette classe.")
+		_auth(pid, "error", "Tu ne fais pas partie de ce groupe.")
 		return
 	_use_room(code)
 	if mine:

@@ -29,13 +29,17 @@ docker compose up -d --build
 Le serveur écoute seulement en local (`127.0.0.1:9080`) : seul Apache peut le joindre, via `/ws`.
 Pour voir les journaux : `docker compose logs -f game`.
 
-**4. Comptes et classes**
-- Tout le monde crée un compte sur `https://combat-robot.efs91.fr` : prénom, email, mot de passe. Un **code à 6 chiffres** arrive par mail, on le tape dans le jeu.
-- **Maître (admin)** : en créant son compte, il tape aussi le **code administrateur** (`MASTER_CODE` du fichier `.env`). Il peut ensuite créer des classes. Chaque classe a un code (ex : `K7M2QX`), qu'il envoie aux élèves **par mail** ou **par message dans le jeu**.
-- **Élève** : il tape le code dans « Rejoindre une classe » (ou clique sur « Rejoindre » dans le message reçu). Il peut être dans plusieurs classes.
-- Pour jouer, chacun clique sur **Entrer** à côté de la classe. Le maître, lui, entre en maître et crée les groupes et les matchs.
-- Les mails partent par le relais SMTP déjà présent sur le VPS (port 2525, réglages dans `.env`).
-- Comptes, classes et programmes des élèves sont gardés dans `data/comptes.json` (à sauvegarder de temps en temps).
+**4. Comptes et groupes**
+- **Professeur** : il crée son compte sur `https://combat-robot.efs91.fr` (prénom, identifiant, email, mot de passe) en tapant aussi le **code professeur** (`MASTER_CODE` du fichier `.env`). Un code à 6 chiffres arrive par mail pour confirmer.
+- Il crée ses **groupes**. Chaque groupe a un code (ex : `K7M2QX`).
+- Dans un groupe (bouton **Élèves**), il peut :
+  - **créer un compte élève** avec juste un prénom, un identifiant et un mot de passe (sans email) ;
+  - donner un **nouveau mot de passe** à un élève qui l'a oublié ;
+  - envoyer le code du groupe à un élève qui a déjà un compte, **par mail** ou **par message dans le jeu**.
+- **Élève** : il se connecte avec son **identifiant** (ou son email). Dans **Mon compte**, il peut ajouter son email s'il le veut (utile en cas d'oubli du mot de passe) et changer son mot de passe. Il peut aussi créer son compte lui-même et rejoindre un groupe avec le code.
+- Pour jouer : **Entrer** à côté du groupe. Le professeur entre en professeur, crée les équipes et les matchs.
+- Les mails partent par le relais SMTP du VPS (conteneur `smtp-graph`, réseau Docker `mail-relay`) : mettre `SMTP_USER` et `SMTP_PASSWORD` dans `.env`.
+- Comptes, groupes et programmes sont gardés dans `data/comptes.json` (à sauvegarder de temps en temps).
 
 (Sur une machine sans Apache, `docker compose --profile caddy up -d --build` fait tout, https compris, avec Caddy.)
 
