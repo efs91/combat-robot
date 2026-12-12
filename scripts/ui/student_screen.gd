@@ -107,10 +107,10 @@ func _build() -> void:
 	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(editor)
 	var right := UiTheme.vbox(6)
-	right.custom_minimum_size.x = 480
+	right.custom_minimum_size.x = 640
 	body.add_child(right)
 	arena = ArenaView.new()
-	arena.custom_minimum_size = Vector2(480, 480)
+	arena.custom_minimum_size = Vector2(640, 560)
 	right.add_child(arena)
 	var ip := UiTheme.panel(UiTheme.PANEL, 8)
 	ip.size_flags_vertical = Control.SIZE_EXPAND_FILL

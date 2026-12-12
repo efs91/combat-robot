@@ -15,7 +15,7 @@ var _hover_pos := Vector2.ZERO
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const MECHA := preload("res://assets/sprites/mecha.png")
 const CELL := 192.0
-const SPRITE := 110.0             # taille du personnage dans le monde (en pas)
+const SPRITE := 170.0             # taille du personnage dans le monde (en pas)
 
 
 func _ready() -> void:
