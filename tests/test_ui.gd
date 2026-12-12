@@ -43,7 +43,8 @@ func _run() -> void:
 	await frames(3)
 	check(ed._lists.size() == 2, "zones de depot : racine + interieur de la boucle")
 	# glisser-deposer simule : ajout d'un bloc "sauter" a la fin
-	ed._drag = {"block": BlockDefs.make("jump"), "new": true, "off": Vector2.ZERO}
+	var jb := BlockDefs.make("jump")
+	ed._drag = {"block": jb, "blocks": [jb], "new": true, "off": Vector2.ZERO}
 	ed._drop = {"L": ed._lists.back(), "index": 1}
 	ed._end_drag()
 	check(ed.program.size() == 2 and ed.program[1]["t"] == "jump", "ajout par glisser-deposer")
@@ -53,16 +54,36 @@ func _run() -> void:
 	for L in ed._lists:
 		if L["depth"] == 1:
 			inner = L
-	ed._drag = {"block": ed.program[1], "new": false, "off": Vector2.ZERO}
+	ed._drag = {"block": ed.program[1], "blocks": [ed.program[1]], "new": false, "off": Vector2.ZERO}
 	ed._drop = {"L": inner, "index": 0}
 	ed._end_drag()
 	check(ed.program.size() == 1 and ed.program[0]["c"][0]["t"] == "jump", "imbrication dans la boucle")
-	# suppression
+	# suppression du dernier bloc de la boucle
 	await frames(1)
-	ed._drag = {"block": ed.program[0]["c"][0], "new": false, "off": Vector2.ZERO}
+	ed._drag = {"block": ed.program[0]["c"][1], "blocks": [ed.program[0]["c"][1]], "new": false, "off": Vector2.ZERO}
 	ed._drop = {"delete": true}
 	ed._end_drag()
 	check(ed.program[0]["c"].size() == 1, "suppression")
+	# sortir un bloc de la boucle (comme Scratch : il emporte ceux du dessous)
+	await frames(1)
+	ed.program[0]["c"].append(BlockDefs.make("move", {"n": "5"}))
+	ed._render()
+	await frames(1)
+	var w_in: Control = ed._widgets[int(ed.program[0]["c"][0]["id"])]
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	ed._on_block_gui(ev, int(ed.program[0]["c"][0]["id"]), w_in)
+	ed._on_block_gui(ev.duplicate(), int(ed.program[0]["id"]), ed._widgets[int(ed.program[0]["id"])])
+	check(ed._press["id"] == int(ed.program[0]["c"][0]["id"]), "clic sur un bloc interieur : c'est lui qui est pris")
+	ed._begin_drag()
+	check(ed._drag["blocks"].size() == 2, "il emporte le bloc du dessous")
+	ed._drop = {"L": ed._lists.back(), "index": 1}
+	ed._end_drag()
+	check(ed.program.size() == 3 and ed.program[0]["c"].is_empty(), "blocs sortis de la boucle")
+	ed.program = [ed.program[0]]
+	ed.program[0]["c"].append(BlockDefs.make("move", {"n": "20"}))
+	ed._render()
 	scr._flush_program()
 	scr.map_select.select(0)
 	scr._on_test()

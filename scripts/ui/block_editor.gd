@@ -395,8 +395,10 @@ func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
 	if read_only or not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
-	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _press.get("ev") != event:
-		_press = {"ev": event, "kind": "ws", "id": id,
+	# le clic remonte aussi aux blocs parents ("repeter", "si"...) : on garde le premier,
+	# c'est-a-dire le bloc le plus a l'interieur, celui qui est vraiment sous la souris.
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _press.get("frame", -1) != Engine.get_process_frames():
+		_press = {"ev": event, "kind": "ws", "id": id, "frame": Engine.get_process_frames(),
 			"pos": get_global_mouse_position(), "off": get_global_mouse_position() - w.global_position}
 
 
@@ -419,22 +421,28 @@ func _input(event: InputEvent) -> void:
 
 
 func _begin_drag() -> void:
-	var block: Dictionary
+	# Comme Scratch : on emporte le bloc et tous ceux colles en dessous de lui.
+	var blocks: Array = []
 	if _press["kind"] == "pal":
-		block = BlockDefs.make(_press["type"], _press["preset"])
-		_drag = {"block": block, "new": true, "off": _press["off"]}
+		blocks = [BlockDefs.make(_press["type"], _press["preset"])]
+		_drag = {"block": blocks[0], "blocks": blocks, "new": true, "off": _press["off"]}
 	else:
 		var fp := BlockDefs.find_parent(program, _press["id"])
 		if fp.is_empty():
 			_press = {}
 			return
-		block = fp[0][fp[1]]
-		_drag = {"block": block, "new": false, "off": _press["off"]}
-		if _widgets.has(_press["id"]):
-			_widgets[_press["id"]].modulate.a = 0.35
+		blocks = (fp[0] as Array).slice(fp[1])
+		_drag = {"block": blocks[0], "blocks": blocks, "new": false, "off": _press["off"]}
+		for b in blocks:
+			if _widgets.has(int(b["id"])):
+				_widgets[int(b["id"])].modulate.a = 0.35
 	_press = {}
-	_ghost = _build_block(block, false, 0, [])
-	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gv := VBoxContainer.new()
+	gv.add_theme_constant_override("separation", 3)
+	gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for b in blocks:
+		gv.add_child(_build_block(b, false, 0, []))
+	_ghost = gv
 	_ghost.modulate.a = 0.9
 	_overlay.add_child(_ghost)
 	trash_label.visible = not _drag["new"]
@@ -478,12 +486,14 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 	if not ws_panel.get_global_rect().has_point(mp):
 		return {}
 	var best: Dictionary = {}
-	var drag_id := int(_drag["block"]["id"])
+	var drag_ids: Array = []
+	for b in _drag["blocks"]:
+		drag_ids.append(int(b["id"]))
 	for L in _lists:
 		var node: Control = L["node"]
 		if not is_instance_valid(node) or not node.is_visible_in_tree():
 			continue
-		if not _drag["new"] and L["anc"].has(drag_id):
+		if not _drag["new"] and _shares(L["anc"], drag_ids):
 			continue
 		var rect := ws_panel.get_global_rect() if L["depth"] == 0 else node.get_global_rect().grow(3)
 		if rect.has_point(mp) and (best.is_empty() or L["depth"] > best["depth"]):
@@ -509,29 +519,47 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 	return {"L": best, "index": idx, "line": Rect2(node.global_position.x, y - 1.0, maxf(node.size.x, 160.0), 4.0)}
 
 
+func _shares(a: Array, b: Array) -> bool:
+	for x in a:
+		if b.has(x):
+			return true
+	return false
+
+
 func _end_drag() -> void:
 	var block: Dictionary = _drag["block"]
+	var blocks: Array = _drag["blocks"]
+	var n := blocks.size()
 	var is_new: bool = _drag["new"]
 	var changed := false
 	if _drop.has("delete"):
 		if not is_new:
 			var fp := BlockDefs.find_parent(program, int(block["id"]))
 			if not fp.is_empty():
-				fp[0].remove_at(fp[1])
+				for k in n:
+					fp[0].remove_at(fp[1])
 				changed = true
 	elif _drop.has("L"):
 		var arr: Array = _drop["L"]["arr"]
 		var idx: int = _drop["index"]
+		var ok := true
 		if not is_new:
 			var fp := BlockDefs.find_parent(program, int(block["id"]))
 			if not fp.is_empty():
 				var parr: Array = fp[0]
 				var pi: int = fp[1]
-				if is_same(parr, arr) and pi < idx:
-					idx -= 1
-				parr.remove_at(pi)
-		arr.insert(clampi(idx, 0, arr.size()), block)
-		changed = true
+				if is_same(parr, arr) and idx >= pi and idx <= pi + n:
+					ok = false   # depose a sa propre place : rien ne change
+				else:
+					if is_same(parr, arr) and pi < idx:
+						idx -= n
+					for k in n:
+						parr.remove_at(pi)
+		if ok:
+			idx = clampi(idx, 0, arr.size())
+			for k in n:
+				arr.insert(idx + k, blocks[k])
+			changed = true
 	if _ghost != null:
 		_ghost.queue_free()
 		_ghost = null
