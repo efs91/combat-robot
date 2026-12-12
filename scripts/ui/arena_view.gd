@@ -70,8 +70,10 @@ func _process(delta: float) -> void:
 
 
 func _xf() -> Array:
-	var s := minf(size.x, size.y) / Maps.SIZE
-	var off := (size - Vector2(Maps.SIZE, Maps.SIZE) * s) * 0.5
+	# marge au-dessus : un personnage tout en haut de la carte n'est pas coupe
+	var top := SPRITE * 0.9
+	var s := minf(size.x / Maps.SIZE, size.y / (Maps.SIZE + top))
+	var off := (size - Vector2(Maps.SIZE, Maps.SIZE + top) * s) * 0.5 + Vector2(0, top * s)
 	return [off, s]
 
 
