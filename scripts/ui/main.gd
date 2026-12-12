@@ -119,6 +119,9 @@ func _build_menu() -> void:
 	var title := UiTheme.label("Robot Combat", 40, UiTheme.WARN)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
+	var by := UiTheme.label("By EFS91 Studio", 15, UiTheme.TEXT_DIM)
+	by.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(by)
 	var sub := UiTheme.label("Programme ton robot avec des blocs, puis affronte les autres !", 16, UiTheme.TEXT_DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)

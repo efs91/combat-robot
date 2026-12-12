@@ -39,6 +39,9 @@ func _ready() -> void:
 	var title := UiTheme.label("Robot Combat", 34, UiTheme.WARN)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
+	var by := UiTheme.label("By EFS91 Studio", 15, UiTheme.TEXT_DIM)
+	by.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(by)
 	_box = UiTheme.vbox(10)
 	v.add_child(_box)
 	_status = UiTheme.label("", 15, UiTheme.TEXT_DIM)
