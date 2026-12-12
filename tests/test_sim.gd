@@ -9,6 +9,7 @@ func _init() -> void:
 	_test_race_naive_vs_loop()
 	_test_race_obstacles()
 	_test_combat()
+	_test_auto()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -103,6 +104,49 @@ func _test_combat() -> void:
 	sim.set_program("a", [BlockDefs.make("shield_on")])
 	run(sim, 1.0)
 	check(sim.robots[0].shield, "programme change en cours de partie")
+
+
+func _test_auto() -> void:
+	print("Pilote auto")
+	var sim := Simulation.new()
+	sim.setup("combat_1", 120.0)
+	# se reparer : va a l'hopital (en contournant les murs) et attend d'etre a 100 %
+	sim.add_robot("a", "Auto", 0, [BlockDefs.make("repair"), BlockDefs.make("set_var", {"v": "fini", "n": "1"})])
+	sim.add_robot("dummy", "Mannequin", -1, [], true)
+	sim.start(true)
+	var r: Simulation.Robot = sim.robots[0]
+	r.pos = Vector2(500, 300)
+	r.hp = 5.0
+	run(sim, 30.0)
+	check(r.hp >= Simulation.MAX_HP and float(r.vars.get("fini", 0)) == 1.0, "va a l'hopital et se repare (vie %d, pos %s)" % [r.hp, r.pos])
+	# soin : 10 % par seconde
+	r.hp = 50.0
+	r.pos = sim.map["hospitals"][0].get_center()
+	run(sim, 1.0)
+	check(absf(r.hp - 60.0) < 0.6, "hopital : +10 par seconde (%.1f)" % r.hp)
+	# tirer sur l'ennemi : vise tout seul, dans n'importe quelle direction
+	var sim2 := Simulation.new()
+	sim2.setup("combat_1", 60.0)
+	var prog := [BlockDefs.make("forever")]
+	var c := BlockDefs.make("if", {"cond": {"w": "ennemi", "z": BlockDefs.ZONE_VISIBLE}})
+	c["c"].append(BlockDefs.make("aim"))
+	prog[0]["c"].append(c)
+	sim2.add_robot("a", "Auto", 0, prog)
+	sim2.add_robot("dummy", "Mannequin", -1, [], true)
+	sim2.start(true)
+	sim2.robots[0].pos = Vector2(300, 640)
+	sim2.robots[0].ang = 180.0
+	run(sim2, 15.0)
+	check(sim2.robots[0].kills >= 1, "tirer sur l'ennemi detruit le mannequin (%d)" % sim2.robots[0].kills)
+	# aller vers l'ennemi
+	var sim3 := Simulation.new()
+	sim3.setup("combat_1", 60.0)
+	sim3.add_robot("a", "Auto", 0, [BlockDefs.make("goto", {"d": "ennemi"})])
+	sim3.add_robot("dummy", "Mannequin", -1, [], true)
+	sim3.start(true)
+	sim3.robots[0].pos = Vector2(80, 300)
+	run(sim3, 20.0)
+	check(sim3.robots[0].pos.distance_to(sim3.robots[1].pos) < 120.0, "aller vers l'ennemi (%s)" % sim3.robots[0].pos)
 
 
 func _test_animation_snapshot() -> void:

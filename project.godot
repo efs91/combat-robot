@@ -5,13 +5,15 @@ config_version=5
 
 [application]
 
-config/name="Robot Combat By EFS91 Studio"
+config/name="Combat Robot By EFS91 Studio"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Robot Combat By EFS91 Studio"
 config/description="Programme ton robot avec des blocs, puis affronte la classe !"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/icon.png"
-boot_splash/bg_color=Color(0.12, 0.13, 0.16, 1)
-boot_splash/image="res://assets/splash.png"
+boot_splash/bg_color=Color(0.039216, 0.078431, 0.141176, 1)
+boot_splash/image="res://assets/combat_robot_splash.png"
 boot_splash/show_image=true
 
 [autoload]

@@ -17,6 +17,7 @@ extends RefCounted
 
 const CATEGORIES := [
 	{"id": "evenements", "name": "Événements", "color": "ffbf00"},
+	{"id": "auto", "name": "Pilote auto", "color": "9b5de5"},
 	{"id": "mouvement", "name": "Mouvement", "color": "4c97ff"},
 	{"id": "capteurs", "name": "Capteurs", "color": "2bb673"},
 	{"id": "controle", "name": "Contrôle", "color": "ffab19"},
@@ -27,6 +28,9 @@ const CATEGORIES := [
 ## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon), "hat" (evenement)
 const DEFS := {
 	"start": {"cat": "evenements", "text": "quand le programme est lancé", "p": {}, "shape": "hat"},
+	"goto": {"cat": "auto", "text": "aller à {d}", "p": {"d": "hopital"}},
+	"repair": {"cat": "auto", "text": "aller à l'hôpital et se réparer", "p": {}},
+	"aim": {"cat": "auto", "text": "tirer sur l'ennemi", "p": {}},
 	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
 	"back": {"cat": "mouvement", "text": "reculer de {n} pas", "p": {"n": "50"}},
 	"turn_r": {"cat": "mouvement", "text": "pivoter à droite de {n} degrés", "p": {"n": "90"}},
@@ -48,6 +52,21 @@ const DEFS := {
 	"change_var": {"cat": "variables", "text": "ajouter {n} à {v}", "p": {"n": "1", "v": "compteur"}},
 }
 
+## Listes de choix pour certains parametres : [valeur, texte affiche]
+const CHOICES := {
+	"d": [["hopital", "l'hôpital"], ["ennemi", "l'ennemi le plus proche"], ["centre", "le centre"]],
+}
+
+## Niveaux : categories visibles dans la palette.
+## Auto : le robot trouve son chemin tout seul. Dev : on programme chaque pas.
+const LEVELS := [["dev", "Niveau Dev"], ["auto", "Niveau Auto"]]
+const LEVEL_CATS := {
+	"auto": ["evenements", "auto", "controle", "actions", "variables"],
+	"dev": ["evenements", "mouvement", "capteurs", "controle", "actions", "variables"],
+}
+## Zone speciale (pilote auto) : visible dans n'importe quelle direction.
+const ZONE_VISIBLE := 12
+
 ## Ce que les capteurs peuvent detecter.
 const WHAT_OPTIONS := [
 	["mur", "mur"],
@@ -66,6 +85,7 @@ const ZONE_OPTIONS := [
 	"juste à droite", "à droite",
 	"juste au-dessus", "au-dessus",
 	"juste en dessous", "en dessous",
+	"visible",
 ]
 const NEG_OPTIONS := ["", "pas de"]
 const OP_OPTIONS := ["<", "=", ">"]
@@ -74,6 +94,12 @@ const OP_OPTIONS := ["<", "=", ">"]
 const PALETTE := {
 	"evenements": [
 		["start", {}],
+	],
+	"auto": [
+		["goto", {"d": "hopital"}], ["goto", {"d": "ennemi"}], ["repair", {}], ["aim", {}],
+		["if", {"cond": {"w": "ennemi", "z": 12}}],
+		["if_else", {"cond": {"w": "ennemi", "z": 12}}],
+		["if", {"cond": {"w": "cmp", "a": "vie", "o": "<", "b": "10"}}],
 	],
 	"mouvement": [
 		["move", {}], ["back", {}], ["turn_r", {}], ["turn_l", {}],
@@ -175,9 +201,19 @@ static func block_text(b: Dictionary) -> String:
 		var v = p[k]
 		if k == "cond":
 			txt = txt.replace("{cond}", "<" + cond_text(v) + ">")
+		elif CHOICES.has(k) and choice_index(k, str(v)) >= 0:
+			txt = txt.replace("{" + k + "}", CHOICES[k][choice_index(k, str(v))][1])
 		else:
 			txt = txt.replace("{" + k + "}", "(" + str(v) + ")")
 	return txt
+
+
+static func choice_index(key: String, value: String) -> int:
+	var l: Array = CHOICES.get(key, [])
+	for i in l.size():
+		if l[i][0] == value:
+			return i
+	return -1
 
 
 static func count_blocks(prog: Array) -> int:
@@ -290,6 +326,8 @@ static func _sanitize(prog, depth: int, counter: Array) -> Array:
 				p["cond"] = c
 			else:
 				p[k] = str(src_p.get(k, def["p"][k])).substr(0, 20)
+				if CHOICES.has(k) and choice_index(k, p[k]) < 0:
+					p[k] = str(def["p"][k])
 		var nb := {"id": int(b.get("id", new_id())), "t": type, "p": p}
 		var shape := shape_of(type)
 		if shape == "c" or shape == "c2":

@@ -12,10 +12,13 @@ const BODY_ARM := 14       # largeur du bras gauche des blocs en C
 
 var program: Array = []
 var read_only := false
+var level := "dev"            # "dev" ou "auto" (categories de la palette)
 
 var palette_panel: PanelContainer
 var palette_scroll: ScrollContainer
 var palette_box: VBoxContainer
+var palette_cats: HFlowContainer
+var level_select: OptionButton
 var ws_panel: PanelContainer
 var ws_scroll: ScrollContainer
 var ws_root: Control
@@ -59,15 +62,23 @@ func _build_palette() -> void:
 	add_child(palette_panel)
 	var v := UiTheme.vbox(6)
 	palette_panel.add_child(v)
-	var cats := HFlowContainer.new()
-	cats.add_theme_constant_override("h_separation", 4)
-	cats.add_theme_constant_override("v_separation", 4)
-	v.add_child(cats)
-	for c in BlockDefs.CATEGORIES:
-		var cid: String = c["id"]
-		var b := UiTheme.button(c["name"], func() -> void: _scroll_palette_to(cid), Color.html(c["color"]))
-		b.add_theme_font_size_override("font_size", 13)
-		cats.add_child(b)
+	var cfg := ConfigFile.new()
+	if cfg.load("user://niveau.cfg") == OK:
+		level = str(cfg.get_value("editeur", "niveau", "dev"))
+	if not BlockDefs.LEVEL_CATS.has(level):
+		level = "dev"
+	level_select = OptionButton.new()
+	level_select.focus_mode = Control.FOCUS_NONE
+	for i in BlockDefs.LEVELS.size():
+		level_select.add_item(BlockDefs.LEVELS[i][1])
+		if BlockDefs.LEVELS[i][0] == level:
+			level_select.select(i)
+	level_select.item_selected.connect(func(i: int) -> void: set_level(BlockDefs.LEVELS[i][0], true))
+	v.add_child(level_select)
+	palette_cats = HFlowContainer.new()
+	palette_cats.add_theme_constant_override("h_separation", 4)
+	palette_cats.add_theme_constant_override("v_separation", 4)
+	v.add_child(palette_cats)
 	palette_scroll = ScrollContainer.new()
 	palette_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -75,8 +86,46 @@ func _build_palette() -> void:
 	palette_box = UiTheme.vbox(6)
 	palette_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	palette_scroll.add_child(palette_box)
+	_fill_palette()
+	trash_label = UiTheme.label("Lâche le bloc ici\npour le supprimer", 15, UiTheme.BAD.lightened(0.3))
+	trash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	trash_label.visible = false
+	v.add_child(trash_label)
+
+
+## Change de niveau (Dev / Auto) : la palette ne montre que ses categories.
+func set_level(l: String, save: bool = false) -> void:
+	if not BlockDefs.LEVEL_CATS.has(l) or l == level:
+		return
+	level = l
+	for i in BlockDefs.LEVELS.size():
+		if BlockDefs.LEVELS[i][0] == level:
+			level_select.select(i)
+	if save:
+		var cfg := ConfigFile.new()
+		cfg.set_value("editeur", "niveau", level)
+		cfg.save("user://niveau.cfg")
+	_fill_palette()
+
+
+func _fill_palette() -> void:
+	for ch in palette_cats.get_children():
+		ch.queue_free()
+	for ch in palette_box.get_children():
+		ch.queue_free()
+	_cat_headers.clear()
+	var cats_on: Array = BlockDefs.LEVEL_CATS[level]
 	for c in BlockDefs.CATEGORIES:
 		var cid: String = c["id"]
+		if not cats_on.has(cid):
+			continue
+		var cb := UiTheme.button(c["name"], func() -> void: _scroll_palette_to(cid), Color.html(c["color"]))
+		cb.add_theme_font_size_override("font_size", 13)
+		palette_cats.add_child(cb)
+	for c in BlockDefs.CATEGORIES:
+		var cid: String = c["id"]
+		if not cats_on.has(cid):
+			continue
 		var h := UiTheme.label(c["name"], 16, Color.html(c["color"]).lightened(0.2))
 		palette_box.add_child(h)
 		_cat_headers[cid] = h
@@ -87,10 +136,6 @@ func _build_palette() -> void:
 			w.gui_input.connect(_on_palette_gui.bind(entry[0], entry[1], w))
 			palette_box.add_child(w)
 		palette_box.add_child(Control.new())
-	trash_label = UiTheme.label("Lâche le bloc ici\npour le supprimer", 15, UiTheme.BAD.lightened(0.3))
-	trash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	trash_label.visible = false
-	v.add_child(trash_label)
 
 
 func _build_workspace() -> void:
@@ -193,6 +238,17 @@ func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContaine
 
 
 func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
+	if BlockDefs.CHOICES.has(key):
+		var items: Array = BlockDefs.CHOICES[key]
+		var idx := maxi(0, BlockDefs.choice_index(key, str(p[key])))
+		if not interactive:
+			return _block_label(items[idx][1])
+		var labels: Array = []
+		for it in items:
+			labels.append(it[1])
+		return _option(labels, idx, func(i: int) -> void:
+			p[key] = BlockDefs.CHOICES[key][i][0]
+			program_changed.emit())
 	if not interactive:
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -285,7 +341,7 @@ func _build_cond(b: Dictionary, interactive: bool, col: Color) -> Control:
 			program_changed.emit()))
 		h.add_child(_build_field(c, "b", true))
 	else:
-		h.add_child(_option(BlockDefs.ZONE_OPTIONS, clampi(int(c.get("z", 0)), 0, 7), func(i: int) -> void:
+		h.add_child(_option(BlockDefs.ZONE_OPTIONS, clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_OPTIONS.size() - 1), func(i: int) -> void:
 			c["z"] = i
 			program_changed.emit()))
 	return chip
@@ -428,12 +484,13 @@ func get_ui_state() -> Dictionary:
 	var dt := ""
 	if not _drag.is_empty():
 		dt = BlockDefs.block_text(_drag["block"])
-	return {"ws": ws_scroll.scroll_vertical, "wsx": ws_scroll.scroll_horizontal, "pal": palette_scroll.scroll_vertical, "drag": dt}
+	return {"ws": ws_scroll.scroll_vertical, "wsx": ws_scroll.scroll_horizontal, "pal": palette_scroll.scroll_vertical, "drag": dt, "lvl": level}
 
 
 func apply_ui_state(st: Dictionary) -> void:
 	ws_scroll.scroll_vertical = int(st.get("ws", 0))
 	ws_scroll.scroll_horizontal = int(st.get("wsx", 0))
+	set_level(str(st.get("lvl", level)))
 	palette_scroll.scroll_vertical = int(st.get("pal", 0))
 
 

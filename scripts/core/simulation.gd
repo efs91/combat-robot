@@ -21,7 +21,9 @@ const SHIELD_DRAIN := 30.0     # energie / s quand le bouclier est sorti
 const SHIELD_REGEN := 15.0
 const SHIELD_HIT := 10.0
 const RESPAWN_TIME := 3.0
-const HEAL_RATE := 25.0
+const HEAL_RATE := 10.0        # hopital : 10 % de la vie max par seconde (plein en 10 s)
+const NAV_CELL := 20.0         # pilote auto : taille des cases pour trouver un chemin
+const GOTO_LIFE := 20.0        # pilote auto : abandonne un trajet au bout de 20 s
 const JUST_GAP := 30.0         # "juste devant" : a moins de 30 pas
 const FAR_GAP := 5000.0        # "devant" : sans limite (plus grand que la carte)
 const ENEMY_GAP := 5000.0
@@ -79,6 +81,8 @@ var robots: Array = []      # Array[Robot]
 var shots: Array = []
 var team_names: Array = []
 var _by_id := {}
+var _nav := PackedByteArray()   # pilote auto : 1 = case bloquee
+var _nav_n := 0
 
 
 func setup(p_map_id: String, p_duration: float, p_speed_bonus: bool = true) -> void:
@@ -307,6 +311,19 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 			return _start_turn(r, _num(r, p.get("n", "0")))
 		"turn_l":
 			return _start_turn(r, -_num(r, p.get("n", "0")))
+		"goto":
+			return _start_goto(r, str(p.get("d", "hopital")), false)
+		"repair":
+			if _on_hospital(r):
+				r.action = {"k": "repair"}
+				return true
+			return _start_goto(r, "hopital", true)
+		"aim":
+			if mode == "combat" and not r.shield and _nearest_enemy(r, true) != null:
+				r.action = {"k": "aim", "life": 1.5}
+			else:
+				r.action = {"k": "wait", "t": 0.2}
+			return true
 		"jump":
 			r.action = {"k": "jump", "t": 0.0, "dur": JUMP_DIST / (SPEED * r.speed_factor) + JUMP_LANDING,
 				"from": r.pos, "to": r.pos + fwd * JUMP_DIST}
@@ -401,7 +418,12 @@ func _cond(r: Robot, c) -> bool:
 			">": res = a > b
 			_: res = absf(a - b) < 0.0001
 	else:
-		var z := clampi(int(c.get("z", 0)), 0, 11)
+		var z := clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_VISIBLE)
+		if z == BlockDefs.ZONE_VISIBLE:
+			res = _visible(r, w)
+			if c.get("n", false):
+				res = not res
+			return res
 		var just := z % 2 == 0
 		var gap := JUST_GAP if just else (ENEMY_GAP if w == "ennemi" else FAR_GAP)
 		var angle: float
@@ -552,6 +574,21 @@ func _progress(r: Robot, dt: float) -> void:
 		"wait_until":
 			if _cond(r, a["c"]):
 				r.action = {}
+		"goto":
+			_progress_goto(r, a, dt)
+		"repair":
+			if r.hp >= MAX_HP or not _on_hospital(r):
+				r.action = {}
+		"aim":
+			var e: Robot = _nearest_enemy(r, true)
+			a["life"] -= dt
+			if e == null or a["life"] <= 0.0 or r.shield:
+				r.action = {}
+				return
+			var want := rad_to_deg((e.pos - r.pos).angle())
+			if _turn_toward(r, want, dt):
+				_fire(r)
+				r.action = {"k": "wait", "t": SHOOT_TIME}
 		"fall":
 			a["t"] -= dt
 			if a["t"] <= 0.0:
@@ -679,11 +716,11 @@ func snapshot() -> Dictionary:
 		if r.finished: fl |= 8
 		if r.falling: fl |= 16
 		var ak := str(r.action.get("k", ""))
-		if ak == "move" or ak == "jump": fl |= 32
+		if ak == "move" or ak == "jump" or ak == "goto": fl |= 32
 		if r.shoot_t > 0.0: fl |= 64
 		var jp := 0.0
 		var move_ang: float = r.ang
-		if ak == "move":
+		if ak == "move" or ak == "goto":
 			var direction: Vector2 = r.action["v"]
 			move_ang = rad_to_deg(direction.angle())
 		if ak == "jump":
@@ -738,3 +775,244 @@ func results() -> Dictionary:
 		teams.append({"team": t, "name": tn, "score": team_scores[t]})
 	teams.sort_custom(func(a, b) -> bool: return a["score"] > b["score"])
 	return {"ranking": ranking, "teams": teams, "mode": mode}
+
+
+# ---------------------------------------------------------------- pilote auto
+
+## Capteur "visible" : dans n'importe quelle direction, sans limite (les murs cachent les ennemis).
+func _visible(r: Robot, what: String) -> bool:
+	match what:
+		"ennemi": return _nearest_enemy(r, true) != null
+		"mur": return true
+		"obstacle": return not map["rocks"].is_empty()
+		"trou": return not map["holes"].is_empty()
+	return false
+
+
+func _nearest_enemy(r: Robot, visible_only: bool) -> Robot:
+	var best: Robot = null
+	var bd := INF
+	for o in robots:
+		if o != r and o.alive and not o.finished and _is_enemy(r, o):
+			var d: float = r.pos.distance_to(o.pos)
+			if d < bd and (not visible_only or _line_clear(r.pos, o.pos)):
+				best = o
+				bd = d
+	return best
+
+
+func _on_hospital(r: Robot) -> bool:
+	if mode != "combat":
+		return false
+	for h in map["hospitals"]:
+		if h.has_point(r.pos):
+			return true
+	return false
+
+
+## Tourne vers l'angle voulu ; renvoie true quand le robot y est.
+func _turn_toward(r: Robot, want: float, dt: float) -> bool:
+	var diff := wrapf(want - r.ang, -180.0, 180.0)
+	var s := TURN_SPEED * r.speed_factor * dt
+	if absf(diff) <= s:
+		r.ang = wrapf(want, -180.0, 180.0)
+		return true
+	r.ang = wrapf(r.ang + s * signf(diff), -180.0, 180.0)
+	return false
+
+
+func _goto_target(r: Robot, dest: String):
+	match dest:
+		"hopital":
+			if mode != "combat" or map["hospitals"].is_empty():
+				return null
+			var best = null
+			for h in map["hospitals"]:
+				var c: Vector2 = h.get_center()
+				if best == null or r.pos.distance_to(c) < r.pos.distance_to(best):
+					best = c
+			return best
+		"ennemi":
+			var e: Robot = _nearest_enemy(r, false)
+			return e.pos if e != null else null
+		"centre":
+			return Vector2(Maps.SIZE / 2.0, Maps.SIZE / 2.0)
+	return null
+
+
+func _goto_arrived(r: Robot, dest: String, target: Vector2) -> bool:
+	match dest:
+		"hopital":
+			for h in map["hospitals"]:
+				if h.grow(-6.0).has_point(r.pos) and r.pos.distance_to(target) < 20.0:
+					return true
+			return false
+		"ennemi":
+			return r.pos.distance_to(target) < R * 2.0 + 60.0 and _line_clear(r.pos, target)
+	return r.pos.distance_to(target) < 8.0
+
+
+func _start_goto(r: Robot, dest: String, repair: bool) -> bool:
+	var t = _goto_target(r, dest)
+	if t == null or _goto_arrived(r, dest, t):
+		if repair and _on_hospital(r):
+			r.action = {"k": "repair"}
+			return true
+		return false
+	r.action = {"k": "goto", "d": dest, "repair": repair, "path": [], "replan": 0.0,
+		"life": GOTO_LIFE, "v": Vector2.from_angle(deg_to_rad(r.ang))}
+	return true
+
+
+func _progress_goto(r: Robot, a: Dictionary, dt: float) -> void:
+	var t = _goto_target(r, a["d"])
+	a["life"] -= dt
+	if t == null or a["life"] <= 0.0:
+		r.action = {}
+		return
+	if _goto_arrived(r, a["d"], t):
+		r.action = {"k": "repair"} if a["repair"] else {}
+		return
+	a["replan"] -= dt
+	var path: Array = a["path"]
+	if a["replan"] <= 0.0 or path.is_empty():
+		path = _nav_path(r.pos, t)
+		a["path"] = path
+		a["replan"] = 0.5
+	while path.size() > 1 and r.pos.distance_to(path[0]) < 6.0:
+		path.pop_front()
+	if path.is_empty():
+		r.action = {}
+		return
+	var wp: Vector2 = path[0]
+	var dir := (wp - r.pos).normalized()
+	a["v"] = dir
+	if not _turn_toward(r, rad_to_deg(dir.angle()), dt) and absf(wrapf(rad_to_deg(dir.angle()) - r.ang, -180.0, 180.0)) > 60.0:
+		return   # tourne d'abord sur place
+	var step := minf(r.pos.distance_to(wp), SPEED * r.speed_factor * dt)
+	var np: Vector2 = r.pos + dir * step
+	if _blocked(r, r.pos, np, false):
+		return   # quelqu'un gene : on attend
+	r.pos = np
+
+
+func _nav_build() -> void:
+	_nav_n = int(Maps.SIZE / NAV_CELL)
+	_nav.resize(_nav_n * _nav_n)
+	for y in _nav_n:
+		for x in _nav_n:
+			var c := Vector2((x + 0.5) * NAV_CELL, (y + 0.5) * NAV_CELL)
+			var b := 0
+			for w in map["walls"]:
+				if _rect_dist(c, w) < R + 2.0:
+					b = 1
+			for h in map["holes"]:
+				if _rect_dist(c, h) < R:
+					b = 1
+			for k in map["rocks"]:
+				if c.distance_to(k) < R + ROCK_R + 2.0:
+					b = 1
+			_nav[y * _nav_n + x] = b
+
+
+func _nav_cell(p: Vector2) -> Vector2i:
+	return Vector2i(clampi(int(p.x / NAV_CELL), 0, _nav_n - 1), clampi(int(p.y / NAV_CELL), 0, _nav_n - 1))
+
+
+func _nav_free(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < _nav_n and c.y < _nav_n and _nav[c.y * _nav_n + c.x] == 0
+
+
+## Ligne droite sans case bloquee ?
+func _nav_line(a: Vector2, b: Vector2) -> bool:
+	var n := int(a.distance_to(b) / (NAV_CELL * 0.4)) + 1
+	for i in range(1, n + 1):
+		if not _nav_free(_nav_cell(a.lerp(b, float(i) / n))):
+			return false
+	return true
+
+
+## Chemin (A*) de a vers b en evitant murs, trous et rochers. Renvoie des points de passage.
+func _nav_path(a: Vector2, b: Vector2) -> Array:
+	if _nav_n == 0:
+		_nav_build()
+	if _nav_line(a, b):
+		return [b]
+	var start := _nav_cell(a)
+	var goal := _nav_cell(b)
+	if not _nav_free(goal):
+		# but dans un mur : la case libre la plus proche
+		var bestd := INF
+		for y in range(maxi(0, goal.y - 4), mini(_nav_n, goal.y + 5)):
+			for x in range(maxi(0, goal.x - 4), mini(_nav_n, goal.x + 5)):
+				var c := Vector2i(x, y)
+				if _nav_free(c) and Vector2(c - goal).length() < bestd:
+					bestd = Vector2(c - goal).length()
+					goal = c
+	var n := _nav_n
+	var gs := PackedFloat32Array()
+	gs.resize(n * n)
+	gs.fill(INF)
+	var from := PackedInt32Array()
+	from.resize(n * n)
+	from.fill(-1)
+	var si := start.y * n + start.x
+	var gi := goal.y * n + goal.x
+	gs[si] = 0.0
+	var open: Array = [si]
+	var found := false
+	var guard := 0
+	while not open.is_empty() and guard < n * n * 2:
+		guard += 1
+		var bi := 0
+		var bf := INF
+		for k in open.size():
+			var id: int = open[k]
+			var f: float = gs[id] + Vector2(id % n - goal.x, id / n - goal.y).length()
+			if f < bf:
+				bf = f
+				bi = k
+		var cur: int = open[bi]
+		open.remove_at(bi)
+		if cur == gi:
+			found = true
+			break
+		var cx := cur % n
+		var cy := cur / n
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				if dx == 0 and dy == 0:
+					continue
+				var nc := Vector2i(cx + dx, cy + dy)
+				if not _nav_free(nc):
+					continue
+				if dx != 0 and dy != 0 and (not _nav_free(Vector2i(cx + dx, cy)) or not _nav_free(Vector2i(cx, cy + dy))):
+					continue   # pas de coin coupe
+				var ni := nc.y * n + nc.x
+				var g: float = gs[cur] + (1.4142 if dx != 0 and dy != 0 else 1.0)
+				if g < gs[ni]:
+					gs[ni] = g
+					from[ni] = cur
+					if not open.has(ni):
+						open.append(ni)
+	if not found:
+		return [b]
+	var cells: Array = []
+	var c := gi
+	while c != si and c >= 0:
+		cells.push_front(Vector2((c % n + 0.5) * NAV_CELL, (c / n + 0.5) * NAV_CELL))
+		c = from[c]
+	if _nav_free(_nav_cell(b)):
+		cells.append(b)
+	# raccourcis : on saute les points visibles en ligne droite
+	var out: Array = []
+	var pos := a
+	var i := 0
+	while i < cells.size():
+		var j := cells.size() - 1
+		while j > i and not _nav_line(pos, cells[j]):
+			j -= 1
+		out.append(cells[j])
+		pos = cells[j]
+		i = j + 1
+	return out

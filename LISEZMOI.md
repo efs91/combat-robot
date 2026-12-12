@@ -81,6 +81,14 @@ En test individuel de combat, un mannequin sert de cible.
 
 Comme dans Scratch : les blocs s'emboîtent comme des pièces de puzzle et se posent librement sur le plan de travail. **Seules les piles collées sous l'événement « quand le programme est lancé »** (catégorie Événements) s'exécutent. Attraper un bloc emporte ceux du dessous ; on peut ainsi séparer et recoller des morceaux de programme.
 
+Deux niveaux (liste en haut de la palette) :
+- **Niveau Dev** : on programme chaque pas (Mouvement, Capteurs...).
+- **Niveau Auto** : le robot trouve son chemin tout seul (catégorie **Pilote auto**) : aller à l'hôpital / à l'ennemi le plus proche / au centre (en contournant murs et obstacles), aller à l'hôpital et se réparer (attend d'avoir 100 % de vie puis le programme reprend), tirer sur l'ennemi (vise tout seul), et le capteur « ennemi visible » (dans n'importe quelle direction).
+
+À l'hôpital, quel que soit le niveau, le robot regagne 10 % de sa vie par seconde (plein en 10 s).
+
+Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas de compte, pas de groupe, on joue seul ; le programme reste sur l'appareil.
+
 - **Mouvement** : avancer / reculer de X pas, pivoter à droite / à gauche de X degrés, ajouter X à x, ajouter X à y (comme dans Scratch, y vers le haut), sauter.
 - **Actions** : tirer, sortir le bouclier, ranger le bouclier.
 - **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.

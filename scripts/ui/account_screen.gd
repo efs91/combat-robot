@@ -4,6 +4,7 @@ extends Control
 ## puis liste des classes (rejoindre avec un code, messages ; admin : creer, inviter).
 
 signal back_requested
+signal guest_requested   # jouer en invite : sans compte, sans groupe
 
 var address := ""
 var _view := ""               # login | register | confirm | forgot | reset | classes
@@ -36,7 +37,7 @@ func _ready() -> void:
 	center.add_child(p)
 	var v := UiTheme.vbox(10)
 	p.add_child(v)
-	var title := UiTheme.label("Robot Combat", 34, UiTheme.WARN)
+	var title := UiTheme.label("Combat Robot", 34, UiTheme.WARN)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	var by := UiTheme.label("By EFS91 Studio", 15, UiTheme.TEXT_DIM)
@@ -84,6 +85,7 @@ func _on_conn_failed(msg: String) -> void:
 		_clear()
 		_say(msg + " Réessaie dans un moment.", true)
 		_box.add_child(UiTheme.button("Réessayer", connect_server, UiTheme.ACCENT))
+		_box.add_child(UiTheme.button("Jouer en invité (sans compte)", func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
 		_box.add_child(UiTheme.button("Retour", func() -> void: back_requested.emit(), UiTheme.PANEL_LIGHT))
 
 
@@ -188,6 +190,8 @@ func _show(view: String) -> void:
 			_box.add_child(UiTheme.button("Se connecter", _do_login, UiTheme.GOOD))
 			_link("Pas encore de compte ? Créer un compte", func() -> void: _show("register"))
 			_link("Mot de passe oublié ?", func() -> void: _show("forgot"))
+			_box.add_child(UiTheme.button("Jouer en invité (sans compte)", func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
+			_box.add_child(UiTheme.label("Invité : tu joues seul, sans groupe. Ton programme reste sur cet appareil.", 13, UiTheme.TEXT_DIM))
 			_link("Autres façons de jouer (hors ligne, PC du professeur)", func() -> void: back_requested.emit())
 		"register":
 			_title("Créer un compte")

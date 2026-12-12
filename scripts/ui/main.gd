@@ -14,6 +14,7 @@ var code_edit: LineEdit
 var status: Label
 var account_screen: AccountScreen = null
 var _cfg := ConfigFile.new()
+var _guest := false   # partie en invite lancee depuis l'ecran des comptes
 
 
 func _ready() -> void:
@@ -52,10 +53,20 @@ func _open_account(addr: String) -> void:
 		account_screen = AccountScreen.new()
 		account_screen.address = addr
 		account_screen.back_requested.connect(_account_back)
+		account_screen.guest_requested.connect(_guest_play)
 		add_child(account_screen)
 	else:
 		account_screen.visible = true
 		account_screen.connect_server()
+
+
+## Mode invite : pas de compte, pas de groupe, on joue seul sur cet appareil.
+func _guest_play() -> void:
+	Net.reset()
+	_guest = true
+	if account_screen != null:
+		account_screen.visible = false
+	Net.start_offline("Invité", StudentScreen.load_saved_program("Invité"))
 
 
 func _account_back() -> void:
@@ -116,7 +127,7 @@ func _build_menu() -> void:
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.custom_minimum_size = Vector2(0, 110)
 	v.add_child(portrait)
-	var title := UiTheme.label("Robot Combat", 40, UiTheme.WARN)
+	var title := UiTheme.label("Combat Robot", 40, UiTheme.WARN)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	var by := UiTheme.label("By EFS91 Studio", 15, UiTheme.TEXT_DIM)
@@ -251,6 +262,13 @@ func _on_connected() -> void:
 
 
 func _quit_to_menu() -> void:
+	if _guest and account_screen != null:
+		_guest = false
+		Net.reset()
+		_close_screen()
+		account_screen.visible = true
+		account_screen.connect_server()
+		return
 	if account_screen != null and not Net.account.is_empty():
 		# mode comptes : retour a la liste des classes
 		Net.exit_class()
