@@ -72,3 +72,47 @@ static func shape(rect: Rect2, p_hat: bool) -> PackedVector2Array:
 	pts.append(Vector2(x0 + R, y1))
 	pts.append(Vector2(x0, y1 - R))
 	return pts
+
+
+## Forme en C ("repeter", "si"...) : comme un bloc normal, mais avec une ou deux "bouches"
+## ouvertes a droite. Le haut de chaque bouche a un creux pour la piece du premier bloc.
+## mouths : [[x_bras, y_haut, y_bas], ...] dans le repere du bloc.
+static func c_shape(size: Vector2, mouths: Array) -> PackedVector2Array:
+	var x1 := size.x
+	var y1 := size.y
+	var pts := PackedVector2Array()
+	pts.append(Vector2(0, R))
+	pts.append(Vector2(R, 0))
+	pts.append(Vector2(TX, 0))
+	pts.append(Vector2(TX + 4.0, -TH))
+	pts.append(Vector2(TX + TW - 4.0, -TH))
+	pts.append(Vector2(TX + TW, 0))
+	pts.append(Vector2(x1 - R, 0))
+	pts.append(Vector2(x1, R))
+	for m in mouths:
+		var ax: float = m[0]
+		var top: float = m[1]
+		var bot: float = m[2]
+		pts.append(Vector2(x1, top - R))
+		pts.append(Vector2(x1 - R, top))
+		# haut de la bouche (de droite a gauche), avec le creux
+		pts.append(Vector2(ax + TX + TW, top))
+		pts.append(Vector2(ax + TX + TW - 4.0, top - TH))
+		pts.append(Vector2(ax + TX + 4.0, top - TH))
+		pts.append(Vector2(ax + TX, top))
+		pts.append(Vector2(ax + R, top))
+		pts.append(Vector2(ax, top + R))
+		# bras gauche puis bas de la bouche (de gauche a droite)
+		pts.append(Vector2(ax, bot - R))
+		pts.append(Vector2(ax + R, bot))
+		pts.append(Vector2(x1 - R, bot))
+		pts.append(Vector2(x1, bot + R))
+	pts.append(Vector2(x1, y1 - R))
+	pts.append(Vector2(x1 - R, y1))
+	pts.append(Vector2(TX + TW, y1))
+	pts.append(Vector2(TX + TW - 4.0, y1 - TH))
+	pts.append(Vector2(TX + 4.0, y1 - TH))
+	pts.append(Vector2(TX, y1))
+	pts.append(Vector2(R, y1))
+	pts.append(Vector2(0, y1 - R))
+	return pts

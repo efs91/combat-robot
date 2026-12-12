@@ -8,6 +8,7 @@ extends HBoxContainer
 signal program_changed
 
 const HIGHLIGHT := Color("ffe14d")
+const BODY_ARM := 14       # largeur du bras gauche des blocs en C
 
 var program: Array = []
 var read_only := false
@@ -143,10 +144,25 @@ func _build_block(b: Dictionary, interactive: bool, depth: int, anc: Array) -> P
 	if shape == "c" or shape == "c2":
 		var a2 := anc.duplicate()
 		a2.append(int(b["id"]))
-		v.add_child(_build_body(b["c"], interactive, depth + 1, a2))
+		var mouths: Array = [_build_body(b["c"], interactive, depth + 1, a2)]
+		v.add_child(mouths[0])
 		if shape == "c2":
 			v.add_child(_block_label("sinon"))
-			v.add_child(_build_body(b["e"], interactive, depth + 1, a2))
+			mouths.append(_build_body(b["e"], interactive, depth + 1, a2))
+			v.add_child(mouths[1])
+		# forme en C dessinee par le bloc lui-meme (les bouches dependent de la mise en page)
+		var empty := StyleBoxEmpty.new()
+		empty.content_margin_left = 8
+		empty.content_margin_right = 8
+		empty.content_margin_top = 6
+		empty.content_margin_bottom = PuzzleStyle.TH + 12.0
+		panel.add_theme_stylebox_override("panel", empty)
+		panel.set_meta("mouths", mouths)
+		panel.set_meta("col", col)
+		panel.set_meta("hl", false)
+		panel.draw.connect(_draw_c.bind(panel))
+		for m in mouths:
+			(m as Control).item_rect_changed.connect(panel.queue_redraw)
 	if interactive:
 		_widgets[int(b["id"])] = panel
 		panel.gui_input.connect(_on_block_gui.bind(int(b["id"]), panel))
@@ -275,16 +291,31 @@ func _build_cond(b: Dictionary, interactive: bool, col: Color) -> Control:
 	return chip
 
 
-## Interieur d'un "repeter" / "si" : une zone claire ou deposer des blocs.
+func _draw_c(panel: PanelContainer) -> void:
+	var mouths: Array = []
+	for m in panel.get_meta("mouths"):
+		var mc := m as Control
+		var r := Rect2(mc.position + (mc.get_parent() as Control).position, mc.size)
+		mouths.append([r.position.x + BODY_ARM, r.position.y, r.end.y])
+	var col: Color = panel.get_meta("col")
+	var hl: bool = panel.get_meta("hl")
+	var pts := PuzzleStyle.c_shape(panel.size, mouths)
+	panel.draw_colored_polygon(pts, col)
+	var ol := pts.duplicate()
+	ol.append(pts[0])
+	panel.draw_polyline(ol, HIGHLIGHT if hl else col.darkened(0.3), 3.0 if hl else 1.5, true)
+
+
+## Interieur d'un "repeter" / "si" : la bouche du C, ou deposer des blocs.
 func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Control:
 	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 14)
+	m.add_theme_constant_override("margin_left", BODY_ARM)
+	m.add_theme_constant_override("margin_top", 0)
+	m.add_theme_constant_override("margin_bottom", 4)
 	m.mouse_filter = Control.MOUSE_FILTER_PASS
 	var holder := PanelContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
-	var hb := UiTheme.box(UiTheme.WORKSPACE.darkened(0.04), 4, 4)
-	hb.content_margin_top = 8   # place pour la piece du premier bloc
-	holder.add_theme_stylebox_override("panel", hb)
+	holder.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	m.add_child(holder)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
@@ -378,7 +409,10 @@ func set_highlight(id: int) -> void:
 func _apply_highlight() -> void:
 	for id in _widgets:
 		var w: PanelContainer = _widgets[id]
-		if is_instance_valid(w):
+		if is_instance_valid(w) and w.has_meta("mouths"):
+			w.set_meta("hl", id == _highlight)
+			w.queue_redraw()
+		elif is_instance_valid(w):
 			var type := str(_find_type(id))
 			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), id == _highlight, type == "start"))
 
