@@ -1,5 +1,5 @@
 extends Node
-## Captures d'ecran (avec fenetre) :  godot --path . res://tests/screenshots.tscn -- --out=DOSSIER
+## Captures d'ecran (avec fenetre) :  godot --path . res://tests/screenshots.tscn -- --out=DOSSIER [--eleve]
 
 var out_dir := "user://captures"
 var net: Node
@@ -62,6 +62,9 @@ func _ready() -> void:
 	Input.warp_mouse(Vector2(1060, 330))
 	await wait(0.3)
 	await shot("2_eleve_course")
+	if OS.get_cmdline_user_args().has("--eleve"):
+		get_tree().quit()   # seulement l'ecran eleve (verifier un affichage)
+		return
 	scr.editor.set_program(_prog_combat())
 	scr._on_program_edited()
 	scr._flush_program()
