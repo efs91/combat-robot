@@ -130,6 +130,8 @@ func _draw() -> void:
 		draw_colored_polygon(pts, Color("b5774f"))
 		pts.append(pts[0])
 		draw_polyline(pts, Color("7a4a2c"), 2.0)
+	if race:
+		_hide_other_lanes()
 	var base := Transform2D(0.0, Vector2(s, s), 0.0, off)
 	_draw_sim(base)
 	_draw_preview(base)
@@ -440,3 +442,26 @@ func _draw_texts(off: Vector2, s: float) -> void:
 	var tpos := Vector2(off.x + 40, off.y + Maps.SIZE * s - 10)
 	draw_string_outline(_font, tpos, tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
 	draw_string(_font, tpos, tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+
+## Course hors partie (apercu, test) : on ne voit que son couloir, pas ceux des adversaires.
+func _hide_other_lanes() -> void:
+	var lanes: Array = _map["lanes"]
+	var y: float = lanes[0]
+	if mid >= 0 and Net.sims.has(mid):
+		var sim: Dictionary = Net.sims[mid]
+		var players := 0
+		for m in sim["info"]["meta"]:
+			if not m.get("dummy", false):
+				players += 1
+		if players > 1:
+			return   # vraie partie : tout le monde est visible
+		var rs: Array = sim["snap"].get("r", [])
+		if not rs.is_empty():
+			var ry := float(rs[0][1])
+			for l in lanes:
+				if absf(float(l) - ry) < absf(y - ry):
+					y = l
+	var col := Color("e4e7eb")
+	draw_rect(Rect2(0, 0, Maps.SIZE, y - 40.0), col)
+	draw_rect(Rect2(0, y + 40.0, Maps.SIZE, Maps.SIZE - y - 40.0), col)
