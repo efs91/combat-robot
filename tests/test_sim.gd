@@ -1,0 +1,115 @@
+extends SceneTree
+## Tests de la simulation (sans interface) :
+##   godot --headless --path . --script res://tests/test_sim.gd
+
+var failures := 0
+
+
+func _init() -> void:
+	_test_race_naive_vs_loop()
+	_test_race_obstacles()
+	_test_combat()
+	_test_sanitize()
+	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
+	quit(1 if failures else 0)
+
+
+func check(cond: bool, msg: String) -> void:
+	if cond:
+		print("  ok   ", msg)
+	else:
+		print("  FAIL ", msg)
+		failures += 1
+
+
+func run(sim: Simulation, max_seconds: float = 200.0) -> void:
+	var n := int(max_seconds / Simulation.DT)
+	for i in n:
+		sim.step()
+		if sim.phase == "ended":
+			return
+
+
+func _loop_program() -> Array:
+	# repeter jusqu'a mur juste devant : si obstacle/trou juste devant -> sauter, sinon avancer de 10
+	var rep := BlockDefs.make("until", {"cond": {"w": "mur", "z": 0}})
+	var if_rock := BlockDefs.make("if_else", {"cond": {"w": "obstacle", "z": 0}})
+	if_rock["c"].append(BlockDefs.make("jump"))
+	var if_hole := BlockDefs.make("if_else", {"cond": {"w": "trou", "z": 0}})
+	if_hole["c"].append(BlockDefs.make("jump"))
+	if_hole["e"].append(BlockDefs.make("move", {"n": "10"}))
+	if_rock["e"].append(if_hole)
+	rep["c"].append(if_rock)
+	return [rep]
+
+
+func _test_race_naive_vs_loop() -> void:
+	print("Course sans obstacle")
+	var naive: Array = []
+	for i in 16:
+		naive.append(BlockDefs.make("move", {"n": "50"}))
+	var loop := [BlockDefs.make("forever")]
+	loop[0]["c"].append(BlockDefs.make("move", {"n": "10"}))
+	var sim := Simulation.new()
+	sim.setup("course_1", 120.0)
+	sim.add_robot("a", "Naif", 0, naive)
+	sim.add_robot("b", "Boucle", 1, loop)
+	sim.start()
+	run(sim)
+	var res := sim.results()
+	check(sim.phase == "ended", "la course se termine")
+	check(res["ranking"][0]["id"] == "b", "le programme compact gagne (%s)" % str(res["ranking"]))
+	check(sim.robots[0].finished and sim.robots[1].finished, "les deux arrivent")
+
+
+func _test_race_obstacles() -> void:
+	print("Course avec obstacles")
+	var sim := Simulation.new()
+	sim.setup("course_obstacles_1", 120.0)
+	sim.add_robot("a", "Malin", 0, _loop_program())
+	var dumb := [BlockDefs.make("forever")]
+	dumb[0]["c"].append(BlockDefs.make("move", {"n": "10"}))
+	sim.add_robot("b", "Fonceur", 1, dumb)
+	sim.start()
+	run(sim, 60.0)
+	var a: Simulation.Robot = sim.robots[0]
+	var b: Simulation.Robot = sim.robots[1]
+	check(a.finished, "le robot qui saute arrive (%.1f s, chutes=%d)" % [a.finish_time, a.falls])
+	check(not b.finished, "le robot qui fonce n'arrive pas (x=%.0f)" % b.pos.x)
+
+
+func _test_combat() -> void:
+	print("Combat")
+	var sim := Simulation.new()
+	sim.setup("combat_1", 60.0)
+	# tireur : tourne jusqu'a voir un ennemi puis tire
+	var prog := [BlockDefs.make("forever")]
+	var c := BlockDefs.make("if_else", {"cond": {"w": "ennemi", "z": 1}})
+	c["c"].append(BlockDefs.make("shoot"))
+	c["e"].append(BlockDefs.make("turn_r", {"n": "10"}))
+	prog[0]["c"].append(c)
+	sim.add_robot("a", "Tireur", 0, prog)
+	sim.add_robot("dummy", "Mannequin", -1, [], true)
+	sim.start()
+	run(sim, 4.0)
+	check(sim.robots[0].kills == 0, "pas de tir a travers les murs")
+	sim.robots[0].pos = Vector2(300, 640)
+	run(sim, 20.0)
+	check(sim.robots[0].kills >= 1, "le tireur detruit le mannequin (%d)" % sim.robots[0].kills)
+	var snap := sim.snapshot()
+	check(snap["r"].size() == 2, "snapshot ok")
+	# changement de programme en direct
+	sim.set_program("a", [BlockDefs.make("shield_on")])
+	run(sim, 1.0)
+	check(sim.robots[0].shield, "programme change en cours de partie")
+
+
+func _test_sanitize() -> void:
+	print("Nettoyage")
+	var bad := [{"t": "move", "p": {"n": 5}, "id": 3.0}, {"t": "hack"}, "x", {"t": "repeat", "c": [{"t": "jump"}]}]
+	var s := BlockDefs.sanitize(bad)
+	check(s.size() == 2, "blocs inconnus retires")
+	check(typeof(s[0]["id"]) == TYPE_INT, "ids entiers")
+	check(s[1]["c"].size() == 1, "enfants conserves")
+	var j = JSON.parse_string(JSON.stringify(_loop_program()))
+	check(BlockDefs.count_blocks(BlockDefs.sanitize(j)) == 6, "aller-retour JSON")

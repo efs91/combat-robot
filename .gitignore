@@ -1,0 +1,15 @@
+# Godot
+.godot/
+*.tmp
+
+# Exports (regeneres par Docker ou Godot)
+build/
+
+# Secrets (code maitre)
+.env
+
+# Divers
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

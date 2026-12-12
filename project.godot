@@ -1,0 +1,28 @@
+; Engine configuration file.
+; Robot Combat - jeu pour apprendre a programmer (Godot 4.7.2)
+
+config_version=5
+
+[application]
+
+config/name="Robot Combat"
+config/description="Programme ton robot avec des blocs, puis affronte la classe !"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+Net="*res://scripts/net/net.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.12, 0.13, 0.16, 1)

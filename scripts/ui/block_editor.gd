@@ -1,0 +1,544 @@
+class_name BlockEditor
+extends HBoxContainer
+## Editeur de blocs facon Scratch : palette a gauche, programme a droite.
+## Glisser un bloc de la palette vers le programme pour l'ajouter,
+## le glisser dans un "repeter" / "si" pour l'imbriquer,
+## le glisser sur la palette pour le supprimer.
+
+signal program_changed
+
+const HIGHLIGHT := Color("ffe14d")
+
+var program: Array = []
+var read_only := false
+
+var palette_panel: PanelContainer
+var palette_scroll: ScrollContainer
+var palette_box: VBoxContainer
+var ws_panel: PanelContainer
+var ws_scroll: ScrollContainer
+var ws_root: VBoxContainer
+var trash_label: Label
+
+var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
+var _widgets := {}            # id -> PanelContainer
+var _cat_headers := {}        # categorie -> Label (palette)
+var _highlight := 0
+var _press := {}
+var _drag := {}
+var _drop := {}
+var _overlay: Control
+var _ghost: Control = null
+var _line: ColorRect
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 6)
+	theme = UiTheme.get_theme()
+	_build_palette()
+	_build_workspace()
+	_overlay = Control.new()
+	_overlay.top_level = true
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.z_index = 100
+	add_child(_overlay)
+	_line = ColorRect.new()
+	_line.color = Color("ffffff")
+	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_line.visible = false
+	_overlay.add_child(_line)
+	_render()
+
+
+# ================================================================ construction
+
+func _build_palette() -> void:
+	palette_panel = UiTheme.panel(UiTheme.PANEL, 6)
+	palette_panel.custom_minimum_size.x = 250
+	add_child(palette_panel)
+	var v := UiTheme.vbox(6)
+	palette_panel.add_child(v)
+	var cats := HFlowContainer.new()
+	cats.add_theme_constant_override("h_separation", 4)
+	cats.add_theme_constant_override("v_separation", 4)
+	v.add_child(cats)
+	for c in BlockDefs.CATEGORIES:
+		var cid: String = c["id"]
+		var b := UiTheme.button(c["name"], func() -> void: _scroll_palette_to(cid), Color.html(c["color"]))
+		b.add_theme_font_size_override("font_size", 13)
+		cats.add_child(b)
+	palette_scroll = ScrollContainer.new()
+	palette_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(palette_scroll)
+	palette_box = UiTheme.vbox(6)
+	palette_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	palette_scroll.add_child(palette_box)
+	for c in BlockDefs.CATEGORIES:
+		var cid: String = c["id"]
+		var h := UiTheme.label(c["name"], 16, Color.html(c["color"]).lightened(0.2))
+		palette_box.add_child(h)
+		_cat_headers[cid] = h
+		for entry in BlockDefs.PALETTE[cid]:
+			var b := BlockDefs.make(entry[0], entry[1])
+			var w := _build_block(b, false, 0, [])
+			w.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			w.gui_input.connect(_on_palette_gui.bind(entry[0], entry[1], w))
+			palette_box.add_child(w)
+		palette_box.add_child(Control.new())
+	trash_label = UiTheme.label("Lâche le bloc ici\npour le supprimer", 15, UiTheme.BAD.lightened(0.3))
+	trash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	trash_label.visible = false
+	v.add_child(trash_label)
+
+
+func _build_workspace() -> void:
+	ws_panel = UiTheme.panel(UiTheme.WORKSPACE, 0)
+	ws_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(ws_panel)
+	ws_scroll = ScrollContainer.new()
+	ws_panel.add_child(ws_scroll)
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side in ["left", "top", "right", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 12)
+	ws_scroll.add_child(m)
+	ws_root = UiTheme.vbox(3)
+	ws_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ws_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	m.add_child(ws_root)
+
+
+func _scroll_palette_to(cid: String) -> void:
+	if _cat_headers.has(cid):
+		palette_scroll.scroll_vertical = int(_cat_headers[cid].position.y)
+
+
+func _block_style(col: Color, hl: bool) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = col
+	s.set_corner_radius_all(6)
+	s.content_margin_left = 8
+	s.content_margin_right = 8
+	s.content_margin_top = 5
+	s.content_margin_bottom = 5
+	if hl:
+		s.set_border_width_all(3)
+		s.border_color = HIGHLIGHT
+	else:
+		s.border_width_bottom = 3
+		s.border_color = col.darkened(0.25)
+	return s
+
+
+func _block_label(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", Color.WHITE)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.35))
+	l.add_theme_constant_override("outline_size", 2)
+	return l
+
+
+## Construit le widget d'un bloc. interactive = champs modifiables (programme), sinon apercu (palette, fantome).
+func _build_block(b: Dictionary, interactive: bool, depth: int, anc: Array) -> PanelContainer:
+	var type: String = b["t"]
+	var col := BlockDefs.color_of(type)
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	panel.add_theme_stylebox_override("panel", _block_style(col, false))
+	panel.set_meta("bid", int(b["id"]))
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	panel.add_child(v)
+	v.add_child(_build_header(b, interactive, col))
+	var shape := BlockDefs.shape_of(type)
+	if shape == "c" or shape == "c2":
+		var a2 := anc.duplicate()
+		a2.append(int(b["id"]))
+		v.add_child(_build_body(b["c"], interactive, depth + 1, a2))
+		if shape == "c2":
+			v.add_child(_block_label("sinon"))
+			v.add_child(_build_body(b["e"], interactive, depth + 1, a2))
+	if interactive:
+		_widgets[int(b["id"])] = panel
+		panel.gui_input.connect(_on_block_gui.bind(int(b["id"]), panel))
+	return panel
+
+
+func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContainer:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 5)
+	head.mouse_filter = Control.MOUSE_FILTER_PASS
+	var txt: String = BlockDefs.DEFS[b["t"]]["text"]
+	var p: Dictionary = b["p"]
+	while txt != "":
+		var i := txt.find("{")
+		if i < 0:
+			head.add_child(_block_label(txt.strip_edges()))
+			break
+		if i > 0:
+			head.add_child(_block_label(txt.substr(0, i).strip_edges()))
+		var j := txt.find("}", i)
+		var key := txt.substr(i + 1, j - i - 1)
+		txt = txt.substr(j + 1)
+		if key == "cond":
+			head.add_child(_build_cond(b, interactive, col))
+		else:
+			head.add_child(_build_field(p, key, interactive))
+	return head
+
+
+func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
+	if not interactive:
+		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := UiTheme.box(Color.WHITE, 10, 2)
+		s.content_margin_left = 8
+		s.content_margin_right = 8
+		chip.add_theme_stylebox_override("panel", s)
+		var l := Label.new()
+		l.text = str(p[key])
+		l.add_theme_color_override("font_color", Color("333333"))
+		l.add_theme_font_size_override("font_size", 13)
+		chip.add_child(l)
+		return chip
+	var le := LineEdit.new()
+	le.text = str(p[key])
+	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	le.expand_to_text_length = true
+	le.custom_minimum_size.x = 44
+	le.max_length = 20
+	le.editable = not read_only
+	le.add_theme_font_size_override("font_size", 13)
+	var s := UiTheme.box(Color.WHITE, 10, 2)
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	le.add_theme_stylebox_override("normal", s)
+	le.add_theme_stylebox_override("read_only", s)
+	le.add_theme_stylebox_override("focus", UiTheme.box(Color.WHITE, 10, 2, UiTheme.ACCENT))
+	le.add_theme_color_override("font_color", Color("222222"))
+	le.add_theme_color_override("font_uneditable_color", Color("222222"))
+	le.add_theme_color_override("caret_color", Color("222222"))
+	le.text_changed.connect(func(t: String) -> void:
+		p[key] = t
+		program_changed.emit())
+	return le
+
+
+func _option(items: Array, selected: int, cb: Callable) -> OptionButton:
+	var o := OptionButton.new()
+	o.focus_mode = Control.FOCUS_NONE
+	o.fit_to_longest_item = false
+	o.add_theme_font_size_override("font_size", 13)
+	for it in items:
+		o.add_item(str(it))
+	o.select(selected)
+	o.disabled = read_only
+	var s := UiTheme.box(Color(0, 0, 0, 0.25), 10, 3)
+	s.content_margin_left = 8
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		o.add_theme_stylebox_override(st, s)
+	o.add_theme_color_override("font_disabled_color", Color.WHITE)
+	o.item_selected.connect(cb)
+	return o
+
+
+func _build_cond(b: Dictionary, interactive: bool, col: Color) -> Control:
+	var c: Dictionary = b["p"]["cond"]
+	var chip := PanelContainer.new()
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	chip.add_theme_stylebox_override("panel", UiTheme.box(col.darkened(0.18), 12, 3))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 3)
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	chip.add_child(h)
+	if not interactive:
+		h.add_child(_block_label(BlockDefs.cond_text(c)))
+		return chip
+	var w := str(c.get("w", "mur"))
+	var what_labels: Array = []
+	var what_idx := 0
+	for i in BlockDefs.WHAT_OPTIONS.size():
+		what_labels.append(BlockDefs.WHAT_OPTIONS[i][1])
+		if BlockDefs.WHAT_OPTIONS[i][0] == w:
+			what_idx = i
+	if w != "cmp":
+		h.add_child(_option(["un", "pas de"], 1 if c.get("n", false) else 0, func(i: int) -> void:
+			c["n"] = i == 1
+			program_changed.emit()))
+	h.add_child(_option(what_labels, what_idx, func(i: int) -> void:
+		var nw: String = BlockDefs.WHAT_OPTIONS[i][0]
+		var structural := (nw == "cmp") != (str(c.get("w", "")) == "cmp")
+		c["w"] = nw
+		program_changed.emit()
+		if structural:
+			_render.call_deferred()))
+	if w == "cmp":
+		h.add_child(_build_field(c, "a", true))
+		var ops: Array = BlockDefs.OP_OPTIONS
+		h.add_child(_option(ops, maxi(0, ops.find(str(c.get("o", "<")))), func(i: int) -> void:
+			c["o"] = BlockDefs.OP_OPTIONS[i]
+			program_changed.emit()))
+		h.add_child(_build_field(c, "b", true))
+	else:
+		h.add_child(_option(BlockDefs.ZONE_OPTIONS, clampi(int(c.get("z", 0)), 0, 7), func(i: int) -> void:
+			c["z"] = i
+			program_changed.emit()))
+	return chip
+
+
+## Interieur d'un "repeter" / "si" : une zone claire ou deposer des blocs.
+func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Control:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 14)
+	m.mouse_filter = Control.MOUSE_FILTER_PASS
+	var holder := PanelContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_PASS
+	holder.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WORKSPACE.darkened(0.04), 4, 4))
+	m.add_child(holder)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.custom_minimum_size = Vector2(60, 22)
+	holder.add_child(v)
+	if interactive:
+		for b in arr:
+			v.add_child(_build_block(b, true, depth, anc))
+		_lists.append({"node": v, "arr": arr, "depth": depth, "anc": anc})
+	if arr.is_empty() or not interactive:
+		var l := UiTheme.label("..." if not interactive else "glisse des blocs ici", 12, Color("8a93a3"))
+		v.add_child(l)
+	return m
+
+
+# ================================================================ rendu
+
+func set_program(p: Array) -> void:
+	program = p
+	_render()
+
+
+func set_read_only(ro: bool) -> void:
+	if ro == read_only:
+		return
+	read_only = ro
+	_render()
+
+
+func _render() -> void:
+	if ws_root == null:
+		return
+	for c in ws_root.get_children():
+		ws_root.remove_child(c)
+		c.queue_free()
+	_lists.clear()
+	_widgets.clear()
+	for b in program:
+		ws_root.add_child(_build_block(b, true, 0, []))
+	if program.is_empty():
+		ws_root.add_child(UiTheme.label("Glisse des blocs ici pour programmer ton robot !", 16, Color("8a93a3")))
+	_lists.append({"node": ws_root, "arr": program, "depth": 0, "anc": []})
+	_apply_highlight()
+
+
+func set_highlight(id: int) -> void:
+	if id == _highlight:
+		return
+	_highlight = id
+	_apply_highlight()
+
+
+func _apply_highlight() -> void:
+	for id in _widgets:
+		var w: PanelContainer = _widgets[id]
+		if is_instance_valid(w):
+			var type := str(_find_type(id))
+			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), id == _highlight))
+
+
+func _find_type(id: int) -> String:
+	var fp := BlockDefs.find_parent(program, id)
+	if fp.is_empty():
+		return ""
+	return fp[0][fp[1]]["t"]
+
+
+func get_ui_state() -> Dictionary:
+	var dt := ""
+	if not _drag.is_empty():
+		dt = BlockDefs.block_text(_drag["block"])
+	return {"ws": ws_scroll.scroll_vertical, "pal": palette_scroll.scroll_vertical, "drag": dt}
+
+
+func apply_ui_state(st: Dictionary) -> void:
+	ws_scroll.scroll_vertical = int(st.get("ws", 0))
+	palette_scroll.scroll_vertical = int(st.get("pal", 0))
+
+
+# ================================================================ glisser-deposer
+
+func _on_palette_gui(event: InputEvent, type: String, preset: Dictionary, w: Control) -> void:
+	if read_only or not (event is InputEventMouseButton):
+		return
+	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _press.get("ev") != event:
+		_press = {"ev": event, "kind": "pal", "type": type, "preset": preset,
+			"pos": get_global_mouse_position(), "off": get_global_mouse_position() - w.global_position}
+
+
+func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
+	if read_only or not (event is InputEventMouseButton):
+		return
+	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _press.get("ev") != event:
+		_press = {"ev": event, "kind": "ws", "id": id,
+			"pos": get_global_mouse_position(), "off": get_global_mouse_position() - w.global_position}
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if _drag.is_empty() and not _press.is_empty():
+			if (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
+				_press = {}
+			elif get_global_mouse_position().distance_to(_press["pos"]) > 6.0:
+				_begin_drag()
+		if not _drag.is_empty():
+			_update_drag()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			if not _drag.is_empty():
+				_end_drag()
+				get_viewport().set_input_as_handled()
+			_press = {}
+
+
+func _begin_drag() -> void:
+	var block: Dictionary
+	if _press["kind"] == "pal":
+		block = BlockDefs.make(_press["type"], _press["preset"])
+		_drag = {"block": block, "new": true, "off": _press["off"]}
+	else:
+		var fp := BlockDefs.find_parent(program, _press["id"])
+		if fp.is_empty():
+			_press = {}
+			return
+		block = fp[0][fp[1]]
+		_drag = {"block": block, "new": false, "off": _press["off"]}
+		if _widgets.has(_press["id"]):
+			_widgets[_press["id"]].modulate.a = 0.35
+	_press = {}
+	_ghost = _build_block(block, false, 0, [])
+	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ghost.modulate.a = 0.9
+	_overlay.add_child(_ghost)
+	trash_label.visible = not _drag["new"]
+	_update_drag()
+
+
+func _update_drag() -> void:
+	var mp := get_global_mouse_position()
+	if _ghost != null:
+		_ghost.position = mp - _drag["off"]
+		_ghost.size = _ghost.get_combined_minimum_size()
+	_drop = _compute_drop(mp)
+	if _drop.has("line"):
+		var r: Rect2 = _drop["line"]
+		_line.position = r.position
+		_line.size = r.size
+		_line.color = Color("3a86ff")
+		_line.visible = true
+	else:
+		_line.visible = false
+	if _ghost != null:
+		_ghost.modulate = Color(1, 0.5, 0.5, 0.7) if _drop.has("delete") else Color(1, 1, 1, 0.9)
+
+
+func _process(delta: float) -> void:
+	if _drag.is_empty():
+		return
+	# defilement automatique pres des bords
+	var mp := get_global_mouse_position()
+	var r := ws_scroll.get_global_rect()
+	if r.has_point(mp) or (mp.x > r.position.x and mp.x < r.end.x):
+		if mp.y < r.position.y + 30:
+			ws_scroll.scroll_vertical -= int(600 * delta)
+		elif mp.y > r.end.y - 30:
+			ws_scroll.scroll_vertical += int(600 * delta)
+
+
+func _compute_drop(mp: Vector2) -> Dictionary:
+	if palette_panel.get_global_rect().has_point(mp):
+		return {"delete": true}
+	if not ws_panel.get_global_rect().has_point(mp):
+		return {}
+	var best: Dictionary = {}
+	var drag_id := int(_drag["block"]["id"])
+	for L in _lists:
+		var node: Control = L["node"]
+		if not is_instance_valid(node) or not node.is_visible_in_tree():
+			continue
+		if not _drag["new"] and L["anc"].has(drag_id):
+			continue
+		var rect := ws_panel.get_global_rect() if L["depth"] == 0 else node.get_global_rect().grow(3)
+		if rect.has_point(mp) and (best.is_empty() or L["depth"] > best["depth"]):
+			best = L
+	if best.is_empty():
+		return {}
+	var node: Control = best["node"]
+	var kids: Array = []
+	for ch in node.get_children():
+		if ch.has_meta("bid"):
+			kids.append(ch)
+	var idx := kids.size()
+	var y := node.global_position.y + 2.0
+	if not kids.is_empty():
+		var last: Control = kids.back()
+		y = last.global_position.y + last.size.y + 1.0
+	for i in kids.size():
+		var r: Rect2 = kids[i].get_global_rect()
+		if mp.y < r.get_center().y:
+			idx = i
+			y = r.position.y - 2.0
+			break
+	return {"L": best, "index": idx, "line": Rect2(node.global_position.x, y - 1.0, maxf(node.size.x, 160.0), 4.0)}
+
+
+func _end_drag() -> void:
+	var block: Dictionary = _drag["block"]
+	var is_new: bool = _drag["new"]
+	var changed := false
+	if _drop.has("delete"):
+		if not is_new:
+			var fp := BlockDefs.find_parent(program, int(block["id"]))
+			if not fp.is_empty():
+				fp[0].remove_at(fp[1])
+				changed = true
+	elif _drop.has("L"):
+		var arr: Array = _drop["L"]["arr"]
+		var idx: int = _drop["index"]
+		if not is_new:
+			var fp := BlockDefs.find_parent(program, int(block["id"]))
+			if not fp.is_empty():
+				var parr: Array = fp[0]
+				var pi: int = fp[1]
+				if is_same(parr, arr) and pi < idx:
+					idx -= 1
+				parr.remove_at(pi)
+		arr.insert(clampi(idx, 0, arr.size()), block)
+		changed = true
+	if _ghost != null:
+		_ghost.queue_free()
+		_ghost = null
+	_line.visible = false
+	trash_label.visible = false
+	_drag = {}
+	_drop = {}
+	if changed:
+		program_changed.emit()
+	_render()

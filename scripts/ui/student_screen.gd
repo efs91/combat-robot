@@ -1,0 +1,383 @@
+class_name StudentScreen
+extends Control
+## Ecran de l'eleve : editeur de blocs + arene + infos.
+## En mode miroir (mirror_key != ""), le meme ecran est reconstruit chez le maitre
+## a partir des donnees envoyees par l'eleve (programme, defilement, souris...).
+
+signal quit_requested
+
+var mirror_key := ""          # non vide = ecran miroir (lecture seule, chez le maitre)
+var key := ""
+var editor: BlockEditor
+var arena: ArenaView
+var info: RichTextLabel
+var name_label: Label
+var status_label: Label
+var speed_label: Label
+var map_select: OptionButton
+var btn_test: Button
+var btn_stop: Button
+var btn_live: Button
+var btn_quit: Button
+
+var _send_t := 0.0
+var _ui_t := 0.0
+var _info_t := 0.0
+var _last_ui := {}
+var _dirty_program := false
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = UiTheme.get_theme()
+	key = mirror_key if mirror_key != "" else Net.my_key
+	_build()
+	if mirror_key != "":
+		editor.set_read_only(true)
+		for b in [btn_test, btn_stop, btn_live, btn_quit]:
+			b.disabled = true
+		Net.program_changed.connect(_on_mirror_program)
+		Net.ui_changed.connect(_on_mirror_ui)
+		if Net.programs.has(key):
+			editor.set_program(Net.programs[key])
+		if Net.ui_states.has(key):
+			_on_mirror_ui(key)
+	else:
+		editor.set_program(_load_local())
+		editor.program_changed.connect(_on_program_edited)
+		Net.my_program_received.connect(_on_my_program)
+		Net.error_msg.connect(_flash)
+	Net.lobby_changed.connect(_refresh)
+	Net.sim_started.connect(_on_sim_event)
+	Net.sim_ended.connect(_on_sim_event)
+	_update_speed()
+	_refresh()
+
+
+func _on_sim_event(_mid: int) -> void:
+	_refresh()
+
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = UiTheme.BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var root := UiTheme.vbox(6)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = 6
+	root.offset_top = 6
+	root.offset_right = -6
+	root.offset_bottom = -6
+	add_child(root)
+	# barre du haut
+	var top := UiTheme.panel(UiTheme.PANEL, 6)
+	root.add_child(top)
+	var h := UiTheme.hbox(8)
+	top.add_child(h)
+	name_label = UiTheme.label("", 17)
+	h.add_child(name_label)
+	status_label = UiTheme.label("", 15, UiTheme.WARN)
+	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_label.clip_text = true
+	h.add_child(status_label)
+	speed_label = UiTheme.label("", 14, UiTheme.TEXT_DIM)
+	h.add_child(speed_label)
+	map_select = OptionButton.new()
+	map_select.focus_mode = Control.FOCUS_NONE
+	for id in Maps.IDS:
+		map_select.add_item(Maps.display_name(id))
+	map_select.item_selected.connect(func(_i: int) -> void: _refresh())
+	h.add_child(map_select)
+	btn_test = UiTheme.button("Tester", _on_test, UiTheme.GOOD)
+	h.add_child(btn_test)
+	btn_stop = UiTheme.button("Stop", func() -> void: Net.stop_test(), UiTheme.PANEL_LIGHT)
+	h.add_child(btn_stop)
+	btn_live = UiTheme.button("Envoyer au robot", _on_live, UiTheme.WARN.darkened(0.15))
+	btn_live.tooltip_text = "Combat : ton robot recommence avec ton nouveau programme"
+	h.add_child(btn_live)
+	btn_quit = UiTheme.button("Quitter", func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3))
+	h.add_child(btn_quit)
+	# corps
+	var body := UiTheme.hbox(6)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(body)
+	editor = BlockEditor.new()
+	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(editor)
+	var right := UiTheme.vbox(6)
+	right.custom_minimum_size.x = 480
+	body.add_child(right)
+	arena = ArenaView.new()
+	arena.custom_minimum_size = Vector2(480, 480)
+	right.add_child(arena)
+	var ip := UiTheme.panel(UiTheme.PANEL, 8)
+	ip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(ip)
+	info = RichTextLabel.new()
+	info.bbcode_enabled = true
+	info.scroll_active = true
+	info.add_theme_font_size_override("normal_font_size", 14)
+	info.add_theme_font_size_override("bold_font_size", 14)
+	ip.add_child(info)
+
+
+# ================================================================ programme
+
+func _load_local() -> Array:
+	var path := _save_path()
+	if path == "" or not FileAccess.file_exists(path):
+		return []
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return []
+	return BlockDefs.sanitize(JSON.parse_string(f.get_as_text()))
+
+
+static func load_saved_program(p_name: String) -> Array:
+	var path := "user://programme_%s.json" % p_name.to_lower().validate_filename()
+	if not FileAccess.file_exists(path):
+		return []
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return []
+	return BlockDefs.sanitize(JSON.parse_string(f.get_as_text()))
+
+
+func _save_path() -> String:
+	if Net.my_name == "":
+		return ""
+	return "user://programme_%s.json" % Net.my_name.to_lower().validate_filename()
+
+
+func _save_local() -> void:
+	var path := _save_path()
+	if path == "":
+		return
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(editor.program))
+
+
+func _on_program_edited() -> void:
+	_dirty_program = true
+	_send_t = 0.35
+	_update_speed()
+
+
+func _on_my_program(program: Array) -> void:
+	if not program.is_empty():
+		editor.set_program(program.duplicate(true))
+		_update_speed()
+
+
+func _update_speed() -> void:
+	var n := BlockDefs.count_blocks(editor.program)
+	speed_label.text = "%d bloc%s - vitesse en course x%.1f" % [n, "s" if n > 1 else "", BlockDefs.speed_factor(n)]
+
+
+func _on_test() -> void:
+	_flush_program()
+	Net.request_test(Maps.IDS[map_select.selected])
+
+
+func _on_live() -> void:
+	_flush_program()
+	Net.send_live()
+	_flash("Nouveau programme envoyé à ton robot !")
+
+
+func _flush_program() -> void:
+	if _dirty_program:
+		_dirty_program = false
+		Net.send_program(editor.program)
+		_save_local()
+
+
+var _flash_t := 0.0
+var _flash_msg := ""
+
+
+func _flash(msg: String) -> void:
+	_flash_msg = msg
+	_flash_t = 3.0
+	_refresh()
+
+
+# ================================================================ miroir
+
+func _on_mirror_program(k: String) -> void:
+	if k == key:
+		editor.set_program(Net.programs[k])
+		_update_speed()
+
+
+func _on_mirror_ui(k: String) -> void:
+	if k != key:
+		return
+	var st: Dictionary = Net.ui_states[k]
+	editor.apply_ui_state(st)
+	var mi := int(st.get("map", 0))
+	if mi != map_select.selected and mi >= 0 and mi < map_select.item_count:
+		map_select.select(mi)
+		_refresh()
+
+
+# ================================================================ boucle
+
+func _process(delta: float) -> void:
+	if mirror_key == "":
+		if _send_t > 0.0:
+			_send_t -= delta
+			if _send_t <= 0.0:
+				_flush_program()
+		_ui_t -= delta
+		if _ui_t <= 0.0:
+			_ui_t = 0.1
+			var st := editor.get_ui_state()
+			var mp := get_global_mouse_position()
+			st["m"] = Vector2(roundf(mp.x), roundf(mp.y))
+			st["map"] = map_select.selected
+			if st != _last_ui:
+				_last_ui = st
+				Net.send_ui(st)
+	if _flash_t > 0.0:
+		_flash_t -= delta
+		if _flash_t <= 0.0:
+			_refresh()
+	_info_t -= delta
+	if _info_t <= 0.0:
+		_info_t = 0.25
+		_refresh_status()
+		_refresh_info()
+	# bloc en cours d'execution
+	var mid := arena.mid
+	var hl := 0
+	if mid >= 0 and Net.sims.has(mid):
+		var idx := _my_index(mid)
+		var snap: Dictionary = Net.sims[mid]["snap"]
+		if idx >= 0 and not snap.is_empty() and snap["ph"] == "running" and idx < snap["r"].size():
+			hl = int(snap["r"][idx][6])
+	editor.set_highlight(hl)
+
+
+func _my_index(mid: int) -> int:
+	var meta: Array = Net.sims[mid]["info"]["meta"]
+	for i in meta.size():
+		if meta[i]["id"] == key:
+			return i
+	return -1
+
+
+func _refresh() -> void:
+	if not is_inside_tree():
+		return
+	var st: Dictionary = Net.lobby["students"].get(key, {})
+	var gname := ""
+	if st.has("group") and Net.lobby["groups"].has(st["group"]):
+		gname = "  (" + str(Net.lobby["groups"][st["group"]]["name"]) + ")"
+	var display_name: String = st.get("name", Net.my_name if mirror_key == "" else key)
+	name_label.text = display_name + gname
+	var mid := Net.active_sim_for(key)
+	arena.focus_id = key
+	if mid >= 0:
+		arena.set_sim(mid)
+	else:
+		arena.set_sim(-1)
+		arena.set_map(Maps.IDS[map_select.selected])
+	var running_match := false
+	var live := false
+	var testing := false
+	if mid >= 0 and Net.lobby["matches"].has(mid):
+		var m: Dictionary = Net.lobby["matches"][mid]
+		running_match = m["kind"] == "match" and m["phase"] == "run"
+		live = m["phase"] == "run" and (m["live"] or m["kind"] == "test")
+		testing = m["kind"] == "test" and m["phase"] == "run"
+	if mirror_key == "":
+		editor.set_read_only(Net.lobby["locked"])
+		btn_test.disabled = running_match
+		btn_stop.visible = testing
+		btn_live.visible = live
+	else:
+		btn_stop.visible = testing
+		btn_live.visible = live
+	_refresh_status()
+	_refresh_info()
+
+
+func _refresh_status() -> void:
+	if _flash_t > 0.0:
+		status_label.text = _flash_msg
+		status_label.add_theme_color_override("font_color", UiTheme.GOOD)
+		return
+	var txt := "Entraînement libre : programme ton robot puis clique sur Tester."
+	var col := UiTheme.TEXT_DIM
+	if Net.offline:
+		txt = "Hors ligne : entraîne-toi tout seul !"
+	var mm := Net.match_for(key)
+	if mm >= 0:
+		var m: Dictionary = Net.lobby["matches"][mm]
+		if m["phase"] == "prep":
+			var left := Net.prep_left(mm)
+			if left >= 0.0:
+				txt = "Préparation %s - %s : prépare et teste ton programme !" % [UiTheme.fmt_time(left), m["title"]]
+			else:
+				txt = "Préparation - %s : prépare ton programme, attends le GO !" % m["title"]
+			col = UiTheme.WARN
+		elif m["phase"] == "run":
+			txt = "Match en cours : " + str(m["title"])
+			if m["live"]:
+				txt += "  (modifie ton programme puis Envoyer au robot)"
+			col = UiTheme.GOOD
+	if Net.lobby["locked"]:
+		txt = "Le maître a verrouillé les programmes. " + txt
+		col = UiTheme.BAD.lightened(0.2)
+	status_label.text = txt
+	status_label.add_theme_color_override("font_color", col)
+
+
+func _refresh_info() -> void:
+	var mid := arena.mid
+	var t := ""
+	if mid < 0 or not Net.sims.has(mid):
+		t += "[b]Aide[/b]\n"
+		t += "- Glisse les blocs de la palette vers la zone blanche.\n"
+		t += "- Mets des blocs [b]dans[/b] « répéter » ou « si » pour les imbriquer.\n"
+		t += "- Pour supprimer un bloc, glisse-le sur la palette.\n"
+		t += "- [b]Course[/b] : moins tu utilises de blocs, plus ton robot est rapide !\n"
+		t += "- Capteurs : « juste devant » = au contact (30 pas), « devant » = plus loin.\n"
+		t += "- « au-dessus » = à gauche du robot, « en dessous » = à sa droite.\n"
+		info.text = t
+		return
+	var sim: Dictionary = Net.sims[mid]
+	var snap: Dictionary = sim["snap"]
+	var meta: Array = sim["info"]["meta"]
+	t += "[b]%s[/b]\n" % sim["info"]["title"]
+	var idx := _my_index(mid)
+	if idx >= 0 and not snap.is_empty():
+		var r: Array = snap["r"][idx]
+		if Maps.mode_of(sim["info"]["map"]) == "race":
+			t += "Vitesse x%.1f (%d blocs)" % [float(meta[idx]["sf"]), int(meta[idx]["nb"])]
+			if int(r[11]) > 0:
+				t += " - tombé %d fois" % int(r[11])
+			if int(r[4]) & 8:
+				t += " - [color=#8ac926]ARRIVÉ en %.2f s ![/color]" % float(r[10])
+			t += "\n"
+		else:
+			t += "Vie %d - Énergie %d - Détruits : %d - Détruit %d fois\n" % [int(r[3]), int(r[5]), int(r[7]), int(r[9])]
+	var res = sim["res"]
+	if res != null:
+		t += "\n[b]Résultats[/b]\n"
+		var pos := 1
+		for e in res["ranking"]:
+			var line := "%d. %s : %s" % [pos, e["name"], e["txt"]]
+			if e["id"] == key:
+				line = "[color=#ffe14d]" + line + "[/color]"
+			t += line + "\n"
+			pos += 1
+		if res["teams"].size() > 1 and res["ranking"].size() > res["teams"].size():
+			t += "\n[b]Équipes[/b]\n"
+			for e in res["teams"]:
+				t += "%s : %d points\n" % [e["name"], e["score"]]
+	info.text = t

@@ -1,0 +1,104 @@
+class_name MirrorView
+extends Control
+## Affiche, chez le maitre, l'ecran d'un eleve tel qu'il le voit :
+## l'ecran de l'eleve est reconstruit dans un SubViewport (1280x720, la meme taille
+## logique que chez l'eleve), puis affiche en reduction avec son pointeur de souris.
+
+signal clicked(key: String)
+
+const BASE := Vector2(1280, 720)
+
+var key := ""
+var live := false             # true = rafraichi a chaque image (vue agrandie)
+var vp: SubViewport
+var screen: StudentScreen
+var tex: TextureRect
+var overlay: Control
+var _t := 0.0
+
+
+func setup(p_key: String, p_live: bool) -> void:
+	key = p_key
+	live = p_live
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	vp = SubViewport.new()
+	vp.size = Vector2i(BASE)
+	vp.disable_3d = true
+	vp.gui_disable_input = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_ONCE
+	add_child(vp)
+	screen = StudentScreen.new()
+	screen.mirror_key = key
+	vp.add_child(screen)
+	tex = TextureRect.new()
+	tex.texture = vp.get_texture()
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(tex)
+	overlay = Control.new()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.draw.connect(_draw_overlay)
+	add_child(overlay)
+	Net.ui_changed.connect(_on_ui_changed)
+	Net.lobby_changed.connect(overlay.queue_redraw)
+
+
+func _on_ui_changed(k: String) -> void:
+	if k == key:
+		overlay.queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not live:
+		_t -= delta
+		if _t <= 0.0 and is_visible_in_tree():
+			_t = 0.3
+			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		clicked.emit(key)
+
+
+func _shown_rect() -> Rect2:
+	var s := minf(size.x / BASE.x, size.y / BASE.y)
+	var sz := BASE * s
+	return Rect2((size - sz) * 0.5, sz)
+
+
+func _draw_overlay() -> void:
+	var st: Dictionary = Net.ui_states.get(key, {})
+	var online: bool = Net.lobby["students"].get(key, {}).get("online", false)
+	var r := _shown_rect()
+	if not online:
+		overlay.draw_rect(r, Color(0, 0, 0, 0.55))
+		overlay.draw_string(ThemeDB.fallback_font, r.get_center() + Vector2(-50, 0), "déconnecté",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.8))
+		return
+	if not st.has("m"):
+		return
+	var m: Vector2 = st["m"]
+	var p := r.position + m / BASE * r.size
+	var sc := clampf(r.size.x / 640.0, 0.6, 1.4)
+	var pts := PackedVector2Array([p, p + Vector2(0, 18) * sc, p + Vector2(5, 14) * sc,
+		p + Vector2(9, 22) * sc, p + Vector2(12, 21) * sc, p + Vector2(8, 13) * sc, p + Vector2(14, 13) * sc])
+	overlay.draw_colored_polygon(pts, Color.WHITE)
+	pts.append(p)
+	overlay.draw_polyline(pts, Color.BLACK, 1.5)
+	var dt := str(st.get("drag", ""))
+	if dt != "":
+		var f := ThemeDB.fallback_font
+		var fs := int(12 * sc)
+		var tw := f.get_string_size(dt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var box := Rect2(p + Vector2(14, 8) * sc, Vector2(tw + 12, fs + 8))
+		overlay.draw_rect(box, Color(0.3, 0.6, 1.0, 0.9))
+		overlay.draw_string(f, box.position + Vector2(6, fs + 2), dt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)

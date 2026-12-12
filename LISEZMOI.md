@@ -1,0 +1,126 @@
+# Robot Combat
+
+Jeu pour apprendre à programmer : chaque élève (ou chaque équipe) programme son robot avec des blocs inspirés de Scratch, puis l'envoie sur une course ou dans une arène de combat. Le maître voit en direct l'écran de chaque élève.
+
+Fait avec Godot 4.7.2 (rendu « Compatibility », donc WebGL 2 dans le navigateur).
+
+## Sur le VPS (ISPConfig + Docker) : https://combat-robot.efs91.fr
+
+Les élèves jouent depuis n'importe où (école ou maison).
+
+**1. Le site, dans ISPConfig**
+- *Sites > Ajouter un site* : `combat-robot.efs91.fr`. Cocher **SSL** et **Let's Encrypt SSL** (https gratuit, renouvelé automatiquement).
+- Le sous-domaine doit pointer vers l'IP du VPS (enregistrement DNS A).
+- Onglet **Options > Apache Directives** : coller le contenu de [docker/apache-directives.conf](docker/apache-directives.conf).
+- Une seule fois, en root sur le VPS : `a2enmod proxy proxy_http proxy_wstunnel && systemctl reload apache2`.
+
+**2. Les fichiers du jeu, en FTP**
+- Envoyer **le contenu** du dossier `build/web/` (index.html, index.wasm, index.pck...) dans le dossier `web/` du site.
+- Pour regénérer ce dossier après une modification du jeu :
+  `docker build --target web-files --output build/web .`
+  Godot n'est pas nécessaire sur le PC : il est téléchargé dans Docker.
+
+**3. Le serveur de jeu, avec Docker, sur le VPS**
+```bash
+cd "Robot Combat"      # le dossier du projet, copié sur le VPS
+cp .env.example .env   # choisir MASTER_CODE
+docker compose up -d --build
+```
+Le serveur écoute seulement en local (`127.0.0.1:9080`) : seul Apache peut le joindre, via `/ws`.
+Pour voir les journaux : `docker compose logs -f game`.
+
+**4. Jouer**
+- **Élèves** : ouvrir `https://combat-robot.efs91.fr`, écrire son prénom, cliquer sur **Rejoindre la classe**. L'adresse du serveur est remplie automatiquement : `wss://combat-robot.efs91.fr/ws`.
+- **Maître** : même adresse, taper le code, cliquer sur **Rejoindre en maître**.
+
+Si le serveur de jeu redémarre, les élèves cliquent à nouveau sur « Rejoindre ». Leur programme est gardé dans leur navigateur.
+
+(Sur une machine sans Apache, `docker compose --profile caddy up -d --build` fait tout, https compris, avec Caddy.)
+
+## Sans serveur, en classe (PC du maître)
+
+1. **Sur le PC du maître** : lancer `RobotCombat.exe`, puis cliquer sur **Héberger la classe** (code maître par défaut : `prof`).
+   La barre du haut affiche l'adresse à donner aux élèves, par exemple `http://192.168.0.179:8080`.
+   La première fois, Windows demande d'autoriser le programme sur le réseau : accepter (réseau privé).
+2. **Sur les PC des élèves** : ouvrir cette adresse dans le navigateur, écrire son prénom, puis cliquer sur **Rejoindre la classe**.
+   L'adresse du serveur est déjà remplie.
+3. Le maître peut aussi se connecter depuis un autre poste, avec **Rejoindre en maître** et le code.
+
+Si l'élève recharge la page ou se reconnecte avec le même prénom, il retrouve son programme. Ce programme est aussi enregistré dans le navigateur.
+
+### Écran du maître
+
+- **Écrans des élèves** : une miniature en direct par élève, jusqu'à 30, avec son programme, sa souris, le bloc qu'il fait glisser et sa partie. Cliquer sur une miniature l'agrandit ; « Précédent » et « Suivant » passent d'un élève à l'autre.
+- **Groupes** : créer des groupes à la main, ou les tirer au hasard (par 1, 2, 3...).
+- **Matchs** :
+  - *Individuel* : chacun seul sur sa carte.
+  - *Tous contre tous*.
+  - *Groupe contre groupe* : chaque groupe forme une équipe. Les rencontres sont tirées au sort, ou tous les groupes jouent ensemble.
+  - *Équipes au hasard* : 1 contre 1, 2 contre 2, 3 contre 3... parmi les élèves cochés. « Parmi le groupe » coche d'un coup les élèves d'un groupe.
+  - **Préparation** : un temps fixé, ou un départ manuel avec le bouton **GO**. Pendant ce temps, les élèves testent leur programme. Au GO, le programme de chacun est envoyé à son robot.
+- **Arène** : regarder n'importe quelle partie, avec les scores.
+- **Verrouiller les programmes** : bloque l'édition chez tous les élèves.
+
+## Les modes de jeu
+
+| Mode | But | Règles |
+|---|---|---|
+| Course | Toucher la ligne d'arrivée rouge | **Moins le programme a de blocs, plus le robot va vite** : x1.9 avec 3 blocs, x1.0 avec 12, x0.4 à partir de 20. Le programme est figé au départ. |
+| Course avec obstacles | Pareil, avec des rochers (bloquent) et des trous (on tombe) | Il faut **sauter**. Un saut est un peu plus lent que la marche : sauter tout le temps n'est donc pas la bonne solution. Après une chute, le robot repart du départ. |
+| Combat | Détruire les robots adverses | Tir : 25 dégâts. Le bouclier bloque les tirs mais consomme de l'énergie. Les hôpitaux soignent. Un robot détruit réapparaît 3 s plus tard, et son programme recommence. **Pendant le match, l'élève peut modifier son programme puis cliquer sur « Envoyer au robot ».** |
+
+En test individuel de combat, un mannequin sert de cible.
+
+## Les blocs
+
+- **Mouvement** : avancer / reculer de X pas, pivoter à droite / à gauche de X degrés, ajouter X à x, ajouter X à y (comme dans Scratch, y vers le haut), sauter.
+- **Actions** : tirer, sortir le bouclier, ranger le bouclier.
+- **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.
+- **Capteurs** (dans les « si » et les « jusqu'à ») : `un` / `pas de` + `mur | obstacle | trou | ennemi` + une zone :
+  - « juste devant » : au contact, à moins de 30 pas ;
+  - « devant » : plus loin (300 pas, ou 500 pour un ennemi) ;
+  - la même chose derrière, au-dessus (= à gauche du robot) et en dessous (= à droite du robot).
+
+  Les murs cachent les ennemis.
+- **Variables** : mettre [variable] à X, ajouter X à [variable], et la comparaison `a < = > b`. Dans une case de nombre, on peut écrire le nom d'une variable, ou `x`, `y`, `direction`, `vie`, `energie`.
+
+Le bloc en cours d'exécution est surligné en jaune.
+
+## Exporter le jeu (à faire une fois)
+
+1. Dans Godot 4.7.2 : **Éditeur > Gérer les modèles d'export > Télécharger**.
+   Il faut les modèles **standard**, pas « mono / .NET ».
+2. **Projet > Exporter** :
+   - *Web*, qui crée `build/windows/web/index.html` ;
+   - *Windows*, qui crée `build/windows/RobotCombat.exe`.
+3. Copier le dossier `build/windows/` sur le PC du maître. Le programme y sert lui-même les fichiers du dossier `web/` aux élèves, sur le port 8080. Aucun autre serveur n'est nécessaire.
+
+Le PC du maître peut aussi faire tourner un serveur sans fenêtre :
+`RobotCombat.exe --headless -- --server --code=monCode`.
+Le maître se connecte alors depuis n'importe quel navigateur, avec « Rejoindre en maître ».
+
+Ports utilisés : **8080** (pages web) et **9080** (jeu, WebSocket).
+
+## Pour les développeurs
+
+```
+scripts/core/block_defs.gd   catalogue des blocs (ajouter un bloc ici)
+scripts/core/maps.gd         cartes (dessinées en code, monde de 1000 x 1000 pas)
+scripts/core/simulation.gd   règles, interpréteur de blocs, capteurs (sans Node, pas de temps fixe)
+scripts/net/net.gd           réseau : serveur, élèves, maître, groupes, matchs
+scripts/net/web_server.gd    petit serveur HTTP intégré
+scripts/ui/                  menu, éditeur de blocs, arène, écrans élève / maître / miroir
+assets/sprites/              planches préparées par tools/prepare_sprites.py
+```
+
+Le serveur fait tourner toutes les parties (30 pas de simulation par seconde) et envoie 15 images d'état par seconde. Chez le maître, l'écran de chaque élève est reconstruit à partir de son programme et de l'état de son interface : aucune vidéo n'est envoyée, ce qui reste léger même avec 30 élèves.
+
+Tests :
+
+```
+godot --headless --path . --script res://tests/test_sim.gd      # règles
+godot --headless --path . res://tests/test_ui.tscn             # interface, hors ligne + maître
+godot --headless --path . -- --server   puis   godot --headless --path . res://tests/test_net.tscn
+```
+
+Si les images d'origine changent : `python tools/prepare_sprites.py`. Ce script nettoie le fond du mécha et range ses images dans une grille.

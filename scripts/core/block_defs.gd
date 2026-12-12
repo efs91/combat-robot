@@ -1,0 +1,249 @@
+class_name BlockDefs
+extends RefCounted
+## Catalogue des blocs de programmation (facon Scratch).
+##
+## Un programme est un Array de blocs. Un bloc est un Dictionary :
+##   { "id": int, "t": "move", "p": {"n": "50"}, "c": [...], "e": [...] }
+##   - "p" : parametres (texte saisi par l'eleve, ou "cond" pour une condition)
+##   - "c" : blocs a l'interieur (repeter, si...)
+##   - "e" : blocs du "sinon"
+## Une condition est un Dictionary :
+##   { "w": "mur"|"obstacle"|"trou"|"ennemi"|"cmp", "z": 0..7, "n": bool,
+##     "a": "compteur", "o": "<"|"="|">", "b": "10" }
+
+const CATEGORIES := [
+	{"id": "mouvement", "name": "Mouvement", "color": "4c97ff"},
+	{"id": "capteurs", "name": "Capteurs", "color": "2bb673"},
+	{"id": "controle", "name": "Contrôle", "color": "ffab19"},
+	{"id": "actions", "name": "Actions", "color": "e6505f"},
+	{"id": "variables", "name": "Variables", "color": "ff7a1a"},
+]
+
+## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon)
+const DEFS := {
+	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
+	"back": {"cat": "mouvement", "text": "reculer de {n} pas", "p": {"n": "50"}},
+	"turn_r": {"cat": "mouvement", "text": "pivoter à droite de {n} degrés", "p": {"n": "90"}},
+	"turn_l": {"cat": "mouvement", "text": "pivoter à gauche de {n} degrés", "p": {"n": "90"}},
+	"add_x": {"cat": "mouvement", "text": "ajouter {n} à x", "p": {"n": "10"}},
+	"add_y": {"cat": "mouvement", "text": "ajouter {n} à y", "p": {"n": "10"}},
+	"jump": {"cat": "mouvement", "text": "sauter", "p": {}},
+	"shoot": {"cat": "actions", "text": "tirer", "p": {}},
+	"shield_on": {"cat": "actions", "text": "sortir le bouclier", "p": {}},
+	"shield_off": {"cat": "actions", "text": "ranger le bouclier", "p": {}},
+	"wait": {"cat": "controle", "text": "attendre {n} secondes", "p": {"n": "1"}},
+	"repeat": {"cat": "controle", "text": "répéter {n} fois", "p": {"n": "10"}, "shape": "c"},
+	"forever": {"cat": "controle", "text": "répéter indéfiniment", "p": {}, "shape": "c"},
+	"until": {"cat": "controle", "text": "répéter jusqu'à {cond}", "p": {"cond": null}, "shape": "c"},
+	"if": {"cat": "controle", "text": "si {cond} alors", "p": {"cond": null}, "shape": "c"},
+	"if_else": {"cat": "controle", "text": "si {cond} alors", "p": {"cond": null}, "shape": "c2"},
+	"wait_until": {"cat": "controle", "text": "attendre jusqu'à {cond}", "p": {"cond": null}},
+	"set_var": {"cat": "variables", "text": "mettre {v} à {n}", "p": {"v": "compteur", "n": "0"}},
+	"change_var": {"cat": "variables", "text": "ajouter {n} à {v}", "p": {"n": "1", "v": "compteur"}},
+}
+
+## Ce que les capteurs peuvent detecter.
+const WHAT_OPTIONS := [
+	["mur", "mur"],
+	["obstacle", "obstacle"],
+	["trou", "trou"],
+	["ennemi", "ennemi"],
+	["cmp", "comparaison..."],
+]
+## Zones : index pair = "juste" (contact), impair = a distance.
+## "au-dessus" = a gauche du robot, "en dessous" = a sa droite
+## (quand le robot regarde vers la droite de l'ecran, comme au depart d'une course).
+const ZONE_OPTIONS := [
+	"juste devant", "devant",
+	"juste derrière", "derrière",
+	"juste au-dessus", "au-dessus",
+	"juste en dessous", "en dessous",
+]
+const NEG_OPTIONS := ["", "pas de"]
+const OP_OPTIONS := ["<", "=", ">"]
+
+## Contenu de la palette, par categorie. Chaque entree : [type, preset de parametres]
+const PALETTE := {
+	"mouvement": [
+		["move", {}], ["back", {}], ["turn_r", {}], ["turn_l", {}],
+		["add_x", {}], ["add_y", {}], ["jump", {}],
+	],
+	"capteurs": [
+		["if", {"cond": {"w": "mur", "z": 0}}],
+		["if", {"cond": {"w": "obstacle", "z": 0}}],
+		["if", {"cond": {"w": "trou", "z": 0}}],
+		["if_else", {"cond": {"w": "ennemi", "z": 1}}],
+		["until", {"cond": {"w": "mur", "z": 0}}],
+		["wait_until", {"cond": {"w": "ennemi", "z": 1}}],
+	],
+	"controle": [
+		["repeat", {}], ["forever", {}], ["until", {}], ["if", {}], ["if_else", {}],
+		["wait", {}], ["wait_until", {}],
+	],
+	"actions": [
+		["shoot", {}], ["shield_on", {}], ["shield_off", {}],
+	],
+	"variables": [
+		["set_var", {}], ["change_var", {}],
+		["if", {"cond": {"w": "cmp", "a": "compteur", "o": "<", "b": "10"}}],
+	],
+}
+
+const MAX_BLOCKS := 400
+const MAX_DEPTH := 12
+
+
+static func color_of_cat(cat: String) -> Color:
+	for c in CATEGORIES:
+		if c["id"] == cat:
+			return Color.html(c["color"])
+	return Color.GRAY
+
+
+static func color_of(type: String) -> Color:
+	if not DEFS.has(type):
+		return Color.GRAY
+	return color_of_cat(DEFS[type]["cat"])
+
+
+static func shape_of(type: String) -> String:
+	if not DEFS.has(type):
+		return "stack"
+	return DEFS[type].get("shape", "stack")
+
+
+static func new_id() -> int:
+	return (randi() & 0x3FFFFFFF) + 1
+
+
+static func default_cond() -> Dictionary:
+	return {"w": "mur", "z": 0, "n": false, "a": "compteur", "o": "<", "b": "10"}
+
+
+## Cree un nouveau bloc du type donne, avec des parametres eventuels.
+static func make(type: String, preset: Dictionary = {}) -> Dictionary:
+	var def: Dictionary = DEFS[type]
+	var p := {}
+	for k in def["p"]:
+		if k == "cond":
+			var c := default_cond()
+			var pc = preset.get("cond", {})
+			if pc is Dictionary:
+				for ck in pc:
+					c[ck] = pc[ck]
+			p["cond"] = c
+		else:
+			p[k] = str(preset.get(k, def["p"][k]))
+	var b := {"id": new_id(), "t": type, "p": p}
+	var shape := shape_of(type)
+	if shape == "c" or shape == "c2":
+		b["c"] = []
+	if shape == "c2":
+		b["e"] = []
+	return b
+
+
+## Texte lisible d'une condition (pour les apercus).
+static func cond_text(c: Dictionary) -> String:
+	var w := str(c.get("w", "mur"))
+	if w == "cmp":
+		return "%s %s %s" % [c.get("a", ""), c.get("o", "<"), c.get("b", "")]
+	var z := clampi(int(c.get("z", 0)), 0, ZONE_OPTIONS.size() - 1)
+	var neg := "pas de " if c.get("n", false) else ""
+	return "%s%s %s" % [neg, w, ZONE_OPTIONS[z]]
+
+
+## Texte lisible d'un bloc (une ligne).
+static func block_text(b: Dictionary) -> String:
+	var type := str(b.get("t", ""))
+	if not DEFS.has(type):
+		return "?"
+	var txt: String = DEFS[type]["text"]
+	var p: Dictionary = b.get("p", {})
+	for k in p:
+		var v = p[k]
+		if k == "cond":
+			txt = txt.replace("{cond}", "<" + cond_text(v) + ">")
+		else:
+			txt = txt.replace("{" + k + "}", "(" + str(v) + ")")
+	return txt
+
+
+static func count_blocks(prog: Array) -> int:
+	var n := 0
+	for b in prog:
+		if not (b is Dictionary):
+			continue
+		n += 1
+		n += count_blocks(b.get("c", []))
+		n += count_blocks(b.get("e", []))
+	return n
+
+
+## Bonus de vitesse en course : plus le programme est court (boucles, conditions...),
+## plus le robot est rapide. 3 blocs -> x1.9 ; 12 blocs -> x1.0 ; 20 blocs et plus -> x0.4
+static func speed_factor(block_count: int) -> float:
+	if block_count <= 0:
+		return 1.0
+	return clampf(1.0 + (12.0 - block_count) * 0.1, 0.4, 2.0)
+
+
+## Nettoie un programme recu (reseau, fichier) : types connus, ids entiers, taille limitee.
+static func sanitize(prog) -> Array:
+	return _sanitize(prog, 0, [0])
+
+
+static func _sanitize(prog, depth: int, counter: Array) -> Array:
+	var out: Array = []
+	if not (prog is Array) or depth > MAX_DEPTH:
+		return out
+	for b in prog:
+		if not (b is Dictionary):
+			continue
+		var type := str(b.get("t", ""))
+		if not DEFS.has(type):
+			continue
+		counter[0] += 1
+		if counter[0] > MAX_BLOCKS:
+			break
+		var def: Dictionary = DEFS[type]
+		var src_p = b.get("p", {})
+		if not (src_p is Dictionary):
+			src_p = {}
+		var p := {}
+		for k in def["p"]:
+			if k == "cond":
+				var c := default_cond()
+				var sc = src_p.get("cond", {})
+				if sc is Dictionary:
+					c["w"] = str(sc.get("w", "mur"))
+					c["z"] = clampi(int(sc.get("z", 0)), 0, ZONE_OPTIONS.size() - 1)
+					c["n"] = bool(sc.get("n", false))
+					c["a"] = str(sc.get("a", "compteur")).substr(0, 20)
+					c["o"] = str(sc.get("o", "<"))
+					c["b"] = str(sc.get("b", "10")).substr(0, 20)
+				p["cond"] = c
+			else:
+				p[k] = str(src_p.get(k, def["p"][k])).substr(0, 20)
+		var nb := {"id": int(b.get("id", new_id())), "t": type, "p": p}
+		var shape := shape_of(type)
+		if shape == "c" or shape == "c2":
+			nb["c"] = _sanitize(b.get("c", []), depth + 1, counter)
+		if shape == "c2":
+			nb["e"] = _sanitize(b.get("e", []), depth + 1, counter)
+		out.append(nb)
+	return out
+
+
+## Retrouve [liste_parente, index] d'un bloc par son id.
+static func find_parent(prog: Array, id: int) -> Array:
+	for i in prog.size():
+		var b: Dictionary = prog[i]
+		if int(b.get("id", 0)) == id:
+			return [prog, i]
+		for key in ["c", "e"]:
+			if b.has(key):
+				var r := find_parent(b[key], id)
+				if not r.is_empty():
+					return r
+	return []

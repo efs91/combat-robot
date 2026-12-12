@@ -1,0 +1,17 @@
+# DOMAIN vient du fichier .env (ex. robot.mon-site.fr).
+# Caddy obtient et renouvelle tout seul le certificat https (Let's Encrypt).
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Connexion du jeu (WebSocket) -> serveur Godot
+	handle_path /ws* {
+		reverse_proxy game:9080
+	}
+
+	# Fichiers du jeu (export Web)
+	handle {
+		root * /srv/web
+		header Cache-Control "no-cache"
+		file_server
+	}
+}

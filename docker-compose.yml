@@ -1,0 +1,40 @@
+# Robot Combat - serveur de jeu sur le VPS
+#   1. copier .env.example en .env et choisir MASTER_CODE
+#   2. docker compose up -d --build
+# Le serveur ecoute uniquement en local (127.0.0.1:9080) :
+# c'est Apache (site ISPConfig) qui relaie https://combat-robot.efs91.fr/ws vers lui.
+# Voir docker/apache-directives.conf
+
+services:
+  game:
+    build:
+      context: .
+      target: server
+    environment:
+      MASTER_CODE: ${MASTER_CODE:-prof}
+    ports:
+      - "127.0.0.1:9080:9080"
+    restart: unless-stopped
+
+  # Optionnel : seulement si la machine n'a PAS deja Apache/nginx sur 80/443.
+  #   docker compose --profile caddy up -d --build
+  web:
+    profiles: ["caddy"]
+    build:
+      context: .
+      target: web
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - game
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

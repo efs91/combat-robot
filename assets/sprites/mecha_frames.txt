@@ -1,0 +1,5 @@
+marche 7
+course 7
+marche2 7
+saut 7
+tir_bouclier 11
