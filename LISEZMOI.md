@@ -12,7 +12,7 @@ Les élèves jouent depuis n'importe où (école ou maison).
 - *Sites > Ajouter un site* : `combat-robot.efs91.fr`. Cocher **SSL** et **Let's Encrypt SSL** (https gratuit, renouvelé automatiquement).
 - Le sous-domaine doit pointer vers l'IP du VPS (enregistrement DNS A).
 - Onglet **Options > Apache Directives** : coller le contenu de [docker/apache-directives.conf](docker/apache-directives.conf).
-- Une seule fois, en root sur le VPS : `a2enmod proxy proxy_http proxy_wstunnel && systemctl reload apache2`.
+- Une seule fois, en root sur le VPS : `a2enmod proxy proxy_http proxy_wstunnel headers && systemctl reload apache2`.
 
 **2. Les fichiers du jeu, en FTP**
 - Envoyer **le contenu** du dossier `build/web/` (index.html, index.wasm, index.pck...) dans le dossier `web/` du site.
