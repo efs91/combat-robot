@@ -688,6 +688,10 @@ func _refresh_scores() -> void:
 					line += " - %d pas" % int(r[0])
 				if int(r[11]) > 0:
 					line += " - %d chute(s)" % int(r[11])
+			elif r.size() > 17 and Maps.mode_of(sim["info"]["map"]) == "harvest":
+				line += "%d bois rapporté(s), sac %d" % [int(r[17]), int(r[16])]
+				if int(r[4]) & 8:
+					line += " - objectif en %.2f s" % float(r[10])
 			else:
 				line += "vie %d, détruits %d, détruit %d fois" % [int(r[3]), int(r[7]), int(r[9])]
 			t += line + "\n"

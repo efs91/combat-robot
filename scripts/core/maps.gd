@@ -4,7 +4,7 @@ extends RefCounted
 ## Pour ajouter une carte : ecrire une fonction qui renvoie un Dictionary
 ## et l'ajouter dans IDS + get_map().
 
-const IDS := ["course_1", "course_obstacles_1", "combat_1"]
+const IDS := ["course_1", "course_obstacles_1", "combat_1", "recolte_1"]
 const SIZE := 1000.0
 
 
@@ -13,6 +13,7 @@ static func display_name(id: String) -> String:
 		"course_1": return "Course"
 		"course_obstacles_1": return "Course avec obstacles"
 		"combat_1": return "Combat"
+		"recolte_1": return "Récolte : premiers pas"
 	return id
 
 
@@ -21,11 +22,16 @@ static func get_map(id: String) -> Dictionary:
 		"course_1": return _race(id, false)
 		"course_obstacles_1": return _race(id, true)
 		"combat_1": return _combat(id)
+		"recolte_1": return _harvest_1(id)
 	return _race("course_1", false)
 
 
 static func mode_of(id: String) -> String:
-	return "combat" if id.begins_with("combat") else "race"
+	if id.begins_with("combat"):
+		return "combat"
+	if id.begins_with("recolte"):
+		return "harvest"
+	return "race"
 
 
 static func _base(id: String) -> Dictionary:
@@ -44,6 +50,9 @@ static func _base(id: String) -> Dictionary:
 		"bases": [],      # Array[[Vector2, angle]] : points de depart des equipes
 		"spawns": [],     # Array[Vector2] : points de depart en "tous contre tous"
 		"lanes": [],      # Array[float] : y du centre de chaque couloir
+		"trees": [],      # Array[Vector2] : arbres (recolte : bois)
+		"depot": Rect2(), # recolte : la base ou l'on depose
+		"goal": 0,        # recolte : bois a rapporter pour gagner
 		"start": Rect2(),
 		"finish": Rect2(),
 	}
@@ -84,4 +93,21 @@ static func _combat(id: String) -> Dictionary:
 		Vector2(300, 560), Vector2(700, 200), Vector2(500, 900), Vector2(250, 760),
 		Vector2(800, 900), Vector2(370, 110), Vector2(640, 860), Vector2(960, 480),
 	]
+	return m
+
+
+## Recolte, scenario 1 : rapporter 10 bois a la base.
+static func _harvest_1(id: String) -> Dictionary:
+	var m := _base(id)
+	m["depot"] = Rect2(40, 420, 130, 160)
+	m["goal"] = 10
+	m["walls"].append(Rect2(330, 330, 30, 340))   # une barriere a contourner
+	m["trees"] = [
+		Vector2(470, 200), Vector2(500, 800),
+		Vector2(660, 170), Vector2(760, 240), Vector2(870, 160),
+		Vector2(690, 380), Vector2(820, 420), Vector2(920, 330),
+		Vector2(650, 560), Vector2(780, 620), Vector2(910, 560),
+		Vector2(700, 780), Vector2(840, 820), Vector2(920, 700),
+	]
+	m["spawns"] = [Vector2(105, 500)]
 	return m

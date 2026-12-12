@@ -130,6 +130,8 @@ func _draw() -> void:
 		draw_colored_polygon(pts, Color("b5774f"))
 		pts.append(pts[0])
 		draw_polyline(pts, Color("7a4a2c"), 2.0)
+	if _map["mode"] == "harvest":
+		_draw_harvest_map()
 	if race:
 		_hide_other_lanes()
 	var base := Transform2D(0.0, Vector2(s, s), 0.0, off)
@@ -420,7 +422,15 @@ func _draw_texts(off: Vector2, s: float) -> void:
 			draw_rect(Rect2(bp, Vector2(bw, 4)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(bp, Vector2(bw * float(r[3]) / Simulation.MAX_HP, 4)), Color("2bb673"))
 			draw_rect(Rect2(bp + Vector2(0, 5), Vector2(bw * float(r[5]) / 100.0, 3)), Color("4cc9f0"))
-		if int(r[4]) & 8:
+		if _map["mode"] == "harvest" and r.size() > 17:
+			var ht := "sac %d/%d  -  %d bois" % [int(r[16]), Simulation.BAG_MAX, int(r[17])]
+			var hw := _font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var hp := sp + Vector2(-hw / 2.0, (Simulation.R + 16.0) * s)
+			draw_string_outline(_font, hp, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0, 0, 0, 0.8))
+			draw_string(_font, hp, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffd166"))
+			if int(r[4]) & 8:
+				draw_string(_font, hp + Vector2(0, 15), "Objectif atteint !", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("8ac926"))
+		elif int(r[4]) & 8:
 			draw_string(_font, sp + Vector2(-14, (Simulation.R + 16.0) * s), "Arrivé !", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("8ac926"))
 	# grandes annonces
 	var big := ""
@@ -465,3 +475,32 @@ func _hide_other_lanes() -> void:
 	var col := Color("e4e7eb")
 	draw_rect(Rect2(0, 0, Maps.SIZE, y - 40.0), col)
 	draw_rect(Rect2(0, y + 40.0, Maps.SIZE, Maps.SIZE - y - 40.0), col)
+
+
+## Recolte : la base (depot) et les arbres (souche quand l'arbre est vide).
+func _draw_harvest_map() -> void:
+	var dp: Rect2 = _map["depot"]
+	if dp.has_area():
+		draw_rect(dp, Color("d9b98a"))
+		draw_rect(dp, Color("8a5a2b"), false, 4.0)
+		var roof := PackedVector2Array([dp.get_center() + Vector2(-34, -6), dp.get_center() + Vector2(34, -6),
+			dp.get_center() + Vector2(0, -40)])
+		draw_colored_polygon(roof, Color("b5452b"))
+		draw_rect(Rect2(dp.get_center() + Vector2(-26, -6), Vector2(52, 40)), Color("f2e3c6"))
+		draw_rect(Rect2(dp.get_center() + Vector2(-8, 12), Vector2(16, 22)), Color("8a5a2b"))
+		draw_string(_font, Vector2(dp.position.x + 8, dp.end.y - 10), "Base", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("5a3a1a"))
+	var tr: Array = []
+	if mid >= 0 and Net.sims.has(mid):
+		tr = Net.sims[mid]["snap"].get("tr", [])
+	var trees: Array = _map["trees"]
+	for i in trees.size():
+		var p: Vector2 = trees[i]
+		var w: int = int(tr[i]) if i < tr.size() else Simulation.TREE_WOOD
+		draw_circle(p + Vector2(0, 6), Simulation.TREE_R, Color(0, 0, 0, 0.15))
+		draw_rect(Rect2(p + Vector2(-6, -4), Vector2(12, 18)), Color("7a4a2c"))
+		if w <= 0:
+			draw_circle(p + Vector2(0, -4), 8.0, Color("a0682d"))
+			continue
+		var k := 0.6 + 0.4 * float(w) / Simulation.TREE_WOOD
+		draw_circle(p + Vector2(0, -14), Simulation.TREE_R * k, Color("2d6a4f"))
+		draw_circle(p + Vector2(-6, -20), Simulation.TREE_R * 0.6 * k, Color("40916c"))

@@ -347,7 +347,8 @@ func _refresh_info() -> void:
 		t += "- Pour supprimer un bloc, glisse-le sur la palette.\n"
 		t += "- [b]Course[/b] : moins tu utilises de blocs, plus ton robot est rapide !\n"
 		t += "- Capteurs : « juste devant » = au contact (30 pas), « devant » = plus loin.\n"
-		t += "- « au-dessus » = à gauche du robot, « en dessous » = à sa droite.\n"
+		t += "- « au-dessus » / « en dessous » = le haut / le bas de l'écran.\n"
+		t += "- [b]Récolte[/b] : va près d'un arbre, « récolter » (5 bois max dans le sac), puis « déposer à la base ».\n"
 		info.text = t
 		return
 	var sim: Dictionary = Net.sims[mid]
@@ -357,7 +358,13 @@ func _refresh_info() -> void:
 	var idx := _my_index(mid)
 	if idx >= 0 and not snap.is_empty():
 		var r: Array = snap["r"][idx]
-		if Maps.mode_of(sim["info"]["map"]) == "race":
+		if Maps.mode_of(sim["info"]["map"]) == "harvest" and r.size() > 17:
+			t += "Sac : %d / %d - Bois rapporté : %d / %d" % [int(r[16]), Simulation.BAG_MAX, int(r[17]),
+				int(Maps.get_map(sim["info"]["map"])["goal"])]
+			if int(r[4]) & 8:
+				t += " - [color=#8ac926]OBJECTIF ATTEINT en %.2f s ![/color]" % float(r[10])
+			t += "\n"
+		elif Maps.mode_of(sim["info"]["map"]) == "race":
 			t += "Vitesse x%.1f (%d blocs)" % [float(meta[idx]["sf"]), int(meta[idx]["nb"])]
 			if int(r[11]) > 0:
 				t += " - tombé %d fois" % int(r[11])

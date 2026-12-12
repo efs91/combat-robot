@@ -10,6 +10,7 @@ func _init() -> void:
 	_test_race_obstacles()
 	_test_combat()
 	_test_auto()
+	_test_harvest()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -147,6 +148,28 @@ func _test_auto() -> void:
 	sim3.robots[0].pos = Vector2(80, 300)
 	run(sim3, 20.0)
 	check(sim3.robots[0].pos.distance_to(sim3.robots[1].pos) < 120.0, "aller vers l'ennemi (%s)" % sim3.robots[0].pos)
+
+
+func _test_harvest() -> void:
+	print("Recolte")
+	var sim := Simulation.new()
+	sim.setup("recolte_1", 300.0)
+	# pilote auto : arbre -> remplir le sac -> base -> deposer, jusqu'a 10 bois
+	var loop := BlockDefs.make("until", {"cond": {"w": "cmp", "a": "bois", "o": ">", "b": "9"}})
+	loop["c"].append(BlockDefs.make("goto", {"d": "arbre"}))
+	var fill := BlockDefs.make("until", {"cond": {"w": "cmp", "a": "sac", "o": "=", "b": "5"}})
+	fill["c"].append(BlockDefs.make("harvest"))
+	loop["c"].append(fill)
+	loop["c"].append(BlockDefs.make("goto", {"d": "base"}))
+	loop["c"].append(BlockDefs.make("deposit"))
+	sim.add_robot("a", "Bucheron", 0, [loop])
+	sim.start(true)
+	run(sim, 300.0)
+	var r: Simulation.Robot = sim.robots[0]
+	check(r.finished and r.wood >= 10, "rapporte 10 bois (%d bois, %.1f s)" % [r.wood, r.finish_time])
+	check(sim.phase == "ended", "partie finie quand l'objectif est atteint")
+	var snap := sim.snapshot()
+	check(snap["r"][0].size() == 18 and snap["tr"].size() == sim.map["trees"].size(), "snapshot recolte")
 
 
 func _test_animation_snapshot() -> void:

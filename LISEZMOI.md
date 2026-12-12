@@ -85,6 +85,8 @@ Deux niveaux (liste en haut de la palette) :
 - **Niveau Dev** : on programme chaque pas (Mouvement, Capteurs...).
 - **Niveau Auto** : le robot trouve son chemin tout seul (catégorie **Pilote auto**) : aller à l'hôpital / à l'ennemi le plus proche / au centre (en contournant murs et obstacles), aller à l'hôpital et se réparer (attend d'avoir 100 % de vie puis le programme reprend), tirer sur l'ennemi (vise tout seul), et le capteur « ennemi visible » (dans n'importe quelle direction).
 
+**Récolte** (carte « Récolte : premiers pas ») : rapporter 10 bois à la base. Catégorie **Récolte** : `récolter` (près d'un arbre, 1 bois par seconde, 5 max dans le sac), `déposer à la base`, et en niveau Auto `aller à l'arbre le plus proche / la base`. Capteur `arbre` (niveau Dev) ; variables `sac` et `bois`. Un arbre vide repousse en 15 s.
+
 À l'hôpital, quel que soit le niveau, le robot regagne 10 % de sa vie par seconde (plein en 10 s).
 
 Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas de compte, pas de groupe, on joue seul ; le programme reste sur l'appareil.

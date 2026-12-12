@@ -130,6 +130,8 @@ func _fill_palette() -> void:
 		palette_box.add_child(h)
 		_cat_headers[cid] = h
 		for entry in BlockDefs.PALETTE[cid]:
+			if entry.size() > 2 and entry[2] != level:
+				continue
 			var b := BlockDefs.make(entry[0], entry[1])
 			var w := _build_block(b, false, 0, [])
 			w.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

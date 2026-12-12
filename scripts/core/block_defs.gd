@@ -18,6 +18,7 @@ extends RefCounted
 const CATEGORIES := [
 	{"id": "evenements", "name": "Événements", "color": "ffbf00"},
 	{"id": "auto", "name": "Pilote auto", "color": "9b5de5"},
+	{"id": "recolte", "name": "Récolte", "color": "a0682d"},
 	{"id": "mouvement", "name": "Mouvement", "color": "4c97ff"},
 	{"id": "capteurs", "name": "Capteurs", "color": "2bb673"},
 	{"id": "controle", "name": "Contrôle", "color": "ffab19"},
@@ -31,6 +32,8 @@ const DEFS := {
 	"goto": {"cat": "auto", "text": "aller à {d}", "p": {"d": "hopital"}},
 	"repair": {"cat": "auto", "text": "aller à l'hôpital et se réparer", "p": {}},
 	"aim": {"cat": "auto", "text": "tirer sur l'ennemi", "p": {}},
+	"harvest": {"cat": "recolte", "text": "récolter", "p": {}},
+	"deposit": {"cat": "recolte", "text": "déposer à la base", "p": {}},
 	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
 	"back": {"cat": "mouvement", "text": "reculer de {n} pas", "p": {"n": "50"}},
 	"turn_r": {"cat": "mouvement", "text": "pivoter à droite de {n} degrés", "p": {"n": "90"}},
@@ -54,15 +57,16 @@ const DEFS := {
 
 ## Listes de choix pour certains parametres : [valeur, texte affiche]
 const CHOICES := {
-	"d": [["hopital", "l'hôpital"], ["ennemi", "l'ennemi le plus proche"], ["centre", "le centre"]],
+	"d": [["hopital", "l'hôpital"], ["ennemi", "l'ennemi le plus proche"], ["centre", "le centre"],
+		["arbre", "l'arbre le plus proche"], ["base", "la base"]],
 }
 
 ## Niveaux : categories visibles dans la palette.
 ## Auto : le robot trouve son chemin tout seul. Dev : on programme chaque pas.
 const LEVELS := [["dev", "Niveau Dev"], ["auto", "Niveau Auto"]]
 const LEVEL_CATS := {
-	"auto": ["evenements", "auto", "controle", "actions", "variables"],
-	"dev": ["evenements", "mouvement", "capteurs", "controle", "actions", "variables"],
+	"auto": ["evenements", "auto", "recolte", "controle", "actions", "variables"],
+	"dev": ["evenements", "mouvement", "capteurs", "recolte", "controle", "actions", "variables"],
 }
 ## Zone speciale (pilote auto) : visible dans n'importe quelle direction.
 const ZONE_VISIBLE := 12
@@ -73,6 +77,7 @@ const WHAT_OPTIONS := [
 	["obstacle", "obstacle"],
 	["trou", "trou"],
 	["ennemi", "ennemi"],
+	["arbre", "arbre"],
 	["cmp", "comparaison..."],
 ]
 ## Zones : index pair = "juste" (contact), impair = a distance (sans limite).
@@ -100,6 +105,14 @@ const PALETTE := {
 		["if", {"cond": {"w": "ennemi", "z": 12}}],
 		["if_else", {"cond": {"w": "ennemi", "z": 12}}],
 		["if", {"cond": {"w": "cmp", "a": "vie", "o": "<", "b": "10"}}],
+	],
+	## 3e element (facultatif) : seulement dans ce niveau
+	"recolte": [
+		["goto", {"d": "arbre"}, "auto"], ["goto", {"d": "base"}, "auto"],
+		["harvest", {}], ["deposit", {}],
+		["until", {"cond": {"w": "cmp", "a": "sac", "o": "=", "b": "5"}}],
+		["if", {"cond": {"w": "arbre", "z": 0}}, "dev"],
+		["if", {"cond": {"w": "cmp", "a": "bois", "o": "<", "b": "10"}}],
 	],
 	"mouvement": [
 		["move", {}], ["back", {}], ["turn_r", {}], ["turn_l", {}],

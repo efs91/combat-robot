@@ -29,6 +29,12 @@ const FAR_GAP := 5000.0        # "devant" : sans limite (plus grand que la carte
 const ENEMY_GAP := 5000.0
 const FALL_TIME := 1.5
 const COUNTDOWN := 3.0
+const TREE_R := 22.0           # recolte : rayon d'un arbre
+const TREE_WOOD := 5           # bois dans un arbre
+const TREE_REGROW := 15.0      # un arbre vide repousse en 15 s
+const BAG_MAX := 5             # le sac du robot
+const HARVEST_TIME := 1.0      # 1 bois par seconde
+const REACH := 62.0            # distance pour recolter (du centre du robot au centre de l'arbre)
 const OPS_PER_TICK := 200      # garde-fou
 
 const TEAM_COLORS := [
@@ -67,6 +73,8 @@ class Robot:
 	var jump_h := 0.0
 	var falling := false
 	var shoot_t := 0.0
+	var bag := 0               # recolte : bois porte
+	var wood := 0              # recolte : bois depose a la base
 
 
 var map: Dictionary = {}
@@ -81,6 +89,7 @@ var robots: Array = []      # Array[Robot]
 var shots: Array = []
 var team_names: Array = []
 var _by_id := {}
+var trees: Array = []       # recolte : [{p, w (bois restant), t (repousse)}]
 var _nav := PackedByteArray()   # pilote auto : 1 = case bloquee
 var _nav_n := 0
 
@@ -91,6 +100,9 @@ func setup(p_map_id: String, p_duration: float, p_speed_bonus: bool = true) -> v
 	mode = map["mode"]
 	duration = p_duration
 	speed_bonus = p_speed_bonus and mode == "race"
+	trees = []
+	for p in map["trees"]:
+		trees.append({"p": p, "w": TREE_WOOD, "t": 0.0})
 
 
 static func team_color(team: int) -> Color:
@@ -123,6 +135,8 @@ func start(skip_countdown: bool = false) -> void:
 	_place_all()
 	for r in robots:
 		_reset_robot(r)
+		r.bag = 0
+		r.wood = 0
 	phase = "running" if skip_countdown else "countdown"
 	countdown = 0.0 if skip_countdown else COUNTDOWN
 
@@ -150,6 +164,14 @@ func _place_all() -> void:
 			r.spawn_pos = Vector2(x, lanes[i % lanes.size()])
 			r.spawn_ang = 0.0
 			i += 1
+		return
+	if mode == "harvest":
+		var k := 0
+		for r in robots:
+			r.spawn_pos = map["spawns"][0] + Vector2((k % 2) * 40.0 - 20.0, (k / 2) * 36.0 - 60.0)
+			r.spawn_pos.y = clampf(r.spawn_pos.y, 40.0, Maps.SIZE - 40.0)
+			r.spawn_ang = 0.0
+			k += 1
 		return
 	# combat
 	var teams: Array = []
@@ -208,6 +230,11 @@ func step() -> void:
 			phase = "running"
 		return
 	time += DT
+	for t in trees:
+		if t["w"] <= 0:
+			t["t"] -= DT
+			if t["t"] <= 0.0:
+				t["w"] = TREE_WOOD
 	for r in robots:
 		_tick_robot(r)
 	_tick_shots()
@@ -246,7 +273,7 @@ func _tick_robot(r: Robot) -> void:
 func _check_end() -> bool:
 	if time >= duration:
 		return true
-	if mode == "race":
+	if mode == "race" or mode == "harvest":
 		for r in robots:
 			if not r.dummy and not r.finished:
 				return false
@@ -323,6 +350,22 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 				r.action = {"k": "aim", "life": 1.5}
 			else:
 				r.action = {"k": "wait", "t": 0.2}
+			return true
+		"harvest":
+			var t = _tree_near(r)
+			if t != null and r.bag < BAG_MAX:
+				r.action = {"k": "harvest", "t": HARVEST_TIME}
+			else:
+				r.action = {"k": "wait", "t": 0.2}
+			return true
+		"deposit":
+			if _on_depot(r) and r.bag > 0:
+				r.wood += r.bag
+				r.bag = 0
+				if int(map["goal"]) > 0 and r.wood >= int(map["goal"]) and not r.finished:
+					r.finished = true
+					r.finish_time = time
+			r.action = {"k": "wait", "t": 0.4}
 			return true
 		"jump":
 			r.action = {"k": "jump", "t": 0.0, "dur": JUMP_DIST / (SPEED * r.speed_factor) + JUMP_LANDING,
@@ -402,6 +445,8 @@ func _num(r: Robot, s) -> float:
 		"direction": return r.ang
 		"vie": return r.hp
 		"energie", "énergie": return r.energy
+		"sac": return float(r.bag)
+		"bois": return float(r.wood)
 	return float(r.vars.get(t, 0.0))
 
 
@@ -453,6 +498,10 @@ func _sense(r: Robot, what: String, angle_deg: float, max_gap: float) -> bool:
 		"obstacle":
 			for c in map["rocks"]:
 				if _ray_circle(r.pos, d, c, ROCK_R + R, max_gap):
+					return true
+		"arbre":
+			for t in trees:
+				if _ray_circle(r.pos, d, t["p"], TREE_R + R, max_gap):
 					return true
 		"ennemi":
 			for o in robots:
@@ -574,6 +623,16 @@ func _progress(r: Robot, dt: float) -> void:
 		"wait_until":
 			if _cond(r, a["c"]):
 				r.action = {}
+		"harvest":
+			a["t"] -= dt
+			if a["t"] <= 0.0:
+				r.action = {}
+				var t = _tree_near(r)
+				if t != null and r.bag < BAG_MAX:
+					t["w"] -= 1
+					r.bag += 1
+					if t["w"] <= 0:
+						t["t"] = TREE_REGROW
 		"goto":
 			_progress_goto(r, a, dt)
 		"repair":
@@ -612,6 +671,10 @@ func _blocked(r: Robot, old: Vector2, new: Vector2, walls_only: bool) -> bool:
 	for c in map["rocks"]:
 		var dn: float = new.distance_to(c)
 		if dn < R + ROCK_R and dn < old.distance_to(c) - 1e-6:
+			return true
+	for t in trees:
+		var dn: float = new.distance_to(t["p"])
+		if dn < R + TREE_R and dn < old.distance_to(t["p"]) - 1e-6:
 			return true
 	if mode == "combat":
 		for o in robots:
@@ -728,7 +791,7 @@ func snapshot() -> Dictionary:
 		rs.append([snappedf(r.pos.x, 0.1), snappedf(r.pos.y, 0.1), snappedf(r.ang, 0.1), int(ceil(r.hp)), fl,
 			int(r.energy), r.cur_block, r.kills, snappedf(r.jump_h, 0.01), r.deaths,
 			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01),
-			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001)])
+			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), r.bag, r.wood])
 	var ss: Array = []
 	var shot_angles: Array = []
 	for s in shots:
@@ -736,7 +799,7 @@ func snapshot() -> Dictionary:
 		var velocity: Vector2 = s["v"]
 		shot_angles.append(snappedf(rad_to_deg(velocity.angle()), 0.1))
 	return {"ph": phase, "cd": countdown, "t": time, "tl": maxf(0.0, duration - time), "r": rs, "s": ss,
-		"sa": shot_angles}
+		"sa": shot_angles, "tr": trees.map(func(t: Dictionary) -> int: return int(t["w"]))}
 
 
 ## Classement final. ranking : [{id, name, team, txt}] ; teams : [{team, name, score}]
@@ -760,6 +823,19 @@ func results() -> Dictionary:
 			var txt := ("%.2f s" % r.finish_time) if r.finished else "pas arrivé (%d pas)" % int(r.pos.x)
 			ranking.append({"id": r.id, "name": r.name, "team": r.team, "txt": txt})
 			team_scores[r.team] = team_scores.get(r.team, 0) + (n - i)
+	elif mode == "harvest":
+		list.sort_custom(func(a: Robot, b: Robot) -> bool:
+			if a.finished != b.finished:
+				return a.finished
+			if a.finished:
+				return a.finish_time < b.finish_time
+			return a.wood > b.wood)
+		var n := list.size()
+		for i in n:
+			var r: Robot = list[i]
+			var txt := ("objectif atteint en %.2f s" % r.finish_time) if r.finished else "%d bois rapporté(s)" % r.wood
+			ranking.append({"id": r.id, "name": r.name, "team": r.team, "txt": txt})
+			team_scores[r.team] = team_scores.get(r.team, 0) + r.wood
 	else:
 		list.sort_custom(func(a: Robot, b: Robot) -> bool:
 			if a.kills != b.kills:
@@ -785,6 +861,7 @@ func _visible(r: Robot, what: String) -> bool:
 		"ennemi": return _nearest_enemy(r, true) != null
 		"mur": return true
 		"obstacle": return not map["rocks"].is_empty()
+		"arbre": return _nearest_tree(r) != null
 		"trou": return not map["holes"].is_empty()
 	return false
 
@@ -837,6 +914,12 @@ func _goto_target(r: Robot, dest: String):
 			return e.pos if e != null else null
 		"centre":
 			return Vector2(Maps.SIZE / 2.0, Maps.SIZE / 2.0)
+		"arbre":
+			var t = _nearest_tree(r)
+			return t["p"] if t != null else null
+		"base":
+			var dp: Rect2 = map["depot"]
+			return dp.get_center() if dp.has_area() else null
 	return null
 
 
@@ -849,6 +932,10 @@ func _goto_arrived(r: Robot, dest: String, target: Vector2) -> bool:
 			return false
 		"ennemi":
 			return r.pos.distance_to(target) < R * 2.0 + 60.0 and _line_clear(r.pos, target)
+		"arbre":
+			return r.pos.distance_to(target) < REACH - 4.0
+		"base":
+			return _on_depot(r)
 	return r.pos.distance_to(target) < 8.0
 
 
@@ -912,6 +999,9 @@ func _nav_build() -> void:
 			for k in map["rocks"]:
 				if c.distance_to(k) < R + ROCK_R + 2.0:
 					b = 1
+			for k in map["trees"]:
+				if c.distance_to(k) < R + TREE_R + 2.0:
+					b = 1
 			_nav[y * _nav_n + x] = b
 
 
@@ -925,9 +1015,26 @@ func _nav_free(c: Vector2i) -> bool:
 
 ## Ligne droite sans case bloquee ?
 func _nav_line(a: Vector2, b: Vector2) -> bool:
-	var n := int(a.distance_to(b) / (NAV_CELL * 0.4)) + 1
+	var n := int(a.distance_to(b) / 6.0) + 1
 	for i in range(1, n + 1):
-		if not _nav_free(_nav_cell(a.lerp(b, float(i) / n))):
+		if not _nav_point_free(a.lerp(b, float(i) / n)):
+			return false
+	return true
+
+
+## Le robot peut-il se trouver a ce point (sans toucher mur, trou, rocher, arbre) ?
+func _nav_point_free(p: Vector2) -> bool:
+	for w in map["walls"]:
+		if _rect_dist(p, w) < R + 1.0:
+			return false
+	for h in map["holes"]:
+		if _rect_dist(p, h) < R:
+			return false
+	for k in map["rocks"]:
+		if p.distance_to(k) < R + ROCK_R + 1.0:
+			return false
+	for k in map["trees"]:
+		if p.distance_to(k) < R + TREE_R + 1.0:
 			return false
 	return true
 
@@ -943,11 +1050,13 @@ func _nav_path(a: Vector2, b: Vector2) -> Array:
 	if not _nav_free(goal):
 		# but dans un mur : la case libre la plus proche
 		var bestd := INF
-		for y in range(maxi(0, goal.y - 4), mini(_nav_n, goal.y + 5)):
-			for x in range(maxi(0, goal.x - 4), mini(_nav_n, goal.x + 5)):
+		var g0 := goal
+		for y in range(maxi(0, g0.y - 4), mini(_nav_n, g0.y + 5)):
+			for x in range(maxi(0, g0.x - 4), mini(_nav_n, g0.x + 5)):
 				var c := Vector2i(x, y)
-				if _nav_free(c) and Vector2(c - goal).length() < bestd:
-					bestd = Vector2(c - goal).length()
+				var cd := Vector2((x + 0.5) * NAV_CELL, (y + 0.5) * NAV_CELL).distance_to(b) + a.distance_to(Vector2((x + 0.5) * NAV_CELL, (y + 0.5) * NAV_CELL)) * 0.01
+				if _nav_free(c) and cd < bestd:
+					bestd = cd
 					goal = c
 	var n := _nav_n
 	var gs := PackedFloat32Array()
@@ -1016,3 +1125,31 @@ func _nav_path(a: Vector2, b: Vector2) -> Array:
 		pos = cells[j]
 		i = j + 1
 	return out
+
+
+# ---------------------------------------------------------------- recolte
+
+## L'arbre (avec du bois) le plus proche, ou null.
+func _nearest_tree(r: Robot):
+	var best = null
+	var bd := INF
+	for t in trees:
+		if t["w"] > 0:
+			var d: float = r.pos.distance_to(t["p"])
+			if d < bd:
+				best = t
+				bd = d
+	return best
+
+
+## Un arbre avec du bois a portee (pour recolter), ou null.
+func _tree_near(r: Robot):
+	var t = _nearest_tree(r)
+	if t != null and r.pos.distance_to(t["p"]) <= REACH:
+		return t
+	return null
+
+
+func _on_depot(r: Robot) -> bool:
+	var dp: Rect2 = map["depot"]
+	return dp.has_area() and dp.grow(6.0).has_point(r.pos)
