@@ -115,6 +115,8 @@ func _test_smtp() -> void:
 	add_child(m)
 	m.host = "127.0.0.1"
 	m.port = 2599
+	m.user = "robot"
+	m.password = "secret"
 	m.send("eleve@ecole.fr", "Ton code : 123456 é", "<p>Bonjour Léa</p>")
 	var conn: StreamPeerTCP = null
 	var t0 := Time.get_ticks_msec()
@@ -151,6 +153,10 @@ func _test_smtp() -> void:
 				got = got.substr(i + 2)
 				if line.begins_with("EHLO"):
 					conn.put_data("250-test\r\n250 OK\r\n".to_utf8_buffer())
+				elif line.begins_with("AUTH PLAIN "):
+					var raw := Marshalls.base64_to_raw(line.substr(11))
+					check(raw.get_string_from_utf8() == "" and raw.size() == 13 and raw.slice(1, 6).get_string_from_utf8() == "robot", "identification AUTH PLAIN")
+					conn.put_data("235 ok\r\n".to_utf8_buffer())
 				elif line.begins_with("MAIL") or line.begins_with("RCPT"):
 					conn.put_data("250 ok\r\n".to_utf8_buffer())
 				elif line == "DATA":

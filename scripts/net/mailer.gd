@@ -1,11 +1,14 @@
 class_name Mailer
 extends Node
 ## Envoi de mails par un relais SMTP local (sans authentification), un mail a la fois.
-## Reglages (variables d'environnement) : SMTP_HOST, SMTP_PORT, MAIL_FROM.
+## Reglages (variables d'environnement) : SMTP_HOST, SMTP_PORT, MAIL_FROM,
+## SMTP_USER et SMTP_PASSWORD (si le relais demande une identification, AUTH PLAIN).
 
 var host := "127.0.0.1"
 var port := 2525
-var from := "noreply@efs91.fr"
+var from := "contact@efs91.fr"
+var user := ""
+var password := ""
 var capture := false          # tests : on garde les mails au lieu de les envoyer
 var sent: Array = []          # (capture) [{to, subject, html}]
 var _queue: Array = []
@@ -17,6 +20,8 @@ func _ready() -> void:
 	if OS.get_environment("SMTP_PORT") != "":
 		port = int(OS.get_environment("SMTP_PORT"))
 	from = OS.get_environment("MAIL_FROM") if OS.get_environment("MAIL_FROM") != "" else from
+	user = OS.get_environment("SMTP_USER")
+	password = OS.get_environment("SMTP_PASSWORD")
 
 
 func send(to: String, subject: String, html: String) -> void:
@@ -54,12 +59,17 @@ func _deliver(to: String, subject: String, html: String) -> String:
 	var steps := [
 		["", "220"],
 		["EHLO robot-combat\r\n", "250"],
+	]
+	if user != "":
+		var plain := PackedByteArray([0]) + user.to_utf8_buffer() + PackedByteArray([0]) + password.to_utf8_buffer()
+		steps.append(["AUTH PLAIN %s\r\n" % Marshalls.raw_to_base64(plain), "235"])
+	steps.append_array([
 		["MAIL FROM:<%s>\r\n" % from, "250"],
 		["RCPT TO:<%s>\r\n" % to, "250"],
 		["DATA\r\n", "354"],
 		[_message(to, subject, html), "250"],
 		["QUIT\r\n", "221"],
-	]
+	])
 	for s in steps:
 		if s[0] != "":
 			tcp.put_data(s[0].to_utf8_buffer())

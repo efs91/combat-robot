@@ -13,15 +13,20 @@ services:
     environment:
       MASTER_CODE: ${MASTER_CODE:-prof}     # code administrateur (creation des comptes maitres)
       DATA_DIR: /data                        # comptes et classes : ./data/comptes.json
-      SMTP_HOST: ${SMTP_HOST:-127.0.0.1}
+      # relais SMTP (conteneur smtp-graph, reseau Docker mail-relay)
+      SMTP_HOST: ${SMTP_HOST:-smtp-graph}
       SMTP_PORT: ${SMTP_PORT:-2525}
-      MAIL_FROM: ${MAIL_FROM:-noreply@efs91.fr}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-contact@efs91.fr}
       SITE_URL: ${SITE_URL:-https://combat-robot.efs91.fr}
-      BIND_ADDRESS: 127.0.0.1                # ecoute seulement en local : Apache relaie /ws
-    # meme reseau que la machine : le relais SMTP (127.0.0.1:2525) est joignable
-    network_mode: host
+    networks:
+      - default
+      - mail-relay
     volumes:
       - ./data:/data
+    ports:
+      - "127.0.0.1:9080:9080"               # seulement en local : Apache relaie /ws
     restart: unless-stopped
 
   # Optionnel : seulement si la machine n'a PAS deja Apache/nginx sur 80/443.
@@ -42,6 +47,10 @@ services:
     depends_on:
       - game
     restart: unless-stopped
+
+networks:
+  mail-relay:
+    external: true                           # reseau du relais SMTP (deja cree)
 
 volumes:
   caddy_data:
