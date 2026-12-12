@@ -99,21 +99,35 @@ func _build() -> void:
 	btn_quit = UiTheme.button("Quitter", func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3))
 	h.add_child(btn_quit)
 	# corps
-	var body := UiTheme.hbox(6)
+	# corps : code | arene, separation a faire glisser (position retenue)
+	var body := HSplitContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
 	editor = BlockEditor.new()
 	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	editor.custom_minimum_size.x = 420
 	body.add_child(editor)
 	var right := UiTheme.vbox(6)
-	right.custom_minimum_size.x = 640
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.custom_minimum_size.x = 320
 	body.add_child(right)
+	var cfg := ConfigFile.new()
+	if cfg.load("user://ecran.cfg") == OK:
+		body.split_offset = int(cfg.get_value("eleve", "separation", 0))
+	body.drag_ended.connect(func() -> void:
+		var c := ConfigFile.new()
+		c.load("user://ecran.cfg")
+		c.set_value("eleve", "separation", body.split_offset)
+		c.save("user://ecran.cfg"))
 	arena = ArenaView.new()
-	arena.custom_minimum_size = Vector2(640, 560)
+	arena.custom_minimum_size = Vector2(320, 320)
+	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	arena.size_flags_stretch_ratio = 4.0
 	right.add_child(arena)
 	var ip := UiTheme.panel(UiTheme.PANEL, 8)
 	ip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ip.custom_minimum_size.y = 90
 	right.add_child(ip)
 	info = RichTextLabel.new()
 	info.bbcode_enabled = true

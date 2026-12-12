@@ -26,6 +26,7 @@ var trash_label: Label
 
 var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
 var _widgets := {}            # id -> PanelContainer
+var _last_vars: Array = []
 var _cat_headers := {}        # categorie -> Label (palette)
 var _highlight := 0
 var _press := {}
@@ -129,6 +130,17 @@ func _fill_palette() -> void:
 		var h := UiTheme.label(c["name"], 16, Color.html(c["color"]).lightened(0.2))
 		palette_box.add_child(h)
 		_cat_headers[cid] = h
+		if cid == "variables":
+			var nb := UiTheme.button("Créer une variable", _ask_new_var, Color.html(c["color"]).darkened(0.25))
+			nb.add_theme_font_size_override("font_size", 13)
+			nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			nb.disabled = read_only
+			palette_box.add_child(nb)
+			var vl := UiTheme.label("Mes variables : " + ", ".join(BlockDefs.user_vars(program)) +
+				"\nDu robot : " + ", ".join(BlockDefs.BUILTIN_VARS), 12, Color("c9cfd8"))
+			vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vl.custom_minimum_size.x = 220
+			palette_box.add_child(vl)
 		for entry in BlockDefs.PALETTE[cid]:
 			if entry.size() > 2 and entry[2] != level:
 				continue
@@ -240,6 +252,8 @@ func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContaine
 
 
 func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
+	if interactive and (key == "v" or key == "a"):
+		return _var_option(p, key, key == "a")
 	if BlockDefs.CHOICES.has(key):
 		var items: Array = BlockDefs.CHOICES[key]
 		var idx := maxi(0, BlockDefs.choice_index(key, str(p[key])))
@@ -285,6 +299,58 @@ func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
 		p[key] = t
 		program_changed.emit())
 	return le
+
+
+## Liste des variables (comme Scratch). with_builtin : ajoute vie, sac, bois, x, y...
+func _var_option(p: Dictionary, key: String, with_builtin: bool) -> OptionButton:
+	var names: Array = BlockDefs.user_vars(program)
+	if with_builtin:
+		names.append_array(BlockDefs.BUILTIN_VARS)
+	var cur := str(p[key]).strip_edges()
+	if cur.to_lower() == "energie":
+		cur = "énergie"
+	if not names.has(cur) and cur != "":
+		names.append(cur)
+	var o := _option(names, maxi(0, names.find(cur)), func(i: int) -> void:
+		p[key] = names[i]
+		program_changed.emit())
+	o.add_theme_color_override("font_color", Color.WHITE)
+	var st := UiTheme.box(Color("ff7a1a"), 10, 3)
+	st.content_margin_left = 8
+	for sn in ["normal", "hover", "pressed", "disabled"]:
+		o.add_theme_stylebox_override(sn, st)
+	return o
+
+
+## Bouton "Créer une variable" : demande un nom, l'ajoute au programme.
+func _ask_new_var() -> void:
+	if read_only:
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Nouvelle variable"
+	dlg.ok_button_text = "Créer"
+	dlg.cancel_button_text = "Annuler"
+	var v := VBoxContainer.new()
+	v.add_child(UiTheme.label("Nom de la variable :", 15))
+	var le := LineEdit.new()
+	le.max_length = 20
+	le.custom_minimum_size.x = 260
+	v.add_child(le)
+	var err := UiTheme.label("", 13, UiTheme.BAD.lightened(0.3))
+	v.add_child(err)
+	dlg.add_child(v)
+	dlg.register_text_enter(le)
+	add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		var n := BlockDefs.add_var(program, le.text)
+		if n != "":
+			program_changed.emit()
+			_render()
+			_fill_palette()
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+	le.grab_focus.call_deferred()
 
 
 func _option(items: Array, selected: int, cb: Callable) -> OptionButton:
@@ -394,6 +460,10 @@ func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Contr
 
 func set_program(p: Array) -> void:
 	program = p if BlockDefs.is_stacks(p) else BlockDefs.sanitize(p)
+	var vars := BlockDefs.user_vars(program)
+	if palette_box != null and vars != _last_vars:
+		_fill_palette()
+	_last_vars = vars
 	_render()
 
 
@@ -414,6 +484,8 @@ func _render() -> void:
 	_widgets.clear()
 	var has_start := false
 	for st in program:
+		if str(st.get("t", "")) != "stack":
+			continue   # liste des variables
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)
 		box.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -446,14 +518,14 @@ func _fit_canvas() -> void:
 ## Pile (dict) qui contient cette liste, ou {}.
 func _stack_of(arr: Array) -> Dictionary:
 	for st in program:
-		if is_same(st["c"], arr):
+		if str(st.get("t", "")) == "stack" and is_same(st["c"], arr):
 			return st
 	return {}
 
 
 func _remove_empty_stacks() -> void:
 	for i in range(program.size() - 1, -1, -1):
-		if (program[i]["c"] as Array).is_empty():
+		if str(program[i].get("t", "")) == "stack" and (program[i]["c"] as Array).is_empty():
 			program.remove_at(i)
 
 

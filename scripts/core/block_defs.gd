@@ -78,7 +78,7 @@ const WHAT_OPTIONS := [
 	["trou", "trou"],
 	["ennemi", "ennemi"],
 	["arbre", "arbre"],
-	["cmp", "comparaison..."],
+	["cmp", "comparer"],
 ]
 ## Zones : index pair = "juste" (contact), impair = a distance (sans limite).
 ## devant / derriere / a gauche / a droite : par rapport au robot (la ou il regarde).
@@ -92,6 +92,10 @@ const ZONE_OPTIONS := [
 	"juste en dessous", "en dessous",
 	"visible",
 ]
+## Variables du robot (lecture seule), toujours proposees dans les comparaisons.
+const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "x", "y", "direction"]
+const MAX_VARS := 30
+
 const NEG_OPTIONS := ["", "pas de"]
 const OP_OPTIONS := ["<", "=", ">"]
 
@@ -292,6 +296,10 @@ static func sanitize(prog) -> Array:
 		return [make_stack(blocks, 20.0, 20.0)]
 	var out: Array = []
 	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", []))})
+			break
+	for st in prog:
 		if not (st is Dictionary) or str(st.get("t", "")) != "stack":
 			continue
 		var c := _sanitize(st.get("c", []), 0, counter)
@@ -349,6 +357,63 @@ static func _sanitize(prog, depth: int, counter: Array) -> Array:
 			nb["e"] = _sanitize(b.get("e", []), depth + 1, counter)
 		out.append(nb)
 	return out
+
+
+static func clean_var_name(n) -> String:
+	var t := str(n).strip_edges().substr(0, 20)
+	if t == "" or t.is_valid_float() or BUILTIN_VARS.has(t.to_lower()) or t.to_lower() == "energie":
+		return ""
+	return t
+
+
+static func clean_var_list(l) -> Array:
+	var out: Array = []
+	if l is Array:
+		for n in l:
+			var t := clean_var_name(n)
+			if t != "" and not out.has(t) and out.size() < MAX_VARS:
+				out.append(t)
+	return out
+
+
+## Variables creees par l'eleve : celles de la liste "vars" + celles utilisees dans les blocs.
+static func user_vars(prog: Array) -> Array:
+	var out: Array = ["compteur"]
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			for n in st.get("l", []):
+				if not out.has(n):
+					out.append(n)
+	_collect_vars(prog, out)
+	return out
+
+
+static func _collect_vars(arr: Array, out: Array) -> void:
+	for b in arr:
+		if not (b is Dictionary):
+			continue
+		var p = b.get("p", {})
+		if p is Dictionary and p.has("v"):
+			var t := clean_var_name(p["v"])
+			if t != "" and not out.has(t):
+				out.append(t)
+		for k in ["c", "e"]:
+			if b.get(k) is Array:
+				_collect_vars(b[k], out)
+
+
+## Ajoute une variable a la liste du programme. Renvoie le nom retenu ("" si invalide).
+static func add_var(prog: Array, name: String) -> String:
+	var t := clean_var_name(name)
+	if t == "":
+		return ""
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			if not st["l"].has(t) and st["l"].size() < MAX_VARS:
+				st["l"].append(t)
+			return t
+	prog.push_front({"t": "vars", "l": [t]})
+	return t
 
 
 ## Retrouve [liste_parente, index] d'un bloc par son id.

@@ -11,6 +11,7 @@ func _init() -> void:
 	_test_combat()
 	_test_auto()
 	_test_harvest()
+	_test_vars()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -170,6 +171,14 @@ func _test_harvest() -> void:
 	check(sim.phase == "ended", "partie finie quand l'objectif est atteint")
 	var snap := sim.snapshot()
 	check(snap["r"][0].size() == 18 and snap["tr"].size() == sim.map["trees"].size(), "snapshot recolte")
+
+
+func _test_vars() -> void:
+	print("Variables")
+	var prog := BlockDefs.sanitize([BlockDefs.make("start")])
+	check(BlockDefs.add_var(prog, " score ") == "score" and BlockDefs.add_var(prog, "vie") == "", "creer une variable")
+	var back := BlockDefs.sanitize(JSON.parse_string(JSON.stringify(prog)))
+	check(BlockDefs.user_vars(back).has("score") and BlockDefs.runnable(back).is_empty(), "variable gardee, pas executee")
 
 
 func _test_animation_snapshot() -> void:
