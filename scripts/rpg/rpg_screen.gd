@@ -1251,6 +1251,7 @@ func _on_event(ev: Dictionary) -> void:
 	if str(ev.get("k", "")) == "npc":
 		_npc = str(ev["npc"])
 		_npc_id = int(ev.get("id", 0))
+		view.play_greeting(_npc_id)
 		win_npc.visible = true
 		_inv_sig = ""
 		Sfx.play("ui_open", -8.0)

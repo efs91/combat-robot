@@ -10,7 +10,13 @@ signal clicked_ent(id: int, kind: String)
 signal hovered(id: int)
 
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
+const GLOUPON_DIRECTIONS := preload("res://assets/sprites/gloupon_directions.png")
 const CELL := 192.0
+const ACTION_AGE := 15
+const ACTION_KIND := 16
+const DIRECTION := 17
+const HIT_AGE := 18
+const FALL_AGE := 19
 const TCOL := {0: Color("7cc35a"), 1: Color("3f8f3a"), 2: Color("3d8fd6"), 3: Color("d8b679"), 4: Color("c9c2b3"),
 	5: Color("8a7a6a"), 6: Color("86c95f"), 7: Color("ecd9a0"), 8: Color("eef3f7"), 9: Color("6f7f4c"), 10: Color("9e9384")}
 const ROW_KIND := 1
@@ -31,6 +37,12 @@ var fx_seen := {}
 var floating: Array = []           # [pos, texte, couleur, age]
 var _disp := {}                    # id -> position affichee (lissage)
 var _t := 0.0
+var _motion_time := 0.0
+var _snapshot_time := -1.0
+var _snapshot_received := 0.0
+var _paused := false
+var _greet_id := 0
+var _greet_at := -10.0
 var _textures := {}
 var font: Font
 
@@ -83,6 +95,11 @@ func missing_sectors(p: Vector2, ring := 1) -> Array:
 
 func set_view(v: Dictionary) -> void:
 	rows = v.get("e", [])
+	var stamp := float(v.get("t", _snapshot_time))
+	if stamp != _snapshot_time:
+		_snapshot_received = _motion_time
+		_snapshot_time = stamp
+	_paused = bool(v.get("c", {}).get("pause", false))
 	me_id = int(v.get("me", 0))
 	by_id = {}
 	for r in rows:
@@ -120,6 +137,11 @@ func row(id: int) -> Array:
 	return by_id.get(id, [])
 
 
+func play_greeting(id: int) -> void:
+	_greet_id = id
+	_greet_at = _motion_time
+
+
 func me_pos() -> Vector2:
 	var r := row(me_id)
 	return Vector2(float(r[3]), float(r[4])) if not r.is_empty() else cam
@@ -135,6 +157,8 @@ func to_world(s: Vector2) -> Vector2:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if not _paused:
+		_motion_time += delta
 	for r in rows:
 		var id := int(r[0])
 		var p := Vector2(float(r[3]), float(r[4]))
@@ -311,28 +335,95 @@ func _tex(path: String) -> Texture2D:
 	return _textures[path]
 
 
+func _age(r: Array, index: int, duration: float) -> float:
+	if r.size() <= index:
+		return duration * 0.4 if index == ACTION_AGE and int(r[8]) & 4 else duration
+	return clampf(float(r[index]) + minf(_motion_time - _snapshot_received, 0.25), 0.0, duration)
+
+
+func _direction(r: Array) -> Vector2:
+	if r.size() > DIRECTION:
+		return r[DIRECTION]
+	return Vector2.LEFT if float(r[9]) < 0 else Vector2.RIGHT
+
+
+func _action_kind(r: Array) -> int:
+	return int(r[ACTION_KIND]) if r.size() > ACTION_KIND else RpgWorld.Action.ATTACK
+
+
+func _sprite_pose(tex: Texture2D, sp: Vector2, side: float, src: Rect2, face: float,
+		tint: Color, squash := Vector2.ONE, tilt := 0.0) -> void:
+	draw_set_transform(sp, tilt, Vector2(face * squash.x, squash.y))
+	draw_texture_rect_region(tex, Rect2(-side * 0.5, -side * 0.90, side, side), src, tint)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _pose_source(tex: Texture2D, frame: int) -> Rect2:
+	var side := float(tex.get_height())
+	return Rect2(side * frame, 0, side, side)
+
+
+func _action_effect(sp: Vector2, heading: Vector2, side: float, phase: float, action: int, ink: Color) -> void:
+	if phase >= 0.75:
+		return
+	var fade := 1.0 - phase / 0.75
+	if action == RpgWorld.Action.ATTACK:
+		var angle := heading.angle()
+		var c := sp + heading * side * 0.10 + Vector2.UP * side * 0.31
+		var swing := angle - 0.88 + phase * 0.9
+		draw_arc(c, side * (0.32 + phase * 0.16), swing, swing + 0.93, 16, Color(ink, fade * 0.72), 2.4 * zoom, true)
+		return
+	var c := sp + Vector2.UP * side * (0.13 + phase * 0.27)
+	_ring(sp, side * (0.18 + phase * 0.48), Color(ink, fade * 0.64))
+	for i in 5:
+		var a := i * TAU / 5.0 + phase * 2.0
+		var q := c + Vector2(cos(a), sin(a) * 0.48) * side * (0.17 + phase * 0.3)
+		draw_circle(q, maxf(1.0, side * 0.025 * fade), Color(ink, fade), true, -1.0, true)
+
+
 func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 	var moving := int(r[8]) & 2 != 0
-	var attacking := int(r[8]) & 4 != 0
 	var dead := int(r[8]) & 1 != 0
-	var facing := float(r[9])
+	var heading := _direction(r)
+	var facing := -1.0 if float(r[9]) < 0.0 else 1.0
+	var phase := _age(r, ACTION_AGE, RpgWorld.ACTION_TIME) / RpgWorld.ACTION_TIME
+	var attacking := phase < 1.0 and not dead
+	var action := _action_kind(r)
+	var spell := action != RpgWorld.Action.ATTACK
 	var row_i := 3
-	var col := int(_t * 5.0) % 4
+	var col := int(_motion_time * 5.0) % 4
+	var tex := GLOUPON
 	if moving:
 		row_i = 0
-		col = int(_t * 10.0) % 8
+		col = int(_motion_time * 10.0) % 8
 	if attacking:
 		row_i = 2
-		col = 3
+		col = clampi(int(phase * 8.0), 0, 7)
+	if r.size() > DIRECTION and absf(heading.y) > absf(heading.x):
+		tex = GLOUPON_DIRECTIONS
+		col = 0 if heading.y > 0 else 1
+		row_i = 2
+		if moving:
+			row_i = int(_motion_time * 7.0) % 2
+		if attacking:
+			row_i = 3 if phase > 0.14 and phase < 0.67 else 2
+		facing = 1.0
 	var sz := 64.0 * zoom * scale_f
 	var mod := Color(1, 1, 1).lerp(tint, 0.35)
+	var fall := _age(r, FALL_AGE, RpgWorld.ACTION_TIME) / RpgWorld.ACTION_TIME if dead else 0.0
 	if dead:
-		mod = Color(0.6, 0.6, 0.6, 0.6)
+		mod = mod.lerp(Color(0.6, 0.6, 0.6, 0.6), fall)
+	else:
+		mod = mod.lerp(Color("ff9387"), 0.45 * (1.0 - _age(r, HIT_AGE, RpgWorld.IMPACT_TIME) / RpgWorld.IMPACT_TIME))
 	var sp := to_screen(p)
 	draw_ellipse_shadow(sp, sz * 0.32)
-	draw_set_transform(sp, PI * 0.5 if dead else 0.0, Vector2(facing if facing != 0.0 else 1.0, 1.0))
-	draw_texture_rect_region(GLOUPON, Rect2(-sz / 2.0, -sz * 0.9, sz, sz), Rect2(col * CELL, row_i * CELL, CELL, CELL), mod)
-	draw_set_transform(Vector2.ZERO)
+	var lift := sin(phase * PI) * sz * 0.10 if attacking and spell else 0.0
+	var step := heading * sin(phase * PI) * sz * 0.11 if attacking and not spell else Vector2.ZERO
+	_sprite_pose(tex, sp + step + Vector2.UP * lift, sz, Rect2(col * CELL, row_i * CELL, CELL, CELL),
+		facing, mod, Vector2.ONE, fall * PI * 0.5)
+	if attacking:
+		var ink := Color("a6ffc9") if action == RpgWorld.Action.HEAL else (Color("a6e3ff") if spell else Color("fff3bf"))
+		_action_effect(sp, heading, sz, phase, action, ink)
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:
@@ -352,13 +443,33 @@ func _draw_pc(r: Array) -> void:
 
 func _draw_pet(r: Array) -> void:
 	var p := _pos(r)
-	var tex := _tex("res://assets/rpg/familiers/%s.png" % str(r[2]))
+	var id := str(r[2])
+	var atlas := _tex("res://assets/rpg/animations/familiers/%s.png" % id)
+	var tex := atlas if atlas != null else _tex("res://assets/rpg/familiers/%s.png" % id)
 	var sp := to_screen(p)
-	var hop := absf(sin(_t * 9.0)) * 5.0 * zoom if int(r[8]) & 2 != 0 else 0.0
+	var moving := int(r[8]) & 2 != 0
+	var phase := _age(r, ACTION_AGE, RpgWorld.ACTION_TIME) / RpgWorld.ACTION_TIME
+	var flying := id == "luciole"
+	var wingbeat := _motion_time * 12.0
+	var hop := (4.0 + 2.0 * sin(_motion_time * 5.0)) * zoom if flying else 0.0
+	if moving and not flying:
+		hop += absf(sin(wingbeat * 0.6)) * 4.0 * zoom
 	draw_ellipse_shadow(sp, 10.0 * zoom)
 	if tex != null:
 		var sz := 36.0 * zoom
-		draw_texture_rect(tex, Rect2(sp - Vector2(sz / 2, sz * 0.9 + hop), Vector2(sz, sz)), false)
+		var frame := 0
+		if atlas != null:
+			if moving or flying:
+				frame = 1 + (int(wingbeat) % 2)
+			if phase < 0.38 and not flying:
+				frame = 2
+		var ink := Color("fff5a2") if flying else Color("ffdb88")
+		if flying:
+			draw_circle(sp + Vector2.UP * (hop + sz * 0.45), sz * 0.44, Color(ink, 0.12 + 0.08 * sin(wingbeat)))
+		var face := -1.0 if float(r[9]) < 0.0 else 1.0
+		_sprite_pose(tex, sp + Vector2.UP * hop, sz, _pose_source(tex, frame), face, Color.WHITE)
+		if phase < 1.0:
+			_action_effect(sp, _direction(r), sz * 0.95, phase, _action_kind(r), Color("a6ffc9") if flying else ink)
 		return
 	var col := Color.html(str(r[12]))
 	var c := sp + Vector2(0, -10.0 * zoom - hop)
@@ -379,7 +490,23 @@ func _draw_npc(r: Array) -> void:
 	var tex := _tex("res://assets/rpg/pnj/%s.png" % str(r[2]))
 	if tex != null:
 		var sz := 64.0 * zoom
-		draw_texture_rect(tex, Rect2(to_screen(p) - Vector2(sz / 2, sz * 0.9), Vector2(sz, sz)), false)
+		var sp := to_screen(p)
+		var id := int(r[0])
+		var phase := _motion_time * 3.2 + id * 1.37
+		var greeting := 0.0
+		if id == _greet_id:
+			greeting = sin(PI * clampf((_motion_time - _greet_at) / 0.65, 0.0, 1.0))
+		var facing := -1.0 if (id == hover_id or greeting > 0.0) and me_pos().x < p.x else 1.0
+		var breath := sin(phase) * 0.022
+		draw_ellipse_shadow(sp, sz * 0.28)
+		if str(r[2]).begins_with("teleporteur_"):
+			var glow := Color("83ddf4")
+			for i in 3:
+				var a := phase + i * TAU / 3.0
+				var sparkle := sp + Vector2(cos(a) * 0.32, -0.13 - fposmod(a, TAU) * 0.031) * sz
+				draw_circle(sparkle, 1.9 * zoom, Color(glow, 0.30 + 0.18 * sin(a)), true, -1.0, true)
+		_sprite_pose(tex, sp - Vector2(0, sz * 0.045 * greeting), sz, _pose_source(tex, 0), facing, Color.WHITE,
+			Vector2(1.0 - breath * 0.45, 1.0 + breath - 0.07 * greeting), 0.10 * greeting * facing)
 	else:
 		_draw_gloupon(p, r, Color("ffcc80"), 1.0)
 		# chapeau de PNJ
@@ -403,14 +530,15 @@ func _draw_mob(r: Array) -> void:
 	elif int(r[0]) == hover_id:
 		_ring(sp, 24.0 * zoom * s, Color(1, 1, 1, 0.6))
 	draw_ellipse_shadow(sp, 18.0 * zoom * s)
-	var tex := _tex("res://assets/rpg/monstres/%s.png" % str(r[2]))
+	var id := str(r[2])
+	var atlas := _tex("res://assets/rpg/animations/monstres/%s.png" % id)
+	var tex := atlas if atlas != null else _tex("res://assets/rpg/monstres/%s.png" % id)
 	var bounce := 0.0 if dead else absf(sin(_t * (9.0 if int(r[8]) & 2 else 3.0) + float(r[0]))) * 4.0 * zoom
 	if int(r[8]) & 4:
 		bounce += 6.0 * zoom
 	var z := zoom * s
 	if tex != null:
-		var sz := 56.0 * z
-		draw_texture_rect(tex, Rect2(sp - Vector2(sz / 2, sz * 0.9 + bounce), Vector2(sz, sz)), false, col if dead else Color.WHITE)
+		_draw_mob_art(r, sp, tex, atlas != null, d, z)
 		return
 	var c := sp + Vector2(0, -16 * z - bounce)
 	var eye := Color.WHITE if not dead else Color(1, 1, 1, 0.4)
@@ -501,6 +629,54 @@ func _draw_mob(r: Array) -> void:
 			c + Vector2(6, -34) * z, c + Vector2(10, -24) * z]), Color("ffd740"))
 
 
+func _draw_mob_art(r: Array, sp: Vector2, tex: Texture2D, animated: bool, data: Dictionary, z: float) -> void:
+	var form := str(data.get("forme", ""))
+	var id := str(r[2])
+	var flying := form == "insecte" or (form == "fantome" and id != "momiot") or (form == "oiseau" and id != "pingouinet")
+	var heavy := form in ["golem", "souche"]
+	var spring := form in ["goutte", "crapaud", "champignon"]
+	var moving := int(r[8]) & 2 != 0
+	var dead := int(r[8]) & 1 != 0
+	var sz := 56.0 * z
+	var frame := 0
+	var phase := _age(r, ACTION_AGE, RpgWorld.ACTION_TIME) / RpgWorld.ACTION_TIME
+	var impact := 1.0 - _age(r, HIT_AGE, RpgWorld.IMPACT_TIME) / RpgWorld.IMPACT_TIME
+	var cycle := fposmod(_motion_time * (4.0 if heavy else 6.0) + float(r[0]) * 0.43, 1.0)
+	var facing := -1.0 if float(r[9]) < 0.0 else 1.0
+	var dir := _direction(r)
+	var tint := Color.WHITE.lerp(Color("ff9e92"), 0.52 * impact)
+	var stretch := sin(_motion_time * 4.0 + float(r[0])) * (0.045 if spring else 0.022)
+	var squash := Vector2(1.0 - stretch, 1.0 + stretch)
+	var lean := 0.0
+	if dead:
+		var fall := _age(r, FALL_AGE, RpgWorld.ACTION_TIME) / RpgWorld.ACTION_TIME
+		fall = ease(fall, 0.5)
+		tint = Color.WHITE.lerp(Color(0.48, 0.47, 0.55, 0.36), fall)
+		lean = fall * 0.96 * facing
+		squash.y = 1.0 - fall * 0.38
+	elif phase < 1.0:
+		var lunge := sin(phase * PI)
+		frame = 2 if phase >= 0.11 and phase < 0.76 else 0
+		sp += dir * sz * lunge * 0.15 + Vector2.UP * lunge * sz * 0.06
+		squash += Vector2(lunge * 0.07, -lunge * 0.035)
+		lean = 0.16 * facing * lunge
+	else:
+		if flying:
+			sp.y -= (0.095 + 0.05 * sin(_motion_time * 7.0 + float(r[0]))) * sz
+			frame = int(_motion_time * 13.0 + float(r[0])) % 2
+		elif moving:
+			var lift := sin(cycle * PI)
+			if form != "serpent":
+				sp.y -= lift * sz * (0.16 if spring else 0.065)
+			frame = 1 if cycle > 0.16 and cycle < 0.84 else 0
+			lean = sin(cycle * TAU) * 0.06 * facing
+	if not dead:
+		sp.x += sin(impact * TAU * 2.0) * impact * sz * 0.035
+	_sprite_pose(tex, sp, sz, _pose_source(tex, frame if animated else 0), facing, tint, squash, lean)
+	if not dead and phase < 1.0:
+		_action_effect(sp, dir, sz, phase, RpgWorld.Action.ATTACK, Color.html(str(r[12])).lightened(0.57))
+
+
 func _draw_drop(r: Array) -> void:
 	var sp := to_screen(_pos(r))
 	var id := str(r[2])
@@ -548,7 +724,7 @@ func _draw_overhead(r: Array) -> void:
 	var k := str(r[1])
 	var sp := to_screen(_pos(r))
 	var s := _size_of(r)
-	var top := sp + Vector2(0, (-62.0 if k != "mob" else -44.0 * s) * zoom)
+	var top := sp + Vector2(0, (-62.0 if k != "mob" else -55.0 * s) * zoom)
 	if k == "drop":
 		if int(r[0]) == hover_id:
 			_text_center(sp + Vector2(0, -16), str(r[11]), 13, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))

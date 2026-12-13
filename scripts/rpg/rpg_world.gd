@@ -6,6 +6,9 @@ extends RefCounted
 ## Toutes les actions (souris, programmes, bots) passent par command() : memes regles pour tous.
 
 const DT := 0.1
+const ACTION_TIME := 0.45
+const IMPACT_TIME := 0.30
+enum Action { ATTACK, SPELL, GATHER, HEAL }
 const T_GRASS := 0
 const T_FOREST := 1
 const T_WATER := 2
@@ -70,6 +73,8 @@ class Ent:
 	var type := ""
 	var pos := Vector2.ZERO
 	var facing := 1.0
+	var direction := Vector2.RIGHT
+	var moved_at := -100.0
 	var hp := 1.0
 	var hp_max := 1.0
 	var mp := 0.0
@@ -83,7 +88,10 @@ class Ent:
 	var path: Array = []
 	var target := 0
 	var cool := 0.0
-	var anim := 0.0
+	var action := Action.ATTACK
+	var action_at := -100.0
+	var hit_at := -100.0
+	var fallen_at := -100.0
 	var home := Vector2.ZERO
 	var zone := -1
 	var dead := false
@@ -681,7 +689,6 @@ func step() -> void:
 			e.say_t -= DT
 			if e.say_t <= 0.0:
 				e.say = ""
-		e.anim = maxf(0.0, e.anim - DT)
 	while not fx.is_empty() and time - float(fx[0]["t"]) > 1.5:
 		fx.pop_front()
 	_save_t -= DT
@@ -784,18 +791,33 @@ func _walk(e: Ent, p: Vector2, arrive: float) -> bool:
 				_end_task(e, false, "Je ne peux pas aller là-bas.")
 			return false
 	var nxt: Vector2 = e.path[0]
-	var d := e.pos.distance_to(nxt)
+	var delta := nxt - e.pos
+	var d := delta.length()
 	var stepd := speed_of(e) * DT
 	if d <= stepd:
 		e.pos = nxt
 		e.path.pop_front()
 	else:
-		var dir := (nxt - e.pos) / d
-		e.pos += dir * stepd
-		if absf(dir.x) > 0.2:
-			e.facing = signf(dir.x)
+		e.pos += delta / d * stepd
+	if d > 0.001:
+		_face(e, delta)
+		e.moved_at = time
 	_regrid(e)
 	return e.pos.distance_to(p) <= arrive
+
+
+func _face(e: Ent, offset: Vector2) -> void:
+	if offset.length_squared() < 0.001:
+		return
+	e.direction = offset.normalized()
+	if absf(e.direction.x) > 0.2:
+		e.facing = signf(e.direction.x)
+
+
+func _start_action(e: Ent, action: Action, target: Vector2) -> void:
+	e.action = action
+	e.action_at = time
+	_face(e, target - e.pos)
 
 
 func _fight(e: Ent, t: Ent) -> void:
@@ -805,12 +827,11 @@ func _fight(e: Ent, t: Ent) -> void:
 		_walk(e, t.pos, reach - 6.0)
 		return
 	e.path = []
-	if absf(t.pos.x - e.pos.x) > 2.0:
-		e.facing = signf(t.pos.x - e.pos.x)
 	if e.cool > 0.0:
+		_face(e, t.pos - e.pos)
 		return
 	e.cool = float(st["cadence"])
-	e.anim = 0.35
+	_start_action(e, Action.ATTACK, t.pos)
 	_hit(e, t, float(st["phys"]), float(st["mag"]))
 
 
@@ -836,6 +857,7 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	if crit:
 		dmg *= 2.0
 	dmg = maxf(1.0, round(dmg))
+	t.hit_at = time
 	if a.kind == "pc" and t.kind == "pc":
 		t.hp -= dmg
 		_fx(t.pos, str(int(dmg)), "hurt")
@@ -894,6 +916,7 @@ func _wear(e: Ent, slot: String, amount: float) -> void:
 
 func _die(t: Ent, killer: Ent) -> void:
 	t.dead = true
+	t.fallen_at = time
 	t.hp = 0.0
 	t.path = []
 	t.task = {}
@@ -1721,15 +1744,21 @@ func _tick_pet(p: Ent) -> void:
 			p.task = {"t": t.id} if t != null else {}
 		if t != null:
 			if _walk(p, t.pos, PICK_DIST - 10.0):
+				var pos := t.pos
 				var err := _pickup(o, t)
 				p.task = {}
 				if err != "":
 					tell(o, "Mon %s : %s" % [p.name, err], "warn")
 					p.task = {"pause": time + 10.0}
+				else:
+					_start_action(p, Action.GATHER, pos)
 			return
 	# soigner en combat
 	if float(d.get("soin", 0.0)) > 0.0 and not o.dead and _tick_n % 10 == 0 and time - o.fight_t < 3.0:
+		var before := o.hp
 		o.hp = minf(o.hp_max, o.hp + o.hp_max * float(d["soin"]))
+		if o.hp > before:
+			_start_action(p, Action.HEAL, o.pos)
 	# suivre le maitre
 	if p.pos.distance_to(o.pos) > 70.0:
 		_walk(p, o.pos + Vector2(-34.0 * o.facing, 8), 20.0)
@@ -2045,9 +2074,12 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	e.mp -= float(d["mana"])
 	e.skill_cd[sid] = time + float(d["recharge"])
 	e.cool = maxf(e.cool, 0.6)
-	e.anim = 0.35
-	if absf(t.pos.x - e.pos.x) > 2.0:
-		e.facing = signf(t.pos.x - e.pos.x)
+	var action := Action.SPELL
+	if str(d["type"]) == "soin":
+		action = Action.HEAL
+	elif not bool(d.get("magique", false)) and str(d["type"]) in ["attaque", "elan", "multi", "zone", "debuff"]:
+		action = Action.ATTACK
+	_start_action(e, action, t.pos)
 	var mast := 1.0 + 0.02 * int(c.get("maitrises", {}).get(str(d["arbre"]), 0))
 	var mult := float(d.get("mult", 1.0)) * mast
 	var magic: bool = d.get("magique", false)
@@ -2491,9 +2523,9 @@ func view(cid: String, since := 0) -> Dictionary:
 		var fl := 0
 		if o.dead:
 			fl |= 1
-		if not o.path.is_empty():
+		if time - o.moved_at < DT * 1.5:
 			fl |= 2
-		if o.anim > 0.0:
+		if time - o.action_at < ACTION_TIME:
 			fl |= 4
 		if o.kind == "drop" and (o.prio == "" or o.prio == cid or time >= o.prio_t):
 			fl |= 8
@@ -2505,6 +2537,9 @@ func view(cid: String, since := 0) -> Dictionary:
 		rows.append([o.id, o.kind, o.type, snappedf(o.pos.x, 0.1), snappedf(o.pos.y, 0.1), snappedf(o.hp, 0.1),
 			snappedf(o.hp_max, 0.1), o.level, fl, o.facing, o.say, label, o.color, o.variant,
 			int(o.item.get("rar", 0)) if o.kind == "drop" else 0])
+		if o.kind in ["pc", "mob", "pet"]:
+			rows.back().append_array([minf(time - o.action_at, ACTION_TIME), o.action, o.direction,
+				minf(time - o.hit_at, IMPACT_TIME), minf(time - o.fallen_at, ACTION_TIME)])
 	var fxs: Array = []
 	for f in fx:
 		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:

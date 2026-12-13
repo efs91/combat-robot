@@ -13,6 +13,7 @@ func check(ok: bool, what: String) -> void:
 func _init() -> void:
 	_test_world()
 	_test_manual()
+	_test_animation_states()
 	_test_program()
 	_test_save()
 	_test_shop_quest()
@@ -81,6 +82,26 @@ func _test_manual() -> void:
 		if o.kind == "drop":
 			drops += 1
 	check(drops > 0, "butin au sol (%d)" % drops)
+
+
+func _test_animation_states() -> void:
+	print("Animations")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	var hero: RpgWorld.Ent = w.ents[w.join(c)]
+	var target := hero.pos + Vector2.UP * 8.0
+	hero.path = [target]
+	hero.task["_dest"] = target
+	w._walk(hero, target, 1.0)
+	check(hero.direction.dot(Vector2.UP) > 0.99 and hero.moved_at == w.time,
+		"le déplacement envoie le cap nord, même au dernier pas")
+	var mob := w._new_ent("mob", "gloubi", hero.pos + Vector2(24, 0))
+	w._fight(mob, hero)
+	for row in w.view("p1")["e"]:
+		if row[0] == mob.id:
+			check((int(row[8]) & 4) != 0 and row[16] == RpgWorld.Action.ATTACK and row[17] == Vector2.LEFT,
+				"l'attaque du monstre est orientée et transmise dans la vue")
+			break
 
 
 func _test_program() -> void:
@@ -336,6 +357,7 @@ func _test_pet() -> void:
 	w._drop(e.pos + Vector2(120, 0), {"id": "gelee", "q": 3}, "")
 	run(w, 6.0)
 	check(w.count_item("p1", "gelee") == 3, "il a ramasse le butin")
+	check(w.ents[e.pet].action == RpgWorld.Action.GATHER, "le ramassage déclenche l'animation du familier")
 	e.pos += Vector2(200, 0)
 	w._regrid(e)
 	run(w, 4.0)

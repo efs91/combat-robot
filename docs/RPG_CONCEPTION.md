@@ -236,7 +236,7 @@ On reprend les scénarios du §42. Chacun devient un test automatique sans affic
 
 ## 15. Fiche des images et des sons à produire
 
-Le jeu fonctionne déjà avec des dessins provisoires faits par le code. Une image déposée au bon endroit remplace automatiquement le dessin provisoire. Le code n'a pas besoin d'être modifié.
+Le jeu charge automatiquement les PNG par identifiant. Les dessins de secours servent si un fichier manque.
 
 Format commun : PNG à fond transparent, vue de dessus légèrement de face (comme les bâtiments du RTS), style cartoon des Gloupons, contours épais, couleurs vives.
 
@@ -245,9 +245,13 @@ Format commun : PNG à fond transparent, vue de dessus légèrement de face (com
 | `assets/rpg/monstres/` | `<id du monstre>.png` (`gloubi`, `piquerat`, `champignard`, `bourdonnet`, `loupiot`, `crapouille`, `souchebou`, `roi_gloubi`, `grenouillard`, `moustiquet`, `vasard`, `serpenteau`, `champimoisi`, `loup_brume`, `feu_follet`, `vieille_souche`, `reine_grenouille`, `scorpinou`, `cactouille`, `vautouri`, `serpent_sable`, `momiot`, `golem_sable`, `djinnou`, `scarabouille`, `pharaon_scarabee`, `pingouinet`, `bonhomme_neige`, `loup_givre`, `cristallin`, `yetiot`, `chouette_neige`, `spectre_givre`, `golem_glace`, `roi_yeti`) | 128 × 128 | Le monstre seul, les pieds en bas au centre, tourné vers la droite |
 | `assets/rpg/pnj/` | `<id du PNJ>.png` (`marchand_potions`, `marchand_armes`, `marchand_armures`, `marchand_bijoux`, `forgeron`, `stockage`, `entraineur`, `maitre_quetes`, `teleporteur_1`, `teleporteur_2`, `teleporteur_3`, `teleporteur_4`, `teleporteur_5`, `v2_potions`, `v2_armes`, `v2_armures`, `v2_bijoux`, `v2_forgeron`, `v2_coffre`, `v2_quetes`, `v3_potions`, `v3_armes`, `v3_armures`, `v3_bijoux`, `v3_forgeron`, `v3_coffre`, `v3_quetes`, `v4_potions`, `v4_armes`, `v4_armures`, `v4_bijoux`, `v4_forgeron`, `v4_coffre`, `v4_quetes`, `v5_potions`, `v5_armes`, `v5_armures`, `v5_bijoux`, `v5_forgeron`, `v5_coffre`) | 128 × 128 | Un Gloupon habillé selon son métier |
 | `assets/rpg/familiers/` | `fouineur.png`, `luciole.png` | 64 × 64 | Le petit animal seul, tourné vers la droite |
+| `assets/rpg/animations/monstres/` | `<id du monstre>.png` | 384 × 128 | Trois cases horizontales : repos, déplacement, attaque |
+| `assets/rpg/animations/familiers/` | `<id du familier>.png` | 192 × 64 | Trois cases horizontales : repos, déplacement 1, déplacement 2 |
 | `assets/rpg/objets/` | `<id de l'objet>.png` (ex. `potion_vie_1`, `epee_1`, `torse_lourde_1`, `gelee`, `or`) | 64 × 64 | L'objet seul, centré |
 | `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `mur.png`, `fleurs.png`, `sable.png`, `neige.png`, `boue.png`, `rocher.png` | 64 × 64, raccordables | Une case de sol par type (prévu, pas encore branché) |
 
 La liste complète des identifiants est dans `rpg/regles.json` (sections `monstres`, `pnj`, `objets`).
+
+Dans les planches d'animation, les pieds sont alignés à environ 90 % de la hauteur de chaque case. Le jeu retourne le profil vers la gauche selon la direction. Le serveur transmet le moment du coup, du sort, du soin et du ramassage. Les PNJ restent en place, avec une respiration au repos et un geste d'accueil quand on leur parle.
 
 Sons (ComfyUI) à ajouter dans `assets/sfx/` : `rpg_coup.ogg`, `rpg_magie.ogg`, `rpg_niveau.ogg`, `rpg_potion.ogg`, `rpg_ramasse.ogg`, `rpg_achat.ogg`, `rpg_ko.ogg`, `music_rpg.ogg`. En attendant, le jeu réutilise les sons du RTS.
