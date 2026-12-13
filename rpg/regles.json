@@ -7340,57 +7340,57 @@
    "monstre": "gloubi",
    "x": 96,
    "y": 120,
-   "rayon": 9,
-   "nombre": 10
+   "rayon": 20,
+   "nombre": 20
   },
   {
    "monstre": "gloubi",
    "x": 120,
    "y": 96,
-   "rayon": 8,
-   "nombre": 8
+   "rayon": 18,
+   "nombre": 16
   },
   {
    "monstre": "piquerat",
    "x": 70,
    "y": 100,
-   "rayon": 9,
-   "nombre": 9
+   "rayon": 20,
+   "nombre": 18
   },
   {
    "monstre": "champignard",
    "x": 96,
    "y": 66,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "bourdonnet",
    "x": 135,
    "y": 125,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "loupiot",
    "x": 55,
    "y": 140,
-   "rayon": 11,
-   "nombre": 10
+   "rayon": 24,
+   "nombre": 20
   },
   {
    "monstre": "crapouille",
    "x": 145,
    "y": 60,
-   "rayon": 11,
-   "nombre": 9
+   "rayon": 24,
+   "nombre": 18
   },
   {
    "monstre": "souchebou",
    "x": 45,
    "y": 50,
-   "rayon": 12,
-   "nombre": 9
+   "rayon": 26,
+   "nombre": 18
   },
   {
    "monstre": "roi_gloubi",
@@ -7403,57 +7403,57 @@
    "monstre": "grenouillard",
    "x": 250,
    "y": 60,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "moustiquet",
    "x": 320,
    "y": 50,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "vasard",
    "x": 230,
    "y": 130,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "serpenteau",
    "x": 350,
    "y": 110,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "champimoisi",
    "x": 260,
    "y": 165,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "loup_brume",
    "x": 330,
    "y": 170,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "feu_follet",
    "x": 220,
    "y": 30,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "vieille_souche",
    "x": 365,
    "y": 30,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "reine_grenouille",
@@ -7466,57 +7466,57 @@
    "monstre": "scorpinou",
    "x": 60,
    "y": 240,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "cactouille",
    "x": 140,
    "y": 240,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "vautouri",
    "x": 30,
    "y": 300,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "serpent_sable",
    "x": 150,
    "y": 320,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "momiot",
    "x": 60,
    "y": 350,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "golem_sable",
    "x": 120,
    "y": 360,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "djinnou",
    "x": 165,
    "y": 270,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "scarabouille",
    "x": 20,
    "y": 220,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "pharaon_scarabee",
@@ -7529,57 +7529,57 @@
    "monstre": "pingouinet",
    "x": 240,
    "y": 240,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "bonhomme_neige",
    "x": 330,
    "y": 230,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "loup_givre",
    "x": 230,
    "y": 320,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "cristallin",
    "x": 350,
    "y": 280,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "yetiot",
    "x": 260,
    "y": 360,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "chouette_neige",
    "x": 320,
    "y": 330,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "spectre_givre",
    "x": 370,
    "y": 240,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "golem_glace",
    "x": 220,
    "y": 370,
-   "rayon": 10,
-   "nombre": 9
+   "rayon": 22,
+   "nombre": 18
   },
   {
    "monstre": "roi_yeti",

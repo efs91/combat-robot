@@ -403,6 +403,12 @@ R["quetes"]["q_voyage"] = {"label": "Le grand voyage", "type": "principale", "pn
     "texte": "Va voir le téléporteur Hop-Hop et voyage jusqu'à Bourg-Moussu (marais, niveaux 12 à 25).",
     "objectif": {"k": "parler", "pnj": "teleporteur_2"}, "recompense": {"xp": 2500, "sp": 400, "or": 400}}
 
+# zones plus etendues et plus peuplees (les uniques restent a leur place)
+for z in R["zones"]:
+    if not R["monstres"][z["monstre"]].get("unique"):
+        z["rayon"] = int(round(z["rayon"] * 2.2))
+        z["nombre"] = z["nombre"] * 2
+
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf8") as f:

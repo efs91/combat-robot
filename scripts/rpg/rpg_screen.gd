@@ -58,6 +58,9 @@ var win_prog: Control
 var win_skills: PanelContainer
 var skills_box: VBoxContainer
 var _sel_target := 0               # dernier monstre clique (cible des competences)
+var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
+var sell_confirm: ConfirmationDialog
+var _sell_idx := -1
 var _elixir := -1                  # elixir choisi pour l'alchimie (case du sac)
 var party_box: VBoxContainer
 var ask_box: PanelContainer
@@ -554,6 +557,15 @@ func _build_game() -> void:
 	revive_btn.visible = false
 	game_root.add_child(revive_btn)
 	_build_windows()
+	sell_confirm = ConfirmationDialog.new()
+	sell_confirm.title = "Vendre"
+	sell_confirm.ok_button_text = "Oui, vendre"
+	sell_confirm.cancel_button_text = "Non"
+	sell_confirm.confirmed.connect(func() -> void:
+		if _sell_idx >= 0 and _send({"k": "sell", "i": _sell_idx, "n": 0}) == "":
+			Sfx.play("victory", -10.0)
+		_sell_idx = -1)
+	add_child(sell_confirm)
 	confirm = ConfirmationDialog.new()
 	confirm.title = "Action manuelle"
 	confirm.dialog_text = "Ton programme est en train de tourner.\nFaire cette action à la main ? Ton programme attendra, puis reprendra tout seul."
@@ -782,6 +794,11 @@ func _update_hud() -> void:
 	prog_btn.text = "Programme (P)" + (" ●" if bool(m.get("prog", false)) else "")
 	# cible
 	var tid := int(m.get("target", 0))
+	var sr := view.row(_sel_target)
+	if not sr.is_empty() and int(sr[8]) & 1 == 0:
+		tid = _sel_target           # le monstre selectionne passe avant
+	else:
+		_sel_target = 0
 	view.target_id = tid
 	var tr := view.row(tid)
 	target_box.visible = not tr.is_empty() and str(tr[1]) == "mob"
@@ -807,55 +824,82 @@ func _active_skills() -> Array:
 
 func _update_quick() -> void:
 	var inv: Array = m_inv()
-	var keys := ["potion_vie", "potion_mana", "parchemin_retour"]
-	var sig := ""
-	for k in keys:
-		sig += "%s:%d|" % [k, _count_prefix(inv, k)]
+	var bar: Array = _me.get("barre", [])
 	var cds: Dictionary = _me.get("recharges", {})
-	for sid in _active_skills():
-		sig += "%s:%d|" % [sid, ceili(float(cds.get(sid, 0.0)))]
-	sig += JSON.stringify(_me.get("boutons", []))
+	var sig := JSON.stringify(bar) + JSON.stringify(_me.get("boutons", [])) + JSON.stringify(_me.get("competences", {}))
+	for sl in bar:
+		if sl is Dictionary and str(sl.get("t", "")) == "item":
+			sig += "%d|" % _hot_count(str(sl["id"]))
+		elif sl is Dictionary and str(sl.get("t", "")) == "skill":
+			sig += "%d|" % ceili(float(cds.get(str(sl["id"]), 0.0)))
 	if quick.get_meta("sig", "") == sig:
 		return
 	quick.set_meta("sig", sig)
 	for c in quick.get_children():
 		c.queue_free()
-	for i in keys.size():
-		var k: String = keys[i]
+	for i in RpgWorld.HOTBAR_SIZE:
+		var sl: Dictionary = bar[i] if i < bar.size() and bar[i] is Dictionary else {}
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(58, 58)
 		b.focus_mode = Control.FOCUS_NONE
-		var slot := _first_prefix(inv, k)
-		var icon := RpgItemIcon.new(inv[slot] if slot >= 0 else {"id": k + ("_1" if k != "parchemin_retour" else "")})
-		icon.dim = slot < 0
-		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		b.add_child(icon)
-		var kl := UiTheme.label(str(i + 1), 11, UiTheme.TEXT_DIM)
-		kl.position = Vector2(4, 2)
+		b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0.35), 6, 2, Color(1, 1, 1, 0.15)))
+		b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.1), 6, 2, Color(1, 1, 1, 0.5)))
+		var key := str(i + 1) if i < 9 else "🖱"
+		var tip := "Touche %s" % key if i < 9 else "Clic du milieu de la souris"
+		match str(sl.get("t", "")):
+			"item":
+				var id := str(sl["id"])
+				var n := _hot_count(id)
+				var icon := RpgItemIcon.new({"id": id, "q": n})
+				icon.dim = n == 0
+				icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				b.add_child(icon)
+				tip += " : %s (%d)" % [RpgData.label(id), n]
+			"skill":
+				var sid := str(sl["id"])
+				var d := RpgData.skill(sid)
+				var known: bool = (_me.get("competences", {}) as Dictionary).has(sid)
+				var ic := _skill_icon(sid, 54, known, false)
+				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				b.add_child(ic)
+				var cd := float(cds.get(sid, 0.0))
+				if cd > 0.0:
+					var cl := UiTheme.label("%d" % ceili(cd), 20, Color.WHITE)
+					cl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+					cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+					cl.add_theme_color_override("font_outline_color", Color.BLACK)
+					cl.add_theme_constant_override("outline_size", 5)
+					cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					b.add_child(cl)
+				tip += " : %s\n%s" % [d.get("label", sid), d.get("desc", "")]
+			_:
+				tip += " : vide\nGlisse ici une compétence (fenêtre K) ou une potion / un parchemin (sac)."
+		b.tooltip_text = tip + ("\nClic droit : vider la case" if not sl.is_empty() else "")
+		var kl := UiTheme.label(key, 11, UiTheme.WARN)
+		kl.position = Vector2(4, 1)
+		kl.add_theme_color_override("font_outline_color", Color.BLACK)
+		kl.add_theme_constant_override("outline_size", 3)
+		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(kl)
-		b.tooltip_text = "Touche %d : %s (%d)" % [i + 1, RpgData.label(k + ("_1" if k != "parchemin_retour" else "")), _count_prefix(inv, k)]
-		b.pressed.connect(func() -> void: _quick_use(k))
-		quick.add_child(b)
-	var sk := _active_skills()
-	for i in sk.size():
-		var sid: String = sk[i]
-		var d := RpgData.skill(sid)
-		var tree: Dictionary = RpgData.section("arbres").get(str(d["arbre"]), {})
-		var cd := float(cds.get(sid, 0.0))
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(80, 58)
-		b.focus_mode = Control.FOCUS_NONE
-		var col := Color(str(tree.get("couleur", "#888888")))
-		b.add_theme_stylebox_override("normal", UiTheme.box(col.darkened(0.55 if cd > 0.0 else 0.25), 6, 2, col))
-		b.add_theme_stylebox_override("hover", UiTheme.box(col.darkened(0.1), 6, 2, Color.WHITE))
-		b.text = ("%d s" % ceili(cd)) if cd > 0.0 else str(d["label"])
-		b.add_theme_font_size_override("font_size", 11)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var kl := UiTheme.label(str(i + 4), 11, UiTheme.TEXT_DIM)
-		kl.position = Vector2(4, 2)
-		b.add_child(kl)
-		b.tooltip_text = "Touche %d : %s\n%s\nMana : %d · recharge %s s" % [i + 4, d["label"], d.get("desc", ""), int(d["mana"]), str(d["recharge"])]
-		b.pressed.connect(func() -> void: _use_skill(sid))
+		var idx := i
+		b.pressed.connect(func() -> void: _hot_use(idx))
+		b.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+				_hot_set(idx, {}))
+		b.set_drag_forwarding(
+			func(_p: Vector2) -> Variant:
+				if sl.is_empty():
+					return null
+				b.set_drag_preview(_drag_preview(sl))
+				return {"hot": sl, "from": idx},
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("hot"),
+			func(_p: Vector2, data: Variant) -> void:
+				var from := int(data.get("from", -1))
+				if from >= 0 and from != idx:
+					_hot_set(from, bar[idx] if idx < bar.size() else {}, false)   # echange
+				_hot_set(idx, data["hot"]))
 		quick.add_child(b)
 	# boutons crees par le programme (evenement « quand je clique sur le bouton »)
 	for nm in _me.get("boutons", []):
@@ -869,6 +913,70 @@ func _update_quick() -> void:
 		pb.tooltip_text = "Bouton de mon programme : lance « quand je clique sur le bouton %s »" % bn
 		quick.add_child(pb)
 
+
+## Nombre d'objets pour une case : l'objet exact, sinon toute sa famille (potion_vie_2 -> potion_vie_*).
+func _hot_count(id: String) -> int:
+	var n := 0
+	for s in m_inv():
+		if s != null and str(s["id"]) == id:
+			n += int(s["q"])
+	return n if n > 0 else _count_prefix(m_inv(), _family(id))
+
+
+func _family(id: String) -> String:
+	var parts := id.rsplit("_", true, 1)
+	return parts[0] if parts.size() == 2 and parts[1].is_valid_int() else id
+
+
+func _hot_set(i: int, slot: Dictionary, send := true) -> void:
+	var bar: Array = (_me.get("barre", []) as Array).duplicate(true)
+	while bar.size() < RpgWorld.HOTBAR_SIZE:
+		bar.append({})
+	bar[i] = slot
+	_me["barre"] = bar
+	quick.set_meta("sig", "")
+	if send:
+		_send({"k": "hotbar", "b": bar})
+	_update_quick()
+
+
+func _hot_use(i: int) -> void:
+	var bar: Array = _me.get("barre", [])
+	if i >= bar.size() or not bar[i] is Dictionary or (bar[i] as Dictionary).is_empty():
+		return
+	var sl: Dictionary = bar[i]
+	if str(sl["t"]) == "skill":
+		_use_skill(str(sl["id"]))
+		return
+	var id := str(sl["id"])
+	var idx := -1
+	var inv := m_inv()
+	for k in inv.size():
+		if inv[k] != null and str(inv[k]["id"]) == id:
+			idx = k
+			break
+	if idx < 0:
+		idx = _first_prefix(inv, _family(id))
+	if idx < 0:
+		_print("Je n'ai plus de %s." % RpgData.label(id).to_lower(), "warn")
+		return
+	if _send({"k": "use", "i": idx}) == "":
+		Sfx.play("forage", -6.0)
+
+
+func _drag_preview(sl: Dictionary) -> Control:
+	var c := Control.new()
+	var holder: Control
+	if str(sl.get("t", "")) == "skill":
+		holder = _skill_icon(str(sl["id"]), 48, true, false)
+	else:
+		holder = RpgItemIcon.new({"id": str(sl["id"]), "q": 1})
+		holder.custom_minimum_size = Vector2(48, 48)
+		holder.size = Vector2(48, 48)
+	holder.position = Vector2(-24, -24)
+	holder.modulate = Color(1, 1, 1, 0.8)
+	c.add_child(holder)
+	return c
 
 func _update_party() -> void:
 	var g: Array = _me.get("groupe", [])
@@ -946,12 +1054,6 @@ func _use_skill(sid: String) -> void:
 	_order({"k": "skill", "s": sid, "t": t})
 
 
-func _use_skill_n(n: int) -> void:
-	var sk := _active_skills()
-	if n < sk.size():
-		_use_skill(str(sk[n]))
-
-
 func m_inv() -> Array:
 	return _me.get("inv", [])
 
@@ -969,15 +1071,6 @@ func _first_prefix(inv: Array, k: String) -> int:
 		if inv[i] != null and str(inv[i]["id"]).begins_with(k):
 			return i
 	return -1
-
-
-func _quick_use(k: String) -> void:
-	var i := _first_prefix(m_inv(), k)
-	if i < 0:
-		_print("Je n'ai plus de %s." % RpgData.label(k + ("_1" if k != "parchemin_retour" else "")).to_lower(), "warn")
-		return
-	if _send({"k": "use", "i": i}) == "":
-		Sfx.play("forage", -6.0)
 
 
 func _update_windows() -> void:
@@ -1079,13 +1172,19 @@ func _fill_skills() -> void:
 		var info := "%s\n%s\n%s" % [d["label"], d.get("desc", ""), ("Toujours active" if str(d["type"]) == "passif" else
 			"Mana %d · recharge %s s" % [int(d["mana"]), str(d["recharge"])])]
 		if has:
-			info += "\n✓ Apprise" + ("" if str(d["type"]) == "passif" else " (barre du bas, touches 4 à 9)")
+			info += "\n✓ Apprise"
 		elif not open:
 			info += "\n🔒 Il faut la maîtrise au niveau %d" % int(d["maitrise"])
 		else:
 			info += "\nApprendre : %d SP (clic)" % int(d["sp"])
 		ib.tooltip_text = info
 		var ss: String = sid
+		if has and str(d["type"]) != "passif":
+			ib.tooltip_text += "\nGlisse-la sur la barre du bas pour l'utiliser avec une touche."
+			ib.set_drag_forwarding(func(_p: Vector2) -> Variant:
+				var hs := {"t": "skill", "id": ss}
+				ib.set_drag_preview(_drag_preview(hs))
+				return {"hot": hs}, Callable(), Callable())
 		var txt := info
 		ib.mouse_entered.connect(func() -> void: detail.text = txt.replace("\n", " — ", ))
 		ib.pressed.connect(func() -> void:
@@ -1227,9 +1326,21 @@ func _fill_char() -> void:
 				b.tooltip_text += "\nClic : améliorer (+%d, %d %% de chances)" % [int(it.get("plus", 0)) + 1, int(ch * 100)]
 				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.3, 0.6, 0.2, 0.45), 6, 2, Color(0.6, 1, 0.5)))
 		var idx := i
+		if it != null:
+			var hid := str(it["id"])
+			b.tooltip_text += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
+			b.set_drag_forwarding(func(_p: Vector2) -> Variant:
+				_dragged = true
+				var hs := {"t": "item", "id": hid}
+				b.set_drag_preview(_drag_preview(hs))
+				return {"hot": hs, "inv": idx}, Callable(), Callable())
 		b.gui_input.connect(func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and ev.pressed and inv[idx] != null:
+			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+				_dragged = false
+			if ev is InputEventMouseButton and inv[idx] != null and (ev.pressed or ev.button_index == MOUSE_BUTTON_LEFT):
 				if ev.button_index == MOUSE_BUTTON_LEFT:
+					if ev.pressed or _dragged:
+						return
 					if _elixir >= 0 and _elixir != idx:
 						var ex := _elixir
 						_elixir = -1
@@ -1247,7 +1358,7 @@ func _fill_char() -> void:
 						_inv_sig = ""
 						_print("Élixir choisi : clique sur l'objet à améliorer (dans le sac).", "info")
 					elif win_npc.visible and RpgData.npc(_npc).has("vend"):
-						_send({"k": "sell", "i": idx, "n": 0})
+						_ask_sell(idx)
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
 						_send({"k": "stock_put", "i": idx}))
 		inv_grid.add_child(b)
@@ -1330,7 +1441,7 @@ func _fill_npc() -> void:
 	var d := RpgData.npc(_npc)
 	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role", "")]
 	if d.has("vend"):
-		npc_box.add_child(UiTheme.label("Clic droit sur un objet de ton sac pour le vendre.", 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label("Glisse un objet de ton sac ici (ou clic droit dessus) pour le vendre.", 13, UiTheme.TEXT_DIM))
 		for id in d["vend"]:
 			var it := RpgData.item(str(id))
 			var h := UiTheme.hbox(6)
@@ -1428,6 +1539,31 @@ func _fill_npc() -> void:
 			v.add_child(UiTheme.button("Accepter", func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
 		if not ((_me.get("pretes", []) + _me.get("dispo", [])) as Array).any(func(q) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == _npc):
 			npc_box.add_child(UiTheme.label("Pas de nouvelle quête pour l'instant.", 14, UiTheme.TEXT_DIM))
+	if d.has("vend"):
+		_sell_drop_on(win_npc)
+
+
+## Rend un controle (et tout son contenu) capable de recevoir un objet du sac pour le vendre.
+func _sell_drop_on(c: Control) -> void:
+	c.set_drag_forwarding(Callable(),
+		func(_p: Vector2, data: Variant) -> bool:
+			return win_npc.visible and RpgData.npc(_npc).has("vend") and data is Dictionary and data.has("inv"),
+		func(_p: Vector2, data: Variant) -> void: _ask_sell(int(data["inv"])))
+	for ch in c.get_children():
+		if ch is Control:
+			_sell_drop_on(ch)
+
+
+func _ask_sell(i: int) -> void:
+	var inv := m_inv()
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return
+	var it: Dictionary = inv[i]
+	var q := int(it["q"])
+	var gold := RpgWorld.sell_price(it) * q
+	_sell_idx = i
+	sell_confirm.dialog_text = "Vendre %s%s pour %d or ?" % [RpgData.label(str(it["id"])), (" ×%d" % q) if q > 1 else "", gold]
+	sell_confirm.popup_centered()
 
 
 # ================================================================ evenements
@@ -1450,9 +1586,13 @@ func _on_event(ev: Dictionary) -> void:
 func _on_click_ent(id: int, kind: String) -> void:
 	match kind:
 		"mob":
+			# 1er clic : selectionner (pour choisir un sort) ; 2e clic sur le meme : attaquer
 			var r := view.row(id)
-			_sel_target = id
-			if int(r[8]) & 1 == 0:
+			if _sel_target != id:
+				_sel_target = id
+				Sfx.play("ui_snap", -12.0)
+				_update_hud()
+			elif int(r[8]) & 1 == 0:
 				_order({"k": "attack", "t": id})
 		"drop": _order({"k": "pickup", "t": id})
 		"pc":
@@ -1469,6 +1609,13 @@ func _print(txt: String, lvl: String) -> void:
 	console.append_text("[color=%s]%s[/color]\n" % [col, txt.replace("[", "(")])
 
 
+func _input(ev: InputEvent) -> void:
+	if game_root != null and not win_prog.visible and ev is InputEventMouseButton and ev.pressed \
+			and ev.button_index == MOUSE_BUTTON_MIDDLE:
+		_hot_use(9)
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if game_root == null or not (ev is InputEventKey) or not ev.pressed or win_prog.visible and ev.keycode != KEY_ESCAPE:
 		return
@@ -1476,11 +1623,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_C, KEY_I: _toggle(win_char)
 		KEY_J: _toggle(win_quests)
 		KEY_K: _toggle(win_skills)
-		KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: _use_skill_n(ev.keycode - KEY_4)
 		KEY_P: _toggle_prog()
-		KEY_1: _quick_use("potion_vie")
-		KEY_2: _quick_use("potion_mana")
-		KEY_3: _quick_use("parchemin_retour")
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: _hot_use(ev.keycode - KEY_1)
 		KEY_ESCAPE:
 			if win_prog.visible:
 				_toggle_prog()

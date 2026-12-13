@@ -198,7 +198,7 @@ func _generate(s: int) -> void:
 	# les zones de monstres sont des clairieres
 	for z in RpgData.rules().get("zones", []):
 		var gt := {"marais": T_MUD, "desert": T_SAND, "neige": T_SNOW}.get(biome_at(int(z["x"]), int(z["y"])), T_GRASS) as int
-		_clear_disc(Vector2i(int(z["x"]), int(z["y"])), int(z["rayon"]) + 1, gt)
+		_clear_disc(Vector2i(int(z["x"]), int(z["y"])), mini(int(z["rayon"]), 9) + 1, gt)   # clairiere au centre, foret autour
 	# villes : pavees, entourees d'un mur avec 4 portes, chemins vers les bords et vers chaque zone
 	var hub := Vector2i(-1, -1)
 	var towns := RpgData.section("villes")
@@ -414,7 +414,7 @@ func _spawn_mob(zi: int) -> void:
 			break
 	var e := _new_ent("mob", str(z["monstre"]), _center(p) + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)))
 	e.zone = zi
-	e.home = _center(c)
+	e.home = _center(p)   # chaque monstre garde son coin : ils sont repartis sur toute la zone
 	e.level = int(d["niveau"])
 	e.variant = "normal"
 	if not d.get("unique", false):
@@ -1109,9 +1109,8 @@ func _tick_mob(m: Ent) -> void:
 	m.wander_t -= DT
 	if m.wander_t <= 0.0:
 		m.wander_t = rng.randf_range(3.0, 8.0)
-		var z: Dictionary = zones[m.zone] if m.zone >= 0 else {"rayon": 4}
 		var a := rng.randf() * TAU
-		var r := rng.randf() * float(z["rayon"]) * tile
+		var r := rng.randf() * 6.0 * tile   # balade autour de son point d'apparition
 		var q := tile_of(m.home + Vector2(cos(a), sin(a)) * r)
 		if passable(q, true):
 			m.task = {"k": "wander", "p": _center(q)}
@@ -1541,6 +1540,20 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _enhance(e, int(cmd.get("i", -1)), int(cmd.get("x", -1)))
 		"travel":
 			return _travel(e, str(cmd.get("ville", "")))
+		"hotbar":
+			var b = cmd.get("b", [])
+			if not b is Array or (b as Array).size() > HOTBAR_SIZE:
+				return "Barre invalide."
+			var clean: Array = []
+			for s in b:
+				if s is Dictionary and str(s.get("t", "")) in ["item", "skill"] and str(s.get("id", "")).length() <= 40:
+					clean.append({"t": str(s["t"]), "id": str(s["id"])})
+				else:
+					clean.append({})
+			while clean.size() < HOTBAR_SIZE:
+				clean.append({})
+			c["barre"] = clean
+			_dirty[cid] = true
 		"button":
 			if vm == null or not vm.is_running(cid):
 				return _err(e, "Mon programme est arrêté : le bouton ne fait rien.")
@@ -1608,6 +1621,22 @@ func _look(e: Ent) -> Array:
 	var out: Array = []
 	for s in ["arme", "casque", "torse", "secondaire", "bottes", "pantalon"]:
 		out.append(str(eq[s]["id"]) if eq.has(s) else "")
+	return out
+
+
+## Barre de raccourcis : 9 touches + bouton du milieu de la souris. Par defaut : potions, parchemin, competences.
+const HOTBAR_SIZE := 10
+
+
+static func hotbar_of(c: Dictionary) -> Array:
+	if c.get("barre", null) is Array and (c["barre"] as Array).size() == HOTBAR_SIZE:
+		return c["barre"]
+	var out: Array = [{"t": "item", "id": "potion_vie_1"}, {"t": "item", "id": "potion_mana_1"}, {"t": "item", "id": "parchemin_retour"}]
+	for sid in RpgData.section("competences"):
+		if c.get("competences", {}).has(sid) and str(RpgData.skill(sid).get("type", "")) != "passif" and out.size() < 9:
+			out.append({"t": "skill", "id": sid})
+	while out.size() < HOTBAR_SIZE:
+		out.append({})
 	return out
 
 
@@ -2584,7 +2613,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),
-			"buffs": _buff_view(e), "pause": paused, "boutons": vm.buttons.get(cid, []) if vm != null else [], "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
+			"buffs": _buff_view(e), "pause": paused, "barre": hotbar_of(c), "boutons": vm.buttons.get(cid, []) if vm != null else [], "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,

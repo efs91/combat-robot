@@ -328,6 +328,11 @@ func _test_party() -> void:
 	check(w.command("pa", {"k": "skill", "s": "soin", "t": b.id}) == "", "soin sur Bob")
 	check(b.hp > 60.0, "Bob soigne (%d)" % int(b.hp))
 	# duel hors de la ville
+	var spot := _nearest_mob(w, a, "gloubi").home
+	a.pos = spot
+	b.pos = spot + Vector2(40, 0)
+	w._regrid(a)
+	w._regrid(b)
 	check(w.command("pa", {"k": "duel_ask", "t": b.id}) == "", "duel propose")
 	check(w.command("pb", {"k": "duel_accept"}) == "", "duel accepte")
 	check(w.command("pa", {"k": "attack", "t": b.id}) == "", "attaque en duel")
@@ -447,6 +452,12 @@ func _test_buttons_regen() -> void:
 	var bl: Array = w.view("p1")["c"]["boutons"]
 	check(bl.has("Chasse") and bl.has("Ville"), "boutons dans la barre (%s)" % str(bl))
 	check(w.command("p1", {"k": "button", "b": "Chasse"}) == "", "clic sur le bouton")
+	var hb: Array = w.view("p1")["c"]["barre"]
+	check(hb.size() == RpgWorld.HOTBAR_SIZE and str(hb[0].get("id", "")) == "potion_vie_1", "barre rapide par defaut")
+	check(w.command("p1", {"k": "hotbar", "b": [{"t": "skill", "id": "x"}, {"t": "nimp"}]}) == "", "barre rapide modifiee")
+	hb = w.view("p1")["c"]["barre"]
+	check(hb.size() == 10 and str(hb[0]["t"]) == "skill" and (hb[1] as Dictionary).is_empty(), "barre rapide nettoyee")
+	check(w.command("p1", {"k": "hotbar", "b": range(11)}) != "", "barre trop longue refusee")
 	run(w, 0.5)
 	check(int(c["str"]) == 11, "l'evenement du bouton s'execute")
 	w.command("p1", {"k": "button", "b": "chasse"})
