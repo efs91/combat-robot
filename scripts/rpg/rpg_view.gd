@@ -18,6 +18,9 @@ const DIRECTION := 17
 const HIT_AGE := 18
 const FALL_AGE := 19
 const LOOK := 20                   # equipement visible (personnages)
+const WORN_TINTS := [Color("c39466"), Color("ef9a6b"), Color("dcb56b"),
+	Color("a1aec4"), Color("c2d4eb"), Color("f0edf5"), Color("73dcff"),
+	Color("c1a0ff"), Color("ff866f"), Color("9bb9ff")]
 const TCOL := {0: Color("7cc35a"), 1: Color("3f8f3a"), 2: Color("3d8fd6"), 3: Color("d8b679"), 4: Color("c9c2b3"),
 	5: Color("8a7a6a"), 6: Color("86c95f"), 7: Color("ecd9a0"), 8: Color("eef3f7"), 9: Color("6f7f4c"), 10: Color("9e9384")}
 const ROW_KIND := 1
@@ -446,39 +449,48 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 	var lift := sin(phase * PI) * sz * 0.10 if attacking and spell else 0.0
 	var step := heading * sin(phase * PI) * sz * 0.11 if attacking and not spell else Vector2.ZERO
 	var back := tex == GLOUPON_DIRECTIONS and col == 1   # vu de dos
+	var directions := tex == GLOUPON_DIRECTIONS
+	var src := Rect2(col * CELL, row_i * CELL, CELL, CELL)
 	var look: Array = r[LOOK] if r.size() > LOOK and r[LOOK] is Array else []
 	var body := sp + step + Vector2.UP * lift
-	if not dead and look.size() >= 5 and not back:
-		_draw_worn(str(look[3]), body + Vector2(-facing * sz * 0.24, -sz * 0.34), sz * 0.32, 0.0, mod)   # bouclier derriere
-	_sprite_pose(tex, body, sz, Rect2(col * CELL, row_i * CELL, CELL, CELL),
-		facing, mod, Vector2.ONE, fall * PI * 0.5)
-	if not dead and look.size() >= 5:
-		_draw_worn(str(look[4]), body + Vector2(0, -sz * 0.06), sz * 0.26, 0.0, mod)          # bottes
-		_draw_worn(str(look[2]), body + Vector2(0, -sz * 0.34), sz * 0.36, 0.0, mod)          # torse
-		_draw_worn(str(look[1]), body + Vector2(0, -sz * 0.72), sz * 0.36, 0.0, mod)          # casque
-		if back:
-			_draw_worn(str(look[3]), body + Vector2(0, -sz * 0.36), sz * 0.34, 0.0, mod)
-		var swing := (-0.9 + phase * 1.8) if attacking and not spell else 0.0
-		_draw_worn(str(look[0]), body + Vector2(facing * sz * 0.28, -sz * 0.36), sz * 0.46,
-			facing * (0.35 + swing), mod, facing)                                                # arme en main
+	var equipped := not dead and look.size() >= 5
+	if equipped and not directions:
+		_draw_worn(str(look[3]), body, sz, src, facing, mod, directions)
+	if equipped and back:
+		_draw_worn(str(look[0]), body, sz, src, facing, mod, directions)
+	_sprite_pose(tex, body, sz, src, facing, mod, Vector2.ONE, fall * PI * 0.5)
+	if equipped:
+		_draw_worn(str(look[4]), body, sz, src, facing, mod, directions)
+		if look.size() > 5:
+			_draw_worn(str(look[5]), body, sz, src, facing, mod, directions)
+		_draw_worn(str(look[2]), body, sz, src, facing, mod, directions)
+		_draw_worn(str(look[1]), body, sz, src, facing, mod, directions)
+		if directions:
+			_draw_worn(str(look[3]), body, sz, src, facing, mod, directions)
+		if not back:
+			_draw_worn(str(look[0]), body, sz, src, facing, mod, directions)
 	if attacking:
 		var ink := Color("a6ffc9") if action == RpgWorld.Action.HEAL else (Color("a6e3ff") if spell else Color("fff3bf"))
 		_action_effect(sp, heading, sz, phase, action, ink)
 
 
-## Dessine un objet porte (image de sa planche) centre en c.
-func _draw_worn(id: String, c: Vector2, side: float, rot: float, mod: Color, flip := 1.0) -> void:
+## Chaque calque porte reprend la grille du corps, y compris pour les vues de face et de dos.
+func _draw_worn(id: String, p: Vector2, side: float, src: Rect2, face: float,
+		mod: Color, directions: bool) -> void:
 	if id == "":
 		return
-	var path := RpgItemIcon.image_path(id)
-	if path == "":
-		return
-	var t := _tex(path)
-	if t == null:
-		return
-	draw_set_transform(c, rot, Vector2(flip, 1.0))
-	draw_texture_rect_region(t, Rect2(-side * 0.5, -side * 0.5, side, side), RpgItemIcon.image_region(id, t), mod)
-	draw_set_transform(Vector2.ZERO)
+	var suffix := "_directions.png" if directions else ".png"
+	var texture := _tex("res://assets/rpg/porte/" + id + suffix)
+	if texture == null:
+		var parts := id.rsplit("_", true, 1)
+		if parts.size() != 2 or not parts[1].is_valid_int():
+			return
+		texture = _tex("res://assets/rpg/porte/" + parts[0] + suffix)
+		if texture == null:
+			return
+		var degree := clampi(int(parts[1]), 1, WORN_TINTS.size())
+		mod *= WORN_TINTS[degree - 1]
+	_sprite_pose(texture, p, side, src, face, mod)
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:

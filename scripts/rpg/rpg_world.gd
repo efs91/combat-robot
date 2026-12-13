@@ -1602,11 +1602,11 @@ func command(cid: String, cmd: Dictionary) -> String:
 	return ""
 
 
-## Equipement visible d'un personnage : [arme, casque, torse, main gauche, bottes] (ids d'objets, "" si vide).
+## Equipement visible : [arme, casque, torse, main gauche, bottes, pantalon] (ids, "" si vide).
 func _look(e: Ent) -> Array:
 	var eq: Dictionary = chars.get(e.cid, {}).get("eq", {})
 	var out: Array = []
-	for s in ["arme", "casque", "torse", "secondaire", "bottes"]:
+	for s in ["arme", "casque", "torse", "secondaire", "bottes", "pantalon"]:
 		out.append(str(eq[s]["id"]) if eq.has(s) else "")
 	return out
 
