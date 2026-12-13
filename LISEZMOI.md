@@ -113,7 +113,7 @@ Bouton **« Stratégie : bâtis ta civilisation »** dans le menu (hors ligne), 
 - **Souris** : clic ou rectangle pour choisir, clic droit pour donner un ordre (récolter, attaquer, construire, réparer…), Maj + clic droit : attaquer en route, Ctrl + 1…9 : groupes, H : hôtel de ville, P : programmes, molette : zoom, flèches ou ZQSD : caméra.
 - **Programmes** (bouton « Programmes ») : global (toute la civilisation), par famille (villageois, soldats…), par groupe, ou pour une seule unité. Priorité : ordre à la main > individuel > groupe > famille. Un ordre à la main sur une unité programmée demande confirmation ; le programme reprend ensuite.
 - **Déboguer** : pause des programmes, pas à pas, points d'arrêt (clic droit sur un bloc), blocs en cours éclairés, variables et listes, console avec filtres, bulles au-dessus des unités.
-- **Bibliothèque** de programmes (enregistrer, charger, dupliquer, copier / coller pour partager). « Exemple de l'IA » charge le programme de l'ordinateur : les ordinateurs utilisent exactement les mêmes blocs.
+- **Bibliothèque** de programmes (enregistrer, charger, dupliquer, copier / coller pour partager). Les ordinateurs utilisent exactement les mêmes blocs.
 - **Préparation** : contre l'ordinateur (facile, moyen, difficile), bac à sable, 5 missions, taille et paysage de la carte, ressources de départ, population maximum, victoire, « programmes seulement ». Sauvegarde et chargement des parties. **Éditeur de cartes** : terrain, ressources, départs.
 - Les règles (unités, bâtiments, technologies) sont dans `rts/regles.json`, produit par `python tools/gen_regles_rts.py`.
 
