@@ -29,12 +29,18 @@ const FAR_GAP := 5000.0        # "devant" : sans limite (plus grand que la carte
 const ENEMY_GAP := 5000.0
 const FALL_TIME := 1.5
 const COUNTDOWN := 3.0
-const TREE_R := 22.0           # recolte : rayon d'un arbre
-const TREE_WOOD := 5           # bois dans un arbre
-const TREE_REGROW := 15.0      # un arbre vide repousse en 15 s
-const BAG_MAX := 5             # le sac du robot
-const HARVEST_TIME := 1.0      # 1 bois par seconde
-const REACH := 62.0            # distance pour recolter (du centre du robot au centre de l'arbre)
+## Recolte : les sources de ressources. r : rayon, w : quantite (-1 = sans fin), regrow : repousse (s)
+const SOURCES := {
+	"arbre": {"res": "bois", "r": 22.0, "w": 5, "regrow": 15.0},
+	"rocher": {"res": "pierre", "r": 24.0, "w": 5, "regrow": 20.0},
+	"buisson": {"res": "nourriture", "r": 18.0, "w": 3, "regrow": 10.0},
+	"mine": {"res": "métal", "r": 28.0, "w": 6, "regrow": 25.0},
+	"lac": {"res": "eau", "r": 46.0, "w": -1, "regrow": 0.0},
+}
+const RESOURCES := ["bois", "pierre", "nourriture", "métal", "eau"]
+const BAG_MAX := 5             # le sac du robot (toutes ressources)
+const HARVEST_TIME := 1.0      # 1 ressource par seconde
+const REACH_GAP := 24.0        # recolter : bord du robot a moins de 24 pas de la source
 const WRITE_TIME := 0.1         # "ecrire dans la console" prend un peu de temps
 const LOG_SENT := 4             # dernieres lignes de console envoyees dans chaque instantane
 const OPS_PER_TICK := 200      # garde-fou
@@ -84,8 +90,8 @@ class Robot:
 	var say_t := -1.0          # duree restante de la bulle (-1 : sans fin)
 	var log: Array = []        # console : [[numero, texte], ...] (les dernieres)
 	var log_seq := 0
-	var bag := 0               # recolte : bois porte
-	var wood := 0              # recolte : bois depose a la base
+	var cargo := {}            # recolte : ressources portees {bois: 2, ...}
+	var stock := {}            # recolte : ressources deposees a la base
 
 
 var map: Dictionary = {}
@@ -100,7 +106,7 @@ var robots: Array = []      # Array[Robot]
 var shots: Array = []
 var team_names: Array = []
 var _by_id := {}
-var trees: Array = []       # recolte : [{p, w (bois restant), t (repousse)}]
+var sources: Array = []     # recolte : [{k (arbre...), p, w (restant), t (repousse)}]
 var _nav := PackedByteArray()   # pilote auto : 1 = case bloquee
 var _nav_n := 0
 
@@ -111,9 +117,9 @@ func setup(p_map_id: String, p_duration: float, p_speed_bonus: bool = true) -> v
 	mode = map["mode"]
 	duration = p_duration
 	speed_bonus = p_speed_bonus and mode == "race"
-	trees = []
-	for p in map["trees"]:
-		trees.append({"p": p, "w": TREE_WOOD, "t": 0.0})
+	sources = []
+	for e in map["sources"]:
+		sources.append({"k": e[0], "p": e[1], "w": SOURCES[e[0]]["w"], "t": 0.0})
 
 
 static func team_color(team: int) -> Color:
@@ -147,8 +153,8 @@ func start(skip_countdown: bool = false) -> void:
 	_place_all()
 	for r in robots:
 		_reset_robot(r)
-		r.bag = 0
-		r.wood = 0
+		r.cargo = {}
+		r.stock = {}
 		r.say = ""
 		r.log = []
 		r.lists = {}
@@ -252,11 +258,11 @@ func step() -> void:
 			phase = "running"
 		return
 	time += DT
-	for t in trees:
-		if t["w"] <= 0:
+	for t in sources:
+		if t["w"] == 0:
 			t["t"] -= DT
 			if t["t"] <= 0.0:
-				t["w"] = TREE_WOOD
+				t["w"] = SOURCES[t["k"]]["w"]
 	for r in robots:
 		_tick_robot(r)
 	_tick_shots()
@@ -427,17 +433,18 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 				r.say_t = st
 				return true
 		"harvest":
-			var t = _tree_near(r)
-			if t != null and r.bag < BAG_MAX:
+			var t = _source_near(r)
+			if t != null and bag_size(r) < BAG_MAX:
 				r.action = {"k": "harvest", "t": HARVEST_TIME}
 			else:
 				r.action = {"k": "wait", "t": 0.2}
 			return true
 		"deposit":
-			if _on_depot(r) and r.bag > 0:
-				r.wood += r.bag
-				r.bag = 0
-				if int(map["goal"]) > 0 and r.wood >= int(map["goal"]) and not r.finished:
+			if _on_depot(r) and bag_size(r) > 0:
+				for k in r.cargo:
+					r.stock[k] = int(r.stock.get(k, 0)) + int(r.cargo[k])
+				r.cargo = {}
+				if _goal_met(r) and not r.finished:
 					r.finished = true
 					r.finish_time = time
 			r.action = {"k": "wait", "t": 0.4}
@@ -551,8 +558,9 @@ func _num(r: Robot, s) -> float:
 		"direction": return r.ang
 		"vie": return r.hp
 		"energie", "énergie": return r.energy
-		"sac": return float(r.bag)
-		"bois": return float(r.wood)
+		"sac": return float(bag_size(r))
+		"bois", "pierre", "nourriture", "eau": return float(r.stock.get(t.to_lower(), 0))
+		"métal", "metal": return float(r.stock.get("métal", 0))
 	return float(r.vars.get(t, 0.0))
 
 
@@ -578,7 +586,7 @@ func _val(r: Robot, v) -> Variant:
 	var tn := t.replace(",", ".")
 	if tn.is_valid_float():
 		return tn.to_float()
-	if ["x", "y", "direction", "vie", "energie", "énergie", "sac", "bois"].has(t.to_lower()) or r.vars.has(t):
+	if ["x", "y", "direction", "vie", "energie", "énergie", "sac", "metal"].has(t.to_lower()) or RESOURCES.has(t.to_lower()) or r.vars.has(t):
 		return _num(r, t)
 	return t.substr(0, 60)
 
@@ -727,9 +735,9 @@ func _sense(r: Robot, what: String, angle_deg: float, max_gap: float) -> bool:
 			for c in map["rocks"]:
 				if _ray_circle(r.pos, d, c, ROCK_R + R, max_gap):
 					return true
-		"arbre":
-			for t in trees:
-				if _ray_circle(r.pos, d, t["p"], TREE_R + R, max_gap):
+		"arbre", "rocher", "buisson", "mine", "lac":
+			for t in sources:
+				if t["k"] == what and t["w"] != 0 and _ray_circle(r.pos, d, t["p"], SOURCES[what]["r"] + R, max_gap):
 					return true
 		"hopital":
 			for h in map["hospitals"]:
@@ -763,9 +771,9 @@ func _on(r: Robot, what: String) -> bool:
 			for c in map["rocks"]:
 				if r.pos.distance_to(c) < R + ROCK_R + 2.0:
 					return true
-		"arbre":
-			for t in trees:
-				if r.pos.distance_to(t["p"]) <= REACH:
+		"arbre", "rocher", "buisson", "mine", "lac":
+			for t in sources:
+				if t["k"] == what and r.pos.distance_to(t["p"]) <= reach(what):
 					return true
 		"mur":
 			for w in map["walls"]:
@@ -894,12 +902,14 @@ func _progress(r: Robot, dt: float) -> void:
 			a["t"] -= dt
 			if a["t"] <= 0.0:
 				r.action = {}
-				var t = _tree_near(r)
-				if t != null and r.bag < BAG_MAX:
-					t["w"] -= 1
-					r.bag += 1
-					if t["w"] <= 0:
-						t["t"] = TREE_REGROW
+				var t = _source_near(r)
+				if t != null and bag_size(r) < BAG_MAX:
+					var res: String = SOURCES[t["k"]]["res"]
+					r.cargo[res] = int(r.cargo.get(res, 0)) + 1
+					if t["w"] > 0:
+						t["w"] -= 1
+						if t["w"] == 0:
+							t["t"] = SOURCES[t["k"]]["regrow"]
 		"goto":
 			_progress_goto(r, a, dt)
 		"repair":
@@ -939,9 +949,10 @@ func _blocked(r: Robot, old: Vector2, new: Vector2, walls_only: bool) -> bool:
 		var dn: float = new.distance_to(c)
 		if dn < R + ROCK_R and dn < old.distance_to(c) - 1e-6:
 			return true
-	for t in trees:
+	for t in sources:
 		var dn: float = new.distance_to(t["p"])
-		if dn < R + TREE_R and dn < old.distance_to(t["p"]) - 1e-6:
+		var sr: float = SOURCES[t["k"]]["r"]
+		if dn < R + sr and dn < old.distance_to(t["p"]) - 1e-6:
 			return true
 	if mode == "combat":
 		for o in robots:
@@ -1065,7 +1076,7 @@ func snapshot() -> Dictionary:
 		rs.append([snappedf(r.pos.x, 0.1), snappedf(r.pos.y, 0.1), snappedf(r.ang, 0.1), int(ceil(r.hp)), fl,
 			int(r.energy), r.cur_blocks, r.kills, snappedf(r.jump_h, 0.01), r.deaths,
 			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01),
-			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), r.bag, r.wood,
+			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), bag_size(r), r.stock.duplicate(),
 			r.say, _vars_out(r), r.log, _lists_out(r)])
 		if has_checkpoints:
 			rs.back().append(r.checkpoint)
@@ -1076,7 +1087,7 @@ func snapshot() -> Dictionary:
 		var velocity: Vector2 = s["v"]
 		shot_angles.append(snappedf(rad_to_deg(velocity.angle()), 0.1))
 	return {"ph": phase, "cd": countdown, "t": time, "tl": maxf(0.0, duration - time), "r": rs, "s": ss,
-		"sa": shot_angles, "tr": trees.map(func(t: Dictionary) -> int: return int(t["w"]))}
+		"sa": shot_angles, "tr": sources.map(func(t: Dictionary) -> int: return int(t["w"]))}
 
 
 ## Classement final. ranking : [{id, name, team, txt}] ; teams : [{team, name, score}]
@@ -1113,13 +1124,13 @@ func results() -> Dictionary:
 				return a.finished
 			if a.finished:
 				return a.finish_time < b.finish_time
-			return a.wood > b.wood)
+			return stock_total(a) > stock_total(b))
 		var n := list.size()
 		for i in n:
 			var r: Robot = list[i]
-			var txt := ("objectif atteint en %.2f s" % r.finish_time) if r.finished else "%d bois rapporté(s)" % r.wood
+			var txt := ("objectif atteint en %.2f s" % r.finish_time) if r.finished else "%d ressource(s) rapportée(s)" % stock_total(r)
 			ranking.append({"id": r.id, "name": r.name, "team": r.team, "txt": txt})
-			team_scores[r.team] = team_scores.get(r.team, 0) + r.wood
+			team_scores[r.team] = team_scores.get(r.team, 0) + stock_total(r)
 	else:
 		list.sort_custom(func(a: Robot, b: Robot) -> bool:
 			if a.kills != b.kills:
@@ -1151,7 +1162,7 @@ func _visible(r: Robot, what: String) -> bool:
 		"hopital": return mode == "combat" and not map["hospitals"].is_empty()
 		"mur": return true
 		"obstacle": return not map["rocks"].is_empty()
-		"arbre": return _nearest_tree(r) != null
+		"arbre", "rocher", "buisson", "mine", "lac": return _nearest_source(r, what) != null
 		"trou": return not map["holes"].is_empty()
 	return false
 
@@ -1206,8 +1217,8 @@ func _goto_target(r: Robot, dest: String):
 			return e.pos if e != null else null
 		"centre":
 			return Vector2(Maps.SIZE / 2.0, Maps.SIZE / 2.0)
-		"arbre":
-			var t = _nearest_tree(r)
+		"arbre", "rocher", "buisson", "mine", "lac":
+			var t = _nearest_source(r, dest)
 			return t["p"] if t != null else null
 		"base":
 			var dp: Rect2 = map["depot"]
@@ -1221,8 +1232,8 @@ func _goto_arrived(r: Robot, dest: String, target: Vector2) -> bool:
 			return r.pos.distance_to(target) < 8.0
 		"ennemi":
 			return r.pos.distance_to(target) < R * 2.0 + 60.0 and _line_clear(r.pos, target)
-		"arbre":
-			return r.pos.distance_to(target) < REACH - 4.0
+		"arbre", "rocher", "buisson", "mine", "lac":
+			return r.pos.distance_to(target) < reach(dest) - 4.0
 		"base":
 			return _on_depot(r)
 	return r.pos.distance_to(target) < 8.0
@@ -1288,8 +1299,8 @@ func _nav_build() -> void:
 			for k in map["rocks"]:
 				if c.distance_to(k) < R + ROCK_R + 2.0:
 					b = 1
-			for k in map["trees"]:
-				if c.distance_to(k) < R + TREE_R + 2.0:
+			for k in map["sources"]:
+				if c.distance_to(k[1]) < R + float(SOURCES[k[0]]["r"]) + 2.0:
 					b = 1
 			_nav[y * _nav_n + x] = b
 
@@ -1322,8 +1333,8 @@ func _nav_point_free(p: Vector2) -> bool:
 	for k in map["rocks"]:
 		if p.distance_to(k) < R + ROCK_R + 1.0:
 			return false
-	for k in map["trees"]:
-		if p.distance_to(k) < R + TREE_R + 1.0:
+	for k in map["sources"]:
+		if p.distance_to(k[1]) < R + float(SOURCES[k[0]]["r"]) + 1.0:
 			return false
 	return true
 
@@ -1418,25 +1429,57 @@ func _nav_path(a: Vector2, b: Vector2) -> Array:
 
 # ---------------------------------------------------------------- recolte
 
-## L'arbre (avec du bois) le plus proche, ou null.
-func _nearest_tree(r: Robot):
+## La source (non vide) la plus proche, ou null. kind "" : n'importe laquelle.
+func _nearest_source(r: Robot, kind: String = ""):
 	var best = null
 	var bd := INF
-	for t in trees:
-		if t["w"] > 0:
-			var d: float = r.pos.distance_to(t["p"])
+	for t in sources:
+		if t["w"] != 0 and (kind == "" or t["k"] == kind):
+			var d: float = r.pos.distance_to(t["p"]) - float(SOURCES[t["k"]]["r"])
 			if d < bd:
 				best = t
 				bd = d
 	return best
 
 
-## Un arbre avec du bois a portee (pour recolter), ou null.
-func _tree_near(r: Robot):
-	var t = _nearest_tree(r)
-	if t != null and r.pos.distance_to(t["p"]) <= REACH:
+## Une source (non vide) a portee, pour recolter, ou null.
+func _source_near(r: Robot):
+	var t = _nearest_source(r)
+	if t != null and r.pos.distance_to(t["p"]) <= reach(t["k"]):
 		return t
 	return null
+
+
+## Distance (centre a centre) pour recolter sur cette source.
+static func reach(kind: String) -> float:
+	return R + float(SOURCES[kind]["r"]) + REACH_GAP
+
+
+static func bag_size(r: Robot) -> int:
+	var n := 0
+	for k in r.cargo:
+		n += int(r.cargo[k])
+	return n
+
+
+static func stock_total(r: Robot) -> int:
+	var n := 0
+	for k in r.stock:
+		n += int(r.stock[k])
+	return n
+
+
+## Objectif de la carte : un nombre (de bois) ou {ressource: quantite}.
+func _goal_met(r: Robot) -> bool:
+	var g = map.get("goal", 0)
+	if g is Dictionary:
+		if g.is_empty():
+			return false
+		for k in g:
+			if int(r.stock.get(k, 0)) < int(g[k]):
+				return false
+		return true
+	return int(g) > 0 and int(r.stock.get("bois", 0)) >= int(g)
 
 
 func _on_depot(r: Robot) -> bool:

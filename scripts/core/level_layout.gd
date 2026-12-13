@@ -31,7 +31,7 @@ func to_map() -> Dictionary:
 		"name": title, "objective": objective, "mode": "race" if mode == Mode.RACE else "combat",
 		"track": [], "walls": world_walls(), "rocks": [], "holes": [], "checkpoints": [],
 		"finish": Rect2(), "starts": [], "hospitals": [], "bases": [],
-		"spawns": [], "trees": [], "depot": Rect2(), "goal": 0,
+		"spawns": [], "sources": [], "depot": Rect2(), "goal": 0,
 	}
 	for node in get_children():
 		var marker := node as LevelMarker

@@ -12,6 +12,7 @@ func _init() -> void:
 	_test_combat()
 	_test_auto()
 	_test_harvest()
+	_test_resources()
 	_test_vars()
 	_test_operators()
 	_test_console()
@@ -132,7 +133,7 @@ func _test_campaign_tracks() -> void:
 		[260, "S", 295, "D", 410, "S", 70, "D", 375, "S", 155, "D", 210],
 	]
 	var courses := Maps.course_ids()
-	check(courses.size() == routes.size() and Maps.ids().size() == 12, "10 courses, 1 arene et 1 recolte")
+	check(courses.size() == routes.size() and Maps.ids().size() == 13, "10 courses, 1 arene et 2 recoltes")
 	for i in mini(courses.size(), routes.size()):
 		var sim := Simulation.new()
 		sim.setup(courses[i], 120.0)
@@ -226,6 +227,26 @@ func _test_auto() -> void:
 	check(sim3.robots[0].pos.distance_to(sim3.robots[1].pos) < 120.0, "aller vers l'ennemi (%s)" % sim3.robots[0].pos)
 
 
+func _test_resources() -> void:
+	print("Recolte : les 5 ressources")
+	var sim := Simulation.new()
+	sim.setup("recolte_2", 400.0)
+	var prog: Array = []
+	for kind in ["arbre", "rocher", "buisson", "mine", "lac"]:
+		prog.append(BlockDefs.make("goto", {"d": kind}))
+		var fill := BlockDefs.make("until", {"cond": {"w": "cmp", "a": "sac", "o": "=", "b": "5"}})
+		fill["c"].append(BlockDefs.make("harvest"))
+		prog.append(fill)
+		prog.append(BlockDefs.make("goto", {"d": "base"}))
+		prog.append(BlockDefs.make("deposit"))
+	sim.add_robot("a", "Recolteur", 0, BlockDefs.sanitize(prog))
+	sim.start(true)
+	run(sim, 400.0)
+	var r: Simulation.Robot = sim.robots[0]
+	check(r.finished, "5 de chaque ressource rapportes (%s, %.1f s)" % [r.stock, r.finish_time])
+	check(sim._num(r, "métal") == 5.0 and sim._num(r, "eau") == 5.0, "variables metal et eau")
+
+
 func _test_harvest() -> void:
 	print("Recolte")
 	var sim := Simulation.new()
@@ -242,10 +263,10 @@ func _test_harvest() -> void:
 	sim.start(true)
 	run(sim, 300.0)
 	var r: Simulation.Robot = sim.robots[0]
-	check(r.finished and r.wood >= 10, "rapporte 10 bois (%d bois, %.1f s)" % [r.wood, r.finish_time])
+	check(r.finished and int(r.stock.get("bois", 0)) >= 10, "rapporte 10 bois (%s, %.1f s)" % [r.stock, r.finish_time])
 	check(sim.phase == "ended", "partie finie quand l'objectif est atteint")
 	var snap := sim.snapshot()
-	check(snap["r"][0].size() == 22 and snap["tr"].size() == sim.map["trees"].size(), "snapshot recolte")
+	check(snap["r"][0].size() == 22 and snap["tr"].size() == sim.map["sources"].size(), "snapshot recolte")
 
 
 func _test_vars() -> void:

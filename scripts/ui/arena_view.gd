@@ -384,7 +384,7 @@ func _draw_texts(off: Vector2, s: float) -> void:
 			draw_rect(Rect2(bp, Vector2(bw * float(r[3]) / Simulation.MAX_HP, 4)), Color("2bb673"))
 			draw_rect(Rect2(bp + Vector2(0, 5), Vector2(bw * float(r[5]) / 100.0, 3)), Color("4cc9f0"))
 		if _map["mode"] == "harvest" and r.size() > 17:
-			var ht := "sac %d/%d  -  %d bois" % [int(r[16]), Simulation.BAG_MAX, int(r[17])]
+			var ht := "sac %d/%d" % [int(r[16]), Simulation.BAG_MAX]
 			var hw := _font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			var hp := sp + Vector2(-hw / 2.0, (Simulation.R + 16.0) * s)
 			draw_string_outline(_font, hp, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0, 0, 0, 0.8))
@@ -447,18 +447,51 @@ func _draw_harvest_map() -> void:
 	var tr: Array = []
 	if mid >= 0 and Net.sims.has(mid):
 		tr = Net.sims[mid]["snap"].get("tr", [])
-	var trees: Array = _map["trees"]
-	for i in trees.size():
-		var p: Vector2 = trees[i]
-		var w: int = int(tr[i]) if i < tr.size() else Simulation.TREE_WOOD
-		draw_circle(p + Vector2(0, 6), Simulation.TREE_R, Color(0, 0, 0, 0.15))
-		draw_rect(Rect2(p + Vector2(-6, -4), Vector2(12, 18)), Color("7a4a2c"))
-		if w <= 0:
-			draw_circle(p + Vector2(0, -4), 8.0, Color("a0682d"))
-			continue
-		var k := 0.6 + 0.4 * float(w) / Simulation.TREE_WOOD
-		draw_circle(p + Vector2(0, -14), Simulation.TREE_R * k, Color("2d6a4f"))
-		draw_circle(p + Vector2(-6, -20), Simulation.TREE_R * 0.6 * k, Color("40916c"))
+	var srcs: Array = _map["sources"]
+	for i in srcs.size():
+		var kind: String = srcs[i][0]
+		var p: Vector2 = srcs[i][1]
+		var full: int = Simulation.SOURCES[kind]["w"]
+		var w: int = int(tr[i]) if i < tr.size() else full
+		_draw_source(kind, p, w, full)
+
+
+## Une source de ressource (vide : souche, trou...).
+func _draw_source(kind: String, p: Vector2, w: int, full: int) -> void:
+	var rad: float = Simulation.SOURCES[kind]["r"]
+	var k := 1.0 if full <= 0 else 0.6 + 0.4 * float(maxi(w, 0)) / full
+	draw_circle(p + Vector2(0, 6), rad, Color(0, 0, 0, 0.15))
+	match kind:
+		"arbre":
+			draw_rect(Rect2(p + Vector2(-6, -4), Vector2(12, 18)), Color("7a4a2c"))
+			if w == 0:
+				draw_circle(p + Vector2(0, -4), 8.0, Color("a0682d"))
+				return
+			draw_circle(p + Vector2(0, -14), rad * k, Color("2d6a4f"))
+			draw_circle(p + Vector2(-6, -20), rad * 0.6 * k, Color("40916c"))
+		"rocher":
+			if w == 0:
+				draw_circle(p, 7.0, Color("8d8d8d"))
+				return
+			draw_circle(p, rad * k, Color("6c757d"))
+			draw_circle(p + Vector2(-7, -7), rad * 0.5 * k, Color("adb5bd"))
+		"buisson":
+			if w == 0:
+				draw_circle(p, 6.0, Color("6b8e23"))
+				return
+			draw_circle(p, rad * k, Color("38b000"))
+			for b in [Vector2(-7, -5), Vector2(6, -2), Vector2(0, 7)]:
+				draw_circle(p + b * k, 3.5, Color("e63946"))
+		"mine":
+			draw_circle(p, rad, Color("495057"))
+			draw_rect(Rect2(p + Vector2(-13, -6), Vector2(26, 22)), Color("212529"))
+			draw_rect(Rect2(p + Vector2(-15, -10), Vector2(30, 5)), Color("8a5a2b"))
+			if w != 0:
+				for b in [Vector2(-14, -18), Vector2(10, -16), Vector2(16, 4)]:
+					draw_circle(p + b, 4.0 * k, Color("c0c0d8"))
+		"lac":
+			draw_circle(p, rad, Color("4cc9f0"))
+			draw_circle(p + Vector2(-8, -8), rad * 0.55, Color("90e0ef"))
 
 
 ## Bulle "dire" au-dessus du robot (bas de la pointe en bottom).

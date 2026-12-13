@@ -12,7 +12,7 @@ static func ids() -> Array[String]:
 	for scene in CATALOG.arenas:
 		if scene != null:
 			result.append(_id(scene))
-	result.append("recolte_1")   # carte de recolte dessinee dans le code
+	result.append_array(["recolte_1", "recolte_2"])   # cartes de recolte dessinees dans le code
 	return result
 
 
@@ -67,6 +67,9 @@ static func _read(requested: String) -> Dictionary:
 	if id == "recolte_1":
 		_cache[id] = _harvest_1(id)
 		return _cache[id]
+	if id == "recolte_2":
+		_cache[id] = _harvest_2(id)
+		return _cache[id]
 	return _read(course_ids()[0])
 
 
@@ -75,7 +78,7 @@ static func _base(id: String) -> Dictionary:
 		"id": id, "name": "Récolte : premiers pas", "mode": "harvest",
 		"walls": LevelLayout.world_walls(), "track": [], "rocks": [], "holes": [],
 		"checkpoints": [], "starts": [], "hospitals": [], "bases": [], "spawns": [],
-		"trees": [], "depot": Rect2(), "goal": 0, "finish": Rect2(),
+		"sources": [], "depot": Rect2(), "goal": 0, "finish": Rect2(),
 	}
 
 
@@ -85,13 +88,37 @@ static func _harvest_1(id: String) -> Dictionary:
 	var m := _base(id)
 	m["depot"] = Rect2(40, 420, 130, 160)
 	m["goal"] = 10
+	m["objective"] = "Rapporte 10 bois à la base."
 	m["walls"].append(Rect2(330, 330, 30, 340))   # une barriere a contourner
-	m["trees"] = [
+	for p in [
 		Vector2(470, 200), Vector2(500, 800),
 		Vector2(660, 170), Vector2(760, 240), Vector2(870, 160),
 		Vector2(690, 380), Vector2(820, 420), Vector2(920, 330),
 		Vector2(650, 560), Vector2(780, 620), Vector2(910, 560),
 		Vector2(700, 780), Vector2(840, 820), Vector2(920, 700),
-	]
+	]:
+		m["sources"].append(["arbre", p])
 	m["spawns"] = [Vector2(105, 500)]
+	return m
+
+
+## Recolte, scenario 2 : les 5 ressources, rapporter 5 de chaque.
+static func _harvest_2(id: String) -> Dictionary:
+	var m := _base(id)
+	m["name"] = "Récolte : toutes les ressources"
+	m["depot"] = Rect2(435, 420, 130, 160)
+	m["goal"] = {"bois": 5, "pierre": 5, "nourriture": 5, "métal": 5, "eau": 5}
+	m["objective"] = "Rapporte 5 bois, 5 pierres, 5 nourritures, 5 métal et 5 eau à la base."
+	m["spawns"] = [Vector2(500, 640)]
+	for p in [Vector2(120, 140), Vector2(220, 110), Vector2(150, 260), Vector2(270, 230)]:
+		m["sources"].append(["arbre", p])
+	for p in [Vector2(760, 130), Vector2(870, 200), Vector2(780, 260)]:
+		m["sources"].append(["rocher", p])
+	for p in [Vector2(130, 760), Vector2(230, 840), Vector2(110, 880), Vector2(260, 720)]:
+		m["sources"].append(["buisson", p])
+	for p in [Vector2(860, 800), Vector2(760, 880)]:
+		m["sources"].append(["mine", p])
+	m["sources"].append(["lac", Vector2(500, 150)])
+	m["walls"].append(Rect2(330, 330, 30, 340))
+	m["walls"].append(Rect2(640, 330, 30, 340))
 	return m

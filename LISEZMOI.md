@@ -99,6 +99,7 @@ avec un classement commun par temps d'arrivée.
 | Course | Atteindre la ligne à damier après les éventuelles balises | **Moins le programme a de blocs, plus le robot va vite** : x1.9 avec 3 blocs, x1.0 avec 12, x0.4 à partir de 20. Le programme est figé au départ en compétition. |
 | Course avec obstacles | Franchir les rochers et les trous | Le robot peut **sauter** au-dessus des rochers et des trous. Après une chute, il repart du départ. Les parois des couloirs restent infranchissables. |
 | Combat | Détruire les robots adverses | Tir : 25 dégâts. Le bouclier bloque les tirs mais consomme de l'énergie. Les hôpitaux soignent. Un robot détruit réapparaît 3 s plus tard, et son programme recommence. **Pendant le match, l'élève peut modifier son programme puis cliquer sur « Envoyer au robot ».** |
+| Récolte | Rapporter des ressources à la base | 5 ressources : **bois** (arbres), **pierre** (rochers), **nourriture** (buissons), **métal** (mines), **eau** (lac, sans fin). « récolter » prend 1 ressource par seconde sur la source à portée ; le sac contient 5 ressources ; « déposer à la base » vide le sac. Variables : sac, bois, pierre, nourriture, métal, eau. Les sources vides repoussent. |
 
 En test individuel de combat, un mannequin sert de cible.
 
@@ -118,7 +119,7 @@ Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas 
 - **Actions** : tirer, sortir le bouclier, ranger le bouclier.
 - **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.
 - **Conditions, comme Scratch** : les blocs `si … alors`, `si … alors … sinon`, `répéter jusqu'à …`, `attendre jusqu'à …` ont une case hexagonale. On y glisse :
-  - un **capteur** (hexagonal) : `[mur ▾] [juste devant ▾] ?` (obstacle, trou en course ; ennemi en combat ; arbre en récolte). « juste devant » = au contact (30 pas), « devant » = sans limite ; aussi derrière, à gauche, à droite (par rapport au robot), au-dessus, en dessous (haut / bas de l'écran). Niveau Auto : en plus « visible » (n'importe quelle direction). Les murs cachent les ennemis.
+  - un **capteur** (hexagonal) : `[mur ▾] [juste devant ▾] ?` (obstacle, trou en course ; ennemi en combat ; arbre, rocher, buisson, mine, lac en récolte). « juste devant » = au contact (30 pas), « devant » = sans limite ; aussi derrière, à gauche, à droite (par rapport au robot), au-dessus, en dessous (haut / bas de l'écran). Niveau Auto : en plus « visible » (n'importe quelle direction). Les murs cachent les ennemis.
   - un **capteur avec distance** : `[mur ▾] [devant ▾] à moins de (100) pas ?` : on choisit jusqu'où le robot regarde (nombre ou variable).
   - un **opérateur** : `… < …`, `… > …`, `… = …`, `… et …`, `… ou …`, `non …`.
   - Les cases de nombre acceptent des blocs ronds : variables, calculs `+ - × ÷`, et `regrouper … et …` (texte bout à bout).

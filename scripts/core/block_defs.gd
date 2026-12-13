@@ -37,7 +37,7 @@ const CATEGORIES := [
 ## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon), "hat" (evenement)
 const DEFS := {
 	"start": {"cat": "evenements", "text": "quand le programme est lancé", "p": {}, "shape": "hat"},
-	"goto": {"cat": "auto", "text": "aller à {d}", "p": {"d": "hopital"}},
+	"goto": {"cat": "auto", "text": "aller {d}", "p": {"d": "hopital"}},
 	"repair": {"cat": "auto", "text": "aller à l'hôpital et se réparer", "p": {}},
 	"aim": {"cat": "auto", "text": "tirer sur l'ennemi le plus proche", "p": {}},
 	"harvest": {"cat": "recolte", "text": "récolter", "p": {}},
@@ -100,8 +100,10 @@ const REP_DEFAULTS := {"num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v"
 
 ## Listes de choix pour certains parametres : [valeur, texte affiche]
 const CHOICES := {
-	"d": [["hopital", "l'hôpital"], ["ennemi", "l'ennemi le plus proche"], ["centre", "le centre"],
-		["arbre", "l'arbre le plus proche"], ["base", "la base"]],
+	"d": [["hopital", "à l'hôpital"], ["ennemi", "à l'ennemi le plus proche"], ["centre", "au centre"],
+		["arbre", "à l'arbre le plus proche"], ["rocher", "au rocher le plus proche"],
+		["buisson", "au buisson le plus proche"], ["mine", "à la mine la plus proche"], ["lac", "au lac"],
+		["base", "à la base"]],
 }
 
 ## Niveaux : categories visibles dans la palette.
@@ -119,9 +121,11 @@ const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat
 	"shield_on": ["combat"], "shield_off": ["combat"], "harvest": ["harvest"], "deposit": ["harvest"]}
 ## Variables du robot par mode : course = x, y ; combat = + vie, energie ; recolte = tout.
 const VAR_MODES := {"vie": ["combat", "harvest"], "énergie": ["combat", "harvest"],
-	"sac": ["harvest"], "bois": ["harvest"], "direction": ["harvest"]}
-const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "base": ["harvest"]}
-const WHAT_MODES := {"hopital": ["combat"], "allie": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "obstacle": ["race"], "trou": ["race"]}
+	"sac": ["harvest"], "bois": ["harvest"], "pierre": ["harvest"], "nourriture": ["harvest"], "métal": ["harvest"], "eau": ["harvest"], "direction": ["harvest"]}
+const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "rocher": ["harvest"], "buisson": ["harvest"],
+	"mine": ["harvest"], "lac": ["harvest"], "base": ["harvest"]}
+const WHAT_MODES := {"hopital": ["combat"], "allie": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "rocher": ["harvest"], "buisson": ["harvest"],
+	"mine": ["harvest"], "lac": ["harvest"], "obstacle": ["race"], "trou": ["race"]}
 
 ## Zone speciale (pilote auto) : visible dans n'importe quelle direction.
 const ZONE_VISIBLE := 12
@@ -137,6 +141,10 @@ const WHAT_OPTIONS := [
 	["arbre", "arbre"],
 	["hopital", "hôpital"],
 	["allie", "allié"],
+	["rocher", "rocher"],
+	["buisson", "buisson"],
+	["mine", "mine"],
+	["lac", "lac"],
 ]
 ## Zones : index pair = "juste" (contact), impair = a distance (sans limite).
 ## devant / derriere / a gauche / a droite : par rapport au robot (la ou il regarde).
@@ -152,7 +160,7 @@ const ZONE_OPTIONS := [
 	"sur la case",
 ]
 ## Variables du robot (lecture seule), toujours proposees dans les comparaisons.
-const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "x", "y", "direction"]
+const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "pierre", "nourriture", "métal", "eau", "x", "y", "direction"]
 const MAX_VARS := 30
 ## Listes du robot (lecture seule). Combat : meme numero = meme robot dans les 3 listes.
 const BUILTIN_LISTS := ["ennemis", "vie des ennemis", "énergie des ennemis",
@@ -173,7 +181,8 @@ const PALETTE := {
 	],
 	## 3e element (facultatif) : seulement dans ce niveau
 	"recolte": [
-		["goto", {"d": "arbre"}, "auto"], ["goto", {"d": "base"}, "auto"],
+		["goto", {"d": "arbre"}, "auto"], ["goto", {"d": "rocher"}, "auto"], ["goto", {"d": "buisson"}, "auto"],
+		["goto", {"d": "mine"}, "auto"], ["goto", {"d": "lac"}, "auto"], ["goto", {"d": "base"}, "auto"],
 		["harvest", {}], ["deposit", {}],
 	],
 	"mouvement": [
@@ -601,7 +610,7 @@ static func _san_rep(n: Dictionary, depth: int) -> Dictionary:
 
 static func clean_var_name(n) -> String:
 	var t := str(n).strip_edges().substr(0, 20)
-	if t == "" or t.is_valid_float() or BUILTIN_VARS.has(t.to_lower()) or t.to_lower() == "energie":
+	if t == "" or t.is_valid_float() or BUILTIN_VARS.has(t.to_lower()) or ["energie", "metal"].has(t.to_lower()):
 		return ""
 	return t
 

@@ -698,7 +698,7 @@ func _refresh_scores() -> void:
 				if int(r[11]) > 0:
 					line += " - %d chute(s)" % int(r[11])
 			elif r.size() > 17 and Maps.mode_of(sim["info"]["map"]) == "harvest":
-				line += "%d bois rapporté(s), sac %d" % [int(r[17]), int(r[16])]
+				line += "%s, sac %d" % [StudentScreen.stock_text(r[17], Maps.get_map(sim["info"]["map"])["goal"]), int(r[16])]
 				if int(r[4]) & 8:
 					line += " - objectif en %.2f s" % float(r[10])
 			else:

@@ -524,6 +524,20 @@ func _list_value(n: String, r: Array):
 	return "[" + ", ".join(items) + "]"
 
 
+## "bois 3/5, pierre 0/5..." (objectif : un nombre de bois ou {ressource: quantite}).
+static func stock_text(stock, goal) -> String:
+	var st: Dictionary = stock if stock is Dictionary else {}
+	var g: Dictionary = goal if goal is Dictionary else ({"bois": int(goal)} if int(goal) > 0 else {})
+	var parts: PackedStringArray = []
+	for k in Simulation.RESOURCES:
+		var have := int(st.get(k, 0))
+		if g.has(k):
+			parts.append("%s %d/%d" % [k, have, int(g[k])])
+		elif have > 0:
+			parts.append("%s %d" % [k, have])
+	return ", ".join(parts) if not parts.is_empty() else "rien à la base"
+
+
 func _var_value(n: String, r: Array) -> String:
 	if r.size() < 20:
 		return "-"
@@ -534,7 +548,8 @@ func _var_value(n: String, r: Array) -> String:
 		"vie": return str(int(r[3]))
 		"énergie": return str(int(r[5]))
 		"sac": return str(int(r[16]))
-		"bois": return str(int(r[17]))
+		"bois", "pierre", "nourriture", "métal", "eau":
+			return str(int((r[17] as Dictionary).get(n, 0))) if r[17] is Dictionary else "0"
 	var vs: Dictionary = r[19]
 	return Simulation.fmt_num(float(vs.get(n, 0.0)))
 
@@ -650,8 +665,8 @@ func _refresh_info() -> void:
 	if idx >= 0 and not snap.is_empty():
 		var r: Array = snap["r"][idx]
 		if Maps.mode_of(sim["info"]["map"]) == "harvest" and r.size() > 17:
-			t += "Sac : %d / %d - Bois rapporté : %d / %d" % [int(r[16]), Simulation.BAG_MAX, int(r[17]),
-				int(Maps.get_map(sim["info"]["map"])["goal"])]
+			t += "Sac : %d / %d - %s" % [int(r[16]), Simulation.BAG_MAX,
+				stock_text(r[17], Maps.get_map(sim["info"]["map"])["goal"])]
 			if int(r[4]) & 8:
 				t += " - [color=#8ac926]OBJECTIF ATTEINT en %.2f s ![/color]" % float(r[10])
 			t += "\n"
