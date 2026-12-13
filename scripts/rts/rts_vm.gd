@@ -1042,6 +1042,8 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 		"owner_of":
 			var o := _ent(c, n.get("a"))
 			return float(o.owner) if o != null else -1.0
+		"me_task_is":
+			return me != null and me.kind == "unit" and sim.task_is(me, str(n.get("tk", "inactif")))
 		"task_is":
 			var o := _ent(c, n.get("a"))
 			return o != null and o.owner == pid and o.kind == "unit" and sim.task_is(o, str(n.get("tk", "")))
