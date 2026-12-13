@@ -72,7 +72,9 @@ const LEVEL_CATS := {
 const CAT_MODES := {"actions": ["combat"], "recolte": ["harvest"]}
 const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"], "harvest": ["harvest"], "deposit": ["harvest"]}
-const VAR_MODES := {"vie": ["combat"], "énergie": ["combat"], "sac": ["harvest"], "bois": ["harvest"]}
+## Variables du robot par mode : course = x, y ; combat = + vie, energie ; recolte = tout.
+const VAR_MODES := {"vie": ["combat", "harvest"], "énergie": ["combat", "harvest"],
+	"sac": ["harvest"], "bois": ["harvest"], "direction": ["harvest"]}
 const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "base": ["harvest"]}
 const WHAT_MODES := {"ennemi": ["combat"], "arbre": ["harvest"], "obstacle": ["race"], "trou": ["race"]}
 
