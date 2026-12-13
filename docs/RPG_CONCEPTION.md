@@ -238,7 +238,7 @@ On reprend les scénarios du §42. Chacun devient un test automatique sans affic
 
 Le jeu charge automatiquement les PNG par identifiant. Les dessins de secours servent si un fichier manque.
 
-Format commun : PNG à fond transparent, vue de dessus légèrement de face (comme les bâtiments du RTS), style cartoon des Gloupons, contours épais, couleurs vives.
+Les sprites sont des PNG à fond transparent, en vue de dessus légèrement de face (comme les bâtiments du RTS), dans le style cartoon des Gloupons.
 
 | Dossier | Nom du fichier | Taille | Contenu |
 |---|---|---|---|
@@ -248,7 +248,8 @@ Format commun : PNG à fond transparent, vue de dessus légèrement de face (com
 | `assets/rpg/animations/monstres/` | `<id du monstre>.png` | 384 × 128 | Trois cases horizontales : repos, déplacement, attaque |
 | `assets/rpg/animations/familiers/` | `<id du familier>.png` | 192 × 64 | Trois cases horizontales : repos, déplacement 1, déplacement 2 |
 | `assets/rpg/objets/` | `<id de l'objet>.png` (ex. `potion_vie_1`, `epee_1`, `torse_lourde_1`, `gelee`, `or`) | 64 × 64 | L'objet seul, centré |
-| `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `mur.png`, `fleurs.png`, `sable.png`, `neige.png`, `boue.png`, `rocher.png` | 64 × 64, raccordables | Une case de sol par type (prévu, pas encore branché) |
+| `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `sable.png`, `neige.png`, `boue.png` | 256 × 256, raccordables | Textures continues pour les sols, les chemins et l’eau animée |
+| `assets/rpg/tuiles/` | Arbres, rochers, remparts, fleurs et petits décors | PNG transparents, taille variable | Les arbres, rochers et remparts se superposent aux personnages selon leur profondeur |
 
 La liste complète des identifiants est dans `rpg/regles.json` (sections `monstres`, `pnj`, `objets`).
 

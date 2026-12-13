@@ -2,8 +2,7 @@ class_name RpgView
 extends Control
 ## Dessin du monde du mode Jeu de role (vue de dessus). Ne connait que la vue envoyee par le monde
 ## (rows compactes) et le terrain par secteurs. La camera suit le Gloupon du joueur.
-## Graphismes provisoires dessines par le code : si une image existe dans res://assets/rpg/...,
-## elle est utilisee a la place (voir docs/RPG_CONCEPTION.md, fiche des images).
+## Les textures de carte et les sprites sont dans res://assets/rpg/.
 
 signal clicked_ground(p: Vector2)
 signal clicked_ent(id: int, kind: String)
@@ -11,6 +10,12 @@ signal hovered(id: int)
 
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const GLOUPON_DIRECTIONS := preload("res://assets/sprites/gloupon_directions.png")
+const TERRAIN_SHADER := preload("res://scripts/rpg/rpg_terrain.gdshader")
+const TERRAIN_PATH := "res://assets/rpg/tuiles/"
+const TERRAIN_MATERIALS := [&"herbe", &"foret", &"boue", &"sable", &"neige", &"chemin", &"pave", &"eau"]
+const TREES := [["chene", "arbre_ronde", "erable"], ["saule", "cypres", "paletuvier"],
+	["chene", "arbre_ronde", "erable"], ["sapin", "epicea", "pin_givre"]]
+const ROCKS := ["rocher", "rocher", "rocher_sable", "rocher_givre"]
 const CELL := 192.0
 const ACTION_AGE := 15
 const ACTION_KIND := 16
@@ -21,8 +26,11 @@ const LOOK := 20                   # equipement visible (personnages)
 const WORN_TINTS := [Color("c39466"), Color("ef9a6b"), Color("dcb56b"),
 	Color("a1aec4"), Color("c2d4eb"), Color("f0edf5"), Color("73dcff"),
 	Color("c1a0ff"), Color("ff866f"), Color("9bb9ff")]
-const TCOL := {0: Color("7cc35a"), 1: Color("3f8f3a"), 2: Color("3d8fd6"), 3: Color("d8b679"), 4: Color("c9c2b3"),
-	5: Color("8a7a6a"), 6: Color("86c95f"), 7: Color("ecd9a0"), 8: Color("eef3f7"), 9: Color("6f7f4c"), 10: Color("9e9384")}
+const TCOL := {RpgWorld.T_GRASS: Color("91b343"), RpgWorld.T_FOREST: Color("447b3e"),
+	RpgWorld.T_WATER: Color("2599b6"), RpgWorld.T_ROAD: Color("d89b52"),
+	RpgWorld.T_TOWN: Color("e2be86"), RpgWorld.T_WALL: Color("92724a"),
+	RpgWorld.T_FLOWERS: Color("a6c85b"), RpgWorld.T_SAND: Color("efbd77"),
+	RpgWorld.T_SNOW: Color("e1edf6"), RpgWorld.T_MUD: Color("76674a"), RpgWorld.T_ROCK: Color("a48f78")}
 const ROW_KIND := 1
 
 var tile := 32
@@ -30,6 +38,10 @@ var sector := 32
 var w := 192
 var h := 192
 var terr := PackedByteArray()      # cases connues (255 = pas encore chargee)
+var _terrain_pixels := PackedByteArray() # paires [type de sol, biome] lues par le shader
+var _terrain_texture: ImageTexture
+var _terrain_material: ShaderMaterial
+var _terrain_dirty := false
 var cam := Vector2.ZERO
 var zoom := 1.0
 var rows: Array = []
@@ -60,6 +72,17 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	font = ThemeDB.fallback_font
+	_terrain_material = ShaderMaterial.new()
+	_terrain_material.shader = TERRAIN_SHADER
+	for parameter in TERRAIN_MATERIALS:
+		_terrain_material.set_shader_parameter(parameter, _tex(TERRAIN_PATH + str(parameter) + ".png"))
+	var ground := ColorRect.new()
+	ground.name = "Sol"
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground.show_behind_parent = true
+	ground.material = _terrain_material
+	add_child(ground)
+	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func setup(p_w: int, p_h: int, p_tile: int, p_sector: int) -> void:
@@ -69,6 +92,18 @@ func setup(p_w: int, p_h: int, p_tile: int, p_sector: int) -> void:
 	sector = p_sector
 	terr.resize(w * h)
 	terr.fill(255)
+	_terrain_pixels.resize(w * h * 2)
+	_terrain_pixels.fill(0)
+	for i in w * h:
+		_terrain_pixels[i * 2] = 255
+	var biomes := {"marais": 1, "desert": 2, "neige": 3}
+	for region in RpgData.rules().get("regions", []):
+		var biome := int(biomes.get(region["biome"], 0))
+		for y in range(clampi(int(region["y0"]), 0, h), clampi(int(region["y1"]), 0, h)):
+			for x in range(clampi(int(region["x0"]), 0, w), clampi(int(region["x1"]), 0, w)):
+				_terrain_pixels[(y * w + x) * 2 + 1] = biome
+	_terrain_texture = null
+	_terrain_dirty = true
 	mini_img = Image.create(w, h, false, Image.FORMAT_RGB8)
 	mini_img.fill(Color("0f141b"))
 
@@ -79,8 +114,10 @@ func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
 		for x in sector:
 			var gx := sx * sector + x
 			var gy := sy * sector + y
-			if gx < w and gy < h and y * sector + x < data.size():
+			if gx >= 0 and gy >= 0 and gx < w and gy < h and y * sector + x < data.size():
 				terr[gy * w + gx] = data[y * sector + x]
+				_terrain_pixels[(gy * w + gx) * 2] = terr[gy * w + gx]
+				_terrain_dirty = true
 				if mini_img != null:
 					mini_img.set_pixel(gx, gy, TCOL.get(int(data[y * sector + x]), Color("0f141b")))
 
@@ -261,22 +298,37 @@ func _size_of(r: Array) -> float:
 # ------------------------------------------------------------ dessin
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("1b2430"))
-	_draw_terrain()
+	if terr.is_empty():
+		draw_rect(Rect2(Vector2.ZERO, size), Color("0f151b"))
+		return
+	var tl := to_world(Vector2.ZERO)
+	var br := to_world(size)
+	_update_terrain(tl, br)
+	var first := (Vector2i((tl / tile).floor()) - Vector2i.ONE).clamp(Vector2i.ZERO, Vector2i(w, h))
+	var last := (Vector2i((br / tile).ceil()) + Vector2i(1, 2)).clamp(Vector2i.ONE, Vector2i(w, h))
+	var props := _draw_ground_details(Rect2i(first, last - first))
 	var sorted := rows.duplicate()
 	sorted.sort_custom(func(a: Array, b: Array) -> bool:
 		var ka := 0 if str(a[1]) == "drop" else 1
 		var kb := 0 if str(b[1]) == "drop" else 1
 		if ka != kb:
 			return ka < kb
-		return float(a[4]) < float(b[4]))
+		return _pos(a).y < _pos(b).y)
+	var prop_index := 0
 	for r in sorted:
+		if str(r[1]) != "drop":
+			while prop_index < props.size() and _prop_depth(props[prop_index]) <= _pos(r).y:
+				_draw_tall_prop(props[prop_index])
+				prop_index += 1
 		match str(r[1]):
 			"drop": _draw_drop(r)
 			"mob": _draw_mob(r)
 			"npc": _draw_npc(r)
 			"pc": _draw_pc(r)
 			"pet": _draw_pet(r)
+	while prop_index < props.size():
+		_draw_tall_prop(props[prop_index])
+		prop_index += 1
 	for r in sorted:
 		_draw_overhead(r)
 	for f in floating:
@@ -288,74 +340,125 @@ func _draw() -> void:
 		_text_center(p, str(f[1]), fs, col)
 
 
-func _draw_terrain() -> void:
-	var tl := to_world(Vector2.ZERO)
-	var br := to_world(size)
-	var x0 := clampi(int(tl.x / tile) - 1, 0, w - 1)
-	var y0 := clampi(int(tl.y / tile) - 1, 0, h - 1)
-	var x1 := clampi(int(br.x / tile) + 1, 0, w - 1)
-	var y1 := clampi(int(br.y / tile) + 1, 0, h - 1)
-	var ts := tile * zoom
-	for y in range(y0, y1 + 1):
-		for x in range(x0, x1 + 1):
-			var t := terr[y * w + x]
-			var p := to_screen(Vector2(x * tile, y * tile))
-			if t == 255:
-				draw_rect(Rect2(p, Vector2(ts + 1, ts + 1)), Color("0f141b"))
-				continue
-			var col: Color = TCOL.get(int(t), Color.MAGENTA)
-			if t == 0 or t == 6 or t == 7 or t == 8 or t == 9:
-				col = col.darkened(0.04 * float((x * 7 + y * 13) % 3))
-			draw_rect(Rect2(p, Vector2(ts + 1, ts + 1)), col)
-			match int(t):
-				2:
-					var wy := sin(_t * 2.0 + x * 0.7 + y * 0.3) * 3.0 * zoom
-					draw_line(p + Vector2(ts * 0.2, ts * 0.5 + wy), p + Vector2(ts * 0.6, ts * 0.5 + wy), Color(1, 1, 1, 0.35), 2.0)
-				5:
-					draw_rect(Rect2(p + Vector2(1, 1), Vector2(ts - 2, ts * 0.45)), Color("a08f7c"))
-				6:
-					var fc: Color = [Color("ff8a80"), Color("fff176"), Color("ea80fc")][(x + y) % 3]
-					draw_circle(p + Vector2(ts * 0.3, ts * 0.4), 2.5 * zoom, fc)
-					draw_circle(p + Vector2(ts * 0.7, ts * 0.7), 2.5 * zoom, fc)
-				4:
-					if (x + y) % 2 == 0:
-						draw_rect(Rect2(p, Vector2(ts, ts)), Color(1, 1, 1, 0.05))
-	# arbres et rochers (dessines apres pour deborder sur la case du dessus)
-	for y in range(y0, y1 + 1):
-		for x in range(x0, x1 + 1):
-			var tt := terr[y * w + x]
-			if tt == 1:
-				var c := to_screen(Vector2((x + 0.5) * tile, (y + 0.5) * tile))
-				var r := ts * (0.55 + 0.08 * float((x * 31 + y * 17) % 3))
-				match _biome(x, y):
-					"neige":
-						draw_rect(Rect2(c + Vector2(-r * 0.12, ts * 0.1), Vector2(r * 0.24, ts * 0.3)), Color("5d4037"))
-						draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.8, ts * 0.2), c + Vector2(r * 0.8, ts * 0.2),
-							c + Vector2(0, -ts * 0.9)]), Color("2e5d4b"))
-						draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.4, -ts * 0.3), c + Vector2(r * 0.4, -ts * 0.3),
-							c + Vector2(0, -ts * 0.9)]), Color("f5f9fb"))
-					"marais":
-						draw_circle(c + Vector2(0, ts * 0.25), r * 0.3, Color("4e342e"))
-						draw_circle(c + Vector2(0, -ts * 0.1), r, Color("33691e"))
-						draw_circle(c + Vector2(r * 0.3, -ts * 0.2), r * 0.5, Color("558b2f"))
-					_:
-						draw_circle(c + Vector2(0, ts * 0.25), r * 0.3, Color("5d4037"))
-						draw_circle(c + Vector2(0, -ts * 0.1), r, Color("2e7d32"))
-						draw_circle(c + Vector2(-r * 0.3, -ts * 0.25), r * 0.55, Color("43a047"))
-			elif tt == 10:
-				var c := to_screen(Vector2((x + 0.5) * tile, (y + 0.5) * tile))
-				var rc := Color("8d8478") if _biome(x, y) != "neige" else Color("90a4ae")
-				draw_circle(c + Vector2(0, ts * 0.05), ts * 0.48, rc.darkened(0.15))
-				draw_circle(c + Vector2(-ts * 0.12, -ts * 0.08), ts * 0.32, rc)
-				if _biome(x, y) == "neige":
-					draw_circle(c + Vector2(-ts * 0.12, -ts * 0.22), ts * 0.2, Color("f5f9fb"))
+func _update_terrain(tl: Vector2, br: Vector2) -> void:
+	if _terrain_dirty:
+		var data := Image.create_from_data(w, h, false, Image.FORMAT_RG8, _terrain_pixels)
+		if _terrain_texture == null:
+			_terrain_texture = ImageTexture.create_from_image(data)
+			_terrain_material.set_shader_parameter(&"carte", _terrain_texture)
+		else:
+			_terrain_texture.update(data)
+		_terrain_dirty = false
+	_terrain_material.set_shader_parameter(&"origine", tl / tile)
+	_terrain_material.set_shader_parameter(&"etendue", (br - tl) / tile)
+	_terrain_material.set_shader_parameter(&"temps", _motion_time)
 
 
-func _biome(x: int, y: int) -> String:
-	for rg in RpgData.rules().get("regions", []):
-		if x >= int(rg["x0"]) and x < int(rg["x1"]) and y >= int(rg["y0"]) and y < int(rg["y1"]):
-			return str(rg["biome"])
-	return "plaine"
+func _tile_kind(x: int, y: int) -> int:
+	if x < 0 or y < 0 or x >= w or y >= h:
+		return 255
+	return terr[y * w + x]
+
+
+func _tile_variant(x: int, y: int) -> int:
+	return posmod((x * 7297) ^ (y * 6151) ^ (x * y * 31), 997)
+
+
+func _prop_depth(cell: Vector2i) -> float:
+	return (cell.y + 0.73) * tile
+
+
+func _draw_ground_details(bounds: Rect2i) -> Array[Vector2i]:
+	var tall: Array[Vector2i] = []
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var kind := _tile_kind(x, y)
+			var variation := _tile_variant(x, y)
+			var pos := Vector2((x + 0.5) * tile, (y + 0.66) * tile)
+			match kind:
+				RpgWorld.T_FOREST, RpgWorld.T_WALL, RpgWorld.T_ROCK:
+					tall.append(Vector2i(x, y))
+				RpgWorld.T_FLOWERS:
+					_draw_scenery("fleurs", pos, 0.88, 0.42)
+				RpgWorld.T_GRASS:
+					if variation % 19 == 0:
+						_draw_scenery("touffe", pos, 0.63, 0.30)
+				RpgWorld.T_MUD:
+					if variation % 17 == 0:
+						_draw_scenery("roseaux", pos, 0.58, 0.62)
+				RpgWorld.T_SAND:
+					if variation % 29 == 0:
+						_draw_scenery("succulente", pos, 0.59, 0.36)
+				RpgWorld.T_SNOW:
+					if variation % 31 == 0:
+						_draw_scenery("buisson_givre", pos, 0.65, 0.45)
+				RpgWorld.T_WATER:
+					if variation % 6 == 0 and _tile_kind(x, y + 1) == RpgWorld.T_MUD:
+						_draw_scenery("nenuphars", pos, 0.66, 0.43)
+				RpgWorld.T_TOWN:
+					if variation % 4 == 0 and _tile_kind(x, y - 1) == RpgWorld.T_WALL:
+						tall.append(Vector2i(x, y))
+	return tall
+
+
+func _draw_tall_prop(cell: Vector2i) -> void:
+	var kind := _tile_kind(cell.x, cell.y)
+	var biome := _terrain_pixels[(cell.y * w + cell.x) * 2 + 1]
+	var variation := _tile_variant(cell.x, cell.y)
+	var pos := Vector2((cell.x + 0.5) * tile, _prop_depth(cell))
+	match kind:
+		RpgWorld.T_FOREST:
+			pos.x += (float(variation % 7) - 3.0) * tile * 0.032
+			var scale_f := 0.87 + float(variation % 7) * 0.043
+			var sprite: String = TREES[biome][variation % 3]
+			draw_ellipse_shadow(to_screen(pos - Vector2(0, tile * 0.05)), tile * zoom * 0.62)
+			_draw_scenery(sprite, pos, 1.65 * scale_f, 2.0 * scale_f)
+		RpgWorld.T_ROCK:
+			var scale_f := 0.78 + float(variation % 6) * 0.075
+			var sprite: String = ROCKS[biome]
+			if variation % 3 != 0:
+				sprite += str(variation % 3 + 1)
+			pos.x += (float(variation % 5) - 2.0) * tile * 0.065
+			_draw_scenery(sprite, pos, 1.22 * scale_f, 0.92 * scale_f)
+		RpgWorld.T_WALL:
+			_draw_wall(cell, pos)
+		RpgWorld.T_TOWN:
+			_draw_scenery("jardiniere", pos, 0.66, 0.73)
+
+
+func _draw_wall(cell: Vector2i, pos: Vector2) -> void:
+	var left := _tile_kind(cell.x - 1, cell.y) == RpgWorld.T_WALL
+	var right := _tile_kind(cell.x + 1, cell.y) == RpgWorld.T_WALL
+	var above := _tile_kind(cell.x, cell.y - 1) == RpgWorld.T_WALL
+	var below := _tile_kind(cell.x, cell.y + 1) == RpgWorld.T_WALL
+	if not below and _tile_kind(cell.x, cell.y + 1) != RpgWorld.T_ROAD:
+		for side in [-1, 1]:
+			var next_x := cell.x + int(side)
+			var adjacent := _tile_kind(next_x, cell.y)
+			if adjacent not in [RpgWorld.T_WALL, RpgWorld.T_ROAD] and _tile_kind(next_x, cell.y + 1) == RpgWorld.T_WALL:
+				var midpoint := pos + Vector2(0.5 * float(side), 0.5) * tile
+				_draw_scenery("mur", midpoint, 1.04, 0.70, 0.86 * float(side))
+	if left or right:
+		_draw_scenery("mur", pos, 1.02, 0.86)
+		if not (left and right):
+			_draw_scenery("poteau", pos, 0.64, 1.03)
+	elif above or below:
+		_draw_scenery("mur_vertical", pos, 0.81, 1.36)
+	else:
+		_draw_scenery("poteau", pos, 0.80, 1.12)
+
+
+func _draw_scenery(sprite: String, p: Vector2, width: float, height: float, shear := 0.0) -> void:
+	var tex := _tex(TERRAIN_PATH + sprite + ".png")
+	if tex != null:
+		var extent := Vector2(width, height) * (tile * zoom)
+		var corner := -Vector2(extent.x * 0.5, extent.y)
+		if shear == 0.0:
+			draw_texture_rect(tex, Rect2(to_screen(p) + corner, extent), false)
+		else:
+			draw_set_transform_matrix(Transform2D(Vector2(1, shear), Vector2.DOWN, to_screen(p)))
+			draw_texture_rect(tex, Rect2(corner, extent), false)
+			draw_set_transform(Vector2.ZERO)
 
 
 func _tex(path: String) -> Texture2D:

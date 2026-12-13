@@ -1619,12 +1619,21 @@ func _input(ev: InputEvent) -> void:
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if game_root == null or not (ev is InputEventKey) or not ev.pressed or win_prog.visible and ev.keycode != KEY_ESCAPE:
 		return
+	# chiffres : touche physique (en AZERTY, la rangee du haut donne & é " ' …) ou pave numerique
+	var pk: int = ev.physical_keycode
+	if pk >= KEY_1 and pk <= KEY_9:
+		_hot_use(pk - KEY_1)
+		get_viewport().set_input_as_handled()
+		return
+	if ev.keycode >= KEY_KP_1 and ev.keycode <= KEY_KP_9:
+		_hot_use(ev.keycode - KEY_KP_1)
+		get_viewport().set_input_as_handled()
+		return
 	match ev.keycode:
 		KEY_C, KEY_I: _toggle(win_char)
 		KEY_J: _toggle(win_quests)
 		KEY_K: _toggle(win_skills)
 		KEY_P: _toggle_prog()
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: _hot_use(ev.keycode - KEY_1)
 		KEY_ESCAPE:
 			if win_prog.visible:
 				_toggle_prog()
