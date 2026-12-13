@@ -1372,7 +1372,7 @@ func _rebuild_actions() -> void:
 		for ut in d.get("produces", []):
 			var ud := RtsData.unit(str(ut))
 			_act("Produire : %s" % RtsData.label(str(ut)),
-				func() -> void: _send({"k": "produce", "ids": [_my_sel()[0]], "ut": str(ut)}),
+				func() -> void: _send({"k": "produce", "ids": _my_sel(), "ut": str(ut)}),
 				"Produire : %s\nCoût : %s\nTemps : %d s" % [RtsData.label(str(ut)), RtsData.cost_text(ud["cost"]), int(ud["time"])],
 				_check_unit.bind(str(ut)), UiTheme.ACCENT.darkened(0.35), RtsArt.texture("units", str(ut), team))
 		var techs: Array = _vd.get("me", {}).get("techs", [])
@@ -1421,11 +1421,11 @@ func _rebuild_actions() -> void:
 				"", Callable(), UiTheme.PANEL_LIGHT,
 				RtsArt.texture("buildings", RtsArt.building_id(t0, int(first[8]), 1.0, closed), team))
 		if d.get("produces", []).is_empty() and not d.get("research", []).is_empty():
-			_act("Annuler la dernière recherche en attente", func() -> void: _send({"k": "cancel", "ids": [_my_sel()[0]]}),
+			_act("Annuler la dernière recherche en attente", func() -> void: _send({"k": "cancel", "ids": _my_sel()}),
 				"Annuler la dernière recherche en attente\nRend les ressources.", Callable(), UiTheme.PANEL_LIGHT,
 				RtsArt.texture("commands", "annuler"))
 		if not d.get("produces", []).is_empty():
-			_act("Annuler la dernière production", func() -> void: _send({"k": "cancel", "ids": [_my_sel()[0]]}),
+			_act("Annuler la dernière production", func() -> void: _send({"k": "cancel", "ids": _my_sel()}),
 				"Annuler la dernière production\nRend les ressources.", Callable(), UiTheme.PANEL_LIGHT,
 				RtsArt.texture("commands", "annuler"))
 			_act("Point de ralliement", func() -> void: _set_mode("rally", {}, "Clique où les nouvelles unités iront."),
