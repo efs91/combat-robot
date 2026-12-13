@@ -318,12 +318,48 @@ func _update_console() -> void:
 			_con_lines = _con_lines.slice(_con_lines.size() - 200)
 	var t := "[b]Console[/b]\n"
 	for n in BlockDefs.watched(editor.program):
-		t += "[color=#ffb347]%s = %s[/color]\n" % [n, _var_value(str(n), r)]
+		var lv = _list_value(str(n), r)
+		if lv != null:
+			t += "[color=#ffb347]%s = %s[/color]\n" % [n, lv]
+		else:
+			t += "[color=#ffb347]%s = %s[/color]\n" % [n, _var_value(str(n), r)]
 	for l in _con_lines:
 		t += l.replace("[", "[lb]") + "\n"
 	if t != _con_text:
 		_con_text = t
 		console.text = t
+
+
+## Contenu d'une liste cochee, en texte ; null si ce n'est pas une liste.
+func _list_value(n: String, r: Array):
+	if not BlockDefs.BUILTIN_LISTS.has(n) and not BlockDefs.user_lists(editor.program).has(n):
+		return null
+	var items: Array = []
+	if BlockDefs.BUILTIN_LISTS.has(n):
+		var mid := arena.mid
+		if mid >= 0 and Net.sims.has(mid) and not r.is_empty():
+			var meta: Array = Net.sims[mid]["info"]["meta"]
+			var rs: Array = Net.sims[mid]["snap"].get("r", [])
+			var me := _my_index(mid)
+			var allies := n.ends_with("alliés")
+			for i in mini(meta.size(), rs.size()):
+				if i == me:
+					continue
+				var m: Dictionary = meta[i]
+				var enemy: bool = int(m["team"]) != int(meta[me]["team"]) or m.get("dummy", false)
+				var ok: bool = enemy if not allies else (not m.get("dummy", false) and int(m["team"]) == int(meta[me]["team"]))
+				if not ok:
+					continue
+				if n.begins_with("vie"):
+					items.append(str(int(rs[i][3])) if int(rs[i][4]) & 1 else "0")
+				elif n.begins_with("énergie"):
+					items.append(str(int(rs[i][5])))
+				else:
+					items.append(str(m["name"]))
+	elif r.size() > 21:
+		for x in (r[21] as Dictionary).get(n, []):
+			items.append(Simulation.fmt_num(x) if (x is float or x is int) else str(x))
+	return "[" + ", ".join(items) + "]"
 
 
 func _var_value(n: String, r: Array) -> String:

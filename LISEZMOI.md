@@ -100,6 +100,8 @@ Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas 
   - Les cases de nombre acceptent des blocs ronds : variables et calculs `+ - × ÷`.
 - Les niveaux Dev et Auto ont toute la logique ; Auto ajoute les cibles (aller à…, se réparer, tirer sur l'ennemi le plus proche, « visible »).
 - **Variables** : mettre [variable] à X, ajouter X à [variable], et la comparaison `a < = > b`. Dans une case de nombre, on peut écrire le nom d'une variable, ou `x`, `y`, `direction`, `vie`, `energie`.
+- **Listes** (catégorie Variables) : « Créer une liste », `ajouter … à [liste]`, `supprimer l'élément (n) de [liste]`, `supprimer tous les éléments de [liste]`, `remplacer l'élément (n) de [liste] par …`, et les blocs `élément (n) de [liste]`, `longueur de [liste]`, `[liste] contient … ?`. Le premier élément est le n° 1. En combat, listes du robot (non modifiables) : `ennemis`, `vie des ennemis`, `énergie des ennemis`, `alliés`, `vie des alliés`, `énergie des alliés` — le même numéro désigne le même robot dans les trois listes.
+- **Console** : `écrire … dans la console`, `dire …`, `dire … pendant (n) secondes` (bulle au-dessus du robot). Une case cochée devant une variable ou une liste l'affiche dans la console.
 
 Le bloc en cours d'exécution est surligné en jaune.
 

@@ -182,6 +182,31 @@ func _fill_palette() -> void:
 				row.add_child(cb)
 				row.add_child(_palette_rep("var", {"v": n}))
 				palette_box.add_child(row)
+			# listes
+			var lb := UiTheme.button("Créer une liste", _ask_new_list, Color.html(c["color"]).darkened(0.25))
+			lb.add_theme_font_size_override("font_size", 13)
+			lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			lb.disabled = read_only
+			palette_box.add_child(lb)
+			var lists: Array = BlockDefs.user_lists(program)
+			for n in BlockDefs.BUILTIN_LISTS:
+				if BlockDefs.value_ok(BlockDefs.LIST_MODES, n, mode):
+					lists.append(n)
+			for n in lists:
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 4)
+				var cb := CheckBox.new()
+				cb.focus_mode = Control.FOCUS_NONE
+				cb.button_pressed = watch.has(n)
+				cb.disabled = read_only
+				cb.tooltip_text = "Afficher la liste « %s » dans la console" % n
+				var ln: String = n
+				cb.toggled.connect(func(on: bool) -> void:
+					BlockDefs.set_watch(program, ln, on)
+					program_changed.emit())
+				row.add_child(cb)
+				row.add_child(_palette_rep("list", {"l": n}))
+				palette_box.add_child(row)
 		for entry in _palette_entries(cid):
 			if BlockDefs.REPORTERS.has(entry[0]):
 				palette_box.add_child(_palette_rep(entry[0], entry[1]))
@@ -305,6 +330,8 @@ func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContaine
 func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
 	if interactive and key == "v":
 		return _var_option(p, key)
+	if key == "l":
+		return _list_option(p, key, false, interactive)
 	if BlockDefs.CHOICES.has(key):
 		var all: Array = BlockDefs.CHOICES[key]
 		var idx := maxi(0, BlockDefs.choice_index(key, str(p[key])))
@@ -385,15 +412,42 @@ func _var_option(p: Dictionary, key: String) -> OptionButton:
 
 
 ## Bouton "Créer une variable" : demande un nom, l'ajoute au programme.
-func _ask_new_var() -> void:
+## Liste des listes. with_builtin : ajoute ennemis, vie des ennemis... (lecture seule)
+func _list_option(p: Dictionary, key: String, with_builtin: bool, interactive: bool) -> Control:
+	var cur := str(p[key]).strip_edges()
+	if not interactive:
+		return _block_label(cur)
+	var names: Array = BlockDefs.user_lists(program)
+	if with_builtin:
+		for n in BlockDefs.BUILTIN_LISTS:
+			if BlockDefs.value_ok(BlockDefs.LIST_MODES, n, mode):
+				names.append(n)
+	if not names.has(cur) and cur != "":
+		names.append(cur)
+	var o := _option(names, maxi(0, names.find(cur)), func(i: int) -> void:
+		p[key] = names[i]
+		program_changed.emit())
+	o.add_theme_color_override("font_color", Color.WHITE)
+	var st := UiTheme.box(Color("e0601a"), 10, 3)
+	st.content_margin_left = 8
+	for sn in ["normal", "hover", "pressed", "disabled"]:
+		o.add_theme_stylebox_override(sn, st)
+	return o
+
+
+func _ask_new_list() -> void:
+	_ask_new_var(true)
+
+
+func _ask_new_var(is_list: bool = false) -> void:
 	if read_only:
 		return
 	var dlg := ConfirmationDialog.new()
-	dlg.title = "Nouvelle variable"
+	dlg.title = "Nouvelle liste" if is_list else "Nouvelle variable"
 	dlg.ok_button_text = "Créer"
 	dlg.cancel_button_text = "Annuler"
 	var v := VBoxContainer.new()
-	v.add_child(UiTheme.label("Nom de la variable :", 15))
+	v.add_child(UiTheme.label("Nom de la liste :" if is_list else "Nom de la variable :", 15))
 	var le := LineEdit.new()
 	le.max_length = 20
 	le.custom_minimum_size.x = 260
@@ -404,7 +458,7 @@ func _ask_new_var() -> void:
 	dlg.register_text_enter(le)
 	add_child(dlg)
 	dlg.confirmed.connect(func() -> void:
-		var n := BlockDefs.add_var(program, le.text)
+		var n := BlockDefs.add_list(program, le.text) if is_list else BlockDefs.add_var(program, le.text)
 		if n != "":
 			program_changed.emit()
 			_render()
@@ -483,6 +537,11 @@ func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: boo
 				h.add_child(_build_slot(n, k, ks[k], interactive))
 			"v":
 				h.add_child(_block_label(str(n.get("v", ""))))
+			"l":
+				if t == "list":
+					h.add_child(_block_label(str(n.get("l", ""))))
+				else:
+					h.add_child(_list_option(n, "l", true, interactive))
 			"w":
 				h.add_child(_what_option(n, interactive))
 			"z":
@@ -705,7 +764,7 @@ func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Contr
 
 func set_program(p: Array) -> void:
 	program = p if BlockDefs.is_stacks(p) else BlockDefs.sanitize(p)
-	var vars := BlockDefs.user_vars(program)
+	var vars := BlockDefs.user_vars(program) + BlockDefs.user_lists(program)
 	if palette_box != null and vars != _last_vars:
 		_fill_palette()
 	_last_vars = vars

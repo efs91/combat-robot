@@ -15,6 +15,7 @@ func _init() -> void:
 	_test_operators()
 	_test_console()
 	_test_sensors_on()
+	_test_lists()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -173,7 +174,7 @@ func _test_harvest() -> void:
 	check(r.finished and r.wood >= 10, "rapporte 10 bois (%d bois, %.1f s)" % [r.wood, r.finish_time])
 	check(sim.phase == "ended", "partie finie quand l'objectif est atteint")
 	var snap := sim.snapshot()
-	check(snap["r"][0].size() == 21 and snap["tr"].size() == sim.map["trees"].size(), "snapshot recolte")
+	check(snap["r"][0].size() == 22 and snap["tr"].size() == sim.map["trees"].size(), "snapshot recolte")
 
 
 func _test_vars() -> void:
@@ -240,6 +241,34 @@ func _test_sensors_on() -> void:
 	check(not sim._cond(r, {"t": "sense", "w": "allie", "z": BlockDefs.ZONE_ON}), "pas d'allie sur la case")
 	sim.robots[1].pos = r.pos + Vector2(30, 0)
 	check(sim._cond(r, {"t": "sense", "w": "allie", "z": BlockDefs.ZONE_ON}), "allie sur la case")
+
+
+func _test_lists() -> void:
+	print("Listes")
+	var sim := Simulation.new()
+	sim.setup("combat_1", 60.0)
+	var prog := [BlockDefs.make("list_add", {"s": "pomme"}), BlockDefs.make("list_add", {"s": "12"}),
+		BlockDefs.make("list_add", {"s": "poire"}), BlockDefs.make("list_del", {"n": "1"}),
+		BlockDefs.make("list_set", {"n": "2", "s": "kiwi"}),
+		BlockDefs.make("print", {"s": {"t": "item", "a": "1", "l": "ennemis"}}),
+		BlockDefs.make("print", {"s": {"t": "item", "a": "1", "l": "vie des ennemis"}}),
+		BlockDefs.make("print", {"s": {"t": "list", "l": "liste"}}),
+		BlockDefs.make("list_add", {"s": "x", "l": "ennemis"})]
+	var c := BlockDefs.make("if", {"cond": {"t": "and", "a": {"t": "has", "l": "liste", "a": "KIWI"},
+		"b": {"t": "eq", "a": {"t": "len", "l": "liste"}, "b": "2"}}})
+	c["c"].append(BlockDefs.make("print", {"s": "ok"}))
+	prog.append(c)
+	sim.add_robot("a", "A", 0, BlockDefs.sanitize(prog))
+	sim.add_robot("b", "Bob", 1, [])
+	sim.add_robot("c", "Cleo", 0, [])
+	sim.start(true)
+	sim.robots[1].hp = 60.0
+	sim.robots[1].pos = Vector2(500, 560)   # hors de l hopital
+	run(sim, 2.0)
+	var r: Simulation.Robot = sim.robots[0]
+	var lines: Array = r.log.map(func(e: Array) -> String: return e[1])
+	check(lines == ["Bob", "60", "12 kiwi", "ok"], "listes (%s)" % [lines])
+	check(sim._list(r, "alliés") == ["Cleo"] and sim._list(r, "ennemis") == ["Bob"], "ennemis / allies, ennemis non modifiable")
 
 
 func _test_animation_snapshot() -> void:

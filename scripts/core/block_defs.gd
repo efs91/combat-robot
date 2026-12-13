@@ -64,6 +64,10 @@ const DEFS := {
 	"say_for": {"cat": "console", "text": "dire {s} pendant {n} secondes", "p": {"s": "Bonjour !", "n": "2"}},
 	"set_var": {"cat": "variables", "text": "mettre {v} à {n}", "p": {"v": "compteur", "n": "0"}},
 	"change_var": {"cat": "variables", "text": "ajouter {n} à {v}", "p": {"n": "1", "v": "compteur"}},
+	"list_add": {"cat": "variables", "text": "ajouter {s} à {l}", "p": {"s": "truc", "l": "liste"}},
+	"list_del": {"cat": "variables", "text": "supprimer l'élément {n} de {l}", "p": {"n": "1", "l": "liste"}},
+	"list_clear": {"cat": "variables", "text": "supprimer tous les éléments de {l}", "p": {"l": "liste"}},
+	"list_set": {"cat": "variables", "text": "remplacer l'élément {n} de {l} par {s}", "p": {"n": "1", "l": "liste", "s": "truc"}},
 }
 
 ## Blocs ronds (valeur) et hexagonaux (booleen). k : genre de chaque case
@@ -81,8 +85,12 @@ const REPORTERS := {
 	"mul": {"cat": "operateurs", "shape": "value", "text": "{a} × {b}", "k": {"a": "num", "b": "num"}},
 	"div": {"cat": "operateurs", "shape": "value", "text": "{a} ÷ {b}", "k": {"a": "num", "b": "num"}},
 	"var": {"cat": "variables", "shape": "value", "text": "{v}", "k": {"v": "v"}},
+	"list": {"cat": "variables", "shape": "value", "text": "{l}", "k": {"l": "l"}},
+	"item": {"cat": "variables", "shape": "value", "text": "élément {a} de {l}", "k": {"a": "num", "l": "l"}},
+	"len": {"cat": "variables", "shape": "value", "text": "longueur de {l}", "k": {"l": "l"}},
+	"has": {"cat": "variables", "shape": "bool", "text": "{l} contient {a} ?", "k": {"l": "l", "a": "num"}},
 }
-const REP_DEFAULTS := {"num": "", "bool": null, "w": "mur", "z": 0, "v": "compteur"}
+const REP_DEFAULTS := {"num": "", "bool": null, "w": "mur", "z": 0, "v": "compteur", "l": "liste"}
 
 ## Listes de choix pour certains parametres : [valeur, texte affiche]
 const CHOICES := {
@@ -140,6 +148,12 @@ const ZONE_OPTIONS := [
 ## Variables du robot (lecture seule), toujours proposees dans les comparaisons.
 const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "x", "y", "direction"]
 const MAX_VARS := 30
+## Listes du robot (lecture seule). Combat : meme numero = meme robot dans les 3 listes.
+const BUILTIN_LISTS := ["ennemis", "vie des ennemis", "énergie des ennemis",
+	"alliés", "vie des alliés", "énergie des alliés"]
+const LIST_MODES := {"ennemis": ["combat"], "vie des ennemis": ["combat"], "énergie des ennemis": ["combat"],
+	"alliés": ["combat"], "vie des alliés": ["combat"], "énergie des alliés": ["combat"]}
+const MAX_LIST := 200
 
 
 ## Contenu de la palette, par categorie. Chaque entree : [type, preset de parametres]
@@ -184,6 +198,8 @@ const PALETTE := {
 	],
 	"variables": [
 		["set_var", {}], ["change_var", {}],
+		["list_add", {}], ["list_del", {}], ["list_clear", {}], ["list_set", {}],
+		["item", {"a": "1"}], ["len", {}], ["has", {"a": "truc"}],
 	],
 	"console": [
 		["print", {}], ["say", {}], ["say_for", {}],
@@ -331,6 +347,8 @@ static func mode_ok(type: String, preset: Dictionary, mode: String, cat: String 
 			return value_ok(WHAT_MODES, str(preset.get("w", "")), mode)
 		if type == "var":
 			return value_ok(VAR_MODES, str(preset.get("v", "")), mode)
+		if preset.has("l"):
+			return value_ok(LIST_MODES, str(preset.get("l", "")), mode)
 		return true
 	if not DEFS.has(type):
 		return true
@@ -421,7 +439,14 @@ static func sanitize(prog) -> Array:
 	var out: Array = []
 	for st in prog:
 		if st is Dictionary and str(st.get("t", "")) == "vars":
-			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", [])), "w": clean_watch_list(st.get("w", []))})
+			var ls: Array = []
+			var src_ls = st.get("ls", [])
+			if src_ls is Array:
+				for n in src_ls:
+					var t := clean_list_name(n)
+					if t != "" and not ls.has(t) and ls.size() < MAX_VARS:
+						ls.append(t)
+			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", [])), "w": clean_watch_list(st.get("w", [])), "ls": ls})
 			break
 	for st in prog:
 		# bloc rond / hexagonal pose seul sur le plan de travail (ne s'execute pas)
@@ -541,7 +566,7 @@ static func clean_watch_list(l) -> Array:
 	if l is Array:
 		for n in l:
 			var t := str(n).strip_edges().substr(0, 20)
-			if t != "" and not out.has(t) and out.size() < MAX_VARS + BUILTIN_VARS.size():
+			if t != "" and not out.has(t) and out.size() < 80:
 				out.append(t)
 	return out
 
@@ -596,6 +621,39 @@ static func _collect_vars(arr: Array, out: Array) -> void:
 
 
 ## Ajoute une variable a la liste du programme. Renvoie le nom retenu ("" si invalide).
+## Listes creees par l'eleve ("liste" toujours la).
+static func user_lists(prog: Array) -> Array:
+	var out: Array = ["liste"]
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			for n in st.get("ls", []):
+				if not out.has(n):
+					out.append(n)
+	return out
+
+
+static func clean_list_name(n) -> String:
+	var t := str(n).strip_edges().substr(0, 20)
+	if t == "" or t.is_valid_float() or BUILTIN_LISTS.has(t.to_lower()):
+		return ""
+	return t
+
+
+static func add_list(prog: Array, name: String) -> String:
+	var t := clean_list_name(name)
+	if t == "":
+		return ""
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			if not st.has("ls"):
+				st["ls"] = []
+			if not st["ls"].has(t) and st["ls"].size() < MAX_VARS:
+				st["ls"].append(t)
+			return t
+	prog.push_front({"t": "vars", "l": [], "w": [], "ls": [t]})
+	return t
+
+
 static func add_var(prog: Array, name: String) -> String:
 	var t := clean_var_name(name)
 	if t == "":

@@ -75,6 +75,7 @@ class Robot:
 	var jump_h := 0.0
 	var falling := false
 	var shoot_t := 0.0
+	var lists: Dictionary = {} # listes de l'eleve : nom -> Array (textes ou nombres)
 	var say := ""              # bulle ("dire")
 	var say_t := -1.0          # duree restante de la bulle (-1 : sans fin)
 	var log: Array = []        # console : [[numero, texte], ...] (les dernieres)
@@ -145,6 +146,7 @@ func start(skip_countdown: bool = false) -> void:
 		r.wood = 0
 		r.say = ""
 		r.log = []
+		r.lists = {}
 	phase = "running" if skip_countdown else "countdown"
 	countdown = 0.0 if skip_countdown else COUNTDOWN
 
@@ -445,6 +447,25 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 		"change_var":
 			var vn := str(p.get("v", "compteur")).strip_edges()
 			r.vars[vn] = float(r.vars.get(vn, 0.0)) + _num(r, p.get("n", "0"))
+		"list_add", "list_del", "list_clear", "list_set":
+			var ln := str(p.get("l", "liste")).strip_edges()
+			if not BlockDefs.BUILTIN_LISTS.has(ln):   # les listes du robot ne se modifient pas
+				if not r.lists.has(ln):
+					r.lists[ln] = []
+				var arr: Array = r.lists[ln]
+				var idx := int(_num(r, p.get("n", "1"))) - 1   # 1 = premier element, comme Scratch
+				match str(b.get("t", "")):
+					"list_add":
+						if arr.size() < BlockDefs.MAX_LIST:
+							arr.append(_val(r, p.get("s", "")))
+					"list_del":
+						if idx >= 0 and idx < arr.size():
+							arr.remove_at(idx)
+					"list_clear":
+						arr.clear()
+					"list_set":
+						if idx >= 0 and idx < arr.size():
+							arr[idx] = _val(r, p.get("s", ""))
 	return false
 
 
@@ -469,6 +490,7 @@ func _start_turn(r: Robot, deg: float) -> bool:
 func _num(r: Robot, s) -> float:
 	if s is Dictionary:   # bloc rond : variable ou calcul
 		match str(s.get("t", "")):
+			"item", "len", "list": return _to_num(_val(r, s))
 			"var": return _num(r, s.get("v", ""))
 			"add": return _num(r, s.get("a", "")) + _num(r, s.get("b", ""))
 			"sub": return _num(r, s.get("a", "")) - _num(r, s.get("b", ""))
@@ -491,10 +513,75 @@ func _num(r: Robot, s) -> float:
 	return float(r.vars.get(t, 0.0))
 
 
+## Valeur d'une case : nombre ou texte (element de liste, nom d'ennemi...).
+func _val(r: Robot, v) -> Variant:
+	if v is Dictionary:
+		match str(v.get("t", "")):
+			"item":
+				var arr := _list(r, str(v.get("l", "")))
+				var i := int(_num(r, v.get("a", "1"))) - 1
+				return arr[i] if i >= 0 and i < arr.size() else ""
+			"len":
+				return float(_list(r, str(v.get("l", ""))).size())
+			"list":
+				var parts: PackedStringArray = []
+				for x in _list(r, str(v.get("l", ""))):
+					parts.append(fmt_num(x) if x is float else str(x))
+				return " ".join(parts)
+		return _num(r, v)
+	var t := str(v).strip_edges()
+	var tn := t.replace(",", ".")
+	if tn.is_valid_float():
+		return tn.to_float()
+	if ["x", "y", "direction", "vie", "energie", "énergie", "sac", "bois"].has(t.to_lower()) or r.vars.has(t):
+		return _num(r, t)
+	return t.substr(0, 60)
+
+
+static func _to_num(x) -> float:
+	if x is float or x is int:
+		return float(x)
+	var t := str(x).strip_edges().replace(",", ".")
+	return t.to_float() if t.is_valid_float() else 0.0
+
+
+## Deux valeurs egales ? (nombres, sinon textes sans tenir compte des majuscules)
+static func _same(a, b) -> bool:
+	var na := a is float or str(a).replace(",", ".").is_valid_float()
+	var nb := b is float or str(b).replace(",", ".").is_valid_float()
+	if na and nb:
+		return absf(_to_num(a) - _to_num(b)) < 0.0001
+	return str(a).to_lower() == str(b).to_lower()
+
+
+## Une liste : celles du robot (ennemis, vie des ennemis...) ou celles de l'eleve.
+func _list(r: Robot, name: String) -> Array:
+	if not BlockDefs.BUILTIN_LISTS.has(name):
+		return r.lists.get(name, [])
+	var allies := name.ends_with("alliés")
+	var out: Array = []
+	if mode != "combat":
+		return out
+	for o in robots:
+		if o == r:
+			continue
+		var ok: bool = _is_enemy(r, o) if not allies else (not o.dummy and o.team == r.team)
+		if not ok:
+			continue
+		if name.begins_with("vie"):
+			out.append(float(ceil(o.hp)) if o.alive else 0.0)
+		elif name.begins_with("énergie"):
+			out.append(float(int(o.energy)))
+		else:
+			out.append(o.name)
+	return out
+
+
 ## Texte a ecrire / dire : le texte tape, ou la valeur d'un bloc rond (variable, calcul).
 func _text(r: Robot, v) -> String:
 	if v is Dictionary:
-		return fmt_num(_num(r, v))
+		var x = _val(r, v)
+		return fmt_num(x) if x is float else str(x)
 	return str(v).substr(0, 60)
 
 
@@ -502,6 +589,13 @@ static func fmt_num(f: float) -> String:
 	if absf(f - roundf(f)) < 0.0001:
 		return str(int(roundf(f)))
 	return str(snappedf(f, 0.01))
+
+
+func _lists_out(r: Robot) -> Dictionary:
+	var out := {}
+	for k in r.lists:
+		out[k] = (r.lists[k] as Array).slice(0, 30)
+	return out
 
 
 func _vars_out(r: Robot) -> Dictionary:
@@ -519,7 +613,13 @@ func _cond(r: Robot, c) -> bool:
 	match str(c.get("t", "")):
 		"lt": return _num(r, c.get("a", "")) < _num(r, c.get("b", ""))
 		"gt": return _num(r, c.get("a", "")) > _num(r, c.get("b", ""))
-		"eq": return absf(_num(r, c.get("a", "")) - _num(r, c.get("b", ""))) < 0.0001
+		"eq": return _same(_val(r, c.get("a", "")), _val(r, c.get("b", "")))
+		"has":
+			var want = _val(r, c.get("a", ""))
+			for x in _list(r, str(c.get("l", ""))):
+				if _same(x, want):
+					return true
+			return false
 		"and": return _cond(r, c.get("a")) and _cond(r, c.get("b"))
 		"or": return _cond(r, c.get("a")) or _cond(r, c.get("b"))
 		"not": return not _cond(r, c.get("a"))
@@ -888,7 +988,7 @@ func snapshot() -> Dictionary:
 			int(r.energy), r.cur_block, r.kills, snappedf(r.jump_h, 0.01), r.deaths,
 			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01),
 			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), r.bag, r.wood,
-			r.say, _vars_out(r), r.log])
+			r.say, _vars_out(r), r.log, _lists_out(r)])
 	var ss: Array = []
 	var shot_angles: Array = []
 	for s in shots:
