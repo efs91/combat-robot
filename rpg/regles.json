@@ -26,7 +26,7 @@
   "esquive": 0.03,
   "blocage_bouclier": 0.15,
   "regen_vie": 0.0,
-  "regen_mana": 0.03,
+  "regen_mana": 0.0,
   "delai_hors_combat": 5.0,
   "vitesse": 110.0
  },
@@ -6284,10 +6284,16 @@
     "dagues_1",
     "baton_1",
     "sceptre_1",
-    "bouclier_1",
     "epee_2",
+    "lame_2",
+    "lance_2",
+    "hallebarde_2",
     "arc_2",
-    "baton_2"
+    "dagues_2",
+    "baton_2",
+    "sceptre_2",
+    "bouclier_1",
+    "bouclier_2"
    ]
   },
   "marchand_armures": {
@@ -6314,7 +6320,25 @@
     "torse_legere_1",
     "gants_legere_1",
     "pantalon_legere_1",
-    "bottes_legere_1"
+    "bottes_legere_1",
+    "casque_lourde_2",
+    "epaules_lourde_2",
+    "torse_lourde_2",
+    "gants_lourde_2",
+    "pantalon_lourde_2",
+    "bottes_lourde_2",
+    "casque_intermediaire_2",
+    "epaules_intermediaire_2",
+    "torse_intermediaire_2",
+    "gants_intermediaire_2",
+    "pantalon_intermediaire_2",
+    "bottes_intermediaire_2",
+    "casque_legere_2",
+    "epaules_legere_2",
+    "torse_legere_2",
+    "gants_legere_2",
+    "pantalon_legere_2",
+    "bottes_legere_2"
    ]
   },
   "marchand_bijoux": {
@@ -6327,6 +6351,9 @@
     "collier_1",
     "boucles_1",
     "anneau_1",
+    "collier_2",
+    "boucles_2",
+    "anneau_2",
     "elixir_arme_1",
     "elixir_armure_1",
     "elixir_bijou_1"

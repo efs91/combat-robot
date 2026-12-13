@@ -24,6 +24,8 @@ var _acc := 0.0
 var _ui_t := 0.0
 var _log_since := 0
 var _skip_confirm := false
+var _shop_tab := ""                 # onglet ouvert chez le marchand (type d'arme, d'armure...)
+var _shop_npc := ""
 var _npc := ""                      # PNJ dont la fenetre est ouverte
 var _npc_id := 0
 var _pending_cmd: Dictionary = {}
@@ -1435,6 +1437,25 @@ func _fill_quests() -> void:
 		quests_box.add_child(UiTheme.label("Quêtes terminées : %d" % finished, 13, UiTheme.TEXT_DIM))
 
 
+## Onglet de boutique d'un objet : type d'arme, type d'armure, bouclier, bijou, elixirs.
+func _shop_group(id: String) -> String:
+	var it := RpgData.item(id)
+	match str(it.get("type", "")):
+		"arme":
+			return str(RpgData.section("armes").get(str(it.get("arme", "")), {}).get("label", "Armes"))
+		"armure":
+			if str(it.get("slot", "")) == "secondaire":
+				return "Bouclier"
+			return "Armure " + str(RpgData.section("armures").get(str(it.get("armure", "")), {}).get("label", "")).to_lower()
+		"bijou":
+			var sl := str(it.get("slot", ""))
+			var labs := RpgData.section("emplacements_labels")
+			return str(labs.get(sl, labs.get(sl + "1", "Bijoux")))
+		"elixir":
+			return "Élixirs"
+	return "Tout"
+
+
 func _fill_npc() -> void:
 	for c in npc_box.get_children():
 		c.queue_free()
@@ -1442,7 +1463,32 @@ func _fill_npc() -> void:
 	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role", "")]
 	if d.has("vend"):
 		npc_box.add_child(UiTheme.label("Glisse un objet de ton sac ici (ou clic droit dessus) pour le vendre.", 13, UiTheme.TEXT_DIM))
+		# onglets par type (comme dans les boutiques de Silkroad)
+		var tabs: Array = []
 		for id in d["vend"]:
+			var g := _shop_group(str(id))
+			if not tabs.has(g):
+				tabs.append(g)
+		if _shop_npc != _npc or not tabs.has(_shop_tab):
+			_shop_npc = _npc
+			_shop_tab = str(tabs[0]) if not tabs.is_empty() else ""
+		if tabs.size() > 1:
+			var fl := HFlowContainer.new()
+			fl.add_theme_constant_override("h_separation", 4)
+			fl.add_theme_constant_override("v_separation", 4)
+			npc_box.add_child(fl)
+			for g in tabs:
+				var gg := str(g)
+				var on := gg == _shop_tab
+				var tb := UiTheme.button(gg, func() -> void:
+					_shop_tab = gg
+					_fill_npc(), UiTheme.ACCENT if on else UiTheme.PANEL_LIGHT)
+				tb.focus_mode = Control.FOCUS_NONE
+				tb.add_theme_font_size_override("font_size", 13)
+				fl.add_child(tb)
+		for id in d["vend"]:
+			if _shop_group(str(id)) != _shop_tab:
+				continue
 			var it := RpgData.item(str(id))
 			var h := UiTheme.hbox(6)
 			npc_box.add_child(h)

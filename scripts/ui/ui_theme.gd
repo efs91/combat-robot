@@ -50,6 +50,14 @@ static func get_theme() -> Theme:
 	t.set_stylebox("panel", "PanelContainer", _box(PANEL, 8))
 	t.set_stylebox("panel", "TabContainer", _box(PANEL, 8))
 	t.set_color("font_color", "Label", TEXT)
+	# info-bulles opaques (sinon le texte derriere se melange)
+	var tip := _box(Color("101318"), 6, ACCENT.darkened(0.3))
+	tip.content_margin_left = 10
+	tip.content_margin_right = 10
+	tip.content_margin_top = 6
+	tip.content_margin_bottom = 6
+	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_color("font_color", "TooltipLabel", TEXT)
 	_theme = t
 	return t
 

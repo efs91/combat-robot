@@ -23,7 +23,7 @@ R["stats"] = {
     "str_depart": 10, "int_depart": 10,
     "critique": 0.05, "esquive": 0.03, "blocage_bouclier": 0.15,
     "regen_vie": 0.0,                        # la vie ne remonte pas toute seule (potions, soins)
-    "regen_mana": 0.03,                      # part du mana rendue chaque seconde hors combat
+    "regen_mana": 0.0,                       # le mana ne remonte qu'avec des potions (comme la vie)
     "delai_hors_combat": 5.0,
     "vitesse": 110.0,                        # pixels / seconde a pied
 }
@@ -215,11 +215,12 @@ R["pnj"] = {
         "vend": ["potion_vie_1", "potion_mana_1", "potion_vie_2", "potion_mana_2", "parchemin_retour", "parchemin_resurrection",
                  "sifflet_fouineur", "sifflet_luciole"]},
     "marchand_armes": {"label": "Bob l'Enclume", "role": "Marchand d'armes", "ville": "ville_1", "dx": 5, "dy": -3,
-        "vend": ["epee_1", "lame_1", "lance_1", "hallebarde_1", "arc_1", "dagues_1", "baton_1", "sceptre_1", "bouclier_1", "epee_2", "arc_2", "baton_2"]},
+        "vend": ["%s_%d" % (a, d) for d in (1, 2) for a in ARMES] + ["bouclier_1", "bouclier_2"]},
     "marchand_armures": {"label": "Couturine", "role": "Marchande d'armures", "ville": "ville_1", "dx": 5, "dy": 3,
-        "vend": [k for k in OBJ if k.endswith("_1") and OBJ[k]["type"] == "armure" and k != "bouclier_1"]},
+        "vend": [k for k in OBJ if OBJ[k]["type"] == "armure" and OBJ[k].get("degre", 0) in (1, 2) and not k.startswith("bouclier")]},
     "marchand_bijoux": {"label": "Perlette", "role": "Marchande de bijoux", "ville": "ville_1", "dx": -5, "dy": 3,
-        "vend": ["collier_1", "boucles_1", "anneau_1", "elixir_arme_1", "elixir_armure_1", "elixir_bijou_1"]},
+        "vend": ["%s_%d" % (b, d) for d in (1, 2) for b in ["collier", "boucles", "anneau"]]
+                + ["elixir_arme_1", "elixir_armure_1", "elixir_bijou_1"]},
     "forgeron": {"label": "Marteau", "role": "Forgeron (réparations)", "ville": "ville_1", "dx": 0, "dy": -6, "repare": True},
     "stockage": {"label": "Coffrin", "role": "Gardien du coffre", "ville": "ville_1", "dx": 0, "dy": 6, "stockage": True},
     "entraineur": {"label": "Maître Hop", "role": "Maître d'armes (compétences)", "ville": "ville_1", "dx": 2, "dy": 0,
