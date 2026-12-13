@@ -288,7 +288,21 @@ func passable(c: Vector2i, domain: String) -> bool:
 	if o == 0:
 		return true
 	var b: Ent = ents.get(o)
-	return b != null and b.kind == "building" and RtsData.building(b.type).has("gate") and b.gate_open and b.built >= 1.0
+	if b == null or b.kind != "building":
+		return false
+	var d := RtsData.building(b.type)
+	if d.has("gate"):
+		return b.gate_open and b.built >= 1.0
+	# on peut marcher sur les cases du rectangle ou le dessin est vide
+	var sz := int(d["size"])
+	if sz <= 1:
+		return false
+	var tc := Vector2i(roundi(b.pos.x / tile - sz / 2.0), roundi(b.pos.y / tile - sz / 2.0))
+	var lx := c.x - tc.x
+	var ly := c.y - tc.y
+	if lx < 0 or ly < 0 or lx >= sz or ly >= sz:
+		return false
+	return RtsArt.solid_mask(b.type, sz)[ly * sz + lx] == 0
 
 
 # ============================================================ chemins (A*)
@@ -476,13 +490,28 @@ func has_tech(pid: int, t: String) -> bool:
 
 
 ## Recherches en cours ou en attente de ce joueur.
+## Cout et duree d'un element de la file de recherches ("__niveau" = amelioration du batiment).
+func _rq_cost(b: Ent, id: String) -> Dictionary:
+	if id == "__niveau":
+		var lv: Array = RtsData.building(b.type).get("levels", [])
+		return lv[b.level + 1]["cost"] if b.level + 1 < lv.size() else {}
+	return RtsData.tech(id).get("cost", {})
+
+
+func _rq_start(b: Ent, id: String) -> void:
+	var t := 10.0 if id == "__niveau" else float(RtsData.tech(id).get("time", 30))
+	b.research = {"id": id, "t": t, "total": t}
+
+
 func planned_techs(pid: int) -> Array:
 	var out: Array = []
 	for e in ents.values():
 		if e.owner == pid and e.kind == "building":
 			if not e.research.is_empty() and str(e.research["id"]) != "__niveau":
 				out.append(str(e.research["id"]))
-			out.append_array(e.rqueue)
+			for t in e.rqueue:
+				if str(t) != "__niveau":
+					out.append(str(t))
 	return out
 
 
@@ -1271,9 +1300,7 @@ func _tick_building(b: Ent) -> void:
 			var tid := str(b.research["id"])
 			b.research = {}
 			if not b.rqueue.is_empty():   # recherche suivante de la file
-				var nx := str(b.rqueue.pop_front())
-				var nt := float(RtsData.tech(nx).get("time", 30))
-				b.research = {"id": nx, "t": nt, "total": nt}
+				_rq_start(b, str(b.rqueue.pop_front()))
 			if tid == "__niveau":
 				b.level += 1
 				var hp_before := b.hp
@@ -1718,7 +1745,7 @@ func command(pid: int, cmd: Dictionary) -> String:
 					_refund(pid, RtsData.unit(str(q["u"]))["cost"])
 				e.queue.clear()
 				for t in e.rqueue:
-					_refund(pid, RtsData.tech(str(t))["cost"])
+					_refund(pid, _rq_cost(e, str(t)))
 				e.rqueue.clear()
 				log_msg(pid, "%s n°%d %s." % [RtsData.label(e.type), e.id,
 					"annulé (ressources rendues)" if e.built < 1.0 else "démoli"], "info", e.id)
@@ -1868,24 +1895,19 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 				_refund(pid, RtsData.unit(str(uq["u"]))["cost"])
 				return ""
 			if qk == "rq" and qi >= 0 and qi < b.rqueue.size():
-				_refund(pid, RtsData.tech(str(b.rqueue[qi]))["cost"])
+				_refund(pid, _rq_cost(b, str(b.rqueue[qi])))
 				b.rqueue.remove_at(qi)
 				return ""
 			if qk == "research" and not b.research.is_empty():
 				var rid := str(b.research["id"])
-				if rid == "__niveau":
-					_refund(pid, d["levels"][b.level + 1]["cost"])
-				else:
-					_refund(pid, RtsData.tech(rid)["cost"])
+				_refund(pid, _rq_cost(b, rid))
 				b.research = {}
 				if not b.rqueue.is_empty():
-					var nx := str(b.rqueue.pop_front())
-					var nt := float(RtsData.tech(nx).get("time", 30))
-					b.research = {"id": nx, "t": nt, "total": nt}
+					_rq_start(b, str(b.rqueue.pop_front()))
 				return ""
 			if b.queue.is_empty():
 				if not b.rqueue.is_empty():   # sinon : la derniere recherche en attente
-					_refund(pid, RtsData.tech(str(b.rqueue.pop_back()))["cost"])
+					_refund(pid, _rq_cost(b, str(b.rqueue.pop_back())))
 				return ""
 			var q: Dictionary = b.queue.pop_back()
 			_refund(pid, RtsData.unit(str(q["u"]))["cost"])
@@ -1914,8 +1936,10 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 		"upgrade":
 			if not d.has("levels") or b.level + 1 >= (d["levels"] as Array).size():
 				return _refuse(b, "Je ne peux pas être amélioré.")
-			if not b.research.is_empty():
-				return _refuse(b, "Je suis déjà occupé.")
+			if b.rqueue.has("__niveau") or (not b.research.is_empty() and str(b.research["id"]) == "__niveau"):
+				return _refuse(b, "L'amélioration est déjà prévue.")
+			if b.rqueue.size() >= 5:
+				return _refuse(b, "Ma file de recherches est pleine.")
 			var nl: Dictionary = d["levels"][b.level + 1]
 			for t in nl.get("req", []):
 				if not has_tech(pid, t):
@@ -1923,7 +1947,10 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 			var e := _pay(pid, nl["cost"])
 			if e != "":
 				return _refuse(b, e)
-			b.research = {"id": "__niveau", "t": 10.0, "total": 10.0}
+			if b.research.is_empty():
+				_rq_start(b, "__niveau")
+			else:
+				b.rqueue.append("__niveau")   # occupe : l'amelioration attend son tour
 		"gate":
 			if not d.has("gate"):
 				return _refuse(b, "Je ne suis pas une porte.")

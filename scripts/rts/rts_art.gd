@@ -44,6 +44,56 @@ static func building_id(id: String, level: int, progress: float, opened: bool) -
 	return id
 
 
+## Cases d'un batiment ou le dessin est vraiment present (1 = bloque le passage).
+## Le rectangle sert toujours a poser le batiment ; ce masque sert seulement a marcher.
+static var _masks := {}
+
+
+static func solid_mask(type: String, sz: int) -> PackedByteArray:
+	if _masks.has(type):
+		return _masks[type]
+	var mask := PackedByteArray()
+	mask.resize(sz * sz)
+	mask.fill(1)
+	if sz > 1:
+		var img := _raw_image(ROOT + "buildings/" + building_id(type, 0, 1.0, false) + ".png")
+		if img != null:
+			img.convert(Image.FORMAT_RGBA8)
+			var w := img.get_width()
+			var h := img.get_height()
+			var best := 0
+			var best_c := -1.0
+			for ty in sz:
+				for tx in sz:
+					var x0 := tx * w / sz
+					var x1 := (tx + 1) * w / sz
+					var y0 := ty * h / sz
+					var y1 := (ty + 1) * h / sz
+					var full := 0
+					for y in range(y0, y1, 2):
+						for x in range(x0, x1, 2):
+							if img.get_pixel(x, y).a8 > 100:
+								full += 1
+					var cover := float(full) / maxf(1.0, ceilf((x1 - x0) / 2.0) * ceilf((y1 - y0) / 2.0))
+					mask[ty * sz + tx] = 1 if cover >= 0.35 else 0
+					if cover > best_c:
+						best_c = cover
+						best = ty * sz + tx
+			mask[best] = 1   # toujours au moins une case pleine
+	_masks[type] = mask
+	return mask
+
+
+static func _raw_image(path: String) -> Image:
+	if ResourceLoader.exists(path):    # texture importee (sans perte)
+		var tex := load(path) as Texture2D
+		if tex != null:
+			var img := tex.get_image()
+			if img != null and not img.is_empty():
+				return img
+	return null
+
+
 static func technology_icon(id: String) -> Texture2D:
 	match id:
 		"eco_vitesse", "cheval_vitesse", "voiture_vitesse", "tank_vitesse", "aerodynamique":

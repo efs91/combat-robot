@@ -586,8 +586,11 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 			var rb := me if me != null and me.kind == "building" and (RtsData.building(me.type).get("research", []) as Array).has(tc) \
 				else _find_building(c.pid, func(e: RtsSim.Ent) -> bool:
 					return (RtsData.building(e.type).get("research", []) as Array).has(tc) and e.research.is_empty())
+			if rb == null:   # tous occupes : la recherche se met dans la file
+				rb = _find_building(c.pid, func(e: RtsSim.Ent) -> bool:
+					return (RtsData.building(e.type).get("research", []) as Array).has(tc) and e.rqueue.size() < 5)
 			if rb == null:
-				sim.log_msg(c.pid, "Il faut un bâtiment libre pour rechercher %s (%s)." % [RtsData.label(tc),
+				sim.log_msg(c.pid, "Il faut un bâtiment pour rechercher %s (%s)." % [RtsData.label(tc),
 					RtsData.label(str(RtsData.tech(tc).get("building", "")))], "warn", c.eid)
 				return "yield"
 			_cmd(c, {"k": "research", "ids": [rb.id], "tc": tc})

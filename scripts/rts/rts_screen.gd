@@ -1710,7 +1710,10 @@ func _update_queue(d: Dictionary) -> void:
 		var t2 := str(rq[ri])
 		var sep2 := t2.rfind("_")
 		var fam2 := t2.left(sep2) if t2.substr(sep2 + 1).is_valid_int() else t2
-		items.append([RtsArt.technology_icon(fam2), "En attente : " + RtsData.label(t2), -1.0, "rq", ri])
+		if t2 == "__niveau":
+			items.append([RtsArt.texture("commands", "construction"), "En attente : Amélioration", -1.0, "rq", ri])
+		else:
+			items.append([RtsArt.technology_icon(fam2), "En attente : " + RtsData.label(t2), -1.0, "rq", ri])
 	var q: Array = d.get("queue", [])
 	for i in q.size():
 		var it: Dictionary = q[i]
