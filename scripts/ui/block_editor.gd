@@ -28,6 +28,7 @@ var trash_label: Label
 var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
 var _widgets := {}            # id -> PanelContainer
 var _last_vars: Array = []
+var _rep_drag := {}           # bloc rond / hexagonal en cours de deplacement : {node, holder, key}
 var _cat_headers := {}        # categorie -> Label (palette)
 var _highlight := 0
 var _press := {}
@@ -158,19 +159,16 @@ func _fill_palette() -> void:
 			nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			nb.disabled = read_only
 			palette_box.add_child(nb)
-			palette_box.add_child(UiTheme.label("Mes variables", 13, Color("c9cfd8")))
-			palette_box.add_child(_var_chips(BlockDefs.user_vars(program)))
-			var robot_vars: Array = []
+			var vars: Array = BlockDefs.user_vars(program)
 			for n in BlockDefs.BUILTIN_VARS:
 				if BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode):
-					robot_vars.append(n)
-			palette_box.add_child(UiTheme.label("Variables du robot", 13, Color("c9cfd8")))
-			palette_box.add_child(_var_chips(robot_vars))
-			var tip := UiTheme.label("Glisse une variable dans une case blanche d'un bloc.", 12, Color("8a93a3"))
-			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tip.custom_minimum_size.x = 220
-			palette_box.add_child(tip)
+					vars.append(n)
+			for n in vars:
+				palette_box.add_child(_palette_rep("var", {"v": n}))
 		for entry in _palette_entries(cid):
+			if BlockDefs.REPORTERS.has(entry[0]):
+				palette_box.add_child(_palette_rep(entry[0], entry[1]))
+				continue
 			var b := BlockDefs.make(entry[0], entry[1])
 			var w := _build_block(b, false, 0, [])
 			w.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -272,15 +270,15 @@ func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContaine
 		var key := txt.substr(i + 1, j - i - 1)
 		txt = txt.substr(j + 1)
 		if key == "cond":
-			head.add_child(_build_cond(b, interactive, col))
+			head.add_child(_build_slot(p, "cond", "bool", interactive))
 		else:
 			head.add_child(_build_field(p, key, interactive))
 	return head
 
 
 func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
-	if interactive and (key == "v" or key == "a"):
-		return _var_option(p, key, key == "a")
+	if interactive and key == "v":
+		return _var_option(p, key)
 	if BlockDefs.CHOICES.has(key):
 		var all: Array = BlockDefs.CHOICES[key]
 		var idx := maxi(0, BlockDefs.choice_index(key, str(p[key])))
@@ -299,6 +297,11 @@ func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
 		return _option(labels, sel, func(i: int) -> void:
 			p[key] = items[i][0]
 			program_changed.emit())
+	return _build_slot(p, key, "num", interactive)
+
+
+## Case blanche ou l'on tape un nombre (ou ou l'on pose un bloc rond).
+func _num_input(p: Dictionary, key: String, interactive: bool) -> Control:
 	if not interactive:
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -332,22 +335,13 @@ func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
 	le.text_changed.connect(func(t: String) -> void:
 		p[key] = t
 		program_changed.emit())
-	# deposer une pastille de variable dans la case
-	le.set_drag_forwarding(Callable(), func(_at: Vector2, data: Variant) -> bool:
-		return not read_only and data is Dictionary and data.has("var"), func(_at: Vector2, data: Variant) -> void:
-		le.text = str(data["var"])
-		p[key] = le.text
-		program_changed.emit())
+	_accept_rep(le, p, key, "value")
 	return le
 
 
 ## Liste des variables (comme Scratch). with_builtin : ajoute vie, sac, bois, x, y...
-func _var_option(p: Dictionary, key: String, with_builtin: bool) -> OptionButton:
+func _var_option(p: Dictionary, key: String) -> OptionButton:
 	var names: Array = BlockDefs.user_vars(program)
-	if with_builtin:
-		for n in BlockDefs.BUILTIN_VARS:
-			if BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode):
-				names.append(n)
 	var cur := str(p[key]).strip_edges()
 	if cur.to_lower() == "energie":
 		cur = "énergie"
@@ -357,49 +351,11 @@ func _var_option(p: Dictionary, key: String, with_builtin: bool) -> OptionButton
 		p[key] = names[i]
 		program_changed.emit())
 	o.add_theme_color_override("font_color", Color.WHITE)
-	o.set_drag_forwarding(Callable(), func(_at: Vector2, data: Variant) -> bool:
-		return not read_only and data is Dictionary and names.has(data.get("var", "")), func(_at: Vector2, data: Variant) -> void:
-		p[key] = str(data["var"])
-		o.select(names.find(p[key]))
-		program_changed.emit())
 	var st := UiTheme.box(Color("ff7a1a"), 10, 3)
 	st.content_margin_left = 8
 	for sn in ["normal", "hover", "pressed", "disabled"]:
 		o.add_theme_stylebox_override(sn, st)
 	return o
-
-
-## Pastilles de variables (comme Scratch) : on peut les glisser dans une case de nombre.
-func _var_chips(names: Array) -> HFlowContainer:
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 4)
-	flow.add_theme_constant_override("v_separation", 4)
-	flow.custom_minimum_size.x = 220
-	for n in names:
-		flow.add_child(_var_chip(str(n)))
-	return flow
-
-
-func _var_chip(n: String) -> PanelContainer:
-	var chip := PanelContainer.new()
-	var st := UiTheme.box(Color("ff7a1a"), 12, 3)
-	st.content_margin_left = 10
-	st.content_margin_right = 10
-	chip.add_theme_stylebox_override("panel", st)
-	var l := Label.new()
-	l.text = n
-	l.add_theme_color_override("font_color", Color.WHITE)
-	l.add_theme_font_size_override("font_size", 13)
-	chip.add_child(l)
-	chip.mouse_default_cursor_shape = Control.CURSOR_DRAG
-	chip.set_drag_forwarding(func(_at: Vector2) -> Variant:
-		if read_only:
-			return null
-		var pv := _var_chip(n)
-		pv.modulate.a = 0.85
-		chip.set_drag_preview(pv)
-		return {"var": n}, Callable(), Callable())
-	return chip
 
 
 ## Bouton "Créer une variable" : demande un nom, l'ajoute au programme.
@@ -451,52 +407,179 @@ func _option(items: Array, selected: int, cb: Callable) -> OptionButton:
 	return o
 
 
-func _build_cond(b: Dictionary, interactive: bool, col: Color) -> Control:
-	var c: Dictionary = b["p"]["cond"]
-	var chip := PanelContainer.new()
-	chip.mouse_filter = Control.MOUSE_FILTER_PASS
-	chip.add_theme_stylebox_override("panel", UiTheme.box(col.darkened(0.18), 12, 3))
+# ================================================================ blocs ronds / hexagonaux
+
+## Case d'un bloc : kind "bool" (hexagone vide ou condition posee) ou "num" (nombre ou bloc rond).
+func _build_slot(holder: Dictionary, key: String, kind: String, interactive: bool) -> Control:
+	var v = holder.get(key)
+	if BlockDefs.is_rep(v):
+		return _build_rep(v, holder, key, interactive)
+	if kind == "num":
+		return _num_input(holder, key, interactive)
+	var hole := PanelContainer.new()   # case vide en forme d'hexagone
+	hole.custom_minimum_size = Vector2(44, 24)
+	hole.add_theme_stylebox_override("panel", ReporterStyle.new(Color(0, 0, 0, 0.22), true, Color(0, 0, 0, 0.3)))
+	hole.mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
+	if interactive:
+		_accept_rep(hole, holder, key, "bool")
+	return hole
+
+
+## Widget d'un bloc rond / hexagonal. holder[key] = n (holder vide : palette ou apercu).
+func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: bool) -> PanelContainer:
+	var t: String = n["t"]
+	var def: Dictionary = BlockDefs.REPORTERS[t]
+	var col := BlockDefs.color_of(t)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", ReporterStyle.new(col, def["shape"] == "bool"))
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	h.mouse_filter = Control.MOUSE_FILTER_PASS
-	chip.add_child(h)
+	h.add_theme_constant_override("separation", 4)
+	h.mouse_filter = Control.MOUSE_FILTER_PASS if interactive else Control.MOUSE_FILTER_IGNORE
+	panel.add_child(h)
+	var txt: String = def["text"]
+	var ks: Dictionary = def["k"]
+	while txt != "":
+		var i := txt.find("{")
+		if i < 0:
+			if txt.strip_edges() != "":
+				h.add_child(_block_label(txt.strip_edges()))
+			break
+		if txt.substr(0, i).strip_edges() != "":
+			h.add_child(_block_label(txt.substr(0, i).strip_edges()))
+		var j := txt.find("}", i)
+		var k := txt.substr(i + 1, j - i - 1)
+		txt = txt.substr(j + 1)
+		match ks[k]:
+			"num", "bool":
+				h.add_child(_build_slot(n, k, ks[k], interactive))
+			"v":
+				h.add_child(_block_label(str(n.get("v", ""))))
+			"w":
+				h.add_child(_what_option(n, interactive))
+			"z":
+				h.add_child(_zone_option(n, interactive))
+	if interactive and not holder.is_empty():
+		_make_rep_draggable(panel, n, holder, key)
+	return panel
+
+
+func _what_option(n: Dictionary, interactive: bool) -> Control:
+	var w := str(n.get("w", "mur"))
 	if not interactive:
-		h.add_child(_block_label(BlockDefs.cond_text(c)))
-		return chip
-	var w := str(c.get("w", "mur"))
-	var what_opts: Array = []   # seulement ce qui existe dans ce mode (+ la valeur actuelle)
+		return _block_label(w)
+	var opts: Array = []   # seulement ce qui existe dans ce mode (+ la valeur actuelle)
 	for wo in BlockDefs.WHAT_OPTIONS:
 		if wo[0] == w or BlockDefs.value_ok(BlockDefs.WHAT_MODES, wo[0], mode):
-			what_opts.append(wo)
-	var what_labels: Array = []
-	var what_idx := 0
-	for i in what_opts.size():
-		what_labels.append(what_opts[i][1])
-		if what_opts[i][0] == w:
-			what_idx = i
-	if w != "cmp":
-		h.add_child(_option(["un", "pas de"], 1 if c.get("n", false) else 0, func(i: int) -> void:
-			c["n"] = i == 1
-			program_changed.emit()))
-	h.add_child(_option(what_labels, what_idx, func(i: int) -> void:
-		var nw: String = what_opts[i][0]
-		var structural := (nw == "cmp") != (str(c.get("w", "")) == "cmp")
-		c["w"] = nw
+			opts.append(wo)
+	var labels: Array = []
+	var sel := 0
+	for i in opts.size():
+		labels.append(opts[i][1])
+		if opts[i][0] == w:
+			sel = i
+	return _option(labels, sel, func(i: int) -> void:
+		n["w"] = opts[i][0]
+		program_changed.emit())
+
+
+func _zone_option(n: Dictionary, interactive: bool) -> Control:
+	var z := clampi(int(n.get("z", 0)), 0, BlockDefs.ZONE_OPTIONS.size() - 1)
+	if not interactive:
+		return _block_label(BlockDefs.ZONE_OPTIONS[z])
+	var zs: Array = []   # "visible" : niveau Auto seulement
+	for i in BlockDefs.ZONE_OPTIONS.size():
+		if i != BlockDefs.ZONE_VISIBLE or level == "auto" or i == z:
+			zs.append(i)
+	var labels: Array = []
+	for i in zs:
+		labels.append(BlockDefs.ZONE_OPTIONS[i])
+	return _option(labels, maxi(0, zs.find(z)), func(i: int) -> void:
+		n["z"] = zs[i]
+		program_changed.emit())
+
+
+## Bloc rond / hexagonal de la palette : on le glisse pour en poser un nouveau.
+func _palette_rep(type: String, preset: Dictionary) -> Control:
+	var n := BlockDefs.make_rep(type, preset)
+	var w := _build_rep(n, {}, "", false)
+	w.mouse_filter = Control.MOUSE_FILTER_STOP
+	w.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	w.set_drag_forwarding(func(_at: Vector2) -> Variant:
+		if read_only:
+			return null
+		var fresh := BlockDefs.make_rep(type, preset)
+		w.set_drag_preview(_rep_preview(fresh))
+		_rep_drag = {}
+		return {"rep": fresh}, Callable(), Callable())
+	return w
+
+
+func _rep_preview(n: Dictionary) -> Control:
+	var pv := _build_rep(n.duplicate(true), {}, "", false)
+	pv.modulate.a = 0.85
+	return pv
+
+
+## Bloc deja pose : on peut le sortir de sa case (et le jeter sur la palette pour le supprimer).
+func _make_rep_draggable(w: Control, n: Dictionary, holder: Dictionary, key: String) -> void:
+	w.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	w.set_drag_forwarding(func(_at: Vector2) -> Variant:
+		if read_only:
+			return null
+		w.set_drag_preview(_rep_preview(n))
+		_rep_drag = {"node": n, "holder": holder, "key": key}
+		return {"rep": n}, Callable(), Callable())
+
+
+## La case accepte un bloc de cette forme ("bool" ou "value") : il y est pose.
+func _accept_rep(target: Control, holder: Dictionary, key: String, shape: String) -> void:
+	target.set_drag_forwarding(Callable(), func(_at: Vector2, data: Variant) -> bool:
+		if read_only or not (data is Dictionary) or not data.has("rep"):
+			return false
+		var n: Dictionary = data["rep"]
+		return BlockDefs.is_rep(n, shape) and not _rep_contains(n, holder), func(_at: Vector2, data: Variant) -> void:
+		var n: Dictionary = data["rep"]
+		_take_from_source(n)
+		holder[key] = n
 		program_changed.emit()
-		if structural:
-			_render.call_deferred()))
-	if w == "cmp":
-		h.add_child(_build_field(c, "a", true))
-		var ops: Array = BlockDefs.OP_OPTIONS
-		h.add_child(_option(ops, maxi(0, ops.find(str(c.get("o", "<")))), func(i: int) -> void:
-			c["o"] = BlockDefs.OP_OPTIONS[i]
-			program_changed.emit()))
-		h.add_child(_build_field(c, "b", true))
-	else:
-		h.add_child(_option(BlockDefs.ZONE_OPTIONS, clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_OPTIONS.size() - 1), func(i: int) -> void:
-			c["z"] = i
-			program_changed.emit()))
-	return chip
+		_render.call_deferred())
+
+
+## Retire le bloc deplace de son ancienne case.
+func _take_from_source(n: Dictionary) -> void:
+	if _rep_drag.is_empty() or not is_same(_rep_drag["node"], n):
+		_rep_drag = {}
+		return
+	var h: Dictionary = _rep_drag["holder"]
+	var k: String = _rep_drag["key"]
+	if is_same(h.get(k), n):
+		h[k] = null if BlockDefs.is_rep(n, "bool") else ""
+	_rep_drag = {}
+
+
+## n contient-il ce dictionnaire (pour ne pas poser un bloc dans lui-meme) ?
+func _rep_contains(n, target: Dictionary) -> bool:
+	if not (n is Dictionary):
+		return false
+	if is_same(n, target):
+		return true
+	for k in n:
+		if n[k] is Dictionary and _rep_contains(n[k], target):
+			return true
+	return false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and not _rep_drag.is_empty():
+		# lache sur la palette : supprime (comme les blocs) ; ailleurs : ne change rien
+		if not get_viewport().gui_is_drag_successful() and palette_panel.get_global_rect().has_point(get_global_mouse_position()):
+			_take_from_source(_rep_drag["node"])
+			program_changed.emit()
+			_render.call_deferred()
+		_rep_drag = {}
 
 
 func _draw_c(panel: PanelContainer) -> void:

@@ -12,6 +12,7 @@ func _init() -> void:
 	_test_auto()
 	_test_harvest()
 	_test_vars()
+	_test_operators()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -179,6 +180,24 @@ func _test_vars() -> void:
 	check(BlockDefs.add_var(prog, " score ") == "score" and BlockDefs.add_var(prog, "vie") == "", "creer une variable")
 	var back := BlockDefs.sanitize(JSON.parse_string(JSON.stringify(prog)))
 	check(BlockDefs.user_vars(back).has("score") and BlockDefs.runnable(back).is_empty(), "variable gardee, pas executee")
+
+
+func _test_operators() -> void:
+	print("Operateurs")
+	var sim := Simulation.new()
+	sim.setup("course_1", 10.0)
+	# si (x > 0 et non (mur juste devant ?)) alors mettre resultat a (2 + 3) x 4
+	var c := {"t": "and", "a": {"t": "gt", "a": {"t": "var", "v": "x"}, "b": "0"},
+		"b": {"t": "not", "a": {"t": "sense", "w": "mur", "z": 0}}}
+	var blk := BlockDefs.make("if", {"cond": c})
+	blk["c"].append(BlockDefs.make("set_var", {"v": "resultat", "n": {"t": "mul", "a": {"t": "add", "a": "2", "b": "3"}, "b": "4"}}))
+	var prog := BlockDefs.sanitize([blk])
+	sim.add_robot("a", "A", 0, prog)
+	sim.start(true)
+	run(sim, 0.2)
+	check(float(sim.robots[0].vars.get("resultat", 0)) == 20.0, "et / non / > / + / x (%s)" % sim.robots[0].vars)
+	var empty := BlockDefs.sanitize([BlockDefs.make("if")])
+	check(BlockDefs.runnable(empty)[0]["p"]["cond"] == null, "case vide = rien")
 
 
 func _test_animation_snapshot() -> void:

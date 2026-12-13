@@ -94,12 +94,11 @@ Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas 
 - **Mouvement** : avancer / reculer de X pas, pivoter à droite / à gauche de X degrés, ajouter X à x, ajouter X à y (comme dans Scratch, y vers le haut), sauter.
 - **Actions** : tirer, sortir le bouclier, ranger le bouclier.
 - **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.
-- **Capteurs** (dans les « si » et les « jusqu'à ») : `un` / `pas de` + `mur | obstacle | trou | ennemi` + une zone :
-  - « juste devant » : au contact, à moins de 30 pas ;
-  - « devant » : sans limite de distance, en ligne droite (un mur cache un ennemi) ;
-  - la même chose derrière, à gauche, à droite (par rapport au robot), au-dessus et en dessous (le haut et le bas de l'écran).
-
-  Les murs cachent les ennemis.
+- **Conditions, comme Scratch** : les blocs `si … alors`, `si … alors … sinon`, `répéter jusqu'à …`, `attendre jusqu'à …` ont une case hexagonale. On y glisse :
+  - un **capteur** (hexagonal) : `[mur ▾] [juste devant ▾] ?` (obstacle, trou en course ; ennemi en combat ; arbre en récolte). « juste devant » = au contact (30 pas), « devant » = sans limite ; aussi derrière, à gauche, à droite (par rapport au robot), au-dessus, en dessous (haut / bas de l'écran). Niveau Auto : en plus « visible » (n'importe quelle direction). Les murs cachent les ennemis.
+  - un **opérateur** : `… < …`, `… > …`, `… = …`, `… et …`, `… ou …`, `non …`.
+  - Les cases de nombre acceptent des blocs ronds : variables et calculs `+ - × ÷`.
+- Les niveaux Dev et Auto ont toute la logique ; Auto ajoute les cibles (aller à…, se réparer, tirer sur l'ennemi, « visible »).
 - **Variables** : mettre [variable] à X, ajouter X à [variable], et la comparaison `a < = > b`. Dans une case de nombre, on peut écrire le nom d'une variable, ou `x`, `y`, `direction`, `vie`, `energie`.
 
 Le bloc en cours d'exécution est surligné en jaune.

@@ -436,6 +436,16 @@ func _start_turn(r: Robot, deg: float) -> bool:
 
 ## Valeur d'un champ numerique : un nombre, une variable, ou x / y / direction / vie / energie.
 func _num(r: Robot, s) -> float:
+	if s is Dictionary:   # bloc rond : variable ou calcul
+		match str(s.get("t", "")):
+			"var": return _num(r, s.get("v", ""))
+			"add": return _num(r, s.get("a", "")) + _num(r, s.get("b", ""))
+			"sub": return _num(r, s.get("a", "")) - _num(r, s.get("b", ""))
+			"mul": return _num(r, s.get("a", "")) * _num(r, s.get("b", ""))
+			"div":
+				var d := _num(r, s.get("b", ""))
+				return 0.0 if absf(d) < 1e-9 else _num(r, s.get("a", "")) / d
+		return 0.0
 	var t := str(s).strip_edges().replace(",", ".")
 	if t.is_valid_float():
 		return t.to_float()
@@ -450,36 +460,32 @@ func _num(r: Robot, s) -> float:
 	return float(r.vars.get(t, 0.0))
 
 
+## Bloc hexagonal (capteur, comparaison, et / ou / non). Case vide = faux.
 func _cond(r: Robot, c) -> bool:
+	c = BlockDefs.conv_cond(c)
 	if not (c is Dictionary):
 		return false
-	var res := false
-	var w := str(c.get("w", "mur"))
-	if w == "cmp":
-		var a := _num(r, c.get("a", "0"))
-		var b := _num(r, c.get("b", "0"))
-		match str(c.get("o", "<")):
-			"<": res = a < b
-			">": res = a > b
-			_: res = absf(a - b) < 0.0001
-	else:
-		var z := clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_VISIBLE)
-		if z == BlockDefs.ZONE_VISIBLE:
-			res = _visible(r, w)
-			if c.get("n", false):
-				res = not res
-			return res
-		var just := z % 2 == 0
-		var gap := JUST_GAP if just else (ENEMY_GAP if w == "ennemi" else FAR_GAP)
-		var angle: float
-		if z / 2 < 4:
-			angle = r.ang + [0.0, 180.0, -90.0, 90.0][z / 2]   # par rapport au robot
-		else:
-			angle = -90.0 if z / 2 == 4 else 90.0              # haut / bas de l'ecran
-		res = _sense(r, w, angle, gap)
-	if c.get("n", false):
-		res = not res
-	return res
+	match str(c.get("t", "")):
+		"lt": return _num(r, c.get("a", "")) < _num(r, c.get("b", ""))
+		"gt": return _num(r, c.get("a", "")) > _num(r, c.get("b", ""))
+		"eq": return absf(_num(r, c.get("a", "")) - _num(r, c.get("b", ""))) < 0.0001
+		"and": return _cond(r, c.get("a")) and _cond(r, c.get("b"))
+		"or": return _cond(r, c.get("a")) or _cond(r, c.get("b"))
+		"not": return not _cond(r, c.get("a"))
+		"sense":
+			var w := str(c.get("w", "mur"))
+			var z := clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_VISIBLE)
+			if z == BlockDefs.ZONE_VISIBLE:
+				return _visible(r, w)
+			var just := z % 2 == 0
+			var gap := JUST_GAP if just else (ENEMY_GAP if w == "ennemi" else FAR_GAP)
+			var angle: float
+			if z / 2 < 4:
+				angle = r.ang + [0.0, 180.0, -90.0, 90.0][z / 2]   # par rapport au robot
+			else:
+				angle = -90.0 if z / 2 == 4 else 90.0              # haut / bas de l'ecran
+			return _sense(r, w, angle, gap)
+	return false
 
 
 # ---------------------------------------------------------------- capteurs
