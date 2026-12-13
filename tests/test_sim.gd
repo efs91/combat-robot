@@ -312,6 +312,18 @@ func _test_sensors_on() -> void:
 	check(not sim._cond(r, {"t": "sense", "w": "allie", "z": BlockDefs.ZONE_ON}), "pas d'allie sur la case")
 	sim.robots[1].pos = r.pos + Vector2(30, 0)
 	check(sim._cond(r, {"t": "sense", "w": "allie", "z": BlockDefs.ZONE_ON}), "allie sur la case")
+	# capteur avec distance
+	sim.robots[1].pos = Vector2(-500, -500)
+	sim.robots[2].pos = r.pos + Vector2(150, 0)
+	r.ang = 0.0
+	var near := BlockDefs.sanitize([{"t": "rep", "id": 1, "x": 0, "y": 0, "n": {"t": "sense_d", "w": "ennemi", "z": 1, "d": "200"}}])
+	var n: Dictionary = near[0]["n"]
+	check(sim._cond(r, n), "ennemi devant a moins de 200 pas")
+	n["d"] = "80"
+	check(not sim._cond(r, n), "pas d'ennemi devant a moins de 80 pas")
+	n["z"] = 3
+	n["d"] = "1000"
+	check(not sim._cond(r, n), "pas d'ennemi derriere")
 
 
 func _test_lists() -> void:

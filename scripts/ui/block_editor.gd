@@ -646,6 +646,8 @@ func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: boo
 				h.add_child(_what_option(n, interactive))
 			"z":
 				h.add_child(_zone_option(n, interactive))
+			"zd":
+				h.add_child(_zone_option(n, interactive, true))
 	if interactive and not holder.is_empty():
 		_make_rep_draggable(panel, n, holder, key)
 	return panel
@@ -670,16 +672,21 @@ func _what_option(n: Dictionary, interactive: bool) -> Control:
 		program_changed.emit())
 
 
-func _zone_option(n: Dictionary, interactive: bool) -> Control:
+func _zone_option(n: Dictionary, interactive: bool, dirs_only: bool = false) -> Control:
 	var z := clampi(int(n.get("z", 0)), 0, BlockDefs.ZONE_OPTIONS.size() - 1)
 	if not interactive:
 		return _block_label(BlockDefs.ZONE_OPTIONS[z])
-	var zs: Array = [BlockDefs.ZONE_ON]   # "sur la case" en premier ; "visible" : niveau Auto seulement
-	for i in BlockDefs.ZONE_OPTIONS.size():
-		if i == BlockDefs.ZONE_ON:
-			continue
-		if i != BlockDefs.ZONE_VISIBLE or level == "auto" or i == z:
+	var zs: Array = []
+	if dirs_only:   # devant, derriere, a gauche... (la distance est donnee a part)
+		for i in range(1, BlockDefs.ZONE_VISIBLE, 2):
 			zs.append(i)
+	else:
+		zs.append(BlockDefs.ZONE_ON)   # "sur la case" en premier ; "visible" : niveau Auto seulement
+		for i in BlockDefs.ZONE_OPTIONS.size():
+			if i == BlockDefs.ZONE_ON:
+				continue
+			if i != BlockDefs.ZONE_VISIBLE or level == "auto" or i == z:
+				zs.append(i)
 	var labels: Array = []
 	for i in zs:
 		labels.append(BlockDefs.ZONE_OPTIONS[i])

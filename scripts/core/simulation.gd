@@ -688,15 +688,19 @@ func _cond(r: Robot, c) -> bool:
 		"not": return not _cond(r, c.get("a"))
 		"enemy_fires": return _shooter_index(r, false) > 0
 		"ally_fires": return _shooter_index(r, true) > 0
-		"sense":
+		"sense", "sense_d":
 			var w := str(c.get("w", "mur"))
 			var z := clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_ON)
+			if c["t"] == "sense_d":
+				z = clampi(z | 1, 1, BlockDefs.ZONE_VISIBLE - 1)
 			if z == BlockDefs.ZONE_VISIBLE:
 				return _visible(r, w)
 			if z == BlockDefs.ZONE_ON:
 				return _on(r, w)
 			var just := z % 2 == 0
 			var gap := JUST_GAP if just else (ENEMY_GAP if w == "ennemi" else FAR_GAP)
+			if c["t"] == "sense_d":
+				gap = maxf(0.0, _num(r, c.get("d", 0)))
 			var angle: float
 			if z / 2 < 4:
 				angle = r.ang + [0.0, 180.0, -90.0, 90.0][z / 2]   # par rapport au robot

@@ -74,6 +74,7 @@ const DEFS := {
 ##   "num" (valeur), "bool" (condition), "w" (quoi), "z" (zone), "v" (nom de variable)
 const REPORTERS := {
 	"sense": {"cat": "capteurs", "shape": "bool", "text": "{w} {z} ?", "k": {"w": "w", "z": "z"}},
+	"sense_d": {"cat": "capteurs", "shape": "bool", "text": "{w} {z} à moins de {d} pas ?", "k": {"w": "w", "z": "zd", "d": "num"}},
 	"lt": {"cat": "operateurs", "shape": "bool", "text": "{a} < {b}", "k": {"a": "num", "b": "num"}},
 	"gt": {"cat": "operateurs", "shape": "bool", "text": "{a} > {b}", "k": {"a": "num", "b": "num"}},
 	"eq": {"cat": "operateurs", "shape": "bool", "text": "{a} = {b}", "k": {"a": "num", "b": "num"}},
@@ -95,7 +96,7 @@ const REPORTERS := {
 	"len": {"cat": "variables", "shape": "value", "text": "longueur de {l}", "k": {"l": "l"}},
 	"has": {"cat": "variables", "shape": "bool", "text": "{l} contient {a} ?", "k": {"l": "l", "a": "num"}},
 }
-const REP_DEFAULTS := {"num": "", "bool": null, "w": "mur", "z": 0, "v": "compteur", "l": "liste"}
+const REP_DEFAULTS := {"num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
 
 ## Listes de choix pour certains parametres : [valeur, texte affiche]
 const CHOICES := {
@@ -183,12 +184,17 @@ const PALETTE := {
 		["sense", {"w": "mur", "z": 0}],
 		["sense", {"w": "obstacle", "z": 0}],
 		["sense", {"w": "trou", "z": 0}],
+		["sense_d", {"w": "mur", "z": 1, "d": "100"}],
+		["sense_d", {"w": "obstacle", "z": 1, "d": "100"}],
+		["sense_d", {"w": "trou", "z": 1, "d": "100"}],
 		["sense", {"w": "ennemi", "z": 1}],
+		["sense_d", {"w": "ennemi", "z": 1, "d": "200"}],
 		["sense", {"w": "ennemi", "z": 12}, "auto"],
 		["sense", {"w": "allie", "z": 1}],
 		["sense", {"w": "hopital", "z": 13}],
 		["enemy_fires", {}], ["enemy_shot", {}], ["ally_fires", {}], ["ally_shot", {}],
 		["sense", {"w": "arbre", "z": 0}],
+		["sense_d", {"w": "arbre", "z": 1, "d": "100"}],
 		["sense", {"w": "arbre", "z": 12}, "auto"],
 	],
 	"operateurs": [
@@ -305,7 +311,7 @@ static func rep_text(n) -> String:
 		var v = n.get(k)
 		var s := ""
 		match ks[k]:
-			"z": s = ZONE_OPTIONS[clampi(int(v), 0, ZONE_OPTIONS.size() - 1)]
+			"z", "zd": s = ZONE_OPTIONS[clampi(int(v), 0, ZONE_OPTIONS.size() - 1)]
 			"w": s = what_label(str(v))
 			"v": s = str(v)
 			"bool": s = ("<" + rep_text(v) + ">") if v != null else "< >"
@@ -351,7 +357,7 @@ static func mode_ok(type: String, preset: Dictionary, mode: String, cat: String 
 	if mode == "":
 		return true
 	if REPORTERS.has(type):
-		if type == "sense":
+		if type == "sense" or type == "sense_d":
 			return value_ok(WHAT_MODES, str(preset.get("w", "")), mode)
 		if REP_MODES.has(type):
 			return REP_MODES[type].has(mode)
@@ -588,6 +594,7 @@ static func _san_rep(n: Dictionary, depth: int) -> Dictionary:
 			"num": out[k] = _san_val(v, depth + 1)
 			"bool": out[k] = _san_bool(v, depth + 1)
 			"z": out[k] = clampi(int(v), 0, ZONE_OPTIONS.size() - 1)
+			"zd": out[k] = clampi(int(v) | 1, 1, ZONE_VISIBLE - 1)   # directions "a distance"
 			_: out[k] = str(v).substr(0, 20)
 	return out
 

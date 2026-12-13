@@ -119,6 +119,7 @@ Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas 
 - **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.
 - **Conditions, comme Scratch** : les blocs `si … alors`, `si … alors … sinon`, `répéter jusqu'à …`, `attendre jusqu'à …` ont une case hexagonale. On y glisse :
   - un **capteur** (hexagonal) : `[mur ▾] [juste devant ▾] ?` (obstacle, trou en course ; ennemi en combat ; arbre en récolte). « juste devant » = au contact (30 pas), « devant » = sans limite ; aussi derrière, à gauche, à droite (par rapport au robot), au-dessus, en dessous (haut / bas de l'écran). Niveau Auto : en plus « visible » (n'importe quelle direction). Les murs cachent les ennemis.
+  - un **capteur avec distance** : `[mur ▾] [devant ▾] à moins de (100) pas ?` : on choisit jusqu'où le robot regarde (nombre ou variable).
   - un **opérateur** : `… < …`, `… > …`, `… = …`, `… et …`, `… ou …`, `non …`.
   - Les cases de nombre acceptent des blocs ronds : variables, calculs `+ - × ÷`, et `regrouper … et …` (texte bout à bout).
 - Les niveaux Dev et Auto ont toute la logique ; Auto ajoute les cibles (aller à…, se réparer, tirer sur l'ennemi le plus proche, « visible »).
