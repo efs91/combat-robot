@@ -689,7 +689,7 @@ func _draw_drop(r: Array) -> void:
 	var tex := _tex(ip) if ip != "" else null
 	if tex != null:
 		var sz := 28.0 * zoom
-		draw_texture_rect(tex, Rect2(sp - Vector2(sz / 2, sz / 2 + bob), Vector2(sz, sz)), false, Color(1, 1, 1, a))
+		draw_texture_rect_region(tex, Rect2(sp - Vector2(sz / 2, sz / 2 + bob), Vector2(sz, sz)), RpgItemIcon.image_region(id, tex), Color(1, 1, 1, a))
 		return
 	var d := RpgData.item(id)
 	var rar := RpgData.rarity(int(r[14]))

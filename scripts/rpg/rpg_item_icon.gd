@@ -32,7 +32,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(rc, 0.25 * a))
 	var path := image_path(id)
 	if path != "":
-		draw_texture_rect(load(path), Rect2(Vector2(4, 4), size - Vector2(8, 8)), false, Color(1, 1, 1, a))
+		var tex: Texture2D = load(path)
+		draw_texture_rect_region(tex, Rect2(Vector2(4, 4), size - Vector2(8, 8)), image_region(id, tex), Color(1, 1, 1, a))
 	else:
 		match str(d.get("type", "")):
 			"potion":
@@ -130,8 +131,8 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	return "\n".join(lines)
 
 
-## Image d'un objet : objets/<id>.png, sinon objets/<famille>.png (meme image pour tous les degres :
-## epee_3 -> epee.png, torse_lourde_5 -> torse_lourde.png, potion_vie_2 -> potion_vie.png). "" si aucune.
+## Image d'un objet : objets/<id>.png, sinon la planche de sa famille objets/<famille>.png
+## (epee_3 -> epee.png, torse_lourde_5 -> torse_lourde.png, potion_vie_2 -> potion_vie.png). "" si aucune.
 static func image_path(id: String) -> String:
 	if _paths.has(id):
 		return _paths[id]
@@ -150,3 +151,18 @@ static func image_path(id: String) -> String:
 
 
 static var _paths := {}
+
+
+## Partie de l'image a afficher. Une planche (plus large que haute) contient les variantes cote a cote,
+## cases carrees : case 1 = degre 1 (ou niveau 1 pour les potions), case 2 = degre 2...
+static func image_region(id: String, tex: Texture2D) -> Rect2:
+	var full := Rect2(Vector2.ZERO, tex.get_size())
+	var hh := float(tex.get_height())
+	var n := int(round(float(tex.get_width()) / maxf(1.0, hh)))
+	if n < 2:
+		return full
+	var parts := id.rsplit("_", true, 1)
+	if parts.size() < 2 or not parts[1].is_valid_int() or image_path(id).get_file().get_basename() == id:
+		return full
+	var i := clampi(int(parts[1]) - 1, 0, n - 1)
+	return Rect2(i * float(tex.get_width()) / n, 0, float(tex.get_width()) / n, hh)

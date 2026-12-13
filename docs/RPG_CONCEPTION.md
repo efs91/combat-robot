@@ -258,7 +258,7 @@ Sons (ComfyUI) à ajouter dans `assets/sfx/` : `rpg_coup.ogg`, `rpg_magie.ogg`, 
 
 ### Liste complète des images d'objets (`assets/rpg/objets/`, 64 × 64)
 
-Une seule image par famille : elle sert pour les 10 degrés (ex. `epee.png` pour `epee_1` à `epee_10`). Une image au nom exact (`epee_7.png`) reste prioritaire si on veut un degré différent. Plus : `or.png` (tas de pièces au sol).
+Une **planche par famille** : toutes les variantes côte à côte, en cases carrées de 64 × 64, de gauche à droite. Armes, armures, boucliers, bijoux et élixirs : 10 cases (degré 1 à 10), soit une image de 640 × 64 (ex. `epee.png` : case 1 = `epee_1`… case 10 = `epee_10`). Potions : 5 cases (I à V), 320 × 64. Parchemins, sifflets et butin : une seule case, 64 × 64. Une image au nom exact (`epee_7.png`) reste prioritaire. Plus : `or.png` (tas de pièces au sol, 64 × 64).
 
 **Armes (tous les degrés)** (8)
 
