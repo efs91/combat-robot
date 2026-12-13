@@ -16,6 +16,7 @@ func _init() -> void:
 	_test_console()
 	_test_sensors_on()
 	_test_lists()
+	_test_shooter()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -269,6 +270,24 @@ func _test_lists() -> void:
 	var lines: Array = r.log.map(func(e: Array) -> String: return e[1])
 	check(lines == ["Bob", "60", "12 kiwi", "ok"], "listes (%s)" % [lines])
 	check(sim._list(r, "alliés") == ["Cleo"] and sim._list(r, "ennemis") == ["Bob"], "ennemis / allies, ennemis non modifiable")
+
+
+func _test_shooter() -> void:
+	print("Qui tire")
+	var sim := Simulation.new()
+	sim.setup("combat_1", 60.0)
+	sim.add_robot("a", "A", 0, [])
+	sim.add_robot("b", "Bob", 1, [])
+	sim.add_robot("c", "Cleo", 1, [])
+	sim.add_robot("d", "Dan", 0, [])
+	sim.start(true)
+	var a: Simulation.Robot = sim.robots[0]
+	check(sim._num(a, {"t": "enemy_shot"}) == 0.0, "personne ne tire : 0")
+	sim._fire(sim.robots[2])   # Cleo = ennemi n 2
+	sim._fire(sim.robots[3])   # Dan = allie n 1
+	check(sim._num(a, {"t": "enemy_shot"}) == 2.0 and sim._num(a, {"t": "ally_shot"}) == 1.0,
+		"n de l'ennemi / de l'allie qui tire (%s, %s)" % [sim._num(a, {"t": "enemy_shot"}), sim._num(a, {"t": "ally_shot"})])
+	check(sim._text(a, {"t": "item", "a": {"t": "enemy_shot"}, "l": "ennemis"}) == "Cleo", "son nom dans la liste ennemis")
 
 
 func _test_animation_snapshot() -> void:

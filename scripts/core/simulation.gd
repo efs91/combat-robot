@@ -491,6 +491,7 @@ func _num(r: Robot, s) -> float:
 	if s is Dictionary:   # bloc rond : variable ou calcul
 		match str(s.get("t", "")):
 			"item", "len", "list": return _to_num(_val(r, s))
+			"enemy_shot", "ally_shot": return float(_shooter_index(r, s["t"] == "ally_shot"))
 			"var": return _num(r, s.get("v", ""))
 			"add": return _num(r, s.get("a", "")) + _num(r, s.get("b", ""))
 			"sub": return _num(r, s.get("a", "")) - _num(r, s.get("b", ""))
@@ -554,11 +555,8 @@ static func _same(a, b) -> bool:
 	return str(a).to_lower() == str(b).to_lower()
 
 
-## Une liste : celles du robot (ennemis, vie des ennemis...) ou celles de l'eleve.
-func _list(r: Robot, name: String) -> Array:
-	if not BlockDefs.BUILTIN_LISTS.has(name):
-		return r.lists.get(name, [])
-	var allies := name.ends_with("alliés")
+## Les ennemis (ou les allies) de r, dans l'ordre des listes "ennemis" / "alliés".
+func _group(r: Robot, allies: bool) -> Array:
 	var out: Array = []
 	if mode != "combat":
 		return out
@@ -566,8 +564,29 @@ func _list(r: Robot, name: String) -> Array:
 		if o == r:
 			continue
 		var ok: bool = _is_enemy(r, o) if not allies else (not o.dummy and o.team == r.team)
-		if not ok:
-			continue
+		if ok:
+			out.append(o)
+	return out
+
+
+## Numero (dans la liste ennemis / alliés) de celui dont le tir est en vol (le plus recent), 0 sinon.
+func _shooter_index(r: Robot, allies: bool) -> int:
+	var group := _group(r, allies)
+	var best = null
+	var bt := -1.0
+	for sh in shots:
+		if group.has(sh["o"]) and float(sh.get("t", 0.0)) >= bt:
+			bt = float(sh.get("t", 0.0))
+			best = sh["o"]
+	return group.find(best) + 1 if best != null else 0
+
+
+## Une liste : celles du robot (ennemis, vie des ennemis...) ou celles de l'eleve.
+func _list(r: Robot, name: String) -> Array:
+	if not BlockDefs.BUILTIN_LISTS.has(name):
+		return r.lists.get(name, [])
+	var out: Array = []
+	for o in _group(r, name.ends_with("alliés")):
 		if name.begins_with("vie"):
 			out.append(float(ceil(o.hp)) if o.alive else 0.0)
 		elif name.begins_with("énergie"):
@@ -909,7 +928,7 @@ func _check_finish(r: Robot) -> bool:
 func _fire(r: Robot) -> void:
 	r.shoot_t = SHOT_ANIMATION_TIME
 	var d := Vector2.from_angle(deg_to_rad(r.ang))
-	shots.append({"p": r.pos + d * (R + 4.0), "v": d * SHOT_SPEED, "o": r, "life": 1.6})
+	shots.append({"p": r.pos + d * (R + 4.0), "v": d * SHOT_SPEED, "o": r, "life": 1.6, "t": time})
 
 
 func _tick_shots() -> void:

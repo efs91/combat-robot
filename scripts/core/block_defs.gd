@@ -85,6 +85,8 @@ const REPORTERS := {
 	"mul": {"cat": "operateurs", "shape": "value", "text": "{a} × {b}", "k": {"a": "num", "b": "num"}},
 	"div": {"cat": "operateurs", "shape": "value", "text": "{a} ÷ {b}", "k": {"a": "num", "b": "num"}},
 	"var": {"cat": "variables", "shape": "value", "text": "{v}", "k": {"v": "v"}},
+	"enemy_shot": {"cat": "capteurs", "shape": "value", "text": "n° de l'ennemi qui tire", "k": {}},
+	"ally_shot": {"cat": "capteurs", "shape": "value", "text": "n° de l'allié qui tire", "k": {}},
 	"list": {"cat": "variables", "shape": "value", "text": "{l}", "k": {"l": "l"}},
 	"item": {"cat": "variables", "shape": "value", "text": "élément {a} de {l}", "k": {"a": "num", "l": "l"}},
 	"len": {"cat": "variables", "shape": "value", "text": "longueur de {l}", "k": {"l": "l"}},
@@ -154,6 +156,7 @@ const BUILTIN_LISTS := ["ennemis", "vie des ennemis", "énergie des ennemis",
 const LIST_MODES := {"ennemis": ["combat"], "vie des ennemis": ["combat"], "énergie des ennemis": ["combat"],
 	"alliés": ["combat"], "vie des alliés": ["combat"], "énergie des alliés": ["combat"]}
 const MAX_LIST := 200
+const REP_MODES := {"enemy_shot": ["combat"], "ally_shot": ["combat"]}
 
 
 ## Contenu de la palette, par categorie. Chaque entree : [type, preset de parametres]
@@ -181,6 +184,7 @@ const PALETTE := {
 		["sense", {"w": "ennemi", "z": 12}, "auto"],
 		["sense", {"w": "allie", "z": 1}],
 		["sense", {"w": "hopital", "z": 13}],
+		["enemy_shot", {}], ["ally_shot", {}],
 		["sense", {"w": "arbre", "z": 0}],
 		["sense", {"w": "arbre", "z": 12}, "auto"],
 	],
@@ -345,6 +349,8 @@ static func mode_ok(type: String, preset: Dictionary, mode: String, cat: String 
 	if REPORTERS.has(type):
 		if type == "sense":
 			return value_ok(WHAT_MODES, str(preset.get("w", "")), mode)
+		if REP_MODES.has(type):
+			return REP_MODES[type].has(mode)
 		if type == "var":
 			return value_ok(VAR_MODES, str(preset.get("v", "")), mode)
 		if preset.has("l"):
