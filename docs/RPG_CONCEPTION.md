@@ -350,3 +350,10 @@ Une **planche par famille** : toutes les variantes côte à côte, en cases carr
 - `roi_yeti_tresor.png` : Trésor de Roi Yéti
 
 Total : 75 images.
+
+### Icônes des compétences (facultatif)
+
+- `assets/rpg/competences/<id>.png`, 64 × 64 : `coup_puissant`, `tourbillon`, `garde`, `perce`, `balayage`, `charge`, `fleche_double`, `pluie_fleches`, `oeil_aigle`, `pique`, `poison`, `ombre`, `boule_feu`, `brasier`, `meteore`, `eclat_glace`, `blizzard`, `armure_givre`, `eclair`, `chaine`, `orage`, `rocher`, `seisme`, `peau_pierre`, `soin`, `soin_zone`, `regeneration`, `force`, `sagesse`, `vitesse`.
+- `assets/rpg/arbres/<id>.png`, 64 × 64 (icône de la maîtrise) : `epee`, `lance`, `archerie`, `dagues`, `feu`, `glace`, `foudre`, `terre`, `soins`, `soutien`.
+
+Sans image, le jeu affiche un carré de la couleur de la maîtrise avec les initiales.
