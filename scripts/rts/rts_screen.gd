@@ -1933,6 +1933,7 @@ func _ctx_of_types(types: Array) -> Array:
 func _load_scope() -> void:
 	var s: Array = _scopes[_scope_i]
 	editor.set_scope_ctx(_scope_ctx(s))
+	editor.group_names = (_vd.get("me", {}).get("groups", {}) as Dictionary).keys()
 	var prog := _g_prog(str(s[0]), str(s[1]))
 	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
 	_con_sig = ""

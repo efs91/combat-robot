@@ -11,6 +11,8 @@ const HIGHLIGHT := Color("ffe14d")
 const BODY_ARM := 14       # largeur du bras gauche des blocs en C
 
 var program: Array = []
+## Mode strategie : groupes existants de la civilisation (rempli par l'ecran RTS).
+var group_names: Array = []
 var read_only := false
 var level := "dev"            # "dev" ou "auto" (categories de la palette)
 var scope_ctx: Array = []     # mode strategie : contextes du programme (global, unit, gatherer, worker, building)
@@ -479,11 +481,17 @@ func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContaine
 		if key == "cond":
 			head.add_child(_build_slot(p, "cond", "bool", interactive))
 		else:
-			head.add_child(_build_field(p, key, interactive))
+			head.add_child(_build_field(p, key, interactive, str(b["t"])))
 	return head
 
 
-func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
+func _build_field(p: Dictionary, key: String, interactive: bool, bt: String = "") -> Control:
+	if interactive and key == "g" and mode == "rts":
+		return _group_option(p, key)
+	if interactive and key == "fn" and bt == "call":
+		return _fn_option(p, key)
+	if interactive and key == "fn" and bt == "fn_def":
+		return _fn_def_input(p, key)
 	if interactive and key == "v":
 		return _var_option(p, key)
 	if key == "l":
@@ -565,6 +573,97 @@ func _var_option(p: Dictionary, key: String) -> OptionButton:
 	for sn in ["normal", "hover", "pressed", "disabled"]:
 		o.add_theme_stylebox_override(sn, st)
 	return o
+
+
+## Liste des groupes : ceux de la civilisation + ceux deja ecrits dans le programme + « Nouveau groupe… ».
+func _group_option(p: Dictionary, key: String) -> OptionButton:
+	var names: Array = []
+	for g in group_names + BlockDefs.param_values(program, "g"):
+		if not names.has(str(g)):
+			names.append(str(g))
+	var cur := str(p[key]).strip_edges()
+	if cur != "" and not names.has(cur):
+		names.append(cur)
+	var labels: Array = names.duplicate()
+	labels.append("Nouveau groupe…")
+	var o := _option(labels, maxi(0, names.find(cur)), func(i: int) -> void:
+		if i < names.size():
+			p[key] = names[i]
+			program_changed.emit()
+		else:
+			_ask_name("Nouveau groupe", "Nom du groupe :", "", func(nm: String) -> void:
+				p[key] = nm
+				_hist_push()
+				program_changed.emit()
+				_render()))
+	_style_name_option(o, Color("f06292"))
+	return o
+
+
+## Appeler : seulement les fonctions definies dans ce programme.
+func _fn_option(p: Dictionary, key: String) -> OptionButton:
+	var names: Array = BlockDefs.param_values(program, "fn", "fn_def")
+	var cur := str(p[key]).strip_edges()
+	if cur != "" and not names.has(cur):
+		names.append(cur)
+	if names.is_empty():
+		names.append("ma fonction")
+	var o := _option(names, maxi(0, names.find(cur)), func(i: int) -> void:
+		p[key] = names[i]
+		program_changed.emit())
+	o.tooltip_text = "Les fonctions viennent des blocs « définir la fonction »."
+	_style_name_option(o, Color("e0457b"))
+	return o
+
+
+## Definir la fonction : on tape le nom ; les blocs « appeler » suivent le changement de nom.
+func _fn_def_input(p: Dictionary, key: String) -> Control:
+	var le := _num_input(p, key, true) as LineEdit
+	le.custom_minimum_size.x = 90
+	var old := [str(p[key]), str(p[key])]   # [nom courant, nom au debut]
+	le.text_changed.connect(func(t: String) -> void:
+		var nm := t.strip_edges()
+		if nm != "" and old[0] != "":
+			BlockDefs.rename_param(program, "fn", "call", old[0], nm)
+		if nm != "":
+			old[0] = nm)
+	le.focus_exited.connect(func() -> void:
+		if old[0] != old[1]:   # les blocs « appeler » affichent le nouveau nom
+			_render.call_deferred())
+	return le
+
+
+func _style_name_option(o: OptionButton, col: Color) -> void:
+	o.add_theme_color_override("font_color", Color.WHITE)
+	var st := UiTheme.box(col.darkened(0.25), 10, 3)
+	st.content_margin_left = 8
+	for sn in ["normal", "hover", "pressed", "disabled"]:
+		o.add_theme_stylebox_override(sn, st)
+
+
+func _ask_name(title: String, prompt: String, initial: String, cb: Callable) -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = title
+	dlg.ok_button_text = "OK"
+	dlg.cancel_button_text = "Annuler"
+	var v := VBoxContainer.new()
+	v.add_child(UiTheme.label(prompt, 15))
+	var le := LineEdit.new()
+	le.text = initial
+	le.max_length = 20
+	le.custom_minimum_size.x = 260
+	v.add_child(le)
+	dlg.add_child(v)
+	dlg.register_text_enter(le)
+	add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		var nm := le.text.strip_edges()
+		if nm != "":
+			cb.call(nm)
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+	le.grab_focus.call_deferred()
 
 
 ## Bouton "Créer une variable" : demande un nom, l'ajoute au programme.

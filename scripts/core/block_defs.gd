@@ -932,6 +932,49 @@ static func _collect_vars(arr: Array, out: Array) -> void:
 
 
 ## Ajoute une variable a la liste du programme. Renvoie le nom retenu ("" si invalide).
+## Valeurs d'un parametre dans tout le programme (ex : noms des fonctions definies, groupes utilises).
+## only_type : ne regarder que ce type de bloc ("" = tous).
+static func param_values(prog: Array, key: String, only_type: String = "") -> Array:
+	var out: Array = []
+	_param_walk(prog, key, only_type, out)
+	return out
+
+
+static func _param_walk(arr: Array, key: String, only_type: String, out: Array) -> void:
+	for b in arr:
+		if not (b is Dictionary):
+			continue
+		var p = b.get("p", {})
+		if p is Dictionary:
+			if p.has(key) and p[key] is String and (only_type == "" or str(b.get("t", "")) == only_type):
+				var v := str(p[key]).strip_edges()
+				if v != "" and not out.has(v):
+					out.append(v)
+			for pv in p.values():
+				if pv is Dictionary:
+					_param_walk([pv], key, only_type, out)
+		for k in ["c", "e"]:
+			if b.get(k) is Array:
+				_param_walk(b[k], key, only_type, out)
+
+
+## Renomme une valeur de parametre (ex : appels d'une fonction renommee).
+static func rename_param(arr: Array, key: String, only_type: String, old: String, new_name: String) -> void:
+	for b in arr:
+		if not (b is Dictionary):
+			continue
+		var p = b.get("p", {})
+		if p is Dictionary:
+			if (only_type == "" or str(b.get("t", "")) == only_type) and p.get(key) is String and str(p[key]) == old:
+				p[key] = new_name
+			for pv in p.values():
+				if pv is Dictionary:
+					rename_param([pv], key, only_type, old, new_name)
+		for k in ["c", "e"]:
+			if b.get(k) is Array:
+				rename_param(b[k], key, only_type, old, new_name)
+
+
 ## Listes creees par l'eleve ("liste" toujours la).
 static func user_lists(prog: Array) -> Array:
 	var out: Array = ["liste"]
