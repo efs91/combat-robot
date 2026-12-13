@@ -14,6 +14,9 @@ const T_TOWN := 4
 const T_WALL := 5
 const T_FLOWERS := 6
 const T_SAND := 7
+const T_SNOW := 8
+const T_MUD := 9
+const T_ROCK := 10
 const NEAR_NPC := 110.0          # distance pour parler a un PNJ (pixels)
 const PICK_DIST := 40.0
 const LEASH := 520.0             # un monstre abandonne au-dela de cette distance de sa zone
@@ -151,30 +154,67 @@ func _generate(s: int) -> void:
 			var i := y * w + x
 			var lv := lake.get_noise_2d(x, y)
 			var fv := forest.get_noise_2d(x, y)
+			var bio := biome_at(x, y)
+			var ground := T_GRASS
+			var lake_t := 0.42
+			var block := T_FOREST
+			var block_t := 0.32
+			match bio:
+				"marais":
+					ground = T_MUD
+					lake_t = 0.3
+					block_t = 0.26
+				"desert":
+					ground = T_SAND
+					lake_t = 0.6
+					block = T_ROCK
+					block_t = 0.4
+				"neige":
+					ground = T_SNOW
+					lake_t = 0.5
+					block_t = 0.3
+			terr[i] = ground
 			if x < 2 or y < 2 or x >= w - 2 or y >= h - 2:
-				terr[i] = T_FOREST
-			elif lv > 0.42:
+				terr[i] = block
+			elif lv > lake_t:
 				terr[i] = T_WATER
-			elif lv > 0.36:
+			elif lv > lake_t - 0.06 and bio != "neige":
 				terr[i] = T_SAND
-			elif fv > 0.32:
-				terr[i] = T_FOREST
-			elif deco.get_noise_2d(x, y) > 0.45:
+			elif fv > block_t:
+				terr[i] = block
+			elif deco.get_noise_2d(x, y) > 0.45 and bio == "plaine":
 				terr[i] = T_FLOWERS
+			elif bio == "neige" and deco.get_noise_2d(x, y) > 0.55:
+				terr[i] = T_ROCK
 	# les zones de monstres sont des clairieres
 	for z in RpgData.rules().get("zones", []):
-		_clear_disc(Vector2i(int(z["x"]), int(z["y"])), int(z["rayon"]) + 1, T_GRASS)
+		var gt := {"marais": T_MUD, "desert": T_SAND, "neige": T_SNOW}.get(biome_at(int(z["x"]), int(z["y"])), T_GRASS) as int
+		_clear_disc(Vector2i(int(z["x"]), int(z["y"])), int(z["rayon"]) + 1, gt)
 	# villes : pavees, entourees d'un mur avec 4 portes, chemins vers les bords et vers chaque zone
-	for tid in RpgData.section("villes"):
+	var hub := Vector2i(-1, -1)
+	var towns := RpgData.section("villes")
+	for tid in towns:
+		var t := RpgData.town(tid)
+		if str(t.get("niveaux", "")) == "tous":
+			hub = Vector2i(int(t["x"]), int(t["y"]))
+	for tid in towns:
+		var t := RpgData.town(tid)
+		var c := Vector2i(int(t["x"]), int(t["y"]))
+		for z in RpgData.rules().get("zones", []):
+			var zc := Vector2i(int(z["x"]), int(z["y"]))
+			if biome_at(zc.x, zc.y) == biome_at(c.x, c.y) and Vector2(zc - c).length() < 150.0:
+				_road(c, zc)
+		if hub.x >= 0 and hub != c:
+			_road(c, hub)
+		if towns.size() == 1:
+			_road(c, Vector2i(c.x, 3))
+			_road(c, Vector2i(c.x, h - 4))
+			_road(c, Vector2i(3, c.y))
+			_road(c, Vector2i(w - 4, c.y))
+	for tid in towns:
 		var t := RpgData.town(tid)
 		var c := Vector2i(int(t["x"]), int(t["y"]))
 		var r := int(t["rayon"])
-		for z in RpgData.rules().get("zones", []):
-			_road(c, Vector2i(int(z["x"]), int(z["y"])))
-		_road(c, Vector2i(c.x, 3))
-		_road(c, Vector2i(c.x, h - 4))
-		_road(c, Vector2i(3, c.y))
-		_road(c, Vector2i(w - 4, c.y))
 		for y in range(c.y - r - 1, c.y + r + 2):
 			for x in range(c.x - r - 1, c.x + r + 2):
 				var p := Vector2i(x, y)
@@ -189,6 +229,31 @@ func _generate(s: int) -> void:
 					terr[_ti(p)] = T_ROAD if gate else T_WALL
 					if gate:
 						town_of[_ti(p)] = 1
+
+
+## Biome d'une case (regions du fichier de regles ; plaine par defaut).
+func biome_at(x: int, y: int) -> String:
+	for rg in RpgData.rules().get("regions", []):
+		if x >= int(rg["x0"]) and x < int(rg["x1"]) and y >= int(rg["y0"]) and y < int(rg["y1"]):
+			return str(rg["biome"])
+	return "plaine"
+
+
+func region_at(p: Vector2) -> Dictionary:
+	var c := tile_of(p)
+	for rg in RpgData.rules().get("regions", []):
+		if c.x >= int(rg["x0"]) and c.x < int(rg["x1"]) and c.y >= int(rg["y0"]) and c.y < int(rg["y1"]):
+			return rg
+	return {}
+
+
+## Ordonnee des blocs (vers le haut) <-> ordonnee du monde (vers le bas).
+func block_y(world_y: float) -> float:
+	return float(RpgData.num("monde", "repere_y", float(h))) * tile - world_y
+
+
+func world_y(by: float) -> float:
+	return float(RpgData.num("monde", "repere_y", float(h))) * tile - by
 
 
 func _clear_disc(c: Vector2i, r: int, t: int) -> void:
@@ -236,7 +301,7 @@ func passable(c: Vector2i, mob := false) -> bool:
 	if not _in(c):
 		return false
 	var t := terr[_ti(c)]
-	if t == T_FOREST or t == T_WATER or t == T_WALL:
+	if t == T_FOREST or t == T_WATER or t == T_WALL or t == T_ROCK:
 		return false
 	return not (mob and town_of[_ti(c)] == 1)
 
@@ -630,6 +695,11 @@ func _tick_pc(e: Ent) -> void:
 		return
 	e.cool = maxf(0.0, e.cool - DT)
 	e.potion_cd = maxf(0.0, e.potion_cd - DT)
+	if _tick_n % 20 == 0:
+		var tw := town_at(e.pos)
+		if tw != "" and str(chars[e.cid].get("ville_retour", "")) != tw:
+			chars[e.cid]["ville_retour"] = tw
+			tell(e, "J'arrive à %s." % str(RpgData.town(tw).get("label", tw)), "ok")
 	# regeneration hors combat
 	var st := RpgData.section("stats")
 	if time - e.fight_t > float(st.get("delai_hors_combat", 5.0)):
@@ -1038,6 +1108,8 @@ func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
 	var gi := _ti(g)
 	var found := false
 	var expanded := 0
+	var best_i := _ti(s)
+	var best_h := Vector2(s).distance_to(Vector2(g))
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 		Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 	while not open.is_empty() and expanded < 4000:
@@ -1047,6 +1119,10 @@ func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
 			found = true
 			break
 		var cc := Vector2i(cur % w, cur / w)
+		var hh := Vector2(cc).distance_to(Vector2(g))
+		if hh < best_h:
+			best_h = hh
+			best_i = cur
 		for dv: Vector2i in dirs:
 			var nc: Vector2i = cc + dv
 			if not passable(nc, mob):
@@ -1060,13 +1136,15 @@ func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
 				came[ni] = cur
 				_heap_push(open, [nc_cost + Vector2(nc).distance_to(Vector2(g)), ni])
 	if not found:
-		return []
+		if best_i == _ti(s) or Vector2(s).distance_to(Vector2(g)) < 30.0:
+			return []
+		gi = best_i   # trop loin : on avance vers le point le plus proche atteint, puis on recalculera
 	var out: Array = []
 	var c: int = gi
 	while c != -1 and c != _ti(s):
 		out.push_front(_center(Vector2i(c % w, c / w)))
 		c = came[c]
-	if not out.is_empty() and passable(tile_of(to), mob):
+	if found and not out.is_empty() and passable(tile_of(to), mob):
 		out[out.size() - 1] = to
 	return _smooth(from, out, mob)
 
@@ -1426,6 +1504,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _skill(e, str(cmd.get("s", "")), int(cmd.get("t", 0)), src)
 		"enhance":
 			return _enhance(e, int(cmd.get("i", -1)), int(cmd.get("x", -1)))
+		"travel":
+			return _travel(e, str(cmd.get("ville", "")))
 		"party_invite":
 			return _party_invite(e, ents.get(int(cmd.get("t", 0))))
 		"party_accept":
@@ -1480,6 +1560,53 @@ func command(cid: String, cmd: Dictionary) -> String:
 			say(e, str(cmd.get("s", "")).left(80))
 		_:
 			return _err(e, "Ordre inconnu : %s" % k)
+	return ""
+
+
+# ============================================================ voyages
+
+static func travel_price(from_tid: String, to_tid: String, lvl: int) -> int:
+	var a := RpgData.town(from_tid)
+	var b := RpgData.town(to_tid)
+	if a.is_empty() or b.is_empty():
+		return 0
+	var d := Vector2(int(a["x"]), int(a["y"])).distance_to(Vector2(int(b["x"]), int(b["y"]))) / 100.0
+	return int(round((RpgData.num("voyage", "prix_base", 30) + RpgData.num("voyage", "prix_niveau", 4) * lvl) * maxf(0.5, d)))
+
+
+func _travel(e: Ent, tid: String) -> String:
+	var n := near_npc(e, "teleport")
+	if n == null:
+		return _err(e, "Il faut être à côté d'un téléporteur.")
+	var here := town_at(e.pos)
+	if RpgData.town(tid).is_empty() or tid == here:
+		return _err(e, "Je ne connais pas cette ville.")
+	var c: Dictionary = chars[e.cid]
+	var price := travel_price(here, tid, int(c["niveau"]))
+	if int(c["or"]) < price:
+		return _err(e, "Le voyage coûte %d or." % price)
+	_gold(e.cid, -price, "voyage")
+	e.pos = _town_spawn(tid)
+	e.task = {"k": "idle"}
+	e.path = []
+	_regrid(e)
+	if ents.has(e.pet):
+		ents[e.pet].pos = e.pos
+		_regrid(ents[e.pet])
+	c["ville_retour"] = tid
+	_fx(e.pos + Vector2(0, -30), "Pouf !", "skill")
+	tell(e, "Me voilà à %s ! (−%d or)" % [str(RpgData.town(tid)["label"]), price], "ok")
+	var t := ents.get(int(npc_ids.get(_teleporter_of(tid), 0))) as Ent
+	if t != null:
+		_quest_talk(e, t.type)
+	return ""
+
+
+func _teleporter_of(tid: String) -> String:
+	for id in RpgData.section("pnj"):
+		var d := RpgData.npc(id)
+		if str(d.get("ville", "")) == tid and d.get("teleport", false):
+			return id
 	return ""
 
 

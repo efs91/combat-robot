@@ -857,6 +857,10 @@ func _update_party() -> void:
 		ask_box.visible = false
 
 
+func _travel_price(a: String, b: String) -> int:
+	return RpgWorld.travel_price(a, b, int(_me.get("niveau", 1)))
+
+
 func _open_pc_menu(id: int) -> void:
 	_menu_pc = id
 	var r := view.row(id)
@@ -1180,6 +1184,29 @@ func _fill_npc() -> void:
 			g.add_child(b)
 		if st.is_empty():
 			npc_box.add_child(UiTheme.label("Le coffre est vide.", 13, UiTheme.TEXT_DIM))
+	if d.get("teleport", false):
+		npc_box.add_child(UiTheme.label("Où veux-tu aller ? Pouf, tu y es tout de suite !", 14))
+		var here := ""
+		for tid in RpgData.section("villes"):
+			if RpgData.npc(_npc).get("ville", "") == tid:
+				here = tid
+		for tid in RpgData.section("villes"):
+			if tid == here:
+				continue
+			var t := RpgData.town(tid)
+			var h := UiTheme.hbox(6)
+			npc_box.add_child(h)
+			var price := _travel_price(here, tid)
+			var l := UiTheme.label("%s\nniveaux %s · %d or" % [t["label"], t.get("niveaux", ""), price], 14)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var tt: String = tid
+			var b := UiTheme.button("Voyager", func() -> void:
+				if _send({"k": "travel", "ville": tt}) == "":
+					Sfx.play("victory", -10.0)
+					win_npc.visible = false, UiTheme.ACCENT)
+			b.disabled = int(_me.get("or", 0)) < price
+			h.add_child(b)
 	if d.get("entraineur", false):
 		npc_box.add_child(UiTheme.label("Je t'apprends à te battre ! Monte tes maîtrises avec tes SP, puis apprends des compétences.", 14))
 		npc_box.add_child(UiTheme.button("Ouvrir mes compétences (K)", func() -> void:

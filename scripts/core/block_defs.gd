@@ -221,6 +221,7 @@ const DEFS := {
 	"g_go_ent": {"cat": "g_depl", "text": "aller vers le n° {id}", "p": {"id": "1"}},
 	"g_go_npc": {"cat": "g_depl", "text": "aller voir {pn}", "p": {"pn": "marchand_potions"}},
 	"g_go_town": {"cat": "g_depl", "text": "retourner en ville", "p": {}},
+	"g_travel": {"cat": "g_depl", "text": "voyager jusqu'à {vi}", "p": {"vi": "ville_2"}},
 	"g_stop": {"cat": "g_depl", "text": "s'arrêter", "p": {}},
 	"g_target_near": {"cat": "g_combat", "text": "cibler le monstre le plus proche", "p": {}},
 	"g_target_type": {"cat": "g_combat", "text": "cibler le {mo} le plus proche", "p": {"mo": "gloubi"}},
@@ -408,6 +409,10 @@ static func _make_choices() -> Dictionary:
 				ob.append([id, RpgData.label(id)])
 	c["ob"] = ob
 	c["ca"] = [["str", "STR (force)"], ["int", "INT (intelligence)"]]
+	var vi: Array = []
+	for id in RpgData.section("villes"):
+		vi.append([id, "%s (niveaux %s)" % [RpgData.town(id)["label"], RpgData.town(id).get("niveaux", "")]])
+	c["vi"] = vi
 	var sk: Array = []
 	for id in RpgData.section("competences"):
 		var d := RpgData.skill(id)
@@ -574,7 +579,7 @@ const PALETTE := {
 	"r_zones": [["zone_new", {}], ["zone_on", {}], ["zone_del", {}], ["fill_zone", {}],
 		["in_zone", {"a": "1", "b": "base"}], ["count_zone", {"q2": "ennemis", "b": "base"}]],
 	"fonctions": [["fn_def", {}], ["call", {}], ["ret", {}], ["arg1", {}], ["arg2", {}], ["arg3", {}], ["arg4", {}], ["fn_result", {}]],
-	"g_depl": [["g_go_xy", {}], ["g_go_npc", {}], ["g_go_town", {}], ["g_go_ent", {}], ["g_stop", {}]],
+	"g_depl": [["g_go_xy", {}], ["g_go_npc", {}], ["g_go_town", {}], ["g_travel", {}], ["g_go_ent", {}], ["g_stop", {}]],
 	"g_combat": [["g_target_near", {}], ["g_target_type", {}], ["g_target_lvl", {}], ["g_attack", {}], ["g_attack_id", {}],
 		["g_revive", {}], ["g_has_target", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_lvl_of", {}]],
 	"g_moi": [["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],

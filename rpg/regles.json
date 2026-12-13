@@ -4117,6 +4117,168 @@
    "type": "butin",
    "prix": 400,
    "pile": 200
+  },
+  "grenouillard_trophee": {
+   "label": "Patte de grenouillard",
+   "type": "butin",
+   "prix": 22,
+   "pile": 200
+  },
+  "moustiquet_trophee": {
+   "label": "Dard de moustiquet",
+   "type": "butin",
+   "prix": 23,
+   "pile": 200
+  },
+  "vasard_trophee": {
+   "label": "Boue magique",
+   "type": "butin",
+   "prix": 26,
+   "pile": 200
+  },
+  "serpenteau_trophee": {
+   "label": "Écaille verte",
+   "type": "butin",
+   "prix": 29,
+   "pile": 200
+  },
+  "champimoisi_trophee": {
+   "label": "Spore violette",
+   "type": "butin",
+   "prix": 32,
+   "pile": 200
+  },
+  "loup_brume_trophee": {
+   "label": "Fourrure brumeuse",
+   "type": "butin",
+   "prix": 35,
+   "pile": 200
+  },
+  "feu_follet_trophee": {
+   "label": "Lueur bleue",
+   "type": "butin",
+   "prix": 38,
+   "pile": 200
+  },
+  "vieille_souche_trophee": {
+   "label": "Racine ancienne",
+   "type": "butin",
+   "prix": 41,
+   "pile": 200
+  },
+  "reine_grenouille_tresor": {
+   "label": "Trésor de Reine Grenouille",
+   "type": "butin",
+   "prix": 1040,
+   "pile": 20
+  },
+  "scorpinou_trophee": {
+   "label": "Pince de scorpinou",
+   "type": "butin",
+   "prix": 43,
+   "pile": 200
+  },
+  "cactouille_trophee": {
+   "label": "Épine de cactus",
+   "type": "butin",
+   "prix": 46,
+   "pile": 200
+  },
+  "vautouri_trophee": {
+   "label": "Plume du désert",
+   "type": "butin",
+   "prix": 49,
+   "pile": 200
+  },
+  "serpent_sable_trophee": {
+   "label": "Écaille dorée",
+   "type": "butin",
+   "prix": 52,
+   "pile": 200
+  },
+  "momiot_trophee": {
+   "label": "Bandelette",
+   "type": "butin",
+   "prix": 55,
+   "pile": 200
+  },
+  "golem_sable_trophee": {
+   "label": "Cœur de sable",
+   "type": "butin",
+   "prix": 58,
+   "pile": 200
+  },
+  "djinnou_trophee": {
+   "label": "Fumée magique",
+   "type": "butin",
+   "prix": 61,
+   "pile": 200
+  },
+  "scarabouille_trophee": {
+   "label": "Carapace brillante",
+   "type": "butin",
+   "prix": 64,
+   "pile": 200
+  },
+  "pharaon_scarabee_tresor": {
+   "label": "Trésor de Pharaon Scarabée",
+   "type": "butin",
+   "prix": 1680,
+   "pile": 20
+  },
+  "pingouinet_trophee": {
+   "label": "Plume de pingouin",
+   "type": "butin",
+   "prix": 65,
+   "pile": 200
+  },
+  "bonhomme_neige_trophee": {
+   "label": "Carotte gelée",
+   "type": "butin",
+   "prix": 68,
+   "pile": 200
+  },
+  "loup_givre_trophee": {
+   "label": "Croc de glace",
+   "type": "butin",
+   "prix": 71,
+   "pile": 200
+  },
+  "cristallin_trophee": {
+   "label": "Éclat de cristal",
+   "type": "butin",
+   "prix": 76,
+   "pile": 200
+  },
+  "yetiot_trophee": {
+   "label": "Poil de yéti",
+   "type": "butin",
+   "prix": 80,
+   "pile": 200
+  },
+  "chouette_neige_trophee": {
+   "label": "Plume givrée",
+   "type": "butin",
+   "prix": 85,
+   "pile": 200
+  },
+  "spectre_givre_trophee": {
+   "label": "Souffle glacé",
+   "type": "butin",
+   "prix": 89,
+   "pile": 200
+  },
+  "golem_glace_trophee": {
+   "label": "Cœur de glace",
+   "type": "butin",
+   "prix": 94,
+   "pile": 200
+  },
+  "roi_yeti_tresor": {
+   "label": "Trésor de Roi Yéti",
+   "type": "butin",
+   "prix": 2480,
+   "pile": 20
   }
  },
  "arbres": {
@@ -4883,15 +5045,1168 @@
    "reapparition": 600.0,
    "desc": "Le plus gros des gloubis. Il apparaît rarement.",
    "unique": true
+  },
+  "grenouillard": {
+   "label": "Grenouillard",
+   "niveau": 12,
+   "comportement": "passif",
+   "couleur": "#7cb342",
+   "forme": "crapaud",
+   "vie": 665,
+   "degats": 53.8,
+   "magie": false,
+   "defense": 17.8,
+   "portee": 40,
+   "vitesse": 70,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "grenouillard_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_2",
+     0.12
+    ],
+    [
+     "potion_mana_2",
+     0.08
+    ],
+    [
+     "epee_2",
+     0.02
+    ],
+    [
+     "torse_lourde_2",
+     0.02
+    ],
+    [
+     "elixir_arme_2",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "moustiquet": {
+   "label": "Moustiquet",
+   "niveau": 13,
+   "comportement": "agressif",
+   "couleur": "#bcaaa4",
+   "forme": "insecte",
+   "vie": 512,
+   "degats": 78.1,
+   "magie": false,
+   "defense": 19.2,
+   "portee": 40,
+   "vitesse": 110,
+   "detection": 180,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "moustiquet_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_2",
+     0.12
+    ],
+    [
+     "potion_mana_2",
+     0.08
+    ],
+    [
+     "lame_2",
+     0.02
+    ],
+    [
+     "casque_intermediaire_2",
+     0.02
+    ],
+    [
+     "elixir_arme_2",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "vasard": {
+   "label": "Vasard",
+   "niveau": 15,
+   "comportement": "defensif",
+   "couleur": "#6d4c41",
+   "forme": "goutte",
+   "vie": 1386,
+   "degats": 76.1,
+   "magie": false,
+   "defense": 22.0,
+   "portee": 40,
+   "vitesse": 70,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "vasard_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_2",
+     0.12
+    ],
+    [
+     "potion_mana_2",
+     0.08
+    ],
+    [
+     "lance_2",
+     0.02
+    ],
+    [
+     "gants_legere_2",
+     0.02
+    ],
+    [
+     "elixir_arme_2",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "serpenteau": {
+   "label": "Serpenteau",
+   "niveau": 17,
+   "comportement": "agressif",
+   "couleur": "#9ccc65",
+   "forme": "serpent",
+   "vie": 1007,
+   "degats": 104.6,
+   "magie": false,
+   "defense": 24.8,
+   "portee": 40,
+   "vitesse": 90,
+   "detection": 160,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "serpenteau_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_2",
+     0.12
+    ],
+    [
+     "potion_mana_2",
+     0.08
+    ],
+    [
+     "hallebarde_2",
+     0.02
+    ],
+    [
+     "bottes_lourde_2",
+     0.02
+    ],
+    [
+     "elixir_arme_2",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "champimoisi": {
+   "label": "Champimoisi",
+   "niveau": 19,
+   "comportement": "collectif",
+   "couleur": "#8e7cc3",
+   "forme": "champignon",
+   "vie": 1266,
+   "degats": 98.6,
+   "magie": true,
+   "defense": 27.6,
+   "portee": 140,
+   "vitesse": 70,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "champimoisi_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_2",
+     0.12
+    ],
+    [
+     "potion_mana_2",
+     0.08
+    ],
+    [
+     "arc_2",
+     0.02
+    ],
+    [
+     "pantalon_intermediaire_2",
+     0.02
+    ],
+    [
+     "elixir_arme_2",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "loup_brume": {
+   "label": "Loup des brumes",
+   "niveau": 21,
+   "comportement": "collectif",
+   "couleur": "#b0bec5",
+   "forme": "loup",
+   "vie": 1558,
+   "degats": 132.1,
+   "magie": false,
+   "defense": 30.4,
+   "portee": 40,
+   "vitesse": 105,
+   "detection": 190,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "loup_brume_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_2",
+     0.12
+    ],
+    [
+     "potion_mana_2",
+     0.08
+    ],
+    [
+     "dagues_3",
+     0.02
+    ],
+    [
+     "epaules_legere_3",
+     0.02
+    ],
+    [
+     "elixir_arme_3",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "feu_follet": {
+   "label": "Feu follet",
+   "niveau": 23,
+   "comportement": "agressif",
+   "couleur": "#80deea",
+   "forme": "fantome",
+   "vie": 1160,
+   "degats": 170.5,
+   "magie": true,
+   "defense": 33.2,
+   "portee": 160,
+   "vitesse": 90,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "feu_follet_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_2",
+     0.12
+    ],
+    [
+     "potion_mana_2",
+     0.08
+    ],
+    [
+     "baton_3",
+     0.02
+    ],
+    [
+     "torse_lourde_3",
+     0.02
+    ],
+    [
+     "elixir_arme_3",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "vieille_souche": {
+   "label": "Vieille souche",
+   "niveau": 25,
+   "comportement": "defensif",
+   "couleur": "#5d4037",
+   "forme": "souche",
+   "vie": 3853,
+   "degats": 160.4,
+   "magie": false,
+   "defense": 36.0,
+   "portee": 40,
+   "vitesse": 35,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "vieille_souche_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_3",
+     0.12
+    ],
+    [
+     "potion_mana_3",
+     0.08
+    ],
+    [
+     "sceptre_3",
+     0.02
+    ],
+    [
+     "casque_intermediaire_3",
+     0.02
+    ],
+    [
+     "elixir_arme_3",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "reine_grenouille": {
+   "label": "Reine Grenouille",
+   "niveau": 26,
+   "comportement": "agressif",
+   "couleur": "#558b2f",
+   "forme": "crapaud",
+   "vie": 1684,
+   "degats": 139.6,
+   "magie": false,
+   "defense": 37.4,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 220,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "reine_grenouille_tresor",
+     1.0
+    ],
+    [
+     "potion_vie_3",
+     0.8
+    ],
+    [
+     "lame_3",
+     0.3
+    ],
+    [
+     "torse_lourde_3",
+     0.3
+    ],
+    [
+     "elixir_arme_3",
+     0.5
+    ]
+   ],
+   "reapparition": 900.0,
+   "desc": "Un monstre unique : il faut être nombreux !",
+   "unique": true
+  },
+  "scorpinou": {
+   "label": "Scorpinou",
+   "niveau": 26,
+   "comportement": "agressif",
+   "couleur": "#ffb74d",
+   "forme": "scorpion",
+   "vie": 1684,
+   "degats": 153.6,
+   "magie": false,
+   "defense": 37.4,
+   "portee": 40,
+   "vitesse": 70,
+   "detection": 170,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "scorpinou_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_3",
+     0.12
+    ],
+    [
+     "potion_mana_3",
+     0.08
+    ],
+    [
+     "epee_3",
+     0.02
+    ],
+    [
+     "torse_lourde_3",
+     0.02
+    ],
+    [
+     "elixir_arme_3",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "cactouille": {
+   "label": "Cactouille",
+   "niveau": 28,
+   "comportement": "defensif",
+   "couleur": "#66bb6a",
+   "forme": "cactus",
+   "vie": 2950,
+   "degats": 151.7,
+   "magie": false,
+   "defense": 40.2,
+   "portee": 40,
+   "vitesse": 30,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "cactouille_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_3",
+     0.12
+    ],
+    [
+     "potion_mana_3",
+     0.08
+    ],
+    [
+     "lame_3",
+     0.02
+    ],
+    [
+     "casque_intermediaire_3",
+     0.02
+    ],
+    [
+     "elixir_arme_3",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "vautouri": {
+   "label": "Vautouri",
+   "niveau": 30,
+   "comportement": "agressif",
+   "couleur": "#a1887f",
+   "forme": "oiseau",
+   "vie": 1805,
+   "degats": 196.7,
+   "magie": false,
+   "defense": 43.0,
+   "portee": 40,
+   "vitesse": 120,
+   "detection": 200,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "vautouri_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_3",
+     0.12
+    ],
+    [
+     "potion_mana_3",
+     0.08
+    ],
+    [
+     "lance_4",
+     0.02
+    ],
+    [
+     "gants_legere_4",
+     0.02
+    ],
+    [
+     "elixir_arme_4",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "serpent_sable": {
+   "label": "Serpent des sables",
+   "niveau": 32,
+   "comportement": "agressif",
+   "couleur": "#e6c15a",
+   "forme": "serpent",
+   "vie": 2388,
+   "degats": 229.1,
+   "magie": false,
+   "defense": 45.8,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "serpent_sable_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_3",
+     0.12
+    ],
+    [
+     "potion_mana_3",
+     0.08
+    ],
+    [
+     "hallebarde_4",
+     0.02
+    ],
+    [
+     "bottes_lourde_4",
+     0.02
+    ],
+    [
+     "elixir_arme_4",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "momiot": {
+   "label": "Momiot",
+   "niveau": 34,
+   "comportement": "collectif",
+   "couleur": "#efebe9",
+   "forme": "fantome",
+   "vie": 3040,
+   "degats": 207.5,
+   "magie": false,
+   "defense": 48.6,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "momiot_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_3",
+     0.12
+    ],
+    [
+     "potion_mana_3",
+     0.08
+    ],
+    [
+     "arc_4",
+     0.02
+    ],
+    [
+     "pantalon_intermediaire_4",
+     0.02
+    ],
+    [
+     "elixir_arme_4",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "golem_sable": {
+   "label": "Golem de sable",
+   "niveau": 36,
+   "comportement": "defensif",
+   "couleur": "#d7b56d",
+   "forme": "golem",
+   "vie": 5520,
+   "degats": 261.6,
+   "magie": false,
+   "defense": 51.4,
+   "portee": 40,
+   "vitesse": 45,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "golem_sable_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_4",
+     0.12
+    ],
+    [
+     "potion_mana_4",
+     0.08
+    ],
+    [
+     "dagues_4",
+     0.02
+    ],
+    [
+     "epaules_legere_4",
+     0.02
+    ],
+    [
+     "elixir_arme_4",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "djinnou": {
+   "label": "Djinnou",
+   "niveau": 38,
+   "comportement": "agressif",
+   "couleur": "#7e57c2",
+   "forme": "fantome",
+   "vie": 2682,
+   "degats": 320.8,
+   "magie": true,
+   "defense": 54.2,
+   "portee": 180,
+   "vitesse": 85,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "djinnou_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_4",
+     0.12
+    ],
+    [
+     "potion_mana_4",
+     0.08
+    ],
+    [
+     "baton_4",
+     0.02
+    ],
+    [
+     "torse_lourde_4",
+     0.02
+    ],
+    [
+     "elixir_arme_4",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "scarabouille": {
+   "label": "Scarabouille",
+   "niveau": 40,
+   "comportement": "collectif",
+   "couleur": "#26a69a",
+   "forme": "scorpion",
+   "vie": 3428,
+   "degats": 271.9,
+   "magie": false,
+   "defense": 57.0,
+   "portee": 40,
+   "vitesse": 80,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "scarabouille_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_4",
+     0.12
+    ],
+    [
+     "potion_mana_4",
+     0.08
+    ],
+    [
+     "sceptre_5",
+     0.02
+    ],
+    [
+     "casque_intermediaire_5",
+     0.02
+    ],
+    [
+     "elixir_arme_5",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "pharaon_scarabee": {
+   "label": "Pharaon Scarabée",
+   "niveau": 42,
+   "comportement": "agressif",
+   "couleur": "#ffca28",
+   "forme": "scorpion",
+   "vie": 3034,
+   "degats": 239.4,
+   "magie": false,
+   "defense": 59.8,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 220,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "pharaon_scarabee_tresor",
+     1.0
+    ],
+    [
+     "potion_vie_4",
+     0.8
+    ],
+    [
+     "lame_5",
+     0.3
+    ],
+    [
+     "torse_lourde_5",
+     0.3
+    ],
+    [
+     "elixir_arme_5",
+     0.5
+    ]
+   ],
+   "reapparition": 900.0,
+   "desc": "Un monstre unique : il faut être nombreux !",
+   "unique": true
+  },
+  "pingouinet": {
+   "label": "Pingouinet",
+   "niveau": 41,
+   "comportement": "passif",
+   "couleur": "#455a64",
+   "forme": "oiseau",
+   "vie": 2945,
+   "degats": 233.0,
+   "magie": false,
+   "defense": 58.4,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "pingouinet_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_4",
+     0.12
+    ],
+    [
+     "potion_mana_4",
+     0.08
+    ],
+    [
+     "epee_5",
+     0.02
+    ],
+    [
+     "torse_lourde_5",
+     0.02
+    ],
+    [
+     "elixir_arme_5",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "bonhomme_neige": {
+   "label": "Bonhomme de neige",
+   "niveau": 43,
+   "comportement": "defensif",
+   "couleur": "#fafafa",
+   "forme": "golem",
+   "vie": 5622,
+   "degats": 270.5,
+   "magie": false,
+   "defense": 61.2,
+   "portee": 40,
+   "vitesse": 40,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "bonhomme_neige_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_4",
+     0.12
+    ],
+    [
+     "potion_mana_4",
+     0.08
+    ],
+    [
+     "lame_5",
+     0.02
+    ],
+    [
+     "casque_intermediaire_5",
+     0.02
+    ],
+    [
+     "elixir_arme_5",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "loup_givre": {
+   "label": "Loup de givre",
+   "niveau": 45,
+   "comportement": "collectif",
+   "couleur": "#e1f5fe",
+   "forme": "loup",
+   "vie": 3964,
+   "degats": 336.6,
+   "magie": false,
+   "defense": 64.0,
+   "portee": 40,
+   "vitesse": 110,
+   "detection": 200,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "loup_givre_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_4",
+     0.12
+    ],
+    [
+     "potion_mana_4",
+     0.08
+    ],
+    [
+     "lance_5",
+     0.02
+    ],
+    [
+     "gants_legere_5",
+     0.02
+    ],
+    [
+     "elixir_arme_5",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "cristallin": {
+   "label": "Cristallin",
+   "niveau": 48,
+   "comportement": "agressif",
+   "couleur": "#4fc3f7",
+   "forme": "cristal",
+   "vie": 3578,
+   "degats": 389.9,
+   "magie": true,
+   "defense": 68.2,
+   "portee": 170,
+   "vitesse": 70,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "cristallin_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "hallebarde_5",
+     0.02
+    ],
+    [
+     "bottes_lourde_5",
+     0.02
+    ],
+    [
+     "elixir_arme_5",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "yetiot": {
+   "label": "Yétiot",
+   "niveau": 51,
+   "comportement": "defensif",
+   "couleur": "#eceff1",
+   "forme": "golem",
+   "vie": 9255,
+   "degats": 447.5,
+   "magie": false,
+   "defense": 72.4,
+   "portee": 40,
+   "vitesse": 55,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "yetiot_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "arc_6",
+     0.02
+    ],
+    [
+     "pantalon_intermediaire_6",
+     0.02
+    ],
+    [
+     "elixir_arme_6",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "chouette_neige": {
+   "label": "Chouette des neiges",
+   "niveau": 54,
+   "comportement": "agressif",
+   "couleur": "#f5f5f5",
+   "forme": "oiseau",
+   "vie": 4139,
+   "degats": 445.7,
+   "magie": false,
+   "defense": 76.6,
+   "portee": 40,
+   "vitesse": 125,
+   "detection": 220,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "chouette_neige_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "dagues_6",
+     0.02
+    ],
+    [
+     "epaules_legere_6",
+     0.02
+    ],
+    [
+     "elixir_arme_6",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "spectre_givre": {
+   "label": "Spectre de givre",
+   "niveau": 57,
+   "comportement": "agressif",
+   "couleur": "#b3e5fc",
+   "forme": "fantome",
+   "vie": 4868,
+   "degats": 541.6,
+   "magie": true,
+   "defense": 80.8,
+   "portee": 180,
+   "vitesse": 90,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "spectre_givre_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "baton_6",
+     0.02
+    ],
+    [
+     "torse_lourde_6",
+     0.02
+    ],
+    [
+     "elixir_arme_6",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "golem_glace": {
+   "label": "Golem de glace",
+   "niveau": 60,
+   "comportement": "defensif",
+   "couleur": "#81d4fa",
+   "forme": "golem",
+   "vie": 13204,
+   "degats": 538.2,
+   "magie": false,
+   "defense": 85.0,
+   "portee": 40,
+   "vitesse": 40,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "golem_glace_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "sceptre_7",
+     0.02
+    ],
+    [
+     "casque_intermediaire_7",
+     0.02
+    ],
+    [
+     "elixir_arme_7",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "roi_yeti": {
+   "label": "Roi Yéti",
+   "niveau": 62,
+   "comportement": "agressif",
+   "couleur": "#ffffff",
+   "forme": "golem",
+   "vie": 4911,
+   "degats": 372.5,
+   "magie": false,
+   "defense": 87.8,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 220,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "roi_yeti_tresor",
+     1.0
+    ],
+    [
+     "potion_vie_5",
+     0.8
+    ],
+    [
+     "lame_7",
+     0.3
+    ],
+    [
+     "torse_lourde_7",
+     0.3
+    ],
+    [
+     "elixir_arme_7",
+     0.5
+    ]
+   ],
+   "reapparition": 900.0,
+   "desc": "Un monstre unique : il faut être nombreux !",
+   "unique": true
   }
  },
  "monde": {
   "tuile": 32,
   "secteur": 32,
-  "largeur": 192,
-  "hauteur": 192,
+  "largeur": 384,
+  "hauteur": 384,
   "graine": 7,
-  "ville_depart": "ville_1"
+  "ville_depart": "ville_1",
+  "repere_y": 192
  },
  "villes": {
   "ville_1": {
@@ -4899,7 +6214,39 @@
    "x": 96,
    "y": 96,
    "rayon": 11,
-   "niveaux": "1 à 20",
+   "niveaux": "1 à 12",
+   "biome": "plaine"
+  },
+  "ville_2": {
+   "label": "Bourg-Moussu",
+   "x": 288,
+   "y": 96,
+   "rayon": 10,
+   "niveaux": "12 à 25",
+   "biome": "marais"
+  },
+  "ville_3": {
+   "label": "Sablonnet",
+   "x": 96,
+   "y": 288,
+   "rayon": 10,
+   "niveaux": "25 à 40",
+   "biome": "desert"
+  },
+  "ville_4": {
+   "label": "Givreport",
+   "x": 288,
+   "y": 288,
+   "rayon": 10,
+   "niveaux": "40 à 60",
+   "biome": "neige"
+  },
+  "ville_5": {
+   "label": "Carrefour",
+   "x": 192,
+   "y": 192,
+   "rayon": 8,
+   "niveaux": "tous",
    "biome": "plaine"
   }
  },
@@ -5017,6 +6364,974 @@
    "dx": -2,
    "dy": 0,
    "quetes": true
+  },
+  "teleporteur_1": {
+   "label": "Hop-Hop",
+   "role": "Téléporteur",
+   "ville": "ville_1",
+   "dx": 3,
+   "dy": -7,
+   "teleport": true
+  },
+  "teleporteur_2": {
+   "label": "Zip",
+   "role": "Téléporteur",
+   "ville": "ville_2",
+   "dx": 3,
+   "dy": -5,
+   "teleport": true
+  },
+  "teleporteur_3": {
+   "label": "Zap",
+   "role": "Téléporteur",
+   "ville": "ville_3",
+   "dx": 3,
+   "dy": -5,
+   "teleport": true
+  },
+  "teleporteur_4": {
+   "label": "Pouf",
+   "role": "Téléporteur",
+   "ville": "ville_4",
+   "dx": 3,
+   "dy": -5,
+   "teleport": true
+  },
+  "teleporteur_5": {
+   "label": "Tournicoti",
+   "role": "Téléporteur",
+   "ville": "ville_5",
+   "dx": 4,
+   "dy": -5,
+   "teleport": true
+  },
+  "v2_potions": {
+   "label": "Tante Grenouille",
+   "role": "Marchande de potions",
+   "ville": "ville_2",
+   "dx": -5,
+   "dy": -3,
+   "vend": [
+    "potion_vie_1",
+    "potion_vie_2",
+    "potion_mana_1",
+    "potion_mana_2",
+    "parchemin_retour",
+    "parchemin_resurrection"
+   ]
+  },
+  "v2_armes": {
+   "label": "Roseau",
+   "role": "Marchand d'armes",
+   "ville": "ville_2",
+   "dx": 5,
+   "dy": -3,
+   "vend": [
+    "epee_2",
+    "lame_2",
+    "lance_2",
+    "hallebarde_2",
+    "arc_2",
+    "dagues_2",
+    "baton_2",
+    "sceptre_2",
+    "epee_3",
+    "lame_3",
+    "lance_3",
+    "hallebarde_3",
+    "arc_3",
+    "dagues_3",
+    "baton_3",
+    "sceptre_3",
+    "epee_4",
+    "lame_4",
+    "lance_4",
+    "hallebarde_4",
+    "arc_4",
+    "dagues_4",
+    "baton_4",
+    "sceptre_4",
+    "bouclier_2",
+    "bouclier_3",
+    "bouclier_4"
+   ]
+  },
+  "v2_armures": {
+   "label": "Mousseline",
+   "role": "Marchande d'armures",
+   "ville": "ville_2",
+   "dx": 5,
+   "dy": 3,
+   "vend": [
+    "casque_lourde_2",
+    "epaules_lourde_2",
+    "torse_lourde_2",
+    "gants_lourde_2",
+    "pantalon_lourde_2",
+    "bottes_lourde_2",
+    "casque_intermediaire_2",
+    "epaules_intermediaire_2",
+    "torse_intermediaire_2",
+    "gants_intermediaire_2",
+    "pantalon_intermediaire_2",
+    "bottes_intermediaire_2",
+    "casque_legere_2",
+    "epaules_legere_2",
+    "torse_legere_2",
+    "gants_legere_2",
+    "pantalon_legere_2",
+    "bottes_legere_2",
+    "casque_lourde_3",
+    "epaules_lourde_3",
+    "torse_lourde_3",
+    "gants_lourde_3",
+    "pantalon_lourde_3",
+    "bottes_lourde_3",
+    "casque_intermediaire_3",
+    "epaules_intermediaire_3",
+    "torse_intermediaire_3",
+    "gants_intermediaire_3",
+    "pantalon_intermediaire_3",
+    "bottes_intermediaire_3",
+    "casque_legere_3",
+    "epaules_legere_3",
+    "torse_legere_3",
+    "gants_legere_3",
+    "pantalon_legere_3",
+    "bottes_legere_3",
+    "casque_lourde_4",
+    "epaules_lourde_4",
+    "torse_lourde_4",
+    "gants_lourde_4",
+    "pantalon_lourde_4",
+    "bottes_lourde_4",
+    "casque_intermediaire_4",
+    "epaules_intermediaire_4",
+    "torse_intermediaire_4",
+    "gants_intermediaire_4",
+    "pantalon_intermediaire_4",
+    "bottes_intermediaire_4",
+    "casque_legere_4",
+    "epaules_legere_4",
+    "torse_legere_4",
+    "gants_legere_4",
+    "pantalon_legere_4",
+    "bottes_legere_4"
+   ]
+  },
+  "v2_bijoux": {
+   "label": "Nénuphar",
+   "role": "Marchande de bijoux",
+   "ville": "ville_2",
+   "dx": -5,
+   "dy": 3,
+   "vend": [
+    "collier_2",
+    "boucles_2",
+    "anneau_2",
+    "collier_3",
+    "boucles_3",
+    "anneau_3",
+    "collier_4",
+    "boucles_4",
+    "anneau_4",
+    "elixir_arme_2",
+    "elixir_armure_2",
+    "elixir_bijou_2",
+    "elixir_arme_3",
+    "elixir_armure_3",
+    "elixir_bijou_3",
+    "elixir_arme_4",
+    "elixir_armure_4",
+    "elixir_bijou_4"
+   ]
+  },
+  "v2_forgeron": {
+   "label": "Clapotis",
+   "role": "Forgeron (réparations)",
+   "ville": "ville_2",
+   "dx": 0,
+   "dy": -5,
+   "repare": true
+  },
+  "v2_coffre": {
+   "label": "Vasière",
+   "role": "Gardien du coffre",
+   "ville": "ville_2",
+   "dx": 0,
+   "dy": 5,
+   "stockage": true
+  },
+  "v2_quetes": {
+   "label": "Vieux Héron",
+   "role": "Maître des quêtes",
+   "ville": "ville_2",
+   "dx": -2,
+   "dy": 0,
+   "quetes": true
+  },
+  "v3_potions": {
+   "label": "Oasis",
+   "role": "Marchande de potions",
+   "ville": "ville_3",
+   "dx": -5,
+   "dy": -3,
+   "vend": [
+    "potion_vie_1",
+    "potion_vie_2",
+    "potion_vie_3",
+    "potion_mana_1",
+    "potion_mana_2",
+    "potion_mana_3",
+    "parchemin_retour",
+    "parchemin_resurrection"
+   ]
+  },
+  "v3_armes": {
+   "label": "Sabre-Doux",
+   "role": "Marchand d'armes",
+   "ville": "ville_3",
+   "dx": 5,
+   "dy": -3,
+   "vend": [
+    "epee_4",
+    "lame_4",
+    "lance_4",
+    "hallebarde_4",
+    "arc_4",
+    "dagues_4",
+    "baton_4",
+    "sceptre_4",
+    "epee_5",
+    "lame_5",
+    "lance_5",
+    "hallebarde_5",
+    "arc_5",
+    "dagues_5",
+    "baton_5",
+    "sceptre_5",
+    "epee_6",
+    "lame_6",
+    "lance_6",
+    "hallebarde_6",
+    "arc_6",
+    "dagues_6",
+    "baton_6",
+    "sceptre_6",
+    "bouclier_4",
+    "bouclier_5",
+    "bouclier_6"
+   ]
+  },
+  "v3_armures": {
+   "label": "Dune",
+   "role": "Marchande d'armures",
+   "ville": "ville_3",
+   "dx": 5,
+   "dy": 3,
+   "vend": [
+    "casque_lourde_4",
+    "epaules_lourde_4",
+    "torse_lourde_4",
+    "gants_lourde_4",
+    "pantalon_lourde_4",
+    "bottes_lourde_4",
+    "casque_intermediaire_4",
+    "epaules_intermediaire_4",
+    "torse_intermediaire_4",
+    "gants_intermediaire_4",
+    "pantalon_intermediaire_4",
+    "bottes_intermediaire_4",
+    "casque_legere_4",
+    "epaules_legere_4",
+    "torse_legere_4",
+    "gants_legere_4",
+    "pantalon_legere_4",
+    "bottes_legere_4",
+    "casque_lourde_5",
+    "epaules_lourde_5",
+    "torse_lourde_5",
+    "gants_lourde_5",
+    "pantalon_lourde_5",
+    "bottes_lourde_5",
+    "casque_intermediaire_5",
+    "epaules_intermediaire_5",
+    "torse_intermediaire_5",
+    "gants_intermediaire_5",
+    "pantalon_intermediaire_5",
+    "bottes_intermediaire_5",
+    "casque_legere_5",
+    "epaules_legere_5",
+    "torse_legere_5",
+    "gants_legere_5",
+    "pantalon_legere_5",
+    "bottes_legere_5",
+    "casque_lourde_6",
+    "epaules_lourde_6",
+    "torse_lourde_6",
+    "gants_lourde_6",
+    "pantalon_lourde_6",
+    "bottes_lourde_6",
+    "casque_intermediaire_6",
+    "epaules_intermediaire_6",
+    "torse_intermediaire_6",
+    "gants_intermediaire_6",
+    "pantalon_intermediaire_6",
+    "bottes_intermediaire_6",
+    "casque_legere_6",
+    "epaules_legere_6",
+    "torse_legere_6",
+    "gants_legere_6",
+    "pantalon_legere_6",
+    "bottes_legere_6"
+   ]
+  },
+  "v3_bijoux": {
+   "label": "Mirage",
+   "role": "Marchande de bijoux",
+   "ville": "ville_3",
+   "dx": -5,
+   "dy": 3,
+   "vend": [
+    "collier_4",
+    "boucles_4",
+    "anneau_4",
+    "collier_5",
+    "boucles_5",
+    "anneau_5",
+    "collier_6",
+    "boucles_6",
+    "anneau_6",
+    "elixir_arme_4",
+    "elixir_armure_4",
+    "elixir_bijou_4",
+    "elixir_arme_5",
+    "elixir_armure_5",
+    "elixir_bijou_5",
+    "elixir_arme_6",
+    "elixir_armure_6",
+    "elixir_bijou_6"
+   ]
+  },
+  "v3_forgeron": {
+   "label": "Brasero",
+   "role": "Forgeron (réparations)",
+   "ville": "ville_3",
+   "dx": 0,
+   "dy": -5,
+   "repare": true
+  },
+  "v3_coffre": {
+   "label": "Caravelle",
+   "role": "Gardien du coffre",
+   "ville": "ville_3",
+   "dx": 0,
+   "dy": 5,
+   "stockage": true
+  },
+  "v3_quetes": {
+   "label": "Sage Scarabée",
+   "role": "Maître des quêtes",
+   "ville": "ville_3",
+   "dx": -2,
+   "dy": 0,
+   "quetes": true
+  },
+  "v4_potions": {
+   "label": "Flocon",
+   "role": "Marchande de potions",
+   "ville": "ville_4",
+   "dx": -5,
+   "dy": -3,
+   "vend": [
+    "potion_vie_1",
+    "potion_vie_2",
+    "potion_vie_3",
+    "potion_vie_4",
+    "potion_mana_1",
+    "potion_mana_2",
+    "potion_mana_3",
+    "potion_mana_4",
+    "parchemin_retour",
+    "parchemin_resurrection"
+   ]
+  },
+  "v4_armes": {
+   "label": "Glaçon",
+   "role": "Marchand d'armes",
+   "ville": "ville_4",
+   "dx": 5,
+   "dy": -3,
+   "vend": [
+    "epee_6",
+    "lame_6",
+    "lance_6",
+    "hallebarde_6",
+    "arc_6",
+    "dagues_6",
+    "baton_6",
+    "sceptre_6",
+    "epee_7",
+    "lame_7",
+    "lance_7",
+    "hallebarde_7",
+    "arc_7",
+    "dagues_7",
+    "baton_7",
+    "sceptre_7",
+    "epee_8",
+    "lame_8",
+    "lance_8",
+    "hallebarde_8",
+    "arc_8",
+    "dagues_8",
+    "baton_8",
+    "sceptre_8",
+    "epee_9",
+    "lame_9",
+    "lance_9",
+    "hallebarde_9",
+    "arc_9",
+    "dagues_9",
+    "baton_9",
+    "sceptre_9",
+    "bouclier_6",
+    "bouclier_7",
+    "bouclier_8",
+    "bouclier_9"
+   ]
+  },
+  "v4_armures": {
+   "label": "Fourrure",
+   "role": "Marchande d'armures",
+   "ville": "ville_4",
+   "dx": 5,
+   "dy": 3,
+   "vend": [
+    "casque_lourde_6",
+    "epaules_lourde_6",
+    "torse_lourde_6",
+    "gants_lourde_6",
+    "pantalon_lourde_6",
+    "bottes_lourde_6",
+    "casque_intermediaire_6",
+    "epaules_intermediaire_6",
+    "torse_intermediaire_6",
+    "gants_intermediaire_6",
+    "pantalon_intermediaire_6",
+    "bottes_intermediaire_6",
+    "casque_legere_6",
+    "epaules_legere_6",
+    "torse_legere_6",
+    "gants_legere_6",
+    "pantalon_legere_6",
+    "bottes_legere_6",
+    "casque_lourde_7",
+    "epaules_lourde_7",
+    "torse_lourde_7",
+    "gants_lourde_7",
+    "pantalon_lourde_7",
+    "bottes_lourde_7",
+    "casque_intermediaire_7",
+    "epaules_intermediaire_7",
+    "torse_intermediaire_7",
+    "gants_intermediaire_7",
+    "pantalon_intermediaire_7",
+    "bottes_intermediaire_7",
+    "casque_legere_7",
+    "epaules_legere_7",
+    "torse_legere_7",
+    "gants_legere_7",
+    "pantalon_legere_7",
+    "bottes_legere_7",
+    "casque_lourde_8",
+    "epaules_lourde_8",
+    "torse_lourde_8",
+    "gants_lourde_8",
+    "pantalon_lourde_8",
+    "bottes_lourde_8",
+    "casque_intermediaire_8",
+    "epaules_intermediaire_8",
+    "torse_intermediaire_8",
+    "gants_intermediaire_8",
+    "pantalon_intermediaire_8",
+    "bottes_intermediaire_8",
+    "casque_legere_8",
+    "epaules_legere_8",
+    "torse_legere_8",
+    "gants_legere_8",
+    "pantalon_legere_8",
+    "bottes_legere_8",
+    "casque_lourde_9",
+    "epaules_lourde_9",
+    "torse_lourde_9",
+    "gants_lourde_9",
+    "pantalon_lourde_9",
+    "bottes_lourde_9",
+    "casque_intermediaire_9",
+    "epaules_intermediaire_9",
+    "torse_intermediaire_9",
+    "gants_intermediaire_9",
+    "pantalon_intermediaire_9",
+    "bottes_intermediaire_9",
+    "casque_legere_9",
+    "epaules_legere_9",
+    "torse_legere_9",
+    "gants_legere_9",
+    "pantalon_legere_9",
+    "bottes_legere_9"
+   ]
+  },
+  "v4_bijoux": {
+   "label": "Givrine",
+   "role": "Marchande de bijoux",
+   "ville": "ville_4",
+   "dx": -5,
+   "dy": 3,
+   "vend": [
+    "collier_6",
+    "boucles_6",
+    "anneau_6",
+    "collier_7",
+    "boucles_7",
+    "anneau_7",
+    "collier_8",
+    "boucles_8",
+    "anneau_8",
+    "collier_9",
+    "boucles_9",
+    "anneau_9",
+    "elixir_arme_6",
+    "elixir_armure_6",
+    "elixir_bijou_6",
+    "elixir_arme_7",
+    "elixir_armure_7",
+    "elixir_bijou_7",
+    "elixir_arme_8",
+    "elixir_armure_8",
+    "elixir_bijou_8",
+    "elixir_arme_9",
+    "elixir_armure_9",
+    "elixir_bijou_9"
+   ]
+  },
+  "v4_forgeron": {
+   "label": "Enclume-Froide",
+   "role": "Forgeron (réparations)",
+   "ville": "ville_4",
+   "dx": 0,
+   "dy": -5,
+   "repare": true
+  },
+  "v4_coffre": {
+   "label": "Igloo",
+   "role": "Gardien du coffre",
+   "ville": "ville_4",
+   "dx": 0,
+   "dy": 5,
+   "stockage": true
+  },
+  "v4_quetes": {
+   "label": "Grand Yéti",
+   "role": "Maître des quêtes",
+   "ville": "ville_4",
+   "dx": -2,
+   "dy": 0,
+   "quetes": true
+  },
+  "v5_potions": {
+   "label": "Pétillette",
+   "role": "Marchande de potions",
+   "ville": "ville_5",
+   "dx": -5,
+   "dy": -3,
+   "vend": [
+    "potion_vie_1",
+    "potion_vie_2",
+    "potion_vie_3",
+    "potion_vie_4",
+    "potion_vie_5",
+    "potion_mana_1",
+    "potion_mana_2",
+    "potion_mana_3",
+    "potion_mana_4",
+    "potion_mana_5",
+    "parchemin_retour",
+    "parchemin_resurrection"
+   ]
+  },
+  "v5_armes": {
+   "label": "Lame-Vive",
+   "role": "Marchand d'armes",
+   "ville": "ville_5",
+   "dx": 5,
+   "dy": -3,
+   "vend": [
+    "epee_1",
+    "lame_1",
+    "lance_1",
+    "hallebarde_1",
+    "arc_1",
+    "dagues_1",
+    "baton_1",
+    "sceptre_1",
+    "epee_2",
+    "lame_2",
+    "lance_2",
+    "hallebarde_2",
+    "arc_2",
+    "dagues_2",
+    "baton_2",
+    "sceptre_2",
+    "epee_3",
+    "lame_3",
+    "lance_3",
+    "hallebarde_3",
+    "arc_3",
+    "dagues_3",
+    "baton_3",
+    "sceptre_3",
+    "epee_4",
+    "lame_4",
+    "lance_4",
+    "hallebarde_4",
+    "arc_4",
+    "dagues_4",
+    "baton_4",
+    "sceptre_4",
+    "epee_5",
+    "lame_5",
+    "lance_5",
+    "hallebarde_5",
+    "arc_5",
+    "dagues_5",
+    "baton_5",
+    "sceptre_5",
+    "epee_6",
+    "lame_6",
+    "lance_6",
+    "hallebarde_6",
+    "arc_6",
+    "dagues_6",
+    "baton_6",
+    "sceptre_6",
+    "epee_7",
+    "lame_7",
+    "lance_7",
+    "hallebarde_7",
+    "arc_7",
+    "dagues_7",
+    "baton_7",
+    "sceptre_7",
+    "epee_8",
+    "lame_8",
+    "lance_8",
+    "hallebarde_8",
+    "arc_8",
+    "dagues_8",
+    "baton_8",
+    "sceptre_8",
+    "epee_9",
+    "lame_9",
+    "lance_9",
+    "hallebarde_9",
+    "arc_9",
+    "dagues_9",
+    "baton_9",
+    "sceptre_9",
+    "epee_10",
+    "lame_10",
+    "lance_10",
+    "hallebarde_10",
+    "arc_10",
+    "dagues_10",
+    "baton_10",
+    "sceptre_10",
+    "bouclier_1",
+    "bouclier_2",
+    "bouclier_3",
+    "bouclier_4",
+    "bouclier_5",
+    "bouclier_6",
+    "bouclier_7",
+    "bouclier_8",
+    "bouclier_9",
+    "bouclier_10"
+   ]
+  },
+  "v5_armures": {
+   "label": "Tisseuse",
+   "role": "Marchande d'armures",
+   "ville": "ville_5",
+   "dx": 5,
+   "dy": 3,
+   "vend": [
+    "casque_lourde_1",
+    "epaules_lourde_1",
+    "torse_lourde_1",
+    "gants_lourde_1",
+    "pantalon_lourde_1",
+    "bottes_lourde_1",
+    "casque_intermediaire_1",
+    "epaules_intermediaire_1",
+    "torse_intermediaire_1",
+    "gants_intermediaire_1",
+    "pantalon_intermediaire_1",
+    "bottes_intermediaire_1",
+    "casque_legere_1",
+    "epaules_legere_1",
+    "torse_legere_1",
+    "gants_legere_1",
+    "pantalon_legere_1",
+    "bottes_legere_1",
+    "casque_lourde_2",
+    "epaules_lourde_2",
+    "torse_lourde_2",
+    "gants_lourde_2",
+    "pantalon_lourde_2",
+    "bottes_lourde_2",
+    "casque_intermediaire_2",
+    "epaules_intermediaire_2",
+    "torse_intermediaire_2",
+    "gants_intermediaire_2",
+    "pantalon_intermediaire_2",
+    "bottes_intermediaire_2",
+    "casque_legere_2",
+    "epaules_legere_2",
+    "torse_legere_2",
+    "gants_legere_2",
+    "pantalon_legere_2",
+    "bottes_legere_2",
+    "casque_lourde_3",
+    "epaules_lourde_3",
+    "torse_lourde_3",
+    "gants_lourde_3",
+    "pantalon_lourde_3",
+    "bottes_lourde_3",
+    "casque_intermediaire_3",
+    "epaules_intermediaire_3",
+    "torse_intermediaire_3",
+    "gants_intermediaire_3",
+    "pantalon_intermediaire_3",
+    "bottes_intermediaire_3",
+    "casque_legere_3",
+    "epaules_legere_3",
+    "torse_legere_3",
+    "gants_legere_3",
+    "pantalon_legere_3",
+    "bottes_legere_3",
+    "casque_lourde_4",
+    "epaules_lourde_4",
+    "torse_lourde_4",
+    "gants_lourde_4",
+    "pantalon_lourde_4",
+    "bottes_lourde_4",
+    "casque_intermediaire_4",
+    "epaules_intermediaire_4",
+    "torse_intermediaire_4",
+    "gants_intermediaire_4",
+    "pantalon_intermediaire_4",
+    "bottes_intermediaire_4",
+    "casque_legere_4",
+    "epaules_legere_4",
+    "torse_legere_4",
+    "gants_legere_4",
+    "pantalon_legere_4",
+    "bottes_legere_4",
+    "casque_lourde_5",
+    "epaules_lourde_5",
+    "torse_lourde_5",
+    "gants_lourde_5",
+    "pantalon_lourde_5",
+    "bottes_lourde_5",
+    "casque_intermediaire_5",
+    "epaules_intermediaire_5",
+    "torse_intermediaire_5",
+    "gants_intermediaire_5",
+    "pantalon_intermediaire_5",
+    "bottes_intermediaire_5",
+    "casque_legere_5",
+    "epaules_legere_5",
+    "torse_legere_5",
+    "gants_legere_5",
+    "pantalon_legere_5",
+    "bottes_legere_5",
+    "casque_lourde_6",
+    "epaules_lourde_6",
+    "torse_lourde_6",
+    "gants_lourde_6",
+    "pantalon_lourde_6",
+    "bottes_lourde_6",
+    "casque_intermediaire_6",
+    "epaules_intermediaire_6",
+    "torse_intermediaire_6",
+    "gants_intermediaire_6",
+    "pantalon_intermediaire_6",
+    "bottes_intermediaire_6",
+    "casque_legere_6",
+    "epaules_legere_6",
+    "torse_legere_6",
+    "gants_legere_6",
+    "pantalon_legere_6",
+    "bottes_legere_6",
+    "casque_lourde_7",
+    "epaules_lourde_7",
+    "torse_lourde_7",
+    "gants_lourde_7",
+    "pantalon_lourde_7",
+    "bottes_lourde_7",
+    "casque_intermediaire_7",
+    "epaules_intermediaire_7",
+    "torse_intermediaire_7",
+    "gants_intermediaire_7",
+    "pantalon_intermediaire_7",
+    "bottes_intermediaire_7",
+    "casque_legere_7",
+    "epaules_legere_7",
+    "torse_legere_7",
+    "gants_legere_7",
+    "pantalon_legere_7",
+    "bottes_legere_7",
+    "casque_lourde_8",
+    "epaules_lourde_8",
+    "torse_lourde_8",
+    "gants_lourde_8",
+    "pantalon_lourde_8",
+    "bottes_lourde_8",
+    "casque_intermediaire_8",
+    "epaules_intermediaire_8",
+    "torse_intermediaire_8",
+    "gants_intermediaire_8",
+    "pantalon_intermediaire_8",
+    "bottes_intermediaire_8",
+    "casque_legere_8",
+    "epaules_legere_8",
+    "torse_legere_8",
+    "gants_legere_8",
+    "pantalon_legere_8",
+    "bottes_legere_8",
+    "casque_lourde_9",
+    "epaules_lourde_9",
+    "torse_lourde_9",
+    "gants_lourde_9",
+    "pantalon_lourde_9",
+    "bottes_lourde_9",
+    "casque_intermediaire_9",
+    "epaules_intermediaire_9",
+    "torse_intermediaire_9",
+    "gants_intermediaire_9",
+    "pantalon_intermediaire_9",
+    "bottes_intermediaire_9",
+    "casque_legere_9",
+    "epaules_legere_9",
+    "torse_legere_9",
+    "gants_legere_9",
+    "pantalon_legere_9",
+    "bottes_legere_9",
+    "casque_lourde_10",
+    "epaules_lourde_10",
+    "torse_lourde_10",
+    "gants_lourde_10",
+    "pantalon_lourde_10",
+    "bottes_lourde_10",
+    "casque_intermediaire_10",
+    "epaules_intermediaire_10",
+    "torse_intermediaire_10",
+    "gants_intermediaire_10",
+    "pantalon_intermediaire_10",
+    "bottes_intermediaire_10",
+    "casque_legere_10",
+    "epaules_legere_10",
+    "torse_legere_10",
+    "gants_legere_10",
+    "pantalon_legere_10",
+    "bottes_legere_10"
+   ]
+  },
+  "v5_bijoux": {
+   "label": "Breloque",
+   "role": "Marchande de bijoux",
+   "ville": "ville_5",
+   "dx": -5,
+   "dy": 3,
+   "vend": [
+    "collier_1",
+    "boucles_1",
+    "anneau_1",
+    "collier_2",
+    "boucles_2",
+    "anneau_2",
+    "collier_3",
+    "boucles_3",
+    "anneau_3",
+    "collier_4",
+    "boucles_4",
+    "anneau_4",
+    "collier_5",
+    "boucles_5",
+    "anneau_5",
+    "collier_6",
+    "boucles_6",
+    "anneau_6",
+    "collier_7",
+    "boucles_7",
+    "anneau_7",
+    "collier_8",
+    "boucles_8",
+    "anneau_8",
+    "collier_9",
+    "boucles_9",
+    "anneau_9",
+    "collier_10",
+    "boucles_10",
+    "anneau_10",
+    "elixir_arme_1",
+    "elixir_armure_1",
+    "elixir_bijou_1",
+    "elixir_arme_2",
+    "elixir_armure_2",
+    "elixir_bijou_2",
+    "elixir_arme_3",
+    "elixir_armure_3",
+    "elixir_bijou_3",
+    "elixir_arme_4",
+    "elixir_armure_4",
+    "elixir_bijou_4",
+    "elixir_arme_5",
+    "elixir_armure_5",
+    "elixir_bijou_5",
+    "elixir_arme_6",
+    "elixir_armure_6",
+    "elixir_bijou_6",
+    "elixir_arme_7",
+    "elixir_armure_7",
+    "elixir_bijou_7",
+    "elixir_arme_8",
+    "elixir_armure_8",
+    "elixir_bijou_8",
+    "elixir_arme_9",
+    "elixir_armure_9",
+    "elixir_bijou_9",
+    "elixir_arme_10",
+    "elixir_armure_10",
+    "elixir_bijou_10"
+   ]
+  },
+  "v5_forgeron": {
+   "label": "Martelot",
+   "role": "Forgeron (réparations)",
+   "ville": "ville_5",
+   "dx": 0,
+   "dy": -5,
+   "repare": true
+  },
+  "v5_coffre": {
+   "label": "Malle",
+   "role": "Gardien du coffre",
+   "ville": "ville_5",
+   "dx": 0,
+   "dy": 5,
+   "stockage": true
   }
  },
  "zones": [
@@ -5080,6 +7395,195 @@
    "monstre": "roi_gloubi",
    "x": 150,
    "y": 160,
+   "rayon": 3,
+   "nombre": 1
+  },
+  {
+   "monstre": "grenouillard",
+   "x": 250,
+   "y": 60,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "moustiquet",
+   "x": 320,
+   "y": 50,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "vasard",
+   "x": 230,
+   "y": 130,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "serpenteau",
+   "x": 350,
+   "y": 110,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "champimoisi",
+   "x": 260,
+   "y": 165,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "loup_brume",
+   "x": 330,
+   "y": 170,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "feu_follet",
+   "x": 220,
+   "y": 30,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "vieille_souche",
+   "x": 365,
+   "y": 30,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "reine_grenouille",
+   "x": 330,
+   "y": 150,
+   "rayon": 3,
+   "nombre": 1
+  },
+  {
+   "monstre": "scorpinou",
+   "x": 60,
+   "y": 240,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "cactouille",
+   "x": 140,
+   "y": 240,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "vautouri",
+   "x": 30,
+   "y": 300,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "serpent_sable",
+   "x": 150,
+   "y": 320,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "momiot",
+   "x": 60,
+   "y": 350,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "golem_sable",
+   "x": 120,
+   "y": 360,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "djinnou",
+   "x": 165,
+   "y": 270,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "scarabouille",
+   "x": 20,
+   "y": 220,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "pharaon_scarabee",
+   "x": 40,
+   "y": 340,
+   "rayon": 3,
+   "nombre": 1
+  },
+  {
+   "monstre": "pingouinet",
+   "x": 240,
+   "y": 240,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "bonhomme_neige",
+   "x": 330,
+   "y": 230,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "loup_givre",
+   "x": 230,
+   "y": 320,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "cristallin",
+   "x": 350,
+   "y": 280,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "yetiot",
+   "x": 260,
+   "y": 360,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "chouette_neige",
+   "x": 320,
+   "y": 330,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "spectre_givre",
+   "x": 370,
+   "y": 240,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "golem_glace",
+   "x": 220,
+   "y": 370,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "roi_yeti",
+   "x": 350,
+   "y": 350,
    "rayon": 3,
    "nombre": 1
   }
@@ -5243,6 +7747,699 @@
      ]
     ]
    }
+  },
+  "q2_arrivee": {
+   "label": "Bienvenue à Bourg-Moussu",
+   "type": "principale",
+   "pnj": "v2_quetes",
+   "niveau": 10,
+   "texte": "Parle au téléporteur de Bourg-Moussu pour pouvoir revenir ici quand tu veux.",
+   "objectif": {
+    "k": "parler",
+    "pnj": "teleporteur_2"
+   },
+   "recompense": {
+    "xp": 1200,
+    "or": 200
+   }
+  },
+  "q2_grenouillard": {
+   "label": "Chasse : grenouillard",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 12,
+   "apres": "q2_arrivee",
+   "texte": "Bats 10 grenouillard.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "grenouillard",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 12470,
+    "sp": 1995,
+    "or": 180
+   }
+  },
+  "q2_moustiquet": {
+   "label": "Chasse : moustiquet",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 13,
+   "apres": "q2_grenouillard",
+   "texte": "Bats 10 moustiquet.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "moustiquet",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 14061,
+    "sp": 2249,
+    "or": 195
+   }
+  },
+  "q2_moustiquet_trophee": {
+   "label": "Collection : dard de moustiquet",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 13,
+   "apres": "q2_moustiquet",
+   "texte": "Rapporte 8 × dard de moustiquet.",
+   "objectif": {
+    "k": "objet",
+    "objet": "moustiquet_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 11249,
+    "or": 325,
+    "objets": [
+     [
+      "elixir_arme_2",
+      2
+     ]
+    ]
+   }
+  },
+  "q2_vasard": {
+   "label": "Chasse : vasard",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 15,
+   "apres": "q2_moustiquet",
+   "texte": "Bats 10 vasard.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "vasard",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 17428,
+    "sp": 2788,
+    "or": 225
+   }
+  },
+  "q2_serpenteau": {
+   "label": "Chasse : serpenteau",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 17,
+   "apres": "q2_vasard",
+   "texte": "Bats 10 serpenteau.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "serpenteau",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 21027,
+    "sp": 3364,
+    "or": 255
+   }
+  },
+  "q2_serpenteau_trophee": {
+   "label": "Collection : écaille verte",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 17,
+   "apres": "q2_serpenteau",
+   "texte": "Rapporte 8 × écaille verte.",
+   "objectif": {
+    "k": "objet",
+    "objet": "serpenteau_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 16822,
+    "or": 425,
+    "objets": [
+     [
+      "elixir_arme_2",
+      2
+     ]
+    ]
+   }
+  },
+  "q2_champimoisi": {
+   "label": "Chasse : champimoisi",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 19,
+   "apres": "q2_serpenteau",
+   "texte": "Bats 10 champimoisi.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "champimoisi",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 24845,
+    "sp": 3975,
+    "or": 285
+   }
+  },
+  "q2_loup_brume": {
+   "label": "Chasse : loup des brumes",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 21,
+   "apres": "q2_champimoisi",
+   "texte": "Bats 10 loup des brumes.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "loup_brume",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 28870,
+    "sp": 4619,
+    "or": 315
+   }
+  },
+  "q2_loup_brume_trophee": {
+   "label": "Collection : fourrure brumeuse",
+   "type": "secondaire",
+   "pnj": "v2_quetes",
+   "niveau": 21,
+   "apres": "q2_loup_brume",
+   "texte": "Rapporte 8 × fourrure brumeuse.",
+   "objectif": {
+    "k": "objet",
+    "objet": "loup_brume_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 23096,
+    "or": 525,
+    "objets": [
+     [
+      "elixir_arme_3",
+      2
+     ]
+    ]
+   }
+  },
+  "q2_unique": {
+   "label": "Le défi : Reine Grenouille",
+   "type": "principale",
+   "pnj": "v2_quetes",
+   "niveau": 24,
+   "apres": "q2_loup_brume",
+   "texte": "Bats Reine Grenouille avec ton groupe !",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "reine_grenouille",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 127271,
+    "sp": 23863,
+    "or": 1560
+   }
+  },
+  "q3_arrivee": {
+   "label": "Bienvenue à Sablonnet",
+   "type": "principale",
+   "pnj": "v3_quetes",
+   "niveau": 24,
+   "texte": "Parle au téléporteur de Sablonnet pour pouvoir revenir ici quand tu veux.",
+   "objectif": {
+    "k": "parler",
+    "pnj": "teleporteur_3"
+   },
+   "recompense": {
+    "xp": 2700,
+    "or": 300
+   }
+  },
+  "q3_scorpinou": {
+   "label": "Chasse : scorpinou",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 26,
+   "apres": "q3_arrivee",
+   "texte": "Bats 10 scorpinou.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "scorpinou",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 39772,
+    "sp": 6363,
+    "or": 390
+   }
+  },
+  "q3_cactouille": {
+   "label": "Chasse : cactouille",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 28,
+   "apres": "q3_scorpinou",
+   "texte": "Bats 10 cactouille.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "cactouille",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 44448,
+    "sp": 7111,
+    "or": 420
+   }
+  },
+  "q3_cactouille_trophee": {
+   "label": "Collection : épine de cactus",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 28,
+   "apres": "q3_cactouille",
+   "texte": "Rapporte 8 × épine de cactus.",
+   "objectif": {
+    "k": "objet",
+    "objet": "cactouille_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 35558,
+    "or": 700,
+    "objets": [
+     [
+      "elixir_arme_3",
+      2
+     ]
+    ]
+   }
+  },
+  "q3_vautouri": {
+   "label": "Chasse : vautouri",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 30,
+   "apres": "q3_cactouille",
+   "texte": "Bats 10 vautouri.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "vautouri",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 49295,
+    "sp": 7887,
+    "or": 450
+   }
+  },
+  "q3_serpent_sable": {
+   "label": "Chasse : serpent des sables",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 32,
+   "apres": "q3_vautouri",
+   "texte": "Bats 10 serpent des sables.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "serpent_sable",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 54305,
+    "sp": 8688,
+    "or": 480
+   }
+  },
+  "q3_serpent_sable_trophee": {
+   "label": "Collection : écaille dorée",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 32,
+   "apres": "q3_serpent_sable",
+   "texte": "Rapporte 8 × écaille dorée.",
+   "objectif": {
+    "k": "objet",
+    "objet": "serpent_sable_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 43444,
+    "or": 800,
+    "objets": [
+     [
+      "elixir_arme_4",
+      2
+     ]
+    ]
+   }
+  },
+  "q3_momiot": {
+   "label": "Chasse : momiot",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 34,
+   "apres": "q3_serpent_sable",
+   "texte": "Bats 10 momiot.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "momiot",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 59475,
+    "sp": 9516,
+    "or": 510
+   }
+  },
+  "q3_golem_sable": {
+   "label": "Chasse : golem de sable",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 36,
+   "apres": "q3_momiot",
+   "texte": "Bats 10 golem de sable.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "golem_sable",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 64800,
+    "sp": 10368,
+    "or": 540
+   }
+  },
+  "q3_golem_sable_trophee": {
+   "label": "Collection : cœur de sable",
+   "type": "secondaire",
+   "pnj": "v3_quetes",
+   "niveau": 36,
+   "apres": "q3_golem_sable",
+   "texte": "Rapporte 8 × cœur de sable.",
+   "objectif": {
+    "k": "objet",
+    "objet": "golem_sable_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 51840,
+    "or": 900,
+    "objets": [
+     [
+      "elixir_arme_4",
+      2
+     ]
+    ]
+   }
+  },
+  "q3_unique": {
+   "label": "Le défi : Pharaon Scarabée",
+   "type": "principale",
+   "pnj": "v3_quetes",
+   "niveau": 40,
+   "apres": "q3_golem_sable",
+   "texte": "Bats Pharaon Scarabée avec ton groupe !",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "pharaon_scarabee",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 261303,
+    "sp": 48994,
+    "or": 2520
+   }
+  },
+  "q4_arrivee": {
+   "label": "Bienvenue à Givreport",
+   "type": "principale",
+   "pnj": "v4_quetes",
+   "niveau": 39,
+   "texte": "Parle au téléporteur de Givreport pour pouvoir revenir ici quand tu veux.",
+   "objectif": {
+    "k": "parler",
+    "pnj": "teleporteur_4"
+   },
+   "recompense": {
+    "xp": 4800,
+    "or": 400
+   }
+  },
+  "q4_pingouinet": {
+   "label": "Chasse : pingouinet",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 41,
+   "apres": "q4_arrivee",
+   "texte": "Bats 10 pingouinet.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "pingouinet",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 78758,
+    "sp": 12601,
+    "or": 615
+   }
+  },
+  "q4_bonhomme_neige": {
+   "label": "Chasse : bonhomme de neige",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 43,
+   "apres": "q4_pingouinet",
+   "texte": "Bats 10 bonhomme de neige.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "bonhomme_neige",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 84590,
+    "sp": 13534,
+    "or": 645
+   }
+  },
+  "q4_bonhomme_neige_trophee": {
+   "label": "Collection : carotte gelée",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 43,
+   "apres": "q4_bonhomme_neige",
+   "texte": "Rapporte 8 × carotte gelée.",
+   "objectif": {
+    "k": "objet",
+    "objet": "bonhomme_neige_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 67672,
+    "or": 1075,
+    "objets": [
+     [
+      "elixir_arme_5",
+      2
+     ]
+    ]
+   }
+  },
+  "q4_loup_givre": {
+   "label": "Chasse : loup de givre",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 45,
+   "apres": "q4_bonhomme_neige",
+   "texte": "Bats 10 loup de givre.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "loup_givre",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 90560,
+    "sp": 14489,
+    "or": 675
+   }
+  },
+  "q4_cristallin": {
+   "label": "Chasse : cristallin",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 48,
+   "apres": "q4_loup_givre",
+   "texte": "Bats 10 cristallin.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "cristallin",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 99766,
+    "sp": 15962,
+    "or": 720
+   }
+  },
+  "q4_cristallin_trophee": {
+   "label": "Collection : éclat de cristal",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 48,
+   "apres": "q4_cristallin",
+   "texte": "Rapporte 8 × éclat de cristal.",
+   "objectif": {
+    "k": "objet",
+    "objet": "cristallin_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 79812,
+    "or": 1200,
+    "objets": [
+     [
+      "elixir_arme_5",
+      2
+     ]
+    ]
+   }
+  },
+  "q4_yetiot": {
+   "label": "Chasse : yétiot",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 51,
+   "apres": "q4_cristallin",
+   "texte": "Bats 10 yétiot.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "yetiot",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 109263,
+    "sp": 17482,
+    "or": 765
+   }
+  },
+  "q4_chouette_neige": {
+   "label": "Chasse : chouette des neiges",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 54,
+   "apres": "q4_yetiot",
+   "texte": "Bats 10 chouette des neiges.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "chouette_neige",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 119045,
+    "sp": 19047,
+    "or": 810
+   }
+  },
+  "q4_chouette_neige_trophee": {
+   "label": "Collection : plume givrée",
+   "type": "secondaire",
+   "pnj": "v4_quetes",
+   "niveau": 54,
+   "apres": "q4_chouette_neige",
+   "texte": "Rapporte 8 × plume givrée.",
+   "objectif": {
+    "k": "objet",
+    "objet": "chouette_neige_trophee",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 95236,
+    "or": 1350,
+    "objets": [
+     [
+      "elixir_arme_6",
+      2
+     ]
+    ]
+   }
+  },
+  "q4_unique": {
+   "label": "Le défi : Roi Yéti",
+   "type": "principale",
+   "pnj": "v4_quetes",
+   "niveau": 60,
+   "apres": "q4_chouette_neige",
+   "texte": "Bats Roi Yéti avec ton groupe !",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "roi_yeti",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 468660,
+    "sp": 87873,
+    "or": 3720
+   }
+  },
+  "q_voyage": {
+   "label": "Le grand voyage",
+   "type": "principale",
+   "pnj": "maitre_quetes",
+   "niveau": 10,
+   "apres": "q_gloubis",
+   "texte": "Va voir le téléporteur Hop-Hop et voyage jusqu'à Bourg-Moussu (marais, niveaux 12 à 25).",
+   "objectif": {
+    "k": "parler",
+    "pnj": "teleporteur_2"
+   },
+   "recompense": {
+    "xp": 2500,
+    "sp": 400,
+    "or": 400
+   }
   }
+ },
+ "regions": [
+  {
+   "id": "plaine",
+   "label": "Plaine des Gloupons",
+   "x0": 0,
+   "y0": 0,
+   "x1": 192,
+   "y1": 192,
+   "biome": "plaine",
+   "niveaux": "1 à 12"
+  },
+  {
+   "id": "marais",
+   "label": "Marais Moussu",
+   "x0": 192,
+   "y0": 0,
+   "x1": 384,
+   "y1": 192,
+   "biome": "marais",
+   "niveaux": "12 à 25"
+  },
+  {
+   "id": "desert",
+   "label": "Désert Sablonnet",
+   "x0": 0,
+   "y0": 192,
+   "x1": 192,
+   "y1": 384,
+   "biome": "desert",
+   "niveaux": "25 à 40"
+  },
+  {
+   "id": "neige",
+   "label": "Monts Givrés",
+   "x0": 192,
+   "y0": 192,
+   "x1": 384,
+   "y1": 384,
+   "biome": "neige",
+   "niveaux": "40 à 60"
+  }
+ ],
+ "voyage": {
+  "prix_base": 30,
+  "prix_niveau": 4
  }
 }

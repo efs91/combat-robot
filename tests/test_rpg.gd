@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_party()
 	_test_pet()
 	_test_teacher()
+	_test_regions()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -371,3 +372,40 @@ func _test_teacher() -> void:
 		if str(m[1]).contains("Bravo"):
 			found = true
 	check(found, "message du professeur recu")
+
+
+func _test_regions() -> void:
+	print("Regions et voyages")
+	var t0 := Time.get_ticks_msec()
+	var w := new_world()
+	print("   creation du monde : %d ms" % (Time.get_ticks_msec() - t0))
+	var per := {}
+	for e in w.ents.values():
+		if e.kind == "mob":
+			var b := w.biome_at(w.tile_of(e.pos).x, w.tile_of(e.pos).y)
+			per[b] = int(per.get(b, 0)) + 1
+	print("   monstres par region : %s" % str(per))
+	check(per.size() == 4, "des monstres dans les 4 regions")
+	for tid in RpgData.section("villes"):
+		var t := RpgData.town(tid)
+		check(w.in_town(w._center(Vector2i(int(t["x"]), int(t["y"])))), "ville %s" % t["label"])
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	check(w.command("p1", {"k": "travel", "ville": "ville_2"}) != "", "loin du teleporteur : refuse")
+	var tp: RpgWorld.Ent = w.ents[w.npc_ids["teleporteur_1"]]
+	e.pos = tp.pos + Vector2(0, 30)
+	w._regrid(e)
+	c["or"] = 1000
+	check(w.command("p1", {"k": "travel", "ville": "ville_2"}) == "", "voyage vers Bourg-Moussu")
+	check(w.town_at(e.pos) == "ville_2" and str(c["ville_retour"]) == "ville_2", "arrive a Bourg-Moussu")
+	check(int(c["or"]) < 1000, "voyage paye")
+	# long trajet a pied (A* partiel puis recalcul)
+	var dest := w._center(Vector2i(192, 194))
+	w.command("p1", {"k": "move", "x": dest.x, "y": dest.y})
+	run(w, 120.0)
+	check(e.pos.distance_to(dest) < 64.0, "long trajet a pied (%d px restants)" % int(e.pos.distance_to(dest)))
+	# coordonnees des blocs de la region 1 inchangees
+	check(is_equal_approx(w.block_y(w.world_y(1234.0)), 1234.0) and is_equal_approx(w.world_y(0.0), 192.0 * 32.0), "repere des blocs conserve")
+	var t1 := Time.get_ticks_msec()
+	run(w, 10.0)
+	check(Time.get_ticks_msec() - t1 < 3000, "10 s de jeu en %d ms" % (Time.get_ticks_msec() - t1))

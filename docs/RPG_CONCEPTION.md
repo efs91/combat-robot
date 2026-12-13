@@ -219,7 +219,9 @@ Chaque étape se termine par une version jouable, des tests logiques sans affich
 
 **Phase 8, outils du professeur (faite)** : onglet « Jeu de rôle » de l'écran professeur : multiplicateurs XP / SP / or / butin, commandes libres ou programmes seulement, pause du monde, tout le monde en ville, arrêt des programmes, message à la classe, liste des Gloupons connectés (lieu, vie, tâche, programme) avec lecture du programme de chaque élève. Réglages sauvegardés avec le monde.
 
-**Phases 6, 7 et 9** : commerce, contenu (villes et monstres), finitions. Chacune se termine par ses scénarios du §42.
+**Phase 7, contenu (faite en partie)** : carte 384 × 384 en 4 régions (plaine 1-12, marais 12-25, désert 25-40, neige 40-60), 5 villes (Gloupville, Bourg-Moussu, Sablonnet, Givreport et Carrefour au centre) avec marchands, forgeron, coffre et téléporteur (voyage payant, bloc « voyager jusqu'à »), 35 monstres dont 4 uniques, trophées à revendre, ~30 quêtes. Les coordonnées des blocs gardent le repère de la région 1 (y négatif au sud).
+
+**Phases 6 et 9** : commerce (caravanes, métiers), finitions. Chacune se termine par ses scénarios du §42.
 
 ## 14. Critères de validation
 
@@ -240,11 +242,11 @@ Format commun : PNG à fond transparent, vue de dessus légèrement de face (com
 
 | Dossier | Nom du fichier | Taille | Contenu |
 |---|---|---|---|
-| `assets/rpg/monstres/` | `<id du monstre>.png` (`gloubi`, `piquerat`, `champignard`, `bourdonnet`, `loupiot`, `crapouille`, `souchebou`, `roi_gloubi`) | 128 × 128 | Le monstre seul, les pieds en bas au centre, tourné vers la droite |
-| `assets/rpg/pnj/` | `<id du PNJ>.png` (`marchand_potions`, `marchand_armes`, `marchand_armures`, `marchand_bijoux`, `forgeron`, `stockage`, `entraineur`, `maitre_quetes`) | 128 × 128 | Un Gloupon habillé selon son métier |
+| `assets/rpg/monstres/` | `<id du monstre>.png` (`gloubi`, `piquerat`, `champignard`, `bourdonnet`, `loupiot`, `crapouille`, `souchebou`, `roi_gloubi`, `grenouillard`, `moustiquet`, `vasard`, `serpenteau`, `champimoisi`, `loup_brume`, `feu_follet`, `vieille_souche`, `reine_grenouille`, `scorpinou`, `cactouille`, `vautouri`, `serpent_sable`, `momiot`, `golem_sable`, `djinnou`, `scarabouille`, `pharaon_scarabee`, `pingouinet`, `bonhomme_neige`, `loup_givre`, `cristallin`, `yetiot`, `chouette_neige`, `spectre_givre`, `golem_glace`, `roi_yeti`) | 128 × 128 | Le monstre seul, les pieds en bas au centre, tourné vers la droite |
+| `assets/rpg/pnj/` | `<id du PNJ>.png` (`marchand_potions`, `marchand_armes`, `marchand_armures`, `marchand_bijoux`, `forgeron`, `stockage`, `entraineur`, `maitre_quetes`, `teleporteur_1`, `teleporteur_2`, `teleporteur_3`, `teleporteur_4`, `teleporteur_5`, `v2_potions`, `v2_armes`, `v2_armures`, `v2_bijoux`, `v2_forgeron`, `v2_coffre`, `v2_quetes`, `v3_potions`, `v3_armes`, `v3_armures`, `v3_bijoux`, `v3_forgeron`, `v3_coffre`, `v3_quetes`, `v4_potions`, `v4_armes`, `v4_armures`, `v4_bijoux`, `v4_forgeron`, `v4_coffre`, `v4_quetes`, `v5_potions`, `v5_armes`, `v5_armures`, `v5_bijoux`, `v5_forgeron`, `v5_coffre`) | 128 × 128 | Un Gloupon habillé selon son métier |
 | `assets/rpg/familiers/` | `fouineur.png`, `luciole.png` | 64 × 64 | Le petit animal seul, tourné vers la droite |
 | `assets/rpg/objets/` | `<id de l'objet>.png` (ex. `potion_vie_1`, `epee_1`, `torse_lourde_1`, `gelee`, `or`) | 64 × 64 | L'objet seul, centré |
-| `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `mur.png`, `fleurs.png`, `sable.png` | 64 × 64, raccordables | Une case de sol par type (prévu, pas encore branché) |
+| `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `mur.png`, `fleurs.png`, `sable.png`, `neige.png`, `boue.png`, `rocher.png` | 64 × 64, raccordables | Une case de sol par type (prévu, pas encore branché) |
 
 La liste complète des identifiants est dans `rpg/regles.json` (sections `monstres`, `pnj`, `objets`).
 

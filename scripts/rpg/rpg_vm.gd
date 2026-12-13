@@ -166,7 +166,7 @@ func _do(c: Ctx, t: Dictionary, cmd: Dictionary, wait: bool) -> String:
 
 
 func _wy(v: float) -> float:
-	return world().h * world().tile - v
+	return world().world_y(v)
 
 
 func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
@@ -190,6 +190,18 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			return _do(c, t, {"k": "move", "x": o.pos.x, "y": o.pos.y}, true)
 		"g_go_npc":
 			return _do(c, t, {"k": "talk", "npc": str(p.get("pn", ""))}, true)
+		"g_travel":
+			var tid := str(p.get("vi", "ville_1"))
+			var here := w.town_at(me.pos)
+			if here == tid:
+				return ""
+			if here == "":
+				w.tell(me, "Il faut d'abord être dans une ville, à côté du téléporteur.", "warn")
+				return "yield"
+			var tp: RpgWorld.Ent = w.ents.get(int(w.npc_ids.get(w._teleporter_of(here), 0)))
+			if tp != null and tp.pos.distance_to(me.pos) > RpgWorld.NEAR_NPC - 20.0:
+				return _do(c, t, {"k": "move", "x": tp.pos.x, "y": tp.pos.y + 30.0}, true)   # d'abord aller au teleporteur
+			w.command(c.owner, {"k": "travel", "ville": tid, "src": "prog"})
 		"g_go_town":
 			var tw := RpgData.town(str(w.chars[c.owner].get("ville_retour", "ville_1")))
 			var pos := w._center(Vector2i(int(tw["x"]), int(tw["y"]) + 2))
@@ -385,7 +397,7 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 			return float(k)
 		"g_worn": return w.repair_cost(c.owner) > 0
 		"g_x": return roundf(me.pos.x)
-		"g_y": return roundf(w.h * w.tile - me.pos.y)
+		"g_y": return roundf(w.block_y(me.pos.y))
 		"g_quest_ready": return not w.quests_ready(c.owner).is_empty()
 		"g_dead": return me.dead
 		"g_ally_low":

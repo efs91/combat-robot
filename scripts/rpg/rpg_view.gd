@@ -12,7 +12,7 @@ signal hovered(id: int)
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const CELL := 192.0
 const TCOL := {0: Color("7cc35a"), 1: Color("3f8f3a"), 2: Color("3d8fd6"), 3: Color("d8b679"), 4: Color("c9c2b3"),
-	5: Color("8a7a6a"), 6: Color("86c95f"), 7: Color("ecd9a0")}
+	5: Color("8a7a6a"), 6: Color("86c95f"), 7: Color("ecd9a0"), 8: Color("eef3f7"), 9: Color("6f7f4c"), 10: Color("9e9384")}
 const ROW_KIND := 1
 
 var tile := 32
@@ -251,7 +251,7 @@ func _draw_terrain() -> void:
 				draw_rect(Rect2(p, Vector2(ts + 1, ts + 1)), Color("0f141b"))
 				continue
 			var col: Color = TCOL.get(int(t), Color.MAGENTA)
-			if t == 0 or t == 6:
+			if t == 0 or t == 6 or t == 7 or t == 8 or t == 9:
 				col = col.darkened(0.04 * float((x * 7 + y * 13) % 3))
 			draw_rect(Rect2(p, Vector2(ts + 1, ts + 1)), col)
 			match int(t):
@@ -267,15 +267,42 @@ func _draw_terrain() -> void:
 				4:
 					if (x + y) % 2 == 0:
 						draw_rect(Rect2(p, Vector2(ts, ts)), Color(1, 1, 1, 0.05))
-	# arbres (dessines apres pour deborder sur la case du dessus)
+	# arbres et rochers (dessines apres pour deborder sur la case du dessus)
 	for y in range(y0, y1 + 1):
 		for x in range(x0, x1 + 1):
-			if terr[y * w + x] == 1:
+			var tt := terr[y * w + x]
+			if tt == 1:
 				var c := to_screen(Vector2((x + 0.5) * tile, (y + 0.5) * tile))
 				var r := ts * (0.55 + 0.08 * float((x * 31 + y * 17) % 3))
-				draw_circle(c + Vector2(0, ts * 0.25), r * 0.3, Color("5d4037"))
-				draw_circle(c + Vector2(0, -ts * 0.1), r, Color("2e7d32"))
-				draw_circle(c + Vector2(-r * 0.3, -ts * 0.25), r * 0.55, Color("43a047"))
+				match _biome(x, y):
+					"neige":
+						draw_rect(Rect2(c + Vector2(-r * 0.12, ts * 0.1), Vector2(r * 0.24, ts * 0.3)), Color("5d4037"))
+						draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.8, ts * 0.2), c + Vector2(r * 0.8, ts * 0.2),
+							c + Vector2(0, -ts * 0.9)]), Color("2e5d4b"))
+						draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.4, -ts * 0.3), c + Vector2(r * 0.4, -ts * 0.3),
+							c + Vector2(0, -ts * 0.9)]), Color("f5f9fb"))
+					"marais":
+						draw_circle(c + Vector2(0, ts * 0.25), r * 0.3, Color("4e342e"))
+						draw_circle(c + Vector2(0, -ts * 0.1), r, Color("33691e"))
+						draw_circle(c + Vector2(r * 0.3, -ts * 0.2), r * 0.5, Color("558b2f"))
+					_:
+						draw_circle(c + Vector2(0, ts * 0.25), r * 0.3, Color("5d4037"))
+						draw_circle(c + Vector2(0, -ts * 0.1), r, Color("2e7d32"))
+						draw_circle(c + Vector2(-r * 0.3, -ts * 0.25), r * 0.55, Color("43a047"))
+			elif tt == 10:
+				var c := to_screen(Vector2((x + 0.5) * tile, (y + 0.5) * tile))
+				var rc := Color("8d8478") if _biome(x, y) != "neige" else Color("90a4ae")
+				draw_circle(c + Vector2(0, ts * 0.05), ts * 0.48, rc.darkened(0.15))
+				draw_circle(c + Vector2(-ts * 0.12, -ts * 0.08), ts * 0.32, rc)
+				if _biome(x, y) == "neige":
+					draw_circle(c + Vector2(-ts * 0.12, -ts * 0.22), ts * 0.2, Color("f5f9fb"))
+
+
+func _biome(x: int, y: int) -> String:
+	for rg in RpgData.rules().get("regions", []):
+		if x >= int(rg["x0"]) and x < int(rg["x1"]) and y >= int(rg["y0"]) and y < int(rg["y1"]):
+			return str(rg["biome"])
+	return "plaine"
 
 
 func _tex(path: String) -> Texture2D:
@@ -418,6 +445,45 @@ func _draw_mob(r: Array) -> void:
 			draw_circle(c + Vector2(0, 4) * z, 16 * z, col)
 			draw_circle(c + Vector2(-8, -10) * z, 6 * z, col)
 			draw_circle(c + Vector2(8, -10) * z, 6 * z, col)
+		"serpent":
+			for i in 5:
+				var k := float(i) / 4.0
+				draw_circle(c + Vector2((-14 + 7 * i) * flip, 8 + sin(_t * 6.0 + i) * 3.0) * z, (6 + 3 * k) * z, col.darkened(0.1 * (4 - i)))
+			c += Vector2(14 * flip, 0) * z
+		"scorpion":
+			draw_circle(c + Vector2(0, 6) * z, 13 * z, col)
+			draw_circle(c + Vector2(-14 * flip, -2) * z, 6 * z, col.darkened(0.2))
+			draw_line(c + Vector2(-10 * flip, 0) * z, c + Vector2(-16 * flip, -18) * z, col, 4 * z)
+			draw_circle(c + Vector2(-14 * flip, -20) * z, 4 * z, col.darkened(0.4))
+			draw_circle(c + Vector2(14 * flip, 4) * z, 5 * z, col.darkened(0.2))
+		"fantome":
+			var wob := sin(_t * 3.0 + float(r[0])) * 3.0 * z
+			draw_circle(c + Vector2(0, -2 * z + wob), 14 * z, Color(col, 0.85 * col.a))
+			draw_rect(Rect2(c + Vector2(-14 * z, -2 * z + wob), Vector2(28, 14) * z), Color(col, 0.85 * col.a))
+			for i in 3:
+				draw_circle(c + Vector2((-9 + 9 * i) * z, 12 * z + wob), 5 * z, Color(col, 0.85 * col.a))
+		"oiseau":
+			draw_circle(c + Vector2(0, 2) * z, 12 * z, col)
+			var flap := sin(_t * 12.0) * 8.0 * z
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-6, 0) * z, c + Vector2(-24 * z, -6 * z - flap), c + Vector2(-8, 8) * z]), col.darkened(0.2))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(6, 0) * z, c + Vector2(24 * z, -6 * z - flap), c + Vector2(8, 8) * z]), col.darkened(0.2))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(10 * flip, -2) * z, c + Vector2(18 * flip, 0) * z, c + Vector2(10 * flip, 3) * z]), Color("ffb300"))
+		"golem":
+			draw_rect(Rect2(c + Vector2(-15, -14) * z, Vector2(30, 30) * z), col)
+			draw_rect(Rect2(c + Vector2(-23, -8) * z, Vector2(8, 20) * z), col.darkened(0.15))
+			draw_rect(Rect2(c + Vector2(15, -8) * z, Vector2(8, 20) * z), col.darkened(0.15))
+			draw_rect(Rect2(c + Vector2(-9, -24) * z, Vector2(18, 12) * z), col.lightened(0.1))
+		"cactus":
+			draw_rect(Rect2(c + Vector2(-8, -18) * z, Vector2(16, 34) * z), col)
+			draw_rect(Rect2(c + Vector2(-18, -6) * z, Vector2(10, 6) * z), col)
+			draw_rect(Rect2(c + Vector2(-18, -16) * z, Vector2(6, 12) * z), col)
+			draw_rect(Rect2(c + Vector2(8, -2) * z, Vector2(10, 6) * z), col)
+			draw_rect(Rect2(c + Vector2(12, -12) * z, Vector2(6, 12) * z), col)
+			draw_circle(c + Vector2(0, -20) * z, 4 * z, Color("f06292"))
+		"cristal":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -24) * z, c + Vector2(13, -4) * z, c + Vector2(0, 16) * z,
+				c + Vector2(-13, -4) * z]), col)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -24) * z, c + Vector2(5, -4) * z, c + Vector2(0, 16) * z]), col.lightened(0.35))
 		"souche":
 			draw_rect(Rect2(c + Vector2(-14, -14) * z, Vector2(28, 30) * z), col)
 			draw_rect(Rect2(c + Vector2(-16, -18) * z, Vector2(32, 6) * z), col.lightened(0.2))
