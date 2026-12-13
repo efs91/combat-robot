@@ -65,14 +65,16 @@ const CHOICES := {
 ## Auto : le robot trouve son chemin tout seul. Dev : on programme chaque pas.
 const LEVELS := [["dev", "Niveau Dev"], ["auto", "Niveau Auto"]]
 const LEVEL_CATS := {
-	"auto": ["evenements", "auto", "recolte", "controle", "actions", "variables"],
+	"auto": ["evenements", "mouvement", "auto", "recolte", "controle", "actions", "variables"],
 	"dev": ["evenements", "mouvement", "capteurs", "recolte", "controle", "actions", "variables"],
 }
 ## Blocs propres a un mode de jeu (race, combat, harvest) : absents de la palette ailleurs.
 const CAT_MODES := {"actions": ["combat"], "recolte": ["harvest"]}
-const BLOCK_MODES := {"aim": ["combat"]}
+const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
+	"shield_on": ["combat"], "shield_off": ["combat"], "harvest": ["harvest"], "deposit": ["harvest"]}
+const VAR_MODES := {"vie": ["combat"], "énergie": ["combat"], "sac": ["harvest"], "bois": ["harvest"]}
 const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "base": ["harvest"]}
-const WHAT_MODES := {"ennemi": ["combat"], "arbre": ["harvest"]}
+const WHAT_MODES := {"ennemi": ["combat"], "arbre": ["harvest"], "obstacle": ["race"], "trou": ["race"]}
 
 ## Zone speciale (pilote auto) : visible dans n'importe quelle direction.
 const ZONE_VISIBLE := 12
@@ -232,12 +234,13 @@ static func block_text(b: Dictionary) -> String:
 
 
 ## Ce bloc (type + preset de la palette) a-t-il sa place dans ce mode ? ("" = tous)
-static func mode_ok(type: String, preset: Dictionary, mode: String) -> bool:
+## cat : categorie de la palette ou le bloc est range.
+static func mode_ok(type: String, preset: Dictionary, mode: String, cat: String = "") -> bool:
 	if mode == "" or not DEFS.has(type):
 		return true
-	var cat: String = DEFS[type]["cat"]
-	if CAT_MODES.has(cat) and not CAT_MODES[cat].has(mode):
-		return false
+	for cc in [cat, str(DEFS[type]["cat"])]:
+		if CAT_MODES.has(cc) and not CAT_MODES[cc].has(mode):
+			return false
 	if BLOCK_MODES.has(type) and not BLOCK_MODES[type].has(mode):
 		return false
 	var d := str(preset.get("d", ""))
@@ -247,6 +250,9 @@ static func mode_ok(type: String, preset: Dictionary, mode: String) -> bool:
 	if c is Dictionary:
 		var w := str(c.get("w", ""))
 		if WHAT_MODES.has(w) and not WHAT_MODES[w].has(mode):
+			return false
+		var a := str(c.get("a", ""))
+		if w == "cmp" and VAR_MODES.has(a) and not VAR_MODES[a].has(mode):
 			return false
 	return true
 

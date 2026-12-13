@@ -125,7 +125,7 @@ func _palette_entries(cid: String) -> Array:
 	for entry in BlockDefs.PALETTE[cid]:
 		if entry.size() > 2 and entry[2] != level:
 			continue
-		if not BlockDefs.mode_ok(entry[0], entry[1], mode):
+		if not BlockDefs.mode_ok(entry[0], entry[1], mode, cid):
 			continue
 		out.append(entry)
 	return out
@@ -159,7 +159,8 @@ func _fill_palette() -> void:
 			nb.disabled = read_only
 			palette_box.add_child(nb)
 			var vl := UiTheme.label("Mes variables : " + ", ".join(BlockDefs.user_vars(program)) +
-				"\nDu robot : " + ", ".join(BlockDefs.BUILTIN_VARS), 12, Color("c9cfd8"))
+				"\nDu robot : " + ", ".join(BlockDefs.BUILTIN_VARS.filter(func(n: String) -> bool:
+					return BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode))), 12, Color("c9cfd8"))
 			vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vl.custom_minimum_size.x = 220
 			palette_box.add_child(vl)
@@ -332,7 +333,9 @@ func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
 func _var_option(p: Dictionary, key: String, with_builtin: bool) -> OptionButton:
 	var names: Array = BlockDefs.user_vars(program)
 	if with_builtin:
-		names.append_array(BlockDefs.BUILTIN_VARS)
+		for n in BlockDefs.BUILTIN_VARS:
+			if BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode):
+				names.append(n)
 	var cur := str(p[key]).strip_edges()
 	if cur.to_lower() == "energie":
 		cur = "énergie"
