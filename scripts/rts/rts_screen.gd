@@ -1832,9 +1832,21 @@ func _build_programs() -> void:
 	h.add_child(scope_opt)
 	h.add_child(UiTheme.button("Appliquer", _apply_program, UiTheme.GOOD))
 	h.add_child(UiTheme.button("Bibliothèque…", _open_library, UiTheme.PANEL_LIGHT))
-	h.add_child(UiTheme.button("Exemple de l'IA", func() -> void:
-		editor.set_program(RtsAI.program("moyen"))
-		_toast("Programme de l'ordinateur (moyen) chargé : à toi de le modifier ! Puis « Appliquer »."), UiTheme.PANEL_LIGHT))
+	var bex := UiTheme.button("Exemple de l'IA", func() -> void:
+		var dlg := ConfirmationDialog.new()
+		dlg.title = "Exemple de l'IA"
+		dlg.dialog_text = "Remplacer le programme ouvert par celui de l'ordinateur (niveau moyen) ?\nTon programme actuel sera effacé de l'écran (Ctrl+Z pour revenir)."
+		dlg.ok_button_text = "Remplacer"
+		dlg.cancel_button_text = "Annuler"
+		add_child(dlg)
+		dlg.confirmed.connect(func() -> void:
+			editor.replace_program(RtsAI.program("moyen"))
+			_toast("Exemple chargé : Ctrl+Z pour revenir à ton programme. « Appliquer » pour l'utiliser.")
+			dlg.queue_free())
+		dlg.canceled.connect(dlg.queue_free)
+		dlg.popup_centered(), UiTheme.PANEL_LIGHT)
+	bex.tooltip_text = "Montre le programme de l'ordinateur (remplace le programme ouvert)"
+	h.add_child(bex)
 	h.add_child(UiTheme.button("Fermer", _toggle_programs, UiTheme.BAD.darkened(0.3)))
 	var dh := UiTheme.hbox(6)
 	v.add_child(dh)
