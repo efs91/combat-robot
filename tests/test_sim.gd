@@ -11,9 +11,6 @@ func _init() -> void:
 	_test_campaign_tracks()
 	_test_combat()
 	_test_auto()
-	_test_harvest()
-	_test_resources()
-	_test_buildings()
 	_test_vars()
 	_test_operators()
 	_test_console()
@@ -134,7 +131,7 @@ func _test_campaign_tracks() -> void:
 		[260, "S", 295, "D", 410, "S", 70, "D", 375, "S", 155, "D", 210],
 	]
 	var courses := Maps.course_ids()
-	check(courses.size() == routes.size() and Maps.ids().size() == 14, "10 courses, 1 arene et 3 recoltes")
+	check(courses.size() == routes.size() and Maps.ids().size() == 11, "10 courses et 1 arene")
 	for i in mini(courses.size(), routes.size()):
 		var sim := Simulation.new()
 		sim.setup(courses[i], 120.0)
@@ -226,88 +223,6 @@ func _test_auto() -> void:
 	sim3.robots[0].pos = Vector2(80, 300)
 	run(sim3, 20.0)
 	check(sim3.robots[0].pos.distance_to(sim3.robots[1].pos) < 120.0, "aller vers l'ennemi (%s)" % sim3.robots[0].pos)
-
-
-func _test_buildings() -> void:
-	print("Recolte : batiments, habitants, soldats")
-	var sim := Simulation.new()
-	sim.setup("recolte_3", 300.0)
-	var main := BlockDefs.make_stack([BlockDefs.make("start"), BlockDefs.make("goto", {"d": "base"}),
-		BlockDefs.make("build", {"b": "maison"}), BlockDefs.make("build", {"b": "maison"}),
-		BlockDefs.make("make_habitant"), BlockDefs.make("make_habitant"), BlockDefs.make("make_habitant"),
-		BlockDefs.make("build", {"b": "ferme"}), BlockDefs.make("build", {"b": "caserne"}),
-		BlockDefs.make("train_soldat")], 20, 20)
-	var loop := BlockDefs.make("forever")
-	loop["c"] = [BlockDefs.make("goto", {"d": "arbre"}), BlockDefs.make("harvest"), BlockDefs.make("harvest"),
-		BlockDefs.make("goto", {"d": "base"}), BlockDefs.make("deposit")]
-	var hab := BlockDefs.make_stack([BlockDefs.make("on_habitant"), loop], 20, 400)
-	var sol := BlockDefs.make_stack([BlockDefs.make("on_soldat"), BlockDefs.make("say", {"s": "Soldat prêt"})], 400, 400)
-	sim.add_robot("a", "Chef", 0, BlockDefs.sanitize([main, hab, sol]))
-	sim.start(true)
-	var r: Simulation.Robot = sim.robots[0]
-	r.stock = {"bois": 20, "pierre": 20, "nourriture": 20, "métal": 10, "eau": 10}
-	run(sim, 3.0)
-	check(sim._count_buildings(r, "maison") == 2, "2 maisons construites")
-	check(sim._count_role(r, "habitant") == 2, "2 habitants (la 3e creation refusee : pas de maison)")
-	run(sim, 30.0)
-	check(sim._count_buildings(r, "ferme") == 1 and sim._count_buildings(r, "caserne") == 1, "ferme et caserne")
-	check(sim._count_role(r, "soldat") == 1, "1 soldat entraine")
-	check(int(r.stock.get("bois", 0)) > 20 - 10 - 4, "les habitants rapportent du bois (%s)" % r.stock)
-	var snap := sim.snapshot()
-	check(snap["h"].size() == 3 and snap["b"].size() == 4, "instantane : habitants et batiments")
-	check(sim._list(sim.helpers[0], "habitants") == [1.0, 2.0], "liste des habitants")
-	check(sim._num(sim.helpers[1], "mon numéro") == 2.0, "mon numero")
-	check(not r.finished, "objectif pas encore atteint (pas d'universite)")
-	r.stock["pierre"] = 10
-	r.stock["métal"] = 10
-	r.stock["eau"] = 10
-	r.threads = []
-	r.thread_src = [[BlockDefs.make("build", {"b": "universite"})]]
-	sim._start_threads(r)
-	run(sim, 2.0)
-	check(r.finished, "village construit : objectif atteint")
-
-
-func _test_resources() -> void:
-	print("Recolte : les 5 ressources")
-	var sim := Simulation.new()
-	sim.setup("recolte_2", 400.0)
-	var prog: Array = []
-	for kind in ["arbre", "rocher", "buisson", "mine", "lac"]:
-		prog.append(BlockDefs.make("goto", {"d": kind}))
-		var fill := BlockDefs.make("until", {"cond": {"w": "cmp", "a": "sac", "o": "=", "b": "5"}})
-		fill["c"].append(BlockDefs.make("harvest"))
-		prog.append(fill)
-		prog.append(BlockDefs.make("goto", {"d": "base"}))
-		prog.append(BlockDefs.make("deposit"))
-	sim.add_robot("a", "Recolteur", 0, BlockDefs.sanitize(prog))
-	sim.start(true)
-	run(sim, 400.0)
-	var r: Simulation.Robot = sim.robots[0]
-	check(r.finished, "5 de chaque ressource rapportes (%s, %.1f s)" % [r.stock, r.finish_time])
-	check(sim._num(r, "métal") == 5.0 and sim._num(r, "eau") == 5.0, "variables metal et eau")
-
-
-func _test_harvest() -> void:
-	print("Recolte")
-	var sim := Simulation.new()
-	sim.setup("recolte_1", 300.0)
-	# pilote auto : arbre -> remplir le sac -> base -> deposer, jusqu'a 10 bois
-	var loop := BlockDefs.make("until", {"cond": {"w": "cmp", "a": "bois", "o": ">", "b": "9"}})
-	loop["c"].append(BlockDefs.make("goto", {"d": "arbre"}))
-	var fill := BlockDefs.make("until", {"cond": {"w": "cmp", "a": "sac", "o": "=", "b": "5"}})
-	fill["c"].append(BlockDefs.make("harvest"))
-	loop["c"].append(fill)
-	loop["c"].append(BlockDefs.make("goto", {"d": "base"}))
-	loop["c"].append(BlockDefs.make("deposit"))
-	sim.add_robot("a", "Bucheron", 0, [loop])
-	sim.start(true)
-	run(sim, 300.0)
-	var r: Simulation.Robot = sim.robots[0]
-	check(r.finished and int(r.stock.get("bois", 0)) >= 10, "rapporte 10 bois (%s, %.1f s)" % [r.stock, r.finish_time])
-	check(sim.phase == "ended", "partie finie quand l'objectif est atteint")
-	var snap := sim.snapshot()
-	check(snap["r"][0].size() == 22 and snap["tr"].size() == sim.map["sources"].size(), "snapshot recolte")
 
 
 func _test_vars() -> void:

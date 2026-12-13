@@ -97,8 +97,6 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("15171c"))
 	draw_set_transform(off, 0.0, Vector2(s, s))
 	LevelArt.draw_map(self, _map, s, show_grid, _next_checkpoint())
-	if _map["mode"] == "harvest":
-		_draw_harvest_map()
 	var base := Transform2D(0.0, Vector2(s, s), 0.0, off)
 	_draw_sim(base)
 	_draw_preview(base)
@@ -383,15 +381,7 @@ func _draw_texts(off: Vector2, s: float) -> void:
 			draw_rect(Rect2(bp, Vector2(bw, 4)), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(bp, Vector2(bw * float(r[3]) / Simulation.MAX_HP, 4)), Color("2bb673"))
 			draw_rect(Rect2(bp + Vector2(0, 5), Vector2(bw * float(r[5]) / 100.0, 3)), Color("4cc9f0"))
-		if _map["mode"] == "harvest" and r.size() > 17:
-			var ht := "sac %d/%d" % [int(r[16]), Simulation.BAG_MAX]
-			var hw := _font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			var hp := sp + Vector2(-hw / 2.0, (Simulation.R + 16.0) * s)
-			draw_string_outline(_font, hp, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0, 0, 0, 0.8))
-			draw_string(_font, hp, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffd166"))
-			if int(r[4]) & 8:
-				draw_string(_font, hp + Vector2(0, 15), "Objectif atteint !", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("8ac926"))
-		elif int(r[4]) & 8:
+		if int(r[4]) & 8:
 			draw_string(_font, sp + Vector2(-14, (Simulation.R + 16.0) * s), "Arrivé !", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("8ac926"))
 	# grandes annonces
 	var big := ""
@@ -430,110 +420,6 @@ func _next_checkpoint() -> int:
 			if meta[i]["id"] == focus_id and robots[i].size() > 22:
 				return int(robots[i][22])
 	return 0
-
-
-## Recolte : la base (depot) et les arbres (souche quand l'arbre est vide).
-func _draw_harvest_map() -> void:
-	var dp: Rect2 = _map["depot"]
-	if dp.has_area():
-		draw_rect(dp, Color("d9b98a"))
-		draw_rect(dp, Color("8a5a2b"), false, 4.0)
-		var roof := PackedVector2Array([dp.get_center() + Vector2(-34, -6), dp.get_center() + Vector2(34, -6),
-			dp.get_center() + Vector2(0, -40)])
-		draw_colored_polygon(roof, Color("b5452b"))
-		draw_rect(Rect2(dp.get_center() + Vector2(-26, -6), Vector2(52, 40)), Color("f2e3c6"))
-		draw_rect(Rect2(dp.get_center() + Vector2(-8, 12), Vector2(16, 22)), Color("8a5a2b"))
-		draw_string(_font, Vector2(dp.position.x + 8, dp.end.y - 10), "Base", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("5a3a1a"))
-	var tr: Array = []
-	if mid >= 0 and Net.sims.has(mid):
-		tr = Net.sims[mid]["snap"].get("tr", [])
-	var srcs: Array = _map["sources"]
-	for i in srcs.size():
-		var kind: String = srcs[i][0]
-		var p: Vector2 = srcs[i][1]
-		var full: int = Simulation.SOURCES[kind]["w"]
-		var w: int = int(tr[i]) if i < tr.size() else full
-		_draw_source(kind, p, w, full)
-	if mid < 0 or not Net.sims.has(mid):
-		return
-	var snap: Dictionary = Net.sims[mid]["snap"]
-	var meta: Array = Net.sims[mid]["info"]["meta"]
-	for bd in snap.get("b", []):
-		_draw_building(str(bd[1]), Vector2(float(bd[2]), float(bd[3])), _owner_color(meta, int(bd[0])))
-	for h in snap.get("h", []):
-		var hp := Vector2(float(h[0]), float(h[1]))
-		var col := _owner_color(meta, int(h[3]))
-		var soldier := int(h[4]) == 1
-		draw_circle(hp + Vector2(0, 4), 11.0, Color(0, 0, 0, 0.2))
-		draw_circle(hp, 10.0, col)
-		draw_arc(hp, 10.0, 0.0, TAU, 20, Color("333333") if not soldier else Color("ffd166"), 2.5)
-		draw_line(hp, hp + Vector2.from_angle(deg_to_rad(float(h[2]))) * 12.0, Color.WHITE, 2.0)
-		var lbl := ("S" if soldier else "H") + str(int(h[7]))
-		draw_string_outline(_font, hp + Vector2(-9, -13), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.8))
-		draw_string(_font, hp + Vector2(-9, -13), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-		if str(h[6]) != "":
-			_draw_bubble(hp + Vector2(0, -24), str(h[6]))
-
-
-func _owner_color(meta: Array, i: int) -> Color:
-	if i >= 0 and i < meta.size():
-		return Simulation.team_color(int(meta[i]["team"]))
-	return Color.GRAY
-
-
-## Batiment construit a la base (petit dessin + nom).
-func _draw_building(kind: String, p: Vector2, col: Color) -> void:
-	var wall: Color = {"maison": Color("f2e3c6"), "ferme": Color("e9c46a"), "caserne": Color("8d99ae"),
-		"universite": Color("cdb4db")}.get(kind, Color.WHITE)
-	var body := Rect2(p + Vector2(-18, -10), Vector2(36, 26))
-	draw_rect(Rect2(body.position + Vector2(0, 4), body.size), Color(0, 0, 0, 0.2))
-	draw_rect(body, wall)
-	draw_rect(body, Color("5a3a1a"), false, 2.0)
-	var roof := PackedVector2Array([p + Vector2(-22, -10), p + Vector2(22, -10), p + Vector2(0, -30)])
-	draw_colored_polygon(roof, col.darkened(0.2))
-	draw_rect(Rect2(p + Vector2(-5, 2), Vector2(10, 14)), Color("5a3a1a"))
-	var name: String = {"maison": "maison", "ferme": "ferme", "caserne": "caserne", "universite": "université"}.get(kind, kind)
-	var tw := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	draw_string_outline(_font, p + Vector2(-tw / 2.0, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.8))
-	draw_string(_font, p + Vector2(-tw / 2.0, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-
-
-## Une source de ressource (vide : souche, trou...).
-func _draw_source(kind: String, p: Vector2, w: int, full: int) -> void:
-	var rad: float = Simulation.SOURCES[kind]["r"]
-	var k := 1.0 if full <= 0 else 0.6 + 0.4 * float(maxi(w, 0)) / full
-	draw_circle(p + Vector2(0, 6), rad, Color(0, 0, 0, 0.15))
-	match kind:
-		"arbre":
-			draw_rect(Rect2(p + Vector2(-6, -4), Vector2(12, 18)), Color("7a4a2c"))
-			if w == 0:
-				draw_circle(p + Vector2(0, -4), 8.0, Color("a0682d"))
-				return
-			draw_circle(p + Vector2(0, -14), rad * k, Color("2d6a4f"))
-			draw_circle(p + Vector2(-6, -20), rad * 0.6 * k, Color("40916c"))
-		"rocher":
-			if w == 0:
-				draw_circle(p, 7.0, Color("8d8d8d"))
-				return
-			draw_circle(p, rad * k, Color("6c757d"))
-			draw_circle(p + Vector2(-7, -7), rad * 0.5 * k, Color("adb5bd"))
-		"buisson":
-			if w == 0:
-				draw_circle(p, 6.0, Color("6b8e23"))
-				return
-			draw_circle(p, rad * k, Color("38b000"))
-			for b in [Vector2(-7, -5), Vector2(6, -2), Vector2(0, 7)]:
-				draw_circle(p + b * k, 3.5, Color("e63946"))
-		"mine":
-			draw_circle(p, rad, Color("495057"))
-			draw_rect(Rect2(p + Vector2(-13, -6), Vector2(26, 22)), Color("212529"))
-			draw_rect(Rect2(p + Vector2(-15, -10), Vector2(30, 5)), Color("8a5a2b"))
-			if w != 0:
-				for b in [Vector2(-14, -18), Vector2(10, -16), Vector2(16, 4)]:
-					draw_circle(p + b, 4.0 * k, Color("c0c0d8"))
-		"lac":
-			draw_circle(p, rad, Color("4cc9f0"))
-			draw_circle(p + Vector2(-8, -8), rad * 0.55, Color("90e0ef"))
 
 
 ## Bulle "dire" au-dessus du robot (bas de la pointe en bottom).

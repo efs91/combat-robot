@@ -1,0 +1,2659 @@
+{
+ "version": 1,
+ "tile": 32,
+ "resources": {
+  "nourriture": "nourriture",
+  "bois": "bois",
+  "pierre": "pierre",
+  "metal": "métal"
+ },
+ "families": {
+  "villageois": "Villageois",
+  "batiments": "Bâtiments",
+  "soldats": "Soldats",
+  "cavaliers": "Cavaliers",
+  "vehicules": "Véhicules",
+  "navals": "Unités navales",
+  "aeriens": "Unités aériennes"
+ },
+ "units": {
+  "villageois": {
+   "label": "villageois",
+   "family": "villageois",
+   "domain": "terre",
+   "hp": 40,
+   "armor": 0,
+   "resist": 0,
+   "speed": 60,
+   "vision": 170,
+   "cost": {
+    "nourriture": 2
+   },
+   "time": 8,
+   "pop": 1,
+   "building": "hotel_de_ville",
+   "weapons": [
+    {
+     "dmg": 3,
+     "range": 0,
+     "rate": 1.5,
+     "proj": "",
+     "targets": [
+      "terre"
+     ],
+     "splash": 0
+    }
+   ],
+   "carry": 10,
+   "gather": 1.0,
+   "build": 1.0,
+   "tags": [
+    "villageois"
+   ]
+  },
+  "soldat_epee": {
+   "label": "soldat à l'épée",
+   "family": "soldats",
+   "domain": "terre",
+   "hp": 60,
+   "armor": 1,
+   "resist": 0,
+   "speed": 55,
+   "vision": 180,
+   "cost": {
+    "nourriture": 30,
+    "metal": 10
+   },
+   "time": 12,
+   "pop": 1,
+   "building": "caserne",
+   "weapons": [
+    {
+     "dmg": 7,
+     "range": 0,
+     "rate": 1.5,
+     "proj": "",
+     "targets": [
+      "terre"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "epee",
+    "soldat"
+   ]
+  },
+  "soldat_arc": {
+   "label": "soldat à l'arc",
+   "family": "soldats",
+   "domain": "terre",
+   "hp": 40,
+   "armor": 0,
+   "resist": 0,
+   "speed": 55,
+   "vision": 200,
+   "cost": {
+    "nourriture": 20,
+    "bois": 25
+   },
+   "time": 12,
+   "pop": 1,
+   "building": "caserne",
+   "req": [
+    "archerie"
+   ],
+   "weapons": [
+    {
+     "dmg": 5,
+     "range": 150,
+     "rate": 2.0,
+     "proj": "fleche",
+     "targets": [
+      "terre",
+      "mer"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "arc",
+    "soldat"
+   ]
+  },
+  "soldat_fusil": {
+   "label": "soldat au fusil",
+   "family": "soldats",
+   "domain": "terre",
+   "hp": 45,
+   "armor": 0,
+   "resist": 1,
+   "speed": 55,
+   "vision": 200,
+   "cost": {
+    "nourriture": 40,
+    "metal": 25
+   },
+   "time": 14,
+   "pop": 1,
+   "building": "caserne",
+   "req": [
+    "chimie"
+   ],
+   "weapons": [
+    {
+     "dmg": 9,
+     "range": 170,
+     "rate": 2.0,
+     "proj": "balle",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "fusil",
+    "soldat"
+   ]
+  },
+  "cavalier_epee": {
+   "label": "cavalier à l'épée",
+   "family": "cavaliers",
+   "domain": "terre",
+   "hp": 110,
+   "armor": 1,
+   "resist": 0,
+   "speed": 95,
+   "vision": 200,
+   "cost": {
+    "nourriture": 50,
+    "metal": 30
+   },
+   "time": 18,
+   "pop": 2,
+   "building": "ecurie",
+   "req": [
+    "chevalerie"
+   ],
+   "weapons": [
+    {
+     "dmg": 9,
+     "range": 0,
+     "rate": 1.6,
+     "proj": "",
+     "targets": [
+      "terre"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "epee",
+    "cheval"
+   ]
+  },
+  "cavalier_arc": {
+   "label": "cavalier à l'arc",
+   "family": "cavaliers",
+   "domain": "terre",
+   "hp": 80,
+   "armor": 0,
+   "resist": 1,
+   "speed": 95,
+   "vision": 220,
+   "cost": {
+    "nourriture": 40,
+    "bois": 40
+   },
+   "time": 18,
+   "pop": 2,
+   "building": "ecurie",
+   "req": [
+    "chevalerie",
+    "archerie"
+   ],
+   "weapons": [
+    {
+     "dmg": 6,
+     "range": 140,
+     "rate": 2.0,
+     "proj": "fleche",
+     "targets": [
+      "terre",
+      "mer"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "arc",
+    "cheval"
+   ]
+  },
+  "cavalier_fusil": {
+   "label": "cavalier au fusil",
+   "family": "cavaliers",
+   "domain": "terre",
+   "hp": 90,
+   "armor": 1,
+   "resist": 1,
+   "speed": 95,
+   "vision": 220,
+   "cost": {
+    "nourriture": 60,
+    "metal": 40
+   },
+   "time": 20,
+   "pop": 2,
+   "building": "ecurie",
+   "req": [
+    "chevalerie",
+    "chimie"
+   ],
+   "weapons": [
+    {
+     "dmg": 10,
+     "range": 160,
+     "rate": 2.0,
+     "proj": "balle",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "fusil",
+    "cheval"
+   ]
+  },
+  "voiture_fusil": {
+   "label": "voiture au fusil",
+   "family": "vehicules",
+   "domain": "terre",
+   "hp": 150,
+   "armor": 2,
+   "resist": 2,
+   "speed": 110,
+   "vision": 230,
+   "cost": {
+    "metal": 80,
+    "bois": 30
+   },
+   "time": 22,
+   "pop": 3,
+   "building": "garage",
+   "req": [
+    "mecanique",
+    "chimie"
+   ],
+   "weapons": [
+    {
+     "dmg": 10,
+     "range": 170,
+     "rate": 1.2,
+     "proj": "balle",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "voiture",
+    "fusil"
+   ]
+  },
+  "tank_missile": {
+   "label": "tank lance-missiles",
+   "family": "vehicules",
+   "domain": "terre",
+   "hp": 300,
+   "armor": 4,
+   "resist": 4,
+   "speed": 45,
+   "vision": 240,
+   "cost": {
+    "metal": 150,
+    "pierre": 50
+   },
+   "time": 35,
+   "pop": 4,
+   "building": "garage",
+   "req": [
+    "mecanique",
+    "chimie",
+    "motorisation"
+   ],
+   "weapons": [
+    {
+     "dmg": 30,
+     "range": 230,
+     "rate": 3.5,
+     "proj": "missile",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 30
+    }
+   ],
+   "tags": [
+    "tank",
+    "missile"
+   ]
+  },
+  "tank_mixte": {
+   "label": "tank missiles et fusil",
+   "family": "vehicules",
+   "domain": "terre",
+   "hp": 350,
+   "armor": 5,
+   "resist": 4,
+   "speed": 40,
+   "vision": 240,
+   "cost": {
+    "metal": 200,
+    "pierre": 60
+   },
+   "time": 40,
+   "pop": 4,
+   "building": "garage",
+   "req": [
+    "mecanique",
+    "chimie",
+    "motorisation"
+   ],
+   "weapons": [
+    {
+     "dmg": 30,
+     "range": 230,
+     "rate": 3.5,
+     "proj": "missile",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 30
+    },
+    {
+     "dmg": 8,
+     "range": 170,
+     "rate": 1.2,
+     "proj": "balle",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "tank",
+    "missile",
+    "fusil"
+   ]
+  },
+  "bateau_peche": {
+   "label": "bateau de pêche",
+   "family": "navals",
+   "domain": "mer",
+   "hp": 60,
+   "armor": 0,
+   "resist": 0,
+   "speed": 70,
+   "vision": 200,
+   "cost": {
+    "bois": 50
+   },
+   "time": 15,
+   "pop": 2,
+   "building": "port",
+   "req": [
+    "navigation"
+   ],
+   "weapons": [],
+   "carry": 15,
+   "gather": 1.0,
+   "tags": [
+    "bateau"
+   ]
+  },
+  "bateau_transport": {
+   "label": "bateau de transport",
+   "family": "navals",
+   "domain": "mer",
+   "hp": 120,
+   "armor": 1,
+   "resist": 1,
+   "speed": 80,
+   "vision": 200,
+   "cost": {
+    "bois": 100
+   },
+   "time": 20,
+   "pop": 3,
+   "building": "port",
+   "req": [
+    "navigation"
+   ],
+   "weapons": [],
+   "capacity": 8,
+   "tags": [
+    "bateau"
+   ]
+  },
+  "bateau_arc": {
+   "label": "bateau d'archers",
+   "family": "navals",
+   "domain": "mer",
+   "hp": 130,
+   "armor": 1,
+   "resist": 1,
+   "speed": 75,
+   "vision": 230,
+   "cost": {
+    "bois": 90,
+    "nourriture": 30
+   },
+   "time": 22,
+   "pop": 4,
+   "building": "port",
+   "req": [
+    "navigation",
+    "archerie"
+   ],
+   "weapons": [
+    {
+     "dmg": 6,
+     "range": 170,
+     "rate": 2.0,
+     "proj": "fleche",
+     "targets": [
+      "terre",
+      "mer"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "bateau",
+    "arc"
+   ]
+  },
+  "bateau_fusil": {
+   "label": "bateau au fusil",
+   "family": "navals",
+   "domain": "mer",
+   "hp": 150,
+   "armor": 1,
+   "resist": 2,
+   "speed": 75,
+   "vision": 230,
+   "cost": {
+    "bois": 90,
+    "metal": 40
+   },
+   "time": 24,
+   "pop": 4,
+   "building": "port",
+   "req": [
+    "navigation",
+    "chimie"
+   ],
+   "weapons": [
+    {
+     "dmg": 10,
+     "range": 180,
+     "rate": 1.8,
+     "proj": "balle",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "bateau",
+    "fusil"
+   ]
+  },
+  "navire_missile": {
+   "label": "navire lance-missiles",
+   "family": "navals",
+   "domain": "mer",
+   "hp": 280,
+   "armor": 3,
+   "resist": 3,
+   "speed": 60,
+   "vision": 260,
+   "cost": {
+    "bois": 120,
+    "metal": 120
+   },
+   "time": 35,
+   "pop": 4,
+   "building": "port",
+   "req": [
+    "navigation",
+    "chimie",
+    "motorisation"
+   ],
+   "weapons": [
+    {
+     "dmg": 30,
+     "range": 250,
+     "rate": 3.5,
+     "proj": "missile",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 30
+    }
+   ],
+   "tags": [
+    "bateau",
+    "missile"
+   ]
+  },
+  "navire_mixte": {
+   "label": "navire missiles et fusil",
+   "family": "navals",
+   "domain": "mer",
+   "hp": 320,
+   "armor": 3,
+   "resist": 3,
+   "speed": 55,
+   "vision": 260,
+   "cost": {
+    "bois": 150,
+    "metal": 160
+   },
+   "time": 40,
+   "pop": 4,
+   "building": "port",
+   "req": [
+    "navigation",
+    "chimie",
+    "motorisation"
+   ],
+   "weapons": [
+    {
+     "dmg": 30,
+     "range": 250,
+     "rate": 3.5,
+     "proj": "missile",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 30
+    },
+    {
+     "dmg": 8,
+     "range": 180,
+     "rate": 1.2,
+     "proj": "balle",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "bateau",
+    "missile",
+    "fusil"
+   ]
+  },
+  "avion_reco": {
+   "label": "avion de reconnaissance",
+   "family": "aeriens",
+   "domain": "air",
+   "hp": 60,
+   "armor": 0,
+   "resist": 1,
+   "speed": 180,
+   "vision": 380,
+   "cost": {
+    "metal": 60,
+    "bois": 40
+   },
+   "time": 18,
+   "pop": 3,
+   "building": "aeroport",
+   "req": [
+    "aviation"
+   ],
+   "weapons": [],
+   "tags": [
+    "avion"
+   ]
+  },
+  "helicoptere": {
+   "label": "hélicoptère",
+   "family": "aeriens",
+   "domain": "air",
+   "hp": 150,
+   "armor": 1,
+   "resist": 2,
+   "speed": 120,
+   "vision": 260,
+   "cost": {
+    "metal": 120,
+    "bois": 30
+   },
+   "time": 28,
+   "pop": 4,
+   "building": "aeroport",
+   "req": [
+    "aviation"
+   ],
+   "weapons": [
+    {
+     "dmg": 9,
+     "range": 160,
+     "rate": 1.0,
+     "proj": "balle",
+     "targets": [
+      "terre",
+      "mer",
+      "air"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "avion",
+    "fusil"
+   ]
+  },
+  "avion_chasse": {
+   "label": "avion de chasse",
+   "family": "aeriens",
+   "domain": "air",
+   "hp": 120,
+   "armor": 1,
+   "resist": 2,
+   "speed": 200,
+   "vision": 280,
+   "cost": {
+    "metal": 160
+   },
+   "time": 30,
+   "pop": 5,
+   "building": "aeroport",
+   "req": [
+    "aviation"
+   ],
+   "weapons": [
+    {
+     "dmg": 20,
+     "range": 200,
+     "rate": 2.0,
+     "proj": "missile",
+     "targets": [
+      "air",
+      "terre"
+     ],
+     "splash": 0
+    }
+   ],
+   "tags": [
+    "avion",
+    "missile"
+   ]
+  },
+  "bombardier": {
+   "label": "bombardier",
+   "family": "aeriens",
+   "domain": "air",
+   "hp": 220,
+   "armor": 2,
+   "resist": 1,
+   "speed": 110,
+   "vision": 240,
+   "cost": {
+    "metal": 200,
+    "bois": 50
+   },
+   "time": 40,
+   "pop": 6,
+   "building": "aeroport",
+   "req": [
+    "aviation"
+   ],
+   "weapons": [
+    {
+     "dmg": 60,
+     "range": 40,
+     "rate": 3.0,
+     "proj": "bombe",
+     "targets": [
+      "terre",
+      "mer"
+     ],
+     "splash": 50
+    }
+   ],
+   "tags": [
+    "avion"
+   ]
+  }
+ },
+ "buildings": {
+  "hotel_de_ville": {
+   "label": "hôtel de ville",
+   "size": 3,
+   "hp": 1500,
+   "armor": 3,
+   "cost": {
+    "bois": 250,
+    "pierre": 100
+   },
+   "time": 60,
+   "pop": 5,
+   "drop": [
+    "nourriture",
+    "bois",
+    "pierre",
+    "metal"
+   ],
+   "produces": [
+    "villageois"
+   ],
+   "vision": 260,
+   "garrison": 10,
+   "weapons": [
+    {
+     "dmg": 4,
+     "range": 190,
+     "rate": 2.0,
+     "proj": "fleche",
+     "targets": [
+      "terre",
+      "mer"
+     ],
+     "splash": 0
+    }
+   ],
+   "research": [
+    "eco_vitesse_1",
+    "eco_vitesse_2",
+    "eco_recolte_1",
+    "eco_recolte_2",
+    "eco_transport_1",
+    "eco_transport_2",
+    "eco_construction_1",
+    "eco_construction_2",
+    "eco_vitesse_1",
+    "eco_vitesse_2",
+    "eco_recolte_1",
+    "eco_recolte_2",
+    "eco_transport_1",
+    "eco_transport_2",
+    "eco_construction_1",
+    "eco_construction_2"
+   ]
+  },
+  "maison": {
+   "label": "maison",
+   "size": 2,
+   "hp": 400,
+   "armor": 1,
+   "cost": {
+    "bois": 30
+   },
+   "time": 15,
+   "pop": 5,
+   "vision": 120
+  },
+  "ferme": {
+   "label": "ferme",
+   "size": 2,
+   "hp": 300,
+   "armor": 0,
+   "cost": {
+    "bois": 60
+   },
+   "time": 15,
+   "vision": 100,
+   "farm": 1
+  },
+  "caserne": {
+   "label": "caserne",
+   "size": 3,
+   "hp": 900,
+   "armor": 2,
+   "cost": {
+    "bois": 120
+   },
+   "time": 30,
+   "vision": 160,
+   "produces": [
+    "soldat_epee",
+    "soldat_arc",
+    "soldat_fusil"
+   ]
+  },
+  "ecurie": {
+   "label": "écurie",
+   "size": 3,
+   "hp": 900,
+   "armor": 2,
+   "cost": {
+    "bois": 150
+   },
+   "time": 30,
+   "vision": 160,
+   "req": [
+    "chevalerie"
+   ],
+   "produces": [
+    "cavalier_epee",
+    "cavalier_arc",
+    "cavalier_fusil"
+   ],
+   "research": [
+    "cheval_vitesse_1",
+    "cheval_vitesse_2",
+    "cheval_armure_1",
+    "cheval_armure_2",
+    "cheval_vitesse_1",
+    "cheval_vitesse_2",
+    "cheval_armure_1",
+    "cheval_armure_2"
+   ]
+  },
+  "garage": {
+   "label": "garage",
+   "size": 3,
+   "hp": 1000,
+   "armor": 3,
+   "cost": {
+    "bois": 100,
+    "pierre": 100,
+    "metal": 100
+   },
+   "time": 40,
+   "vision": 160,
+   "req": [
+    "mecanique"
+   ],
+   "produces": [
+    "voiture_fusil",
+    "tank_missile",
+    "tank_mixte"
+   ]
+  },
+  "universite": {
+   "label": "université",
+   "size": 3,
+   "hp": 800,
+   "armor": 2,
+   "cost": {
+    "bois": 150,
+    "pierre": 50
+   },
+   "time": 35,
+   "vision": 160,
+   "research": [
+    "archerie",
+    "chevalerie",
+    "mecanique",
+    "chimie",
+    "navigation",
+    "motorisation",
+    "aerodynamique",
+    "aviation"
+   ]
+  },
+  "forge": {
+   "label": "forge",
+   "size": 2,
+   "hp": 700,
+   "armor": 2,
+   "cost": {
+    "bois": 120
+   },
+   "time": 25,
+   "vision": 140,
+   "research": [
+    "epee_1",
+    "epee_2",
+    "epee_3",
+    "armure_1",
+    "armure_2",
+    "armure_3",
+    "voiture_armure_1",
+    "voiture_armure_2",
+    "voiture_armure_3",
+    "voiture_armure_4",
+    "voiture_armure_5",
+    "voiture_vitesse_1",
+    "voiture_vitesse_2",
+    "voiture_vitesse_3",
+    "voiture_vitesse_4",
+    "voiture_vitesse_5",
+    "tank_armure_1",
+    "tank_armure_2",
+    "tank_armure_3",
+    "tank_armure_4",
+    "tank_armure_5",
+    "tank_vitesse_1",
+    "tank_vitesse_2",
+    "tank_vitesse_3",
+    "tank_vitesse_4",
+    "tank_vitesse_5"
+   ]
+  },
+  "armurerie": {
+   "label": "armurerie",
+   "size": 2,
+   "hp": 700,
+   "armor": 2,
+   "cost": {
+    "bois": 100,
+    "pierre": 50
+   },
+   "time": 25,
+   "vision": 140,
+   "research": [
+    "fleches_1",
+    "fleches_2",
+    "fleches_3",
+    "balles_1",
+    "balles_2",
+    "balles_3",
+    "missiles_1",
+    "missiles_2",
+    "missiles_3"
+   ]
+  },
+  "tour": {
+   "label": "tour de défense",
+   "size": 1,
+   "hp": 350,
+   "armor": 2,
+   "cost": {
+    "bois": 60
+   },
+   "time": 20,
+   "vision": 230,
+   "weapons": [
+    {
+     "dmg": 5,
+     "range": 190,
+     "rate": 2.0,
+     "proj": "fleche",
+     "targets": [
+      "terre",
+      "mer"
+     ],
+     "splash": 0
+    }
+   ],
+   "levels": [
+    {
+     "label": "tour en bois",
+     "hp": 350,
+     "armor": 2,
+     "cost": {
+      "bois": 60
+     },
+     "weapons": [
+      {
+       "dmg": 5,
+       "range": 190,
+       "rate": 2.0,
+       "proj": "fleche",
+       "targets": [
+        "terre",
+        "mer"
+       ],
+       "splash": 0
+      }
+     ]
+    },
+    {
+     "label": "tour en pierre",
+     "hp": 700,
+     "armor": 4,
+     "cost": {
+      "pierre": 80
+     },
+     "weapons": [
+      {
+       "dmg": 7,
+       "range": 200,
+       "rate": 2.0,
+       "proj": "fleche",
+       "targets": [
+        "terre",
+        "mer"
+       ],
+       "splash": 0
+      }
+     ]
+    },
+    {
+     "label": "tour en pierre au fusil",
+     "hp": 750,
+     "armor": 4,
+     "cost": {
+      "pierre": 40,
+      "metal": 60
+     },
+     "req": [
+      "chimie"
+     ],
+     "weapons": [
+      {
+       "dmg": 11,
+       "range": 210,
+       "rate": 1.6,
+       "proj": "balle",
+       "targets": [
+        "terre",
+        "mer",
+        "air"
+       ],
+       "splash": 0
+      }
+     ]
+    },
+    {
+     "label": "tour en métal au fusil",
+     "hp": 1200,
+     "armor": 6,
+     "cost": {
+      "metal": 120
+     },
+     "req": [
+      "chimie",
+      "mecanique"
+     ],
+     "weapons": [
+      {
+       "dmg": 12,
+       "range": 220,
+       "rate": 1.4,
+       "proj": "balle",
+       "targets": [
+        "terre",
+        "mer",
+        "air"
+       ],
+       "splash": 0
+      }
+     ]
+    },
+    {
+     "label": "tour en métal lance-missiles",
+     "hp": 1400,
+     "armor": 7,
+     "cost": {
+      "metal": 200
+     },
+     "req": [
+      "chimie",
+      "motorisation"
+     ],
+     "weapons": [
+      {
+       "dmg": 30,
+       "range": 260,
+       "rate": 3.0,
+       "proj": "missile",
+       "targets": [
+        "terre",
+        "mer",
+        "air"
+       ],
+       "splash": 30
+      },
+      {
+       "dmg": 10,
+       "range": 220,
+       "rate": 1.4,
+       "proj": "balle",
+       "targets": [
+        "terre",
+        "mer",
+        "air"
+       ],
+       "splash": 0
+      }
+     ]
+    }
+   ]
+  },
+  "mur": {
+   "label": "mur",
+   "size": 1,
+   "hp": 300,
+   "armor": 4,
+   "cost": {
+    "bois": 4
+   },
+   "time": 4,
+   "vision": 40,
+   "wall": 1,
+   "levels": [
+    {
+     "label": "mur en bois",
+     "hp": 300,
+     "armor": 4,
+     "cost": {
+      "bois": 4
+     }
+    },
+    {
+     "label": "mur en bois renforcé",
+     "hp": 450,
+     "armor": 5,
+     "cost": {
+      "bois": 6
+     }
+    },
+    {
+     "label": "mur en bois épais",
+     "hp": 600,
+     "armor": 6,
+     "cost": {
+      "bois": 8
+     }
+    },
+    {
+     "label": "mur en pierre",
+     "hp": 900,
+     "armor": 8,
+     "cost": {
+      "pierre": 6
+     }
+    },
+    {
+     "label": "mur en pierre renforcé",
+     "hp": 1200,
+     "armor": 9,
+     "cost": {
+      "pierre": 8
+     }
+    },
+    {
+     "label": "mur en pierre épais",
+     "hp": 1500,
+     "armor": 10,
+     "cost": {
+      "pierre": 10
+     }
+    },
+    {
+     "label": "mur en métal",
+     "hp": 2000,
+     "armor": 12,
+     "cost": {
+      "metal": 8
+     },
+     "req": [
+      "mecanique"
+     ]
+    },
+    {
+     "label": "mur en métal renforcé",
+     "hp": 2600,
+     "armor": 13,
+     "cost": {
+      "metal": 10
+     },
+     "req": [
+      "mecanique"
+     ]
+    },
+    {
+     "label": "mur en métal épais",
+     "hp": 3200,
+     "armor": 14,
+     "cost": {
+      "metal": 12
+     },
+     "req": [
+      "mecanique"
+     ]
+    }
+   ]
+  },
+  "porte": {
+   "label": "porte",
+   "size": 1,
+   "hp": 400,
+   "armor": 4,
+   "cost": {
+    "bois": 20
+   },
+   "time": 8,
+   "vision": 60,
+   "wall": 1,
+   "gate": 1,
+   "levels": [
+    {
+     "label": "porte en bois",
+     "hp": 400,
+     "armor": 4,
+     "cost": {
+      "bois": 20
+     }
+    },
+    {
+     "label": "porte en bois renforcée",
+     "hp": 550,
+     "armor": 5,
+     "cost": {
+      "bois": 15
+     }
+    },
+    {
+     "label": "porte en bois épaisse",
+     "hp": 700,
+     "armor": 6,
+     "cost": {
+      "bois": 15
+     }
+    },
+    {
+     "label": "porte en pierre",
+     "hp": 1000,
+     "armor": 8,
+     "cost": {
+      "pierre": 20
+     }
+    },
+    {
+     "label": "porte en pierre renforcée",
+     "hp": 1300,
+     "armor": 9,
+     "cost": {
+      "pierre": 15
+     }
+    },
+    {
+     "label": "porte en pierre épaisse",
+     "hp": 1600,
+     "armor": 10,
+     "cost": {
+      "pierre": 15
+     }
+    },
+    {
+     "label": "porte en métal",
+     "hp": 2100,
+     "armor": 12,
+     "cost": {
+      "metal": 20
+     },
+     "req": [
+      "mecanique"
+     ]
+    },
+    {
+     "label": "porte en métal renforcée",
+     "hp": 2700,
+     "armor": 13,
+     "cost": {
+      "metal": 15
+     },
+     "req": [
+      "mecanique"
+     ]
+    },
+    {
+     "label": "porte en métal épaisse",
+     "hp": 3300,
+     "armor": 14,
+     "cost": {
+      "metal": 15
+     },
+     "req": [
+      "mecanique"
+     ]
+    }
+   ]
+  },
+  "scierie": {
+   "label": "scierie",
+   "size": 2,
+   "hp": 500,
+   "armor": 1,
+   "cost": {
+    "bois": 50
+   },
+   "time": 15,
+   "vision": 120,
+   "drop": [
+    "bois"
+   ]
+  },
+  "grenier": {
+   "label": "grenier",
+   "size": 2,
+   "hp": 500,
+   "armor": 1,
+   "cost": {
+    "bois": 50
+   },
+   "time": 15,
+   "vision": 120,
+   "drop": [
+    "nourriture"
+   ]
+  },
+  "camp_minier": {
+   "label": "camp minier",
+   "size": 2,
+   "hp": 500,
+   "armor": 1,
+   "cost": {
+    "bois": 50
+   },
+   "time": 15,
+   "vision": 120,
+   "drop": [
+    "pierre",
+    "metal"
+   ]
+  },
+  "entrepot": {
+   "label": "entrepôt",
+   "size": 2,
+   "hp": 700,
+   "armor": 2,
+   "cost": {
+    "bois": 120,
+    "pierre": 30
+   },
+   "time": 25,
+   "vision": 120,
+   "drop": [
+    "nourriture",
+    "bois",
+    "pierre",
+    "metal"
+   ]
+  },
+  "port": {
+   "label": "port",
+   "size": 3,
+   "hp": 900,
+   "armor": 2,
+   "cost": {
+    "bois": 150
+   },
+   "time": 30,
+   "vision": 200,
+   "req": [
+    "navigation"
+   ],
+   "shore": 1,
+   "drop": [
+    "nourriture",
+    "bois",
+    "pierre",
+    "metal"
+   ],
+   "produces": [
+    "bateau_peche",
+    "bateau_transport",
+    "bateau_arc",
+    "bateau_fusil",
+    "navire_missile",
+    "navire_mixte"
+   ]
+  },
+  "aeroport": {
+   "label": "aéroport",
+   "size": 4,
+   "hp": 1500,
+   "armor": 3,
+   "cost": {
+    "bois": 200,
+    "pierre": 150,
+    "metal": 250
+   },
+   "time": 60,
+   "vision": 220,
+   "req": [
+    "mecanique",
+    "chimie",
+    "motorisation",
+    "aerodynamique",
+    "aviation"
+   ],
+   "produces": [
+    "avion_reco",
+    "helicoptere",
+    "avion_chasse",
+    "bombardier"
+   ]
+  }
+ },
+ "techs": {
+  "archerie": {
+   "label": "archerie",
+   "cost": {
+    "bois": 100,
+    "nourriture": 50
+   },
+   "time": 25,
+   "desc": "Fabriquer des arcs : débloque les soldats, cavaliers et bateaux à l'arc.",
+   "req": [],
+   "effects": [],
+   "building": "universite"
+  },
+  "chevalerie": {
+   "label": "chevalerie",
+   "cost": {
+    "nourriture": 150,
+    "metal": 50
+   },
+   "time": 30,
+   "desc": "Dresser des chevaux : débloque l'écurie et les cavaliers.",
+   "req": [],
+   "effects": [],
+   "building": "universite"
+  },
+  "mecanique": {
+   "label": "mécanique",
+   "cost": {
+    "bois": 150,
+    "metal": 100
+   },
+   "time": 35,
+   "desc": "Les engrenages et les moteurs simples : débloque le garage.",
+   "req": [],
+   "effects": [],
+   "building": "universite"
+  },
+  "chimie": {
+   "label": "chimie",
+   "cost": {
+    "pierre": 100,
+    "metal": 100
+   },
+   "time": 35,
+   "desc": "La poudre : débloque les armes à feu (fusils).",
+   "req": [],
+   "effects": [],
+   "building": "universite"
+  },
+  "navigation": {
+   "label": "navigation",
+   "cost": {
+    "bois": 150
+   },
+   "time": 30,
+   "desc": "Construire des bateaux : débloque le port.",
+   "req": [],
+   "effects": [],
+   "building": "universite"
+  },
+  "motorisation": {
+   "label": "motorisation avancée",
+   "cost": {
+    "metal": 200
+   },
+   "time": 40,
+   "req": [
+    "mecanique"
+   ],
+   "desc": "Des moteurs puissants : débloque les tanks et les missiles.",
+   "effects": [],
+   "building": "universite"
+  },
+  "aerodynamique": {
+   "label": "aérodynamique",
+   "cost": {
+    "bois": 150,
+    "metal": 150
+   },
+   "time": 40,
+   "req": [
+    "motorisation"
+   ],
+   "desc": "Comprendre l'air qui porte les ailes.",
+   "effects": [],
+   "building": "universite"
+  },
+  "aviation": {
+   "label": "aviation",
+   "cost": {
+    "metal": 300
+   },
+   "time": 50,
+   "req": [
+    "aerodynamique",
+    "chimie"
+   ],
+   "desc": "Faire voler des machines : débloque l'aéroport.",
+   "effects": [],
+   "building": "universite"
+  },
+  "eco_vitesse_1": {
+   "label": "villageois plus rapides 1",
+   "cost": {
+    "nourriture": 60
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "speed",
+     "mul": 1.15
+    }
+   ],
+   "desc": "Les villageois marchent plus vite.",
+   "building": "hotel_de_ville"
+  },
+  "eco_vitesse_2": {
+   "label": "villageois plus rapides 2",
+   "cost": {
+    "nourriture": 120
+   },
+   "time": 31,
+   "req": [
+    "eco_vitesse_1"
+   ],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "speed",
+     "mul": 1.15
+    }
+   ],
+   "desc": "Les villageois marchent plus vite.",
+   "building": "hotel_de_ville"
+  },
+  "eco_recolte_1": {
+   "label": "récolte plus rapide 1",
+   "cost": {
+    "bois": 60,
+    "nourriture": 40
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "gather",
+     "mul": 1.25
+    }
+   ],
+   "desc": "Les villageois récoltent plus vite.",
+   "building": "hotel_de_ville"
+  },
+  "eco_recolte_2": {
+   "label": "récolte plus rapide 2",
+   "cost": {
+    "bois": 120,
+    "nourriture": 80
+   },
+   "time": 31,
+   "req": [
+    "eco_recolte_1"
+   ],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "gather",
+     "mul": 1.25
+    }
+   ],
+   "desc": "Les villageois récoltent plus vite.",
+   "building": "hotel_de_ville"
+  },
+  "eco_transport_1": {
+   "label": "sacs plus grands 1",
+   "cost": {
+    "bois": 80
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "carry",
+     "add": 5
+    }
+   ],
+   "desc": "Les villageois portent plus de ressources.",
+   "building": "hotel_de_ville"
+  },
+  "eco_transport_2": {
+   "label": "sacs plus grands 2",
+   "cost": {
+    "bois": 160
+   },
+   "time": 31,
+   "req": [
+    "eco_transport_1"
+   ],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "carry",
+     "add": 5
+    }
+   ],
+   "desc": "Les villageois portent plus de ressources.",
+   "building": "hotel_de_ville"
+  },
+  "eco_construction_1": {
+   "label": "construction plus rapide 1",
+   "cost": {
+    "bois": 50,
+    "pierre": 30
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "build",
+     "mul": 1.3
+    }
+   ],
+   "desc": "Les villageois construisent plus vite.",
+   "building": "hotel_de_ville"
+  },
+  "eco_construction_2": {
+   "label": "construction plus rapide 2",
+   "cost": {
+    "bois": 100,
+    "pierre": 60
+   },
+   "time": 31,
+   "req": [
+    "eco_construction_1"
+   ],
+   "effects": [
+    {
+     "tag": "villageois",
+     "stat": "build",
+     "mul": 1.3
+    }
+   ],
+   "desc": "Les villageois construisent plus vite.",
+   "building": "hotel_de_ville"
+  },
+  "cheval_vitesse_1": {
+   "label": "chevaux plus rapides 1",
+   "cost": {
+    "nourriture": 100
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "cheval",
+     "stat": "speed",
+     "mul": 1.1
+    }
+   ],
+   "desc": "Les chevaux galopent plus vite.",
+   "building": "ecurie"
+  },
+  "cheval_vitesse_2": {
+   "label": "chevaux plus rapides 2",
+   "cost": {
+    "nourriture": 200
+   },
+   "time": 31,
+   "req": [
+    "cheval_vitesse_1"
+   ],
+   "effects": [
+    {
+     "tag": "cheval",
+     "stat": "speed",
+     "mul": 1.1
+    }
+   ],
+   "desc": "Les chevaux galopent plus vite.",
+   "building": "ecurie"
+  },
+  "cheval_armure_1": {
+   "label": "chevaux protégés 1",
+   "cost": {
+    "nourriture": 80,
+    "metal": 40
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "cheval",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "cheval",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Une protection pour les chevaux.",
+   "building": "ecurie"
+  },
+  "cheval_armure_2": {
+   "label": "chevaux protégés 2",
+   "cost": {
+    "nourriture": 160,
+    "metal": 80
+   },
+   "time": 31,
+   "req": [
+    "cheval_armure_1"
+   ],
+   "effects": [
+    {
+     "tag": "cheval",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "cheval",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Une protection pour les chevaux.",
+   "building": "ecurie"
+  },
+  "epee_1": {
+   "label": "épées 1",
+   "cost": {
+    "metal": 60,
+    "bois": 30
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "epee",
+     "stat": "dmg",
+     "add": 2
+    }
+   ],
+   "desc": "Des épées plus solides font plus de dégâts.",
+   "building": "forge"
+  },
+  "epee_2": {
+   "label": "épées 2",
+   "cost": {
+    "metal": 120,
+    "bois": 60
+   },
+   "time": 31,
+   "req": [
+    "epee_1"
+   ],
+   "effects": [
+    {
+     "tag": "epee",
+     "stat": "dmg",
+     "add": 2
+    }
+   ],
+   "desc": "Des épées plus solides font plus de dégâts.",
+   "building": "forge"
+  },
+  "epee_3": {
+   "label": "épées 3",
+   "cost": {
+    "metal": 180,
+    "bois": 90
+   },
+   "time": 39,
+   "req": [
+    "epee_2"
+   ],
+   "effects": [
+    {
+     "tag": "epee",
+     "stat": "dmg",
+     "add": 2
+    }
+   ],
+   "desc": "Des épées plus solides font plus de dégâts.",
+   "building": "forge"
+  },
+  "armure_1": {
+   "label": "armures 1",
+   "cost": {
+    "metal": 70
+   },
+   "time": 23,
+   "req": [],
+   "effects": [
+    {
+     "tag": "soldat",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "soldat",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les soldats sont mieux protégés.",
+   "building": "forge"
+  },
+  "armure_2": {
+   "label": "armures 2",
+   "cost": {
+    "metal": 140
+   },
+   "time": 31,
+   "req": [
+    "armure_1"
+   ],
+   "effects": [
+    {
+     "tag": "soldat",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "soldat",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les soldats sont mieux protégés.",
+   "building": "forge"
+  },
+  "armure_3": {
+   "label": "armures 3",
+   "cost": {
+    "metal": 210
+   },
+   "time": 39,
+   "req": [
+    "armure_2"
+   ],
+   "effects": [
+    {
+     "tag": "soldat",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "soldat",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les soldats sont mieux protégés.",
+   "building": "forge"
+  },
+  "voiture_armure_1": {
+   "label": "voitures blindées 1",
+   "cost": {
+    "metal": 50
+   },
+   "time": 23,
+   "req": [
+    "mecanique"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "voiture",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les voitures résistent mieux.",
+   "building": "forge"
+  },
+  "voiture_armure_2": {
+   "label": "voitures blindées 2",
+   "cost": {
+    "metal": 100
+   },
+   "time": 31,
+   "req": [
+    "mecanique",
+    "voiture_armure_1"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "voiture",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les voitures résistent mieux.",
+   "building": "forge"
+  },
+  "voiture_armure_3": {
+   "label": "voitures blindées 3",
+   "cost": {
+    "metal": 150
+   },
+   "time": 39,
+   "req": [
+    "mecanique",
+    "voiture_armure_2"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "voiture",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les voitures résistent mieux.",
+   "building": "forge"
+  },
+  "voiture_armure_4": {
+   "label": "voitures blindées 4",
+   "cost": {
+    "metal": 200
+   },
+   "time": 47,
+   "req": [
+    "mecanique",
+    "voiture_armure_3"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "voiture",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les voitures résistent mieux.",
+   "building": "forge"
+  },
+  "voiture_armure_5": {
+   "label": "voitures blindées 5",
+   "cost": {
+    "metal": 250
+   },
+   "time": 55,
+   "req": [
+    "mecanique",
+    "voiture_armure_4"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "voiture",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les voitures résistent mieux.",
+   "building": "forge"
+  },
+  "voiture_vitesse_1": {
+   "label": "voitures rapides 1",
+   "cost": {
+    "metal": 40,
+    "bois": 20
+   },
+   "time": 23,
+   "req": [
+    "mecanique"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les voitures roulent plus vite.",
+   "building": "forge"
+  },
+  "voiture_vitesse_2": {
+   "label": "voitures rapides 2",
+   "cost": {
+    "metal": 80,
+    "bois": 40
+   },
+   "time": 31,
+   "req": [
+    "mecanique",
+    "voiture_vitesse_1"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les voitures roulent plus vite.",
+   "building": "forge"
+  },
+  "voiture_vitesse_3": {
+   "label": "voitures rapides 3",
+   "cost": {
+    "metal": 120,
+    "bois": 60
+   },
+   "time": 39,
+   "req": [
+    "mecanique",
+    "voiture_vitesse_2"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les voitures roulent plus vite.",
+   "building": "forge"
+  },
+  "voiture_vitesse_4": {
+   "label": "voitures rapides 4",
+   "cost": {
+    "metal": 160,
+    "bois": 80
+   },
+   "time": 47,
+   "req": [
+    "mecanique",
+    "voiture_vitesse_3"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les voitures roulent plus vite.",
+   "building": "forge"
+  },
+  "voiture_vitesse_5": {
+   "label": "voitures rapides 5",
+   "cost": {
+    "metal": 200,
+    "bois": 100
+   },
+   "time": 55,
+   "req": [
+    "mecanique",
+    "voiture_vitesse_4"
+   ],
+   "effects": [
+    {
+     "tag": "voiture",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les voitures roulent plus vite.",
+   "building": "forge"
+  },
+  "tank_armure_1": {
+   "label": "tanks blindés 1",
+   "cost": {
+    "metal": 70
+   },
+   "time": 23,
+   "req": [
+    "motorisation"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "tank",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les tanks résistent mieux.",
+   "building": "forge"
+  },
+  "tank_armure_2": {
+   "label": "tanks blindés 2",
+   "cost": {
+    "metal": 140
+   },
+   "time": 31,
+   "req": [
+    "motorisation",
+    "tank_armure_1"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "tank",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les tanks résistent mieux.",
+   "building": "forge"
+  },
+  "tank_armure_3": {
+   "label": "tanks blindés 3",
+   "cost": {
+    "metal": 210
+   },
+   "time": 39,
+   "req": [
+    "motorisation",
+    "tank_armure_2"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "tank",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les tanks résistent mieux.",
+   "building": "forge"
+  },
+  "tank_armure_4": {
+   "label": "tanks blindés 4",
+   "cost": {
+    "metal": 280
+   },
+   "time": 47,
+   "req": [
+    "motorisation",
+    "tank_armure_3"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "tank",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les tanks résistent mieux.",
+   "building": "forge"
+  },
+  "tank_armure_5": {
+   "label": "tanks blindés 5",
+   "cost": {
+    "metal": 350
+   },
+   "time": 55,
+   "req": [
+    "motorisation",
+    "tank_armure_4"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "armor",
+     "add": 1
+    },
+    {
+     "tag": "tank",
+     "stat": "resist",
+     "add": 1
+    }
+   ],
+   "desc": "Les tanks résistent mieux.",
+   "building": "forge"
+  },
+  "tank_vitesse_1": {
+   "label": "tanks rapides 1",
+   "cost": {
+    "metal": 60
+   },
+   "time": 23,
+   "req": [
+    "motorisation"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les tanks avancent plus vite.",
+   "building": "forge"
+  },
+  "tank_vitesse_2": {
+   "label": "tanks rapides 2",
+   "cost": {
+    "metal": 120
+   },
+   "time": 31,
+   "req": [
+    "motorisation",
+    "tank_vitesse_1"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les tanks avancent plus vite.",
+   "building": "forge"
+  },
+  "tank_vitesse_3": {
+   "label": "tanks rapides 3",
+   "cost": {
+    "metal": 180
+   },
+   "time": 39,
+   "req": [
+    "motorisation",
+    "tank_vitesse_2"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les tanks avancent plus vite.",
+   "building": "forge"
+  },
+  "tank_vitesse_4": {
+   "label": "tanks rapides 4",
+   "cost": {
+    "metal": 240
+   },
+   "time": 47,
+   "req": [
+    "motorisation",
+    "tank_vitesse_3"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les tanks avancent plus vite.",
+   "building": "forge"
+  },
+  "tank_vitesse_5": {
+   "label": "tanks rapides 5",
+   "cost": {
+    "metal": 300
+   },
+   "time": 55,
+   "req": [
+    "motorisation",
+    "tank_vitesse_4"
+   ],
+   "effects": [
+    {
+     "tag": "tank",
+     "stat": "speed",
+     "mul": 1.06
+    }
+   ],
+   "desc": "Les tanks avancent plus vite.",
+   "building": "forge"
+  },
+  "fleches_1": {
+   "label": "flèches 1",
+   "cost": {
+    "bois": 60,
+    "metal": 20
+   },
+   "time": 23,
+   "req": [
+    "archerie"
+   ],
+   "effects": [
+    {
+     "proj": "fleche",
+     "stat": "dmg",
+     "add": 1
+    }
+   ],
+   "desc": "Des flèches plus pointues.",
+   "building": "armurerie"
+  },
+  "fleches_2": {
+   "label": "flèches 2",
+   "cost": {
+    "bois": 120,
+    "metal": 40
+   },
+   "time": 31,
+   "req": [
+    "archerie",
+    "fleches_1"
+   ],
+   "effects": [
+    {
+     "proj": "fleche",
+     "stat": "dmg",
+     "add": 1
+    }
+   ],
+   "desc": "Des flèches plus pointues.",
+   "building": "armurerie"
+  },
+  "fleches_3": {
+   "label": "flèches 3",
+   "cost": {
+    "bois": 180,
+    "metal": 60
+   },
+   "time": 39,
+   "req": [
+    "archerie",
+    "fleches_2"
+   ],
+   "effects": [
+    {
+     "proj": "fleche",
+     "stat": "dmg",
+     "add": 1
+    }
+   ],
+   "desc": "Des flèches plus pointues.",
+   "building": "armurerie"
+  },
+  "balles_1": {
+   "label": "balles 1",
+   "cost": {
+    "metal": 70
+   },
+   "time": 23,
+   "req": [
+    "chimie"
+   ],
+   "effects": [
+    {
+     "proj": "balle",
+     "stat": "dmg",
+     "add": 2
+    }
+   ],
+   "desc": "Des balles plus efficaces.",
+   "building": "armurerie"
+  },
+  "balles_2": {
+   "label": "balles 2",
+   "cost": {
+    "metal": 140
+   },
+   "time": 31,
+   "req": [
+    "chimie",
+    "balles_1"
+   ],
+   "effects": [
+    {
+     "proj": "balle",
+     "stat": "dmg",
+     "add": 2
+    }
+   ],
+   "desc": "Des balles plus efficaces.",
+   "building": "armurerie"
+  },
+  "balles_3": {
+   "label": "balles 3",
+   "cost": {
+    "metal": 210
+   },
+   "time": 39,
+   "req": [
+    "chimie",
+    "balles_2"
+   ],
+   "effects": [
+    {
+     "proj": "balle",
+     "stat": "dmg",
+     "add": 2
+    }
+   ],
+   "desc": "Des balles plus efficaces.",
+   "building": "armurerie"
+  },
+  "missiles_1": {
+   "label": "missiles puissants",
+   "cost": {
+    "metal": 150
+   },
+   "time": 30,
+   "req": [
+    "chimie",
+    "motorisation"
+   ],
+   "effects": [
+    {
+     "proj": "missile",
+     "stat": "dmg",
+     "add": 5
+    }
+   ],
+   "building": "armurerie",
+   "desc": "Les missiles font plus de dégâts."
+  },
+  "missiles_2": {
+   "label": "missiles à tête chercheuse",
+   "cost": {
+    "metal": 200
+   },
+   "time": 40,
+   "req": [
+    "missiles_1"
+   ],
+   "effects": [
+    {
+     "proj": "missile",
+     "flag": "homing"
+    }
+   ],
+   "building": "armurerie",
+   "desc": "Les missiles suivent leur cible."
+  },
+  "missiles_3": {
+   "label": "triple missiles",
+   "cost": {
+    "metal": 250,
+    "pierre": 100
+   },
+   "time": 50,
+   "req": [
+    "missiles_2"
+   ],
+   "effects": [
+    {
+     "proj": "missile",
+     "flag": "triple"
+    }
+   ],
+   "building": "armurerie",
+   "desc": "Chaque tir envoie trois missiles à tête chercheuse."
+  }
+ },
+ "nodes": {
+  "arbre": {
+   "label": "arbre",
+   "res": "bois",
+   "amount": 100,
+   "radius": 14,
+   "domain": "terre"
+  },
+  "buisson": {
+   "label": "buisson à baies",
+   "res": "nourriture",
+   "amount": 80,
+   "radius": 12,
+   "domain": "terre"
+  },
+  "poisson": {
+   "label": "banc de poissons",
+   "res": "nourriture",
+   "amount": 200,
+   "radius": 14,
+   "domain": "mer"
+  },
+  "carriere": {
+   "label": "carrière de pierre",
+   "res": "pierre",
+   "amount": 300,
+   "radius": 18,
+   "domain": "terre"
+  },
+  "mine": {
+   "label": "mine de métal",
+   "res": "metal",
+   "amount": 300,
+   "radius": 18,
+   "domain": "terre"
+  }
+ },
+ "farm_rate": 0.6,
+ "gather_rate": 0.8,
+ "projectiles": {
+  "fleche": {
+   "speed": 420
+  },
+  "balle": {
+   "speed": 700
+  },
+  "missile": {
+   "speed": 320
+  },
+  "bombe": {
+   "speed": 200
+  }
+ },
+ "biomes": {
+  "plaine": {
+   "label": "plaine",
+   "ground": "7cb342",
+   "ground2": "8bc34a",
+   "mountain": "8d6e63",
+   "water": "4fc3f7",
+   "trees": 1.0,
+   "bushes": 1.0
+  },
+  "foret": {
+   "label": "forêt",
+   "ground": "558b2f",
+   "ground2": "689f38",
+   "mountain": "6d4c41",
+   "water": "4fc3f7",
+   "trees": 2.0,
+   "bushes": 1.2
+  },
+  "desert": {
+   "label": "désert",
+   "ground": "e6c27a",
+   "ground2": "edd28f",
+   "mountain": "a1887f",
+   "water": "4dd0e1",
+   "trees": 0.3,
+   "bushes": 0.5
+  },
+  "neige": {
+   "label": "neige",
+   "ground": "eceff1",
+   "ground2": "f5f7f8",
+   "mountain": "90a4ae",
+   "water": "81d4fa",
+   "trees": 0.8,
+   "bushes": 0.4
+  },
+  "volcan": {
+   "label": "volcanique",
+   "ground": "5d4037",
+   "ground2": "6d4c41",
+   "mountain": "3e2723",
+   "water": "ff7043",
+   "trees": 0.4,
+   "bushes": 0.4
+  }
+ },
+ "defaults": {
+  "start": {
+   "bois": 100,
+   "nourriture": 0,
+   "pierre": 0,
+   "metal": 0
+  },
+  "pop_max": 200,
+  "victory": "batiments",
+  "time_limit": 0,
+  "speed": 1.0
+ }
+}

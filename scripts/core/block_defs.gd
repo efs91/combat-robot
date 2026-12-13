@@ -24,7 +24,6 @@ extends RefCounted
 const CATEGORIES := [
 	{"id": "evenements", "name": "Événements", "color": "ffbf00"},
 	{"id": "auto", "name": "Pilote auto", "color": "9b5de5"},
-	{"id": "recolte", "name": "Récolte", "color": "a0682d"},
 	{"id": "mouvement", "name": "Mouvement", "color": "4c97ff"},
 	{"id": "capteurs", "name": "Capteurs", "color": "2bb673"},
 	{"id": "operateurs", "name": "Opérateurs", "color": "59c059"},
@@ -32,21 +31,28 @@ const CATEGORIES := [
 	{"id": "actions", "name": "Actions", "color": "e6505f"},
 	{"id": "variables", "name": "Variables", "color": "ff7a1a"},
 	{"id": "console", "name": "Console", "color": "7e57c2"},
+	{"id": "r_depl", "name": "Déplacement", "color": "4c97ff"},
+	{"id": "r_eco", "name": "Économie", "color": "a0682d"},
+	{"id": "r_constr", "name": "Construction", "color": "8d6e63"},
+	{"id": "r_prod", "name": "Production", "color": "26a69a"},
+	{"id": "r_tech", "name": "Technologies", "color": "5c6bc0"},
+	{"id": "r_combat", "name": "Combat", "color": "e6505f"},
+	{"id": "r_info", "name": "Infos", "color": "2bb673"},
+	{"id": "r_groupes", "name": "Groupes et ordres", "color": "f06292"},
+	{"id": "r_transport", "name": "Transport", "color": "00acc1"},
+	{"id": "r_msg", "name": "Messages", "color": "e0a800"},
+	{"id": "r_zones", "name": "Zones", "color": "7cb342"},
+	{"id": "fonctions", "name": "Fonctions", "color": "ff6680"},
 ]
+const RTS_CATS := ["r_depl", "r_eco", "r_constr", "r_prod", "r_tech", "r_combat", "r_info", "r_groupes",
+	"r_transport", "r_msg", "r_zones", "fonctions"]
 
 ## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon), "hat" (evenement)
 const DEFS := {
 	"start": {"cat": "evenements", "text": "quand le programme est lancé", "p": {}, "shape": "hat"},
-	"on_habitant": {"cat": "evenements", "text": "quand un habitant est créé", "p": {}, "shape": "hat"},
-	"on_soldat": {"cat": "evenements", "text": "quand un soldat est créé", "p": {}, "shape": "hat"},
 	"goto": {"cat": "auto", "text": "aller {d}", "p": {"d": "hopital"}},
 	"repair": {"cat": "auto", "text": "aller à l'hôpital et se réparer", "p": {}},
 	"aim": {"cat": "auto", "text": "tirer sur l'ennemi le plus proche", "p": {}},
-	"harvest": {"cat": "recolte", "text": "récolter", "p": {}},
-	"build": {"cat": "recolte", "text": "construire {b}", "p": {"b": "maison"}},
-	"make_habitant": {"cat": "recolte", "text": "créer un habitant", "p": {}},
-	"train_soldat": {"cat": "recolte", "text": "entraîner un soldat", "p": {}},
-	"deposit": {"cat": "recolte", "text": "déposer à la base", "p": {}},
 	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
 	"back": {"cat": "mouvement", "text": "reculer de {n} pas", "p": {"n": "50"}},
 	"turn_r": {"cat": "mouvement", "text": "pivoter à droite de {n} degrés", "p": {"n": "90"}},
@@ -72,6 +78,90 @@ const DEFS := {
 	"list_add": {"cat": "variables", "text": "ajouter {s} à {l}", "p": {"s": "truc", "l": "liste"}},
 	"list_del": {"cat": "variables", "text": "supprimer l'élément {n} de {l}", "p": {"n": "1", "l": "liste"}},
 	"list_clear": {"cat": "variables", "text": "supprimer tous les éléments de {l}", "p": {"l": "liste"}},
+	# ---- mode RTS (civilisation) : evenements
+	"ev_created": {"cat": "evenements", "text": "quand je suis créé", "p": {}, "shape": "hat"},
+	"ev_msg": {"cat": "evenements", "text": "quand je reçois le message {m}", "p": {"m": "attaque"}, "shape": "hat"},
+	"ev_enemy": {"cat": "evenements", "text": "quand un ennemi est repéré", "p": {}, "shape": "hat"},
+	"ev_attacked": {"cat": "evenements", "text": "quand je suis attaqué", "p": {}, "shape": "hat"},
+	"ev_full": {"cat": "evenements", "text": "quand mon sac est plein", "p": {}, "shape": "hat"},
+	"ev_depleted": {"cat": "evenements", "text": "quand ma ressource est épuisée", "p": {}, "shape": "hat"},
+	"ev_built": {"cat": "evenements", "text": "quand une construction est terminée", "p": {}, "shape": "hat"},
+	"ev_produced": {"cat": "evenements", "text": "quand une unité est produite", "p": {}, "shape": "hat"},
+	"ev_research": {"cat": "evenements", "text": "quand une recherche est terminée", "p": {}, "shape": "hat"},
+	"ev_failed": {"cat": "evenements", "text": "quand une tâche échoue", "p": {}, "shape": "hat"},
+	"ev_damaged": {"cat": "evenements", "text": "quand un bâtiment est endommagé", "p": {}, "shape": "hat"},
+	"ev_destroyed": {"cat": "evenements", "text": "quand une de mes unités est détruite", "p": {}, "shape": "hat"},
+	"ev_low": {"cat": "evenements", "text": "quand le stock de {rs} passe sous {n}", "p": {"rs": "nourriture", "n": "50"}, "shape": "hat"},
+	"ev_zone_in": {"cat": "evenements", "text": "quand une unité entre dans la zone {zn}", "p": {"zn": "base"}, "shape": "hat"},
+	"ev_zone_out": {"cat": "evenements", "text": "quand une unité sort de la zone {zn}", "p": {"zn": "base"}, "shape": "hat"},
+	"ev_manual": {"cat": "evenements", "text": "quand ma tâche manuelle est finie", "p": {}, "shape": "hat"},
+	# deplacement
+	"go_xy": {"cat": "r_depl", "text": "aller à x {x} y {y}", "p": {"x": "500", "y": "500"}},
+	"go_ent": {"cat": "r_depl", "text": "aller vers n° {id}", "p": {"id": "1"}},
+	"follow": {"cat": "r_depl", "text": "suivre n° {id}", "p": {"id": "1"}},
+	"patrol": {"cat": "r_depl", "text": "patrouiller jusqu'à x {x} y {y}", "p": {"x": "500", "y": "500"}},
+	"explore": {"cat": "r_depl", "text": "explorer la carte", "p": {}},
+	"go_zone": {"cat": "r_depl", "text": "aller dans la zone {zn}", "p": {"zn": "base"}},
+	"formation": {"cat": "r_depl", "text": "déplacer le groupe {g} en formation à x {x} y {y}", "p": {"g": "armée", "x": "500", "y": "500"}},
+	"stop": {"cat": "r_depl", "text": "arrêter", "p": {}},
+	# economie
+	"gather": {"cat": "r_eco", "text": "récolter {rs}", "p": {"rs": "bois"}},
+	"gather_id": {"cat": "r_eco", "text": "récolter la ressource n° {id}", "p": {"id": "1"}},
+	"deposit": {"cat": "r_eco", "text": "déposer mes ressources", "p": {}},
+	# construction
+	"build": {"cat": "r_constr", "text": "construire {bt} à x {x} y {y}", "p": {"bt": "maison", "x": "500", "y": "500"}},
+	"build_near": {"cat": "r_constr", "text": "construire {bt} près de moi", "p": {"bt": "maison"}},
+	"wall": {"cat": "r_constr", "text": "construire un mur de x {x} y {y} à x {x2} y {y2}", "p": {"x": "400", "y": "400", "x2": "600", "y2": "400"}},
+	"fix": {"cat": "r_constr", "text": "réparer n° {id}", "p": {"id": "1"}},
+	"upgrade": {"cat": "r_constr", "text": "améliorer le bâtiment n° {id}", "p": {"id": "1"}},
+	"gate_open": {"cat": "r_constr", "text": "ouvrir la porte n° {id}", "p": {"id": "1"}},
+	"gate_close": {"cat": "r_constr", "text": "fermer la porte n° {id}", "p": {"id": "1"}},
+	# production
+	"produce": {"cat": "r_prod", "text": "produire {ut}", "p": {"ut": "villageois"}},
+	"produce_n": {"cat": "r_prod", "text": "produire {n} {ut}", "p": {"n": "3", "ut": "villageois"}},
+	"cancel_prod": {"cat": "r_prod", "text": "annuler la dernière production", "p": {}},
+	"rally": {"cat": "r_prod", "text": "point de rassemblement à x {x} y {y}", "p": {"x": "500", "y": "500"}},
+	# technologies
+	"research": {"cat": "r_tech", "text": "rechercher {tc}", "p": {"tc": "archerie"}},
+	# combat
+	"attack": {"cat": "r_combat", "text": "attaquer n° {id}", "p": {"id": "1"}},
+	"attack_xy": {"cat": "r_combat", "text": "attaquer la position x {x} y {y}", "p": {"x": "500", "y": "500"}},
+	"defend_zone": {"cat": "r_combat", "text": "défendre la zone {zn}", "p": {"zn": "base"}},
+	"guard": {"cat": "r_combat", "text": "protéger n° {id}", "p": {"id": "1"}},
+	"retreat": {"cat": "r_combat", "text": "battre en retraite", "p": {}},
+	"stance": {"cat": "r_combat", "text": "posture {st}", "p": {"st": "defensive"}},
+	# groupes et ordres
+	"fill_q": {"cat": "r_groupes", "text": "mettre dans {l} : {q}", "p": {"l": "liste", "q": "villageois_inactifs"}},
+	"fill_u": {"cat": "r_groupes", "text": "mettre dans {l} mes {ut}", "p": {"l": "liste", "ut": "villageois"}},
+	"fill_b": {"cat": "r_groupes", "text": "mettre dans {l} mes {bt}", "p": {"l": "liste", "bt": "maison"}},
+	"fill_g": {"cat": "r_groupes", "text": "mettre dans {l} le groupe {g}", "p": {"l": "liste", "g": "armée"}},
+	"for_each": {"cat": "r_groupes", "text": "pour chaque {v} de {l}", "p": {"v": "compteur", "l": "liste"}, "shape": "c"},
+	"group_add": {"cat": "r_groupes", "text": "ajouter n° {id} au groupe {g}", "p": {"id": "1", "g": "armée"}},
+	"group_del": {"cat": "r_groupes", "text": "retirer n° {id} du groupe {g}", "p": {"id": "1", "g": "armée"}},
+	"group_clear": {"cat": "r_groupes", "text": "vider le groupe {g}", "p": {"g": "armée"}},
+	"order": {"cat": "r_groupes", "text": "ordonner à n° {id} : {ac} {x} {y}", "p": {"id": "1", "ac": "aller", "x": "500", "y": "500"}},
+	"order_g": {"cat": "r_groupes", "text": "ordonner au groupe {g} : {ac} {x} {y}", "p": {"g": "armée", "ac": "aller", "x": "500", "y": "500"}},
+	"order_l": {"cat": "r_groupes", "text": "ordonner à la liste {l} : {ac} {x} {y}", "p": {"l": "liste", "ac": "aller", "x": "500", "y": "500"}},
+	"order_prod": {"cat": "r_groupes", "text": "demander à n° {id} de produire {ut}", "p": {"id": "1", "ut": "villageois"}},
+	"order_research": {"cat": "r_groupes", "text": "demander à n° {id} de rechercher {tc}", "p": {"id": "1", "tc": "archerie"}},
+	"order_build": {"cat": "r_groupes", "text": "demander à n° {id} de construire {bt} à x {x} y {y}", "p": {"id": "1", "bt": "maison", "x": "500", "y": "500"}},
+	# transport
+	"embark": {"cat": "r_transport", "text": "monter dans n° {id}", "p": {"id": "1"}},
+	"unload": {"cat": "r_transport", "text": "débarquer à x {x} y {y}", "p": {"x": "500", "y": "500"}},
+	# messages
+	"send_all": {"cat": "r_msg", "text": "envoyer {m} à tout le monde avec {n}", "p": {"m": "attaque", "n": "0"}},
+	"send_id": {"cat": "r_msg", "text": "envoyer {m} à n° {id} avec {n}", "p": {"m": "attaque", "id": "1", "n": "0"}},
+	"send_g": {"cat": "r_msg", "text": "envoyer {m} au groupe {g} avec {n}", "p": {"m": "attaque", "g": "armée", "n": "0"}},
+	"send_f": {"cat": "r_msg", "text": "envoyer {m} à la famille {fm} avec {n}", "p": {"m": "attaque", "fm": "soldats", "n": "0"}},
+	# zones
+	"zone_new": {"cat": "r_zones", "text": "créer la zone {zn} en x {x} y {y} rayon {r}", "p": {"zn": "base", "x": "500", "y": "500", "r": "200"}},
+	"zone_on": {"cat": "r_zones", "text": "créer la zone {zn} autour de n° {id} rayon {r}", "p": {"zn": "escorte", "id": "1", "r": "150"}},
+	"zone_del": {"cat": "r_zones", "text": "supprimer la zone {zn}", "p": {"zn": "base"}},
+	"fill_zone": {"cat": "r_zones", "text": "mettre dans {l} : {q2} de la zone {zn}", "p": {"l": "liste", "q2": "ennemis", "zn": "base"}},
+	# fonctions
+	"fn_def": {"cat": "fonctions", "text": "définir la fonction {fn}", "p": {"fn": "ma fonction"}, "shape": "hat"},
+	"call": {"cat": "fonctions", "text": "appeler {fn} avec {a1} et {a2}", "p": {"fn": "ma fonction", "a1": "0", "a2": "0"}},
+	"ret": {"cat": "fonctions", "text": "retourner {n}", "p": {"n": "0"}},
 	"list_set": {"cat": "variables", "text": "remplacer l'élément {n} de {l} par {s}", "p": {"n": "1", "l": "liste", "s": "truc"}},
 }
 
@@ -100,17 +190,81 @@ const REPORTERS := {
 	"item": {"cat": "variables", "shape": "value", "text": "élément {a} de {l}", "k": {"a": "num", "l": "l"}},
 	"len": {"cat": "variables", "shape": "value", "text": "longueur de {l}", "k": {"l": "l"}},
 	"has": {"cat": "variables", "shape": "bool", "text": "{l} contient {a} ?", "k": {"l": "l", "a": "num"}},
+	# ---- mode RTS : blocs ronds et hexagonaux (n° = numero d'une entite)
+	"dist_xy": {"cat": "r_depl", "shape": "value", "text": "distance jusqu'à x {a} y {b}", "k": {"a": "num", "b": "num"}},
+	"reach": {"cat": "r_depl", "shape": "bool", "text": "x {a} y {b} est accessible ?", "k": {"a": "num", "b": "num"}},
+	"stock": {"cat": "r_eco", "shape": "value", "text": "{rs} en stock", "k": {"rs": "ch"}},
+	"carried": {"cat": "r_eco", "shape": "value", "text": "quantité transportée", "k": {}},
+	"carry_left": {"cat": "r_eco", "shape": "value", "text": "place libre dans mon sac", "k": {}},
+	"near_res": {"cat": "r_eco", "shape": "value", "text": "n° de la ressource {rs} la plus proche", "k": {"rs": "ch"}},
+	"near_drop": {"cat": "r_eco", "shape": "value", "text": "n° du dépôt le plus proche", "k": {}},
+	"spot_x": {"cat": "r_constr", "shape": "value", "text": "x d'un emplacement pour {bt}", "k": {"bt": "ch"}},
+	"spot_y": {"cat": "r_constr", "shape": "value", "text": "y d'un emplacement pour {bt}", "k": {"bt": "ch"}},
+	"can_build": {"cat": "r_constr", "shape": "bool", "text": "je peux construire {bt} ?", "k": {"bt": "ch"}},
+	"queue_len": {"cat": "r_prod", "shape": "value", "text": "taille de ma file de production", "k": {}},
+	"tech_done": {"cat": "r_tech", "shape": "bool", "text": "{tc} est découverte ?", "k": {"tc": "ch"}},
+	"tech_ok": {"cat": "r_tech", "shape": "bool", "text": "{tc} peut être recherchée ?", "k": {"tc": "ch"}},
+	"tech_cost": {"cat": "r_tech", "shape": "value", "text": "coût de {tc} en {rs}", "k": {"tc": "ch", "rs": "ch"}},
+	"tech_req": {"cat": "r_tech", "shape": "value", "text": "ce qu'il manque pour {tc}", "k": {"tc": "ch"}},
+	"near_enemy": {"cat": "r_combat", "shape": "value", "text": "n° de l'ennemi visible le plus proche", "k": {}},
+	"enemy_seen": {"cat": "r_combat", "shape": "bool", "text": "un ennemi est visible ?", "k": {}},
+	"in_range": {"cat": "r_combat", "shape": "bool", "text": "n° {a} est à portée ?", "k": {"a": "num"}},
+	"my_id": {"cat": "r_info", "shape": "value", "text": "mon n°", "k": {}},
+	"hp_of": {"cat": "r_info", "shape": "value", "text": "vie de n° {a}", "k": {"a": "num"}},
+	"maxhp_of": {"cat": "r_info", "shape": "value", "text": "vie max de n° {a}", "k": {"a": "num"}},
+	"x_of": {"cat": "r_info", "shape": "value", "text": "x de n° {a}", "k": {"a": "num"}},
+	"y_of": {"cat": "r_info", "shape": "value", "text": "y de n° {a}", "k": {"a": "num"}},
+	"dist_ab": {"cat": "r_info", "shape": "value", "text": "distance entre n° {a} et n° {b}", "k": {"a": "num", "b": "num"}},
+	"type_of": {"cat": "r_info", "shape": "value", "text": "type de n° {a}", "k": {"a": "num"}},
+	"owner_of": {"cat": "r_info", "shape": "value", "text": "joueur de n° {a}", "k": {"a": "num"}},
+	"task_of": {"cat": "r_info", "shape": "value", "text": "tâche de n° {a}", "k": {"a": "num"}},
+	"count_u": {"cat": "r_info", "shape": "value", "text": "nombre de {ut}", "k": {"ut": "ch"}},
+	"count_b": {"cat": "r_info", "shape": "value", "text": "nombre de {bt}", "k": {"bt": "ch"}},
+	"pop_used": {"cat": "r_info", "shape": "value", "text": "population utilisée", "k": {}},
+	"pop_left": {"cat": "r_info", "shape": "value", "text": "places de population libres", "k": {}},
+	"game_time": {"cat": "r_info", "shape": "value", "text": "temps de jeu", "k": {}},
+	"my_player": {"cat": "r_info", "shape": "value", "text": "mon numéro de joueur", "k": {}},
+	"cap_left": {"cat": "r_transport", "shape": "value", "text": "places libres dans n° {a}", "k": {"a": "num"}},
+	"msg_val": {"cat": "r_msg", "shape": "value", "text": "valeur du message", "k": {}},
+	"msg_from": {"cat": "r_msg", "shape": "value", "text": "n° de l'expéditeur", "k": {}},
+	"in_zone": {"cat": "r_zones", "shape": "bool", "text": "n° {a} est dans la zone {b} ?", "k": {"a": "num", "b": "num"}},
+	"count_zone": {"cat": "r_zones", "shape": "value", "text": "nombre de {q2} dans la zone {b}", "k": {"q2": "ch", "b": "num"}},
+	"arg1": {"cat": "fonctions", "shape": "value", "text": "paramètre 1", "k": {}},
+	"arg2": {"cat": "fonctions", "shape": "value", "text": "paramètre 2", "k": {}},
+	"fn_result": {"cat": "fonctions", "shape": "value", "text": "résultat", "k": {}},
 }
-const REP_DEFAULTS := {"num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
+const REP_DEFAULTS := {"ch": "", "num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
 
 ## Listes de choix pour certains parametres : [valeur, texte affiche]
-const CHOICES := {
-	"d": [["hopital", "à l'hôpital"], ["ennemi", "à l'ennemi le plus proche"], ["centre", "au centre"],
-		["arbre", "à l'arbre le plus proche"], ["rocher", "au rocher le plus proche"],
-		["buisson", "au buisson le plus proche"], ["mine", "à la mine la plus proche"], ["lac", "au lac"],
-		["base", "à la base"]],
-	"b": [["maison", "une maison"], ["ferme", "une ferme"], ["caserne", "une caserne"], ["universite", "une université"]],
+const BASE_CHOICES := {
+	"d": [["hopital", "à l'hôpital"], ["ennemi", "à l'ennemi le plus proche"], ["centre", "au centre"]],
 }
+
+## Toutes les listes de choix (celles du mode RTS viennent de res://rts/regles.json).
+static var CHOICES: Dictionary = _make_choices()
+
+
+static func _make_choices() -> Dictionary:
+	var c := BASE_CHOICES.duplicate(true)
+	for k in ["ut", "bt", "tc", "fm", "rs"]:
+		c[k] = RtsData.choices(k)
+	c["q"] = [["villageois_inactifs", "mes villageois inactifs"], ["villageois", "mes villageois"],
+		["militaires", "mes unités militaires"], ["militaires_libres", "mes unités militaires disponibles"],
+		["unites", "toutes mes unités"], ["batiments", "tous mes bâtiments"], ["ennemis", "les ennemis visibles"],
+		["batiments_ennemis", "les bâtiments ennemis connus"], ["ressources", "les ressources connues"]]
+	c["q2"] = [["ennemis", "ennemis visibles"], ["unites", "mes unités"], ["ressources", "ressources"],
+		["batiments", "mes bâtiments"]]
+	c["st"] = [["agressive", "agressive"], ["defensive", "défensive"], ["tenir", "tenir la position"],
+		["passive", "passive"]]
+	c["ac"] = [["aller", "aller à x, y"], ["attaquer", "attaquer le n° x"], ["attaquer_pos", "attaquer la position x, y"],
+		["patrouiller", "patrouiller vers x, y"], ["suivre", "suivre le n° x"], ["proteger", "protéger le n° x"],
+		["recolter_bois", "récolter du bois"], ["recolter_nourriture", "récolter de la nourriture"],
+		["recolter_pierre", "récolter de la pierre"], ["recolter_metal", "récolter du métal"],
+		["construire", "aider à construire le n° x"], ["reparer", "réparer le n° x"], ["explorer", "explorer"],
+		["retraite", "battre en retraite"], ["arreter", "s'arrêter"], ["monter", "monter dans le n° x"],
+		["debarquer", "débarquer à x, y"]]
+	return c
+
 
 ## Niveaux : categories visibles dans la palette.
 ## Auto : le robot trouve son chemin tout seul. Dev : on programme chaque pas.
@@ -118,21 +272,27 @@ const LEVELS := [["dev", "Niveau Dev"], ["auto", "Niveau Auto"]]
 ## Les deux niveaux ont toute la logique ; Auto ajoute les cibles (Pilote auto, "aller a l'arbre",
 ## capteur "visible"...).
 const LEVEL_CATS := {
-	"auto": ["evenements", "mouvement", "auto", "recolte", "controle", "capteurs", "operateurs", "actions", "variables", "console"],
-	"dev": ["evenements", "mouvement", "recolte", "controle", "capteurs", "operateurs", "actions", "variables", "console"],
+	"auto": ["evenements", "mouvement", "auto", "controle", "capteurs", "operateurs", "actions", "variables", "console"]
+		+ RTS_CATS,
+	"dev": ["evenements", "mouvement", "controle", "capteurs", "operateurs", "actions", "variables", "console"]
+		+ RTS_CATS,
 }
 ## Blocs propres a un mode de jeu (race, combat, harvest) : absents de la palette ailleurs.
-const CAT_MODES := {"actions": ["combat"], "recolte": ["harvest"]}
+const ROBOT := ["race", "combat"]
+const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT, "auto": ROBOT,
+	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
+	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
+	"r_zones": ["rts"], "fonctions": ["rts"]}
 const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
-	"shield_on": ["combat"], "shield_off": ["combat"], "harvest": ["harvest"], "deposit": ["harvest"],
-	"build": ["harvest"], "make_habitant": ["harvest"], "train_soldat": ["harvest"], "on_habitant": ["harvest"], "on_soldat": ["harvest"]}
+	"shield_on": ["combat"], "shield_off": ["combat"],
+	"ev_msg": ["rts"], "ev_created": ["rts"], "ev_enemy": ["rts"], "ev_attacked": ["rts"], "ev_depleted": ["rts"],
+	"ev_full": ["rts"], "ev_built": ["rts"], "ev_produced": ["rts"], "ev_research": ["rts"], "ev_failed": ["rts"],
+	"ev_zone_in": ["rts"], "ev_zone_out": ["rts"], "ev_damaged": ["rts"], "ev_low": ["rts"], "ev_manual": ["rts"],
+	"ev_destroyed": ["rts"]}
 ## Variables du robot par mode : course = x, y ; combat = + vie, energie ; recolte = tout.
-const VAR_MODES := {"vie": ["combat", "harvest"], "énergie": ["combat", "harvest"],
-	"sac": ["harvest"], "bois": ["harvest"], "pierre": ["harvest"], "nourriture": ["harvest"], "métal": ["harvest"], "eau": ["harvest"], "direction": ["harvest"], "mon numéro": ["harvest"]}
-const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "rocher": ["harvest"], "buisson": ["harvest"],
-	"mine": ["harvest"], "lac": ["harvest"], "base": ["harvest"]}
-const WHAT_MODES := {"hopital": ["combat"], "allie": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "rocher": ["harvest"], "buisson": ["harvest"],
-	"mine": ["harvest"], "lac": ["harvest"], "obstacle": ["race"], "trou": ["race"]}
+const VAR_MODES := {"vie": ["combat"], "énergie": ["combat"], "x": ROBOT, "y": ROBOT, "direction": ["none"]}
+const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"]}
+const WHAT_MODES := {"hopital": ["combat"], "allie": ["combat"], "ennemi": ["combat"], "obstacle": ["race"], "trou": ["race"]}
 
 ## Zone speciale (pilote auto) : visible dans n'importe quelle direction.
 const ZONE_VISIBLE := 12
@@ -145,13 +305,8 @@ const WHAT_OPTIONS := [
 	["obstacle", "obstacle"],
 	["trou", "trou"],
 	["ennemi", "ennemi"],
-	["arbre", "arbre"],
 	["hopital", "hôpital"],
 	["allie", "allié"],
-	["rocher", "rocher"],
-	["buisson", "buisson"],
-	["mine", "mine"],
-	["lac", "lac"],
 ]
 ## Zones : index pair = "juste" (contact), impair = a distance (sans limite).
 ## devant / derriere / a gauche / a droite : par rapport au robot (la ou il regarde).
@@ -167,14 +322,13 @@ const ZONE_OPTIONS := [
 	"sur la case",
 ]
 ## Variables du robot (lecture seule), toujours proposees dans les comparaisons.
-const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "pierre", "nourriture", "métal", "eau", "x", "y", "direction", "mon numéro"]
+const BUILTIN_VARS := ["vie", "énergie", "x", "y", "direction"]
 const MAX_VARS := 30
 ## Listes du robot (lecture seule). Combat : meme numero = meme robot dans les 3 listes.
 const BUILTIN_LISTS := ["ennemis", "vie des ennemis", "énergie des ennemis",
-	"alliés", "vie des alliés", "énergie des alliés", "habitants", "soldats"]
+	"alliés", "vie des alliés", "énergie des alliés"]
 const LIST_MODES := {"ennemis": ["combat"], "vie des ennemis": ["combat"], "énergie des ennemis": ["combat"],
-	"alliés": ["combat"], "vie des alliés": ["combat"], "énergie des alliés": ["combat"],
-	"habitants": ["harvest"], "soldats": ["harvest"]}
+	"alliés": ["combat"], "vie des alliés": ["combat"], "énergie des alliés": ["combat"]}
 const MAX_LIST := 200
 const REP_MODES := {"enemy_shot": ["combat"], "ally_shot": ["combat"], "enemy_fires": ["combat"], "ally_fires": ["combat"]}
 
@@ -182,19 +336,15 @@ const REP_MODES := {"enemy_shot": ["combat"], "ally_shot": ["combat"], "enemy_fi
 ## Contenu de la palette, par categorie. Chaque entree : [type, preset de parametres]
 const PALETTE := {
 	"evenements": [
-		["start", {}], ["on_habitant", {}], ["on_soldat", {}],
+		["start", {}],
+		["ev_created", {}], ["ev_msg", {}], ["ev_enemy", {}], ["ev_attacked", {}], ["ev_full", {}], ["ev_depleted", {}],
+		["ev_built", {}], ["ev_produced", {}], ["ev_research", {}], ["ev_failed", {}], ["ev_damaged", {}],
+		["ev_destroyed", {}], ["ev_low", {}], ["ev_zone_in", {}], ["ev_zone_out", {}], ["ev_manual", {}],
 	],
 	"auto": [
 		["goto", {"d": "hopital"}], ["goto", {"d": "ennemi"}], ["repair", {}], ["aim", {}],
 	],
 	## 3e element (facultatif) : seulement dans ce niveau
-	"recolte": [
-		["goto", {"d": "arbre"}, "auto"], ["goto", {"d": "rocher"}, "auto"], ["goto", {"d": "buisson"}, "auto"],
-		["goto", {"d": "mine"}, "auto"], ["goto", {"d": "lac"}, "auto"], ["goto", {"d": "base"}, "auto"],
-		["harvest", {}], ["deposit", {}],
-		["build", {"b": "maison"}], ["build", {"b": "ferme"}], ["build", {"b": "caserne"}], ["build", {"b": "universite"}],
-		["make_habitant", {}], ["train_soldat", {}],
-	],
 	"mouvement": [
 		["move", {}], ["back", {}], ["turn_r", {}], ["turn_l", {}],
 		["add_x", {}], ["add_y", {}], ["jump", {}],
@@ -212,9 +362,6 @@ const PALETTE := {
 		["sense", {"w": "allie", "z": 1}],
 		["sense", {"w": "hopital", "z": 13}],
 		["enemy_fires", {}], ["enemy_shot", {}], ["ally_fires", {}], ["ally_shot", {}],
-		["sense", {"w": "arbre", "z": 0}],
-		["sense_d", {"w": "arbre", "z": 1, "d": "100"}],
-		["sense", {"w": "arbre", "z": 12}, "auto"],
 	],
 	"operateurs": [
 		["lt", {"b": "50"}], ["gt", {"b": "50"}], ["eq", {"b": "50"}],
@@ -237,6 +384,32 @@ const PALETTE := {
 	"console": [
 		["print", {}], ["say", {}], ["say_for", {}],
 	],
+	"r_depl": [["go_xy", {}], ["go_ent", {}], ["follow", {}], ["patrol", {}], ["explore", {}], ["go_zone", {}],
+		["formation", {}], ["stop", {}], ["dist_xy", {"a": "500", "b": "500"}], ["reach", {"a": "500", "b": "500"}]],
+	"r_eco": [["gather", {"rs": "bois"}], ["gather", {"rs": "nourriture"}], ["gather", {"rs": "pierre"}],
+		["gather", {"rs": "metal"}], ["gather_id", {}], ["deposit", {}],
+		["stock", {"rs": "bois"}], ["stock", {"rs": "nourriture"}], ["stock", {"rs": "pierre"}], ["stock", {"rs": "metal"}],
+		["carried", {}], ["carry_left", {}], ["near_res", {"rs": "bois"}], ["near_drop", {}]],
+	"r_constr": [["build_near", {"bt": "maison"}], ["build", {}], ["wall", {}], ["fix", {}], ["upgrade", {}],
+		["gate_open", {}], ["gate_close", {}], ["spot_x", {"bt": "maison"}], ["spot_y", {"bt": "maison"}],
+		["can_build", {"bt": "maison"}]],
+	"r_prod": [["produce", {"ut": "villageois"}], ["produce_n", {}], ["cancel_prod", {}], ["rally", {}],
+		["queue_len", {}]],
+	"r_tech": [["research", {}], ["tech_done", {"tc": "archerie"}], ["tech_ok", {"tc": "archerie"}],
+		["tech_cost", {"tc": "archerie", "rs": "bois"}], ["tech_req", {"tc": "aviation"}]],
+	"r_combat": [["attack", {}], ["attack_xy", {}], ["defend_zone", {}], ["guard", {}], ["retreat", {}],
+		["stance", {}], ["near_enemy", {}], ["enemy_seen", {}], ["in_range", {}]],
+	"r_info": [["my_id", {}], ["hp_of", {}], ["maxhp_of", {}], ["x_of", {}], ["y_of", {}], ["dist_ab", {}],
+		["type_of", {}], ["owner_of", {}], ["task_of", {}], ["count_u", {"ut": "villageois"}],
+		["count_b", {"bt": "maison"}], ["pop_used", {}], ["pop_left", {}], ["game_time", {}], ["my_player", {}]],
+	"r_groupes": [["fill_q", {}], ["fill_u", {}], ["fill_b", {}], ["fill_g", {}], ["for_each", {}],
+		["group_add", {}], ["group_del", {}], ["group_clear", {}], ["order", {}], ["order_g", {}], ["order_l", {}],
+		["order_prod", {}], ["order_research", {}], ["order_build", {}]],
+	"r_transport": [["embark", {}], ["unload", {}], ["cap_left", {}]],
+	"r_msg": [["send_all", {}], ["send_id", {}], ["send_g", {}], ["send_f", {}], ["msg_val", {}], ["msg_from", {}]],
+	"r_zones": [["zone_new", {}], ["zone_on", {}], ["zone_del", {}], ["fill_zone", {}],
+		["in_zone", {"a": "1", "b": "base"}], ["count_zone", {"q2": "ennemis", "b": "base"}]],
+	"fonctions": [["fn_def", {}], ["call", {}], ["ret", {}], ["arg1", {}], ["arg2", {}], ["fn_result", {}]],
 }
 
 const MAX_BLOCKS := 400
@@ -277,7 +450,10 @@ static func make_rep(type: String, preset: Dictionary = {}) -> Dictionary:
 	var n := {"t": type}
 	var ks: Dictionary = REPORTERS[type]["k"]
 	for k in ks:
-		n[k] = preset.get(k, REP_DEFAULTS[ks[k]])
+		if ks[k] == "ch":
+			n[k] = preset.get(k, CHOICES[k][0][0])
+		else:
+			n[k] = preset.get(k, REP_DEFAULTS[ks[k]])
 	return n
 
 
@@ -335,6 +511,7 @@ static func rep_text(n) -> String:
 		var s := ""
 		match ks[k]:
 			"z", "zd": s = ZONE_OPTIONS[clampi(int(v), 0, ZONE_OPTIONS.size() - 1)]
+			"ch": s = CHOICES[k][maxi(0, choice_index(k, str(v)))][1]
 			"w": s = what_label(str(v))
 			"v": s = str(v)
 			"bool": s = ("<" + rep_text(v) + ">") if v != null else "< >"
@@ -379,6 +556,10 @@ static func block_text(b: Dictionary) -> String:
 static func mode_ok(type: String, preset: Dictionary, mode: String, cat: String = "") -> bool:
 	if mode == "":
 		return true
+	var own_cat := str(REPORTERS[type]["cat"]) if REPORTERS.has(type) else str(DEFS.get(type, {}).get("cat", ""))
+	for cc in [cat, own_cat]:
+		if CAT_MODES.has(cc) and not CAT_MODES[cc].has(mode):
+			return false
 	if REPORTERS.has(type):
 		if type == "sense" or type == "sense_d":
 			return value_ok(WHAT_MODES, str(preset.get("w", "")), mode)
@@ -574,11 +755,15 @@ static func _sanitize(prog, depth: int, counter: Array) -> Array:
 			elif k == "s":   # texte (ou bloc rond) : 60 caracteres
 				var sv = src_p.get(k, def["p"][k])
 				p[k] = _san_val(sv, 0) if sv is Dictionary else str(sv).substr(0, 60)
-			else:
+			elif CHOICES.has(k) or k == "v" or k == "l":
 				p[k] = str(src_p.get(k, def["p"][k])).substr(0, 20)
 				if CHOICES.has(k) and choice_index(k, p[k]) < 0:
 					p[k] = str(def["p"][k])
+			else:   # case de valeur (nombre, nom, ou bloc rond)
+				p[k] = _san_val(src_p.get(k, def["p"][k]), 0)
 		var nb := {"id": int(b.get("id", new_id())), "t": type, "p": p}
+		if b.get("bp", false):
+			nb["bp"] = true   # point d'arret (debogage)
 		var shape := shape_of(type)
 		if shape == "c" or shape == "c2":
 			nb["c"] = _sanitize(b.get("c", []), depth + 1, counter)
@@ -618,6 +803,7 @@ static func _san_rep(n: Dictionary, depth: int) -> Dictionary:
 			"bool": out[k] = _san_bool(v, depth + 1)
 			"z": out[k] = clampi(int(v), 0, ZONE_OPTIONS.size() - 1)
 			"zd": out[k] = clampi(int(v) | 1, 1, ZONE_VISIBLE - 1)   # directions "a distance"
+			"ch": out[k] = str(v) if choice_index(k, str(v)) >= 0 else CHOICES[k][0][0]
 			_: out[k] = str(v).substr(0, 20)
 	return out
 

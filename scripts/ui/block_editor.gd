@@ -648,9 +648,25 @@ func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: boo
 				h.add_child(_zone_option(n, interactive))
 			"zd":
 				h.add_child(_zone_option(n, interactive, true))
+			"ch":
+				h.add_child(_rep_choice(n, k, interactive))
 	if interactive and not holder.is_empty():
 		_make_rep_draggable(panel, n, holder, key)
 	return panel
+
+
+## Menu deroulant dans un bloc rond (choix de BlockDefs.CHOICES[k]).
+func _rep_choice(n: Dictionary, k: String, interactive: bool) -> Control:
+	var all: Array = BlockDefs.CHOICES[k]
+	var idx := maxi(0, BlockDefs.choice_index(k, str(n.get(k, ""))))
+	if not interactive:
+		return _block_label(all[idx][1])
+	var labels: Array = []
+	for it in all:
+		labels.append(it[1])
+	return _option(labels, idx, func(i: int) -> void:
+		n[k] = all[i][0]
+		program_changed.emit())
 
 
 func _what_option(n: Dictionary, interactive: bool) -> Control:
