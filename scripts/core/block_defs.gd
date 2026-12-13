@@ -43,7 +43,13 @@ const CATEGORIES := [
 	{"id": "r_msg", "name": "Messages", "color": "e0a800"},
 	{"id": "r_zones", "name": "Zones", "color": "7cb342"},
 	{"id": "fonctions", "name": "Fonctions", "color": "ff6680"},
+	{"id": "g_depl", "name": "Déplacement", "color": "4c97ff"},
+	{"id": "g_combat", "name": "Combat", "color": "e6505f"},
+	{"id": "g_moi", "name": "Mon Gloupon", "color": "2bb673"},
+	{"id": "g_sac", "name": "Sac et marchands", "color": "a0682d"},
+	{"id": "g_quetes", "name": "Quêtes", "color": "5c6bc0"},
 ]
+const RPG_CATS := ["g_depl", "g_combat", "g_moi", "g_sac", "g_quetes"]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
 ## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
 ## worker (sait construire), building (un batiment).
@@ -198,6 +204,37 @@ const DEFS := {
 	"call": {"cat": "fonctions", "text": "appeler {fn} avec {a1} , {a2} , {a3} et {a4}", "p": {"fn": "ma fonction", "a1": "0", "a2": "0", "a3": "0", "a4": "0"}},
 	"ret": {"cat": "fonctions", "text": "retourner {n}", "p": {"n": "0"}},
 	"list_set": {"cat": "variables", "text": "remplacer l'élément {n} de {l} par {s}", "p": {"n": "1", "l": "liste", "s": "truc"}},
+	# ---- mode Jeu de role (g_ = Gloupon)
+	"ev_hp_low": {"cat": "evenements", "text": "quand ma vie passe sous {n} %", "p": {"n": "40"}, "shape": "hat"},
+	"ev_mp_low": {"cat": "evenements", "text": "quand mon mana passe sous {n} %", "p": {"n": "20"}, "shape": "hat"},
+	"ev_kill": {"cat": "evenements", "text": "quand je bats un monstre", "p": {}, "shape": "hat"},
+	"ev_level": {"cat": "evenements", "text": "quand je gagne un niveau", "p": {}, "shape": "hat"},
+	"ev_dead": {"cat": "evenements", "text": "quand je suis K.O.", "p": {}, "shape": "hat"},
+	"ev_revive": {"cat": "evenements", "text": "quand je reviens en jeu", "p": {}, "shape": "hat"},
+	"ev_drop": {"cat": "evenements", "text": "quand un objet tombe pour moi", "p": {}, "shape": "hat"},
+	"ev_no_potion": {"cat": "evenements", "text": "quand je n'ai plus de potion", "p": {}, "shape": "hat"},
+	"ev_worn": {"cat": "evenements", "text": "quand mon équipement s'abîme", "p": {}, "shape": "hat"},
+	"ev_quest": {"cat": "evenements", "text": "quand une quête est terminée", "p": {}, "shape": "hat"},
+	"ev_spotted": {"cat": "evenements", "text": "quand un monstre me repère", "p": {}, "shape": "hat"},
+	"g_go_xy": {"cat": "g_depl", "text": "aller à x {x} y {y}", "p": {"x": "3000", "y": "3000"}},
+	"g_go_ent": {"cat": "g_depl", "text": "aller vers le n° {id}", "p": {"id": "1"}},
+	"g_go_npc": {"cat": "g_depl", "text": "aller voir {pn}", "p": {"pn": "marchand_potions"}},
+	"g_go_town": {"cat": "g_depl", "text": "retourner en ville", "p": {}},
+	"g_stop": {"cat": "g_depl", "text": "s'arrêter", "p": {}},
+	"g_target_near": {"cat": "g_combat", "text": "cibler le monstre le plus proche", "p": {}},
+	"g_target_type": {"cat": "g_combat", "text": "cibler le {mo} le plus proche", "p": {"mo": "gloubi"}},
+	"g_target_lvl": {"cat": "g_combat", "text": "cibler un monstre de niveau {a} à {b}", "p": {"a": "1", "b": "5"}},
+	"g_attack": {"cat": "g_combat", "text": "attaquer ma cible", "p": {}},
+	"g_attack_id": {"cat": "g_combat", "text": "attaquer le n° {id}", "p": {"id": "1"}},
+	"g_revive": {"cat": "g_combat", "text": "revenir en ville après un K.O.", "p": {}},
+	"g_use": {"cat": "g_sac", "text": "utiliser {ob}", "p": {"ob": "potion_vie_1"}},
+	"g_pickup": {"cat": "g_sac", "text": "ramasser : {fi}", "p": {"fi": "tout"}},
+	"g_buy": {"cat": "g_sac", "text": "acheter {n} {ob}", "p": {"n": "5", "ob": "potion_vie_1"}},
+	"g_sell_loot": {"cat": "g_sac", "text": "vendre tout mon butin", "p": {}},
+	"g_repair": {"cat": "g_sac", "text": "réparer mon équipement", "p": {}},
+	"g_stat": {"cat": "g_moi", "text": "ajouter {n} point(s) en {ca}", "p": {"n": "1", "ca": "str"}},
+	"g_quest_accept": {"cat": "g_quetes", "text": "accepter les quêtes proposées", "p": {}},
+	"g_quest_done": {"cat": "g_quetes", "text": "rendre les quêtes terminées", "p": {}},
 }
 
 ## Blocs ronds (valeur) et hexagonaux (booleen). k : genre de chaque case
@@ -272,6 +309,32 @@ const REPORTERS := {
 	"arg3": {"cat": "fonctions", "shape": "value", "text": "paramètre 3", "k": {}},
 	"arg4": {"cat": "fonctions", "shape": "value", "text": "paramètre 4", "k": {}},
 	"fn_result": {"cat": "fonctions", "shape": "value", "text": "résultat", "k": {}},
+	# ---- mode Jeu de role
+	"g_level": {"cat": "g_moi", "shape": "value", "text": "mon niveau", "k": {}},
+	"g_hp": {"cat": "g_moi", "shape": "value", "text": "ma vie", "k": {}},
+	"g_hp_pct": {"cat": "g_moi", "shape": "value", "text": "% de ma vie", "k": {}},
+	"g_mp": {"cat": "g_moi", "shape": "value", "text": "mon mana", "k": {}},
+	"g_mp_pct": {"cat": "g_moi", "shape": "value", "text": "% de mon mana", "k": {}},
+	"g_xp_pct": {"cat": "g_moi", "shape": "value", "text": "% d'XP du niveau", "k": {}},
+	"g_sp": {"cat": "g_moi", "shape": "value", "text": "mes SP", "k": {}},
+	"g_points": {"cat": "g_moi", "shape": "value", "text": "points à répartir", "k": {}},
+	"g_gold": {"cat": "g_moi", "shape": "value", "text": "mon or", "k": {}},
+	"g_x": {"cat": "g_moi", "shape": "value", "text": "ma position x", "k": {}},
+	"g_y": {"cat": "g_moi", "shape": "value", "text": "ma position y", "k": {}},
+	"g_in_town": {"cat": "g_moi", "shape": "bool", "text": "je suis en ville ?", "k": {}},
+	"g_fighting": {"cat": "g_moi", "shape": "bool", "text": "je me bats ?", "k": {}},
+	"g_dead": {"cat": "g_moi", "shape": "bool", "text": "je suis K.O. ?", "k": {}},
+	"g_target": {"cat": "g_combat", "shape": "value", "text": "n° de ma cible", "k": {}},
+	"g_has_target": {"cat": "g_combat", "shape": "bool", "text": "j'ai une cible ?", "k": {}},
+	"g_near_mob": {"cat": "g_combat", "shape": "value", "text": "n° du monstre le plus proche", "k": {}},
+	"g_dist": {"cat": "g_combat", "shape": "value", "text": "distance jusqu'au n° {a}", "k": {"a": "num"}},
+	"g_hp_of": {"cat": "g_combat", "shape": "value", "text": "vie du n° {a}", "k": {"a": "num"}},
+	"g_lvl_of": {"cat": "g_combat", "shape": "value", "text": "niveau du n° {a}", "k": {"a": "num"}},
+	"g_count": {"cat": "g_sac", "shape": "value", "text": "nombre de {ob} dans mon sac", "k": {"ob": "ch"}},
+	"g_free": {"cat": "g_sac", "shape": "value", "text": "places libres dans mon sac", "k": {}},
+	"g_drops": {"cat": "g_sac", "shape": "value", "text": "objets au sol près de moi", "k": {}},
+	"g_worn": {"cat": "g_sac", "shape": "bool", "text": "mon équipement est abîmé ?", "k": {}},
+	"g_quest_ready": {"cat": "g_quetes", "shape": "bool", "text": "une quête est terminée ?", "k": {}},
 }
 const REP_DEFAULTS := {"ch": "", "num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
 
@@ -310,6 +373,31 @@ static func _make_choices() -> Dictionary:
 		["construire", "aider à construire le n° x"], ["reparer", "réparer le n° x"], ["explorer", "explorer"],
 		["retraite", "battre en retraite"], ["arreter", "s'arrêter"], ["monter", "monter dans le n° x"],
 		["debarquer", "débarquer à x, y"]]
+	# mode Jeu de role
+	var mo: Array = []
+	for id in RpgData.section("monstres"):
+		mo.append([id, str(RpgData.monster(id)["label"])])
+	c["mo"] = mo
+	var pn: Array = []
+	for id in RpgData.section("pnj"):
+		pn.append([id, "%s (%s)" % [RpgData.npc(id)["label"], RpgData.npc(id).get("role", "")]])
+	c["pn"] = pn
+	var ob: Array = []
+	var seen := {}
+	for id in RpgData.section("objets"):
+		var t := str(RpgData.item(id).get("type", ""))
+		if t in ["potion", "parchemin", "butin"]:
+			ob.append([id, RpgData.label(id)])
+			seen[id] = true
+	for n in RpgData.section("pnj"):
+		for id in RpgData.npc(n).get("vend", []):
+			if not seen.has(id):
+				seen[id] = true
+				ob.append([id, RpgData.label(id)])
+	c["ob"] = ob
+	c["ca"] = [["str", "STR (force)"], ["int", "INT (intelligence)"]]
+	c["fi"] = [["tout", "tout"], ["or", "l'or"], ["potions", "les potions"], ["equipement", "les équipements"],
+		["rare", "les objets rares"], ["butin", "le butin à revendre"]]
 	return c
 
 
@@ -320,22 +408,25 @@ const LEVELS := [["dev", "Niveau Dev"], ["auto", "Niveau Auto"]]
 ## capteur "visible"...).
 const LEVEL_CATS := {
 	"auto": ["evenements", "mouvement", "auto", "controle", "capteurs", "operateurs", "actions", "variables", "console"]
-		+ RTS_CATS,
+		+ RTS_CATS + RPG_CATS,
 	"dev": ["evenements", "mouvement", "controle", "capteurs", "operateurs", "actions", "variables", "console"]
-		+ RTS_CATS,
+		+ RTS_CATS + RPG_CATS,
 }
 ## Blocs propres a un mode de jeu (race, combat, harvest) : absents de la palette ailleurs.
 const ROBOT := ["race", "combat"]
 const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT, "auto": ROBOT,
 	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
 	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
-	"r_zones": ["rts"]}
+	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"]}
 const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"],
-	"ev_msg": ["rts"], "ev_created": ["rts"], "ev_enemy": ["rts"], "ev_attacked": ["rts"], "ev_depleted": ["rts"],
-	"ev_full": ["rts"], "ev_built": ["rts"], "ev_produced": ["rts"], "ev_research": ["rts"], "ev_failed": ["rts"],
-	"ev_zone_in": ["rts"], "ev_zone_out": ["rts"], "ev_damaged": ["rts"], "ev_low": ["rts"], "ev_manual": ["rts"],
-	"ev_destroyed": ["rts"]}
+	"ev_msg": ["rts"], "ev_created": ["rts"], "ev_enemy": ["rts"], "ev_attacked": ["rts", "rpg"], "ev_depleted": ["rts"],
+	"ev_full": ["rts", "rpg"], "ev_built": ["rts"], "ev_produced": ["rts"], "ev_research": ["rts"], "ev_failed": ["rts", "rpg"],
+	"ev_zone_in": ["rts"], "ev_zone_out": ["rts"], "ev_damaged": ["rts"], "ev_low": ["rts"], "ev_manual": ["rts", "rpg"],
+	"ev_destroyed": ["rts"],
+	"ev_hp_low": ["rpg"], "ev_mp_low": ["rpg"], "ev_kill": ["rpg"], "ev_level": ["rpg"], "ev_dead": ["rpg"],
+	"ev_revive": ["rpg"], "ev_drop": ["rpg"], "ev_no_potion": ["rpg"], "ev_worn": ["rpg"], "ev_quest": ["rpg"],
+	"ev_spotted": ["rpg"]}
 ## Variables du robot par mode : course = x, y ; combat = + vie, energie ; recolte = tout.
 const VAR_MODES := {"vie": ["combat"], "énergie": ["combat"], "x": ROBOT, "y": ROBOT, "direction": ["none"]}
 const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"]}
@@ -387,6 +478,8 @@ const PALETTE := {
 		["ev_created", {}], ["ev_msg", {}], ["ev_enemy", {}], ["ev_attacked", {}], ["ev_full", {}], ["ev_depleted", {}],
 		["ev_built", {}], ["ev_produced", {}], ["ev_research", {}], ["ev_failed", {}], ["ev_damaged", {}],
 		["ev_destroyed", {}], ["ev_low", {}], ["ev_zone_in", {}], ["ev_zone_out", {}], ["ev_manual", {}],
+		["ev_hp_low", {}], ["ev_mp_low", {}], ["ev_spotted", {}], ["ev_kill", {}], ["ev_level", {}], ["ev_drop", {}],
+		["ev_no_potion", {}], ["ev_worn", {}], ["ev_quest", {}], ["ev_dead", {}], ["ev_revive", {}],
 	],
 	"auto": [
 		["goto", {"d": "hopital"}], ["goto", {"d": "ennemi"}], ["repair", {}], ["aim", {}],
@@ -457,6 +550,15 @@ const PALETTE := {
 	"r_zones": [["zone_new", {}], ["zone_on", {}], ["zone_del", {}], ["fill_zone", {}],
 		["in_zone", {"a": "1", "b": "base"}], ["count_zone", {"q2": "ennemis", "b": "base"}]],
 	"fonctions": [["fn_def", {}], ["call", {}], ["ret", {}], ["arg1", {}], ["arg2", {}], ["arg3", {}], ["arg4", {}], ["fn_result", {}]],
+	"g_depl": [["g_go_xy", {}], ["g_go_npc", {}], ["g_go_town", {}], ["g_go_ent", {}], ["g_stop", {}]],
+	"g_combat": [["g_target_near", {}], ["g_target_type", {}], ["g_target_lvl", {}], ["g_attack", {}], ["g_attack_id", {}],
+		["g_revive", {}], ["g_has_target", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_lvl_of", {}]],
+	"g_moi": [["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
+		["g_level", {}], ["g_xp_pct", {}], ["g_sp", {}], ["g_points", {}], ["g_gold", {}], ["g_x", {}], ["g_y", {}],
+		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}]],
+	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_repair", {}],
+		["g_count", {"ob": "potion_vie_1"}], ["g_free", {}], ["g_drops", {}], ["g_worn", {}]],
+	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
 }
 
 const MAX_BLOCKS := 400

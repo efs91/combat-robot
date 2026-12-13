@@ -1,0 +1,1644 @@
+class_name RpgWorld
+extends RefCounted
+## Un monde du mode Jeu de role : carte, personnages connectes, monstres, PNJ, butin.
+## Simulation autoritaire a pas fixe, sans rendu ni reseau : le serveur (ou le navigateur, en solo)
+## l'execute ; les clients n'envoient que des commandes (command) et recoivent une vue filtree (view).
+## Toutes les actions (souris, programmes, bots) passent par command() : memes regles pour tous.
+
+const DT := 0.1
+const T_GRASS := 0
+const T_FOREST := 1
+const T_WATER := 2
+const T_ROAD := 3
+const T_TOWN := 4
+const T_WALL := 5
+const T_FLOWERS := 6
+const T_SAND := 7
+const NEAR_NPC := 110.0          # distance pour parler a un PNJ (pixels)
+const PICK_DIST := 40.0
+const LEASH := 520.0             # un monstre abandonne au-dela de cette distance de sa zone
+const ACTIVE_RANGE := 2          # secteurs autour d'un joueur ou les monstres bougent
+const AUTOSAVE := 60.0
+
+var tile := 32
+var sector := 32
+var w := 192
+var h := 192
+var terr := PackedByteArray()
+var town_of := PackedByteArray()   # 1 = zone securisee (ville)
+var time := 0.0
+var ents := {}                     # id -> Ent
+var next_id := 1
+var grid := {}                     # index de secteur -> {id: true}
+var chars := {}                    # personnages connectes : id -> dictionnaire persistant
+var pc_of := {}                    # id de personnage -> id d'entite
+var npc_ids := {}                  # id de PNJ (donnees) -> id d'entite
+var zones: Array = []
+var rng := RandomNumberGenerator.new()
+var fx: Array = []                 # effets visibles : {id, t, x, y, txt, k}
+var _fx_id := 0
+var logs := {}                     # id de personnage -> [[seq, texte, niveau]]
+var _log_seq := 0
+var store: RpgStore = null         # persistance (null : rien n'est ecrit)
+var vm: RpgVM = null               # programmes des personnages
+var _save_t := AUTOSAVE
+var _active := {}                  # secteurs actifs ce tour
+var _paths_left := 0
+var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
+var control := "libre"             # libre (souris + programmes) ou programmes (programmation exclusive)
+
+
+class Ent:
+	var id := 0
+	var kind := ""                 # pc, mob, npc, drop
+	var type := ""
+	var pos := Vector2.ZERO
+	var facing := 1.0
+	var hp := 1.0
+	var hp_max := 1.0
+	var mp := 0.0
+	var mp_max := 0.0
+	var level := 1
+	var cid := ""                  # personnage (pc)
+	var name := ""
+	var color := "#ffffff"
+	var variant := "normal"
+	var task: Dictionary = {}
+	var path: Array = []
+	var target := 0
+	var cool := 0.0
+	var anim := 0.0
+	var home := Vector2.ZERO
+	var zone := -1
+	var dead := false
+	var dead_t := 0.0
+	var dmg_by: Dictionary = {}
+	var fight_t := -99.0
+	var say := ""
+	var say_t := 0.0
+	var item: Dictionary = {}      # objet au sol (drop)
+	var prio := ""                 # personnage prioritaire pour ramasser
+	var prio_t := 0.0
+	var expire := 0.0
+	var speed := 100.0
+	var st: Dictionary = {}        # caracteristiques calculees
+	var potion_cd := 0.0
+	var wander_t := 0.0
+	var repath_t := 0.0
+	var sector := -1
+
+
+# ============================================================ creation du monde
+
+func setup(world_seed: int = -1) -> void:
+	var m := RpgData.section("monde")
+	tile = int(m.get("tuile", 32))
+	sector = int(m.get("secteur", 32))
+	w = int(m.get("largeur", 192))
+	h = int(m.get("hauteur", 192))
+	var s := int(m.get("graine", 7)) if world_seed < 0 else world_seed
+	rng.seed = s
+	_generate(s)
+	for id in RpgData.section("pnj"):
+		var d := RpgData.npc(id)
+		var tw := RpgData.town(str(d["ville"]))
+		var e := _new_ent("npc", id, _center(Vector2i(int(tw["x"]) + int(d["dx"]), int(tw["y"]) + int(d["dy"]))))
+		e.name = str(d["label"])
+		e.hp = 1.0
+		npc_ids[id] = e.id
+	zones = []
+	for z in RpgData.rules().get("zones", []):
+		var zz: Dictionary = (z as Dictionary).duplicate()
+		zz["vivants"] = 0
+		zones.append(zz)
+		for i in int(z["nombre"]):
+			_spawn_mob(zones.size() - 1)
+
+
+func _generate(s: int) -> void:
+	terr.resize(w * h)
+	terr.fill(T_GRASS)
+	town_of.resize(w * h)
+	town_of.fill(0)
+	var forest := FastNoiseLite.new()
+	forest.seed = s
+	forest.frequency = 0.06
+	var lake := FastNoiseLite.new()
+	lake.seed = s + 11
+	lake.frequency = 0.035
+	var deco := FastNoiseLite.new()
+	deco.seed = s + 23
+	deco.frequency = 0.2
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var lv := lake.get_noise_2d(x, y)
+			var fv := forest.get_noise_2d(x, y)
+			if x < 2 or y < 2 or x >= w - 2 or y >= h - 2:
+				terr[i] = T_FOREST
+			elif lv > 0.42:
+				terr[i] = T_WATER
+			elif lv > 0.36:
+				terr[i] = T_SAND
+			elif fv > 0.32:
+				terr[i] = T_FOREST
+			elif deco.get_noise_2d(x, y) > 0.45:
+				terr[i] = T_FLOWERS
+	# les zones de monstres sont des clairieres
+	for z in RpgData.rules().get("zones", []):
+		_clear_disc(Vector2i(int(z["x"]), int(z["y"])), int(z["rayon"]) + 1, T_GRASS)
+	# villes : pavees, entourees d'un mur avec 4 portes, chemins vers les bords et vers chaque zone
+	for tid in RpgData.section("villes"):
+		var t := RpgData.town(tid)
+		var c := Vector2i(int(t["x"]), int(t["y"]))
+		var r := int(t["rayon"])
+		for z in RpgData.rules().get("zones", []):
+			_road(c, Vector2i(int(z["x"]), int(z["y"])))
+		_road(c, Vector2i(c.x, 3))
+		_road(c, Vector2i(c.x, h - 4))
+		_road(c, Vector2i(3, c.y))
+		_road(c, Vector2i(w - 4, c.y))
+		for y in range(c.y - r - 1, c.y + r + 2):
+			for x in range(c.x - r - 1, c.x + r + 2):
+				var p := Vector2i(x, y)
+				if not _in(p):
+					continue
+				var d := Vector2(p - c).length()
+				if d <= r - 0.5:
+					terr[_ti(p)] = T_TOWN
+					town_of[_ti(p)] = 1
+				elif d <= r + 0.5:
+					var gate := absi(x - c.x) <= 1 or absi(y - c.y) <= 1
+					terr[_ti(p)] = T_ROAD if gate else T_WALL
+					if gate:
+						town_of[_ti(p)] = 1
+
+
+func _clear_disc(c: Vector2i, r: int, t: int) -> void:
+	for y in range(c.y - r, c.y + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
+			var p := Vector2i(x, y)
+			if _in(p) and Vector2(p - c).length() <= r and terr[_ti(p)] != T_WATER:
+				terr[_ti(p)] = t
+
+
+## Chemin en L de 2 cases de large (traverse l'eau par un pont de sable).
+func _road(a: Vector2i, b: Vector2i) -> void:
+	var p := a
+	while p != b:
+		for dx in 2:
+			for dy in 2:
+				var q := p + Vector2i(dx, dy)
+				if _in(q) and q.x >= 2 and q.y >= 2 and q.x < w - 2 and q.y < h - 2:
+					terr[_ti(q)] = T_ROAD
+		if p.x != b.x:
+			p.x += signi(b.x - p.x)
+		else:
+			p.y += signi(b.y - p.y)
+
+
+# ============================================================ grille
+
+func _in(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h
+
+
+func _ti(c: Vector2i) -> int:
+	return c.y * w + c.x
+
+
+func tile_of(p: Vector2) -> Vector2i:
+	return Vector2i(clampi(int(p.x / tile), 0, w - 1), clampi(int(p.y / tile), 0, h - 1))
+
+
+func _center(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * tile
+
+
+func passable(c: Vector2i, mob := false) -> bool:
+	if not _in(c):
+		return false
+	var t := terr[_ti(c)]
+	if t == T_FOREST or t == T_WATER or t == T_WALL:
+		return false
+	return not (mob and town_of[_ti(c)] == 1)
+
+
+func in_town(p: Vector2) -> bool:
+	return town_of[_ti(tile_of(p))] == 1
+
+
+func town_at(p: Vector2) -> String:
+	for tid in RpgData.section("villes"):
+		var t := RpgData.town(tid)
+		if p.distance_to(_center(Vector2i(int(t["x"]), int(t["y"])))) <= (float(t["rayon"]) + 1.0) * tile:
+			return str(tid)
+	return ""
+
+
+func _sector_of(p: Vector2) -> int:
+	var c := tile_of(p)
+	return (c.y / sector) * ((w + sector - 1) / sector) + c.x / sector
+
+
+func _sector_xy(si: int) -> Vector2i:
+	var sw := (w + sector - 1) / sector
+	return Vector2i(si % sw, si / sw)
+
+
+func _regrid(e: Ent) -> void:
+	var s := _sector_of(e.pos)
+	if s == e.sector:
+		return
+	if grid.has(e.sector):
+		(grid[e.sector] as Dictionary).erase(e.id)
+	if not grid.has(s):
+		grid[s] = {}
+	grid[s][e.id] = true
+	e.sector = s
+
+
+## Entites des secteurs autour de p (rayon en secteurs).
+func near_ents(p: Vector2, sectors := 1) -> Array:
+	var out: Array = []
+	var c := _sector_xy(_sector_of(p))
+	var sw := (w + sector - 1) / sector
+	var sh := (h + sector - 1) / sector
+	for dy in range(-sectors, sectors + 1):
+		for dx in range(-sectors, sectors + 1):
+			var q := c + Vector2i(dx, dy)
+			if q.x < 0 or q.y < 0 or q.x >= sw or q.y >= sh:
+				continue
+			for id in grid.get(q.y * sw + q.x, {}):
+				var e: Ent = ents.get(id)
+				if e != null:
+					out.append(e)
+	return out
+
+
+func _nearest_free(c: Vector2i, mob := false) -> Vector2i:
+	for r in 6:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := c + Vector2i(dx, dy)
+				if passable(q, mob):
+					return q
+	return Vector2i(-1, -1)
+
+
+# ============================================================ entites
+
+func _new_ent(kind: String, type: String, pos: Vector2) -> Ent:
+	var e := Ent.new()
+	e.id = next_id
+	next_id += 1
+	e.kind = kind
+	e.type = type
+	e.pos = pos
+	e.home = pos
+	ents[e.id] = e
+	_regrid(e)
+	return e
+
+
+func _remove(e: Ent) -> void:
+	if grid.has(e.sector):
+		(grid[e.sector] as Dictionary).erase(e.id)
+	ents.erase(e.id)
+
+
+func _spawn_mob(zi: int) -> void:
+	var z: Dictionary = zones[zi]
+	var d := RpgData.monster(str(z["monstre"]))
+	if d.is_empty():
+		return
+	var c := Vector2i(int(z["x"]), int(z["y"]))
+	var p := c
+	for tries in 20:
+		var a := rng.randf() * TAU
+		var r := rng.randf() * float(z["rayon"])
+		var q := c + Vector2i(roundi(cos(a) * r), roundi(sin(a) * r))
+		if passable(q, true):
+			p = q
+			break
+	var e := _new_ent("mob", str(z["monstre"]), _center(p) + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)))
+	e.zone = zi
+	e.home = _center(c)
+	e.level = int(d["niveau"])
+	e.variant = "normal"
+	if not d.get("unique", false):
+		var roll := rng.randf()
+		var ch: Dictionary = RpgData.rules().get("variante_chance", {})
+		if roll < float(ch.get("geant", 0.0)):
+			e.variant = "geant"
+		elif roll < float(ch.get("geant", 0.0)) + float(ch.get("champion", 0.0)):
+			e.variant = "champion"
+	else:
+		e.variant = "unique"
+	var v: Dictionary = RpgData.section("variantes").get(e.variant, {})
+	e.hp_max = float(d["vie"]) * float(v.get("vie", 1.0))
+	e.hp = e.hp_max
+	e.speed = float(d.get("vitesse", 70))
+	e.name = str(d["label"]) + ("" if str(v.get("label", "")) == "" or e.variant == "unique" else " " + str(v["label"]).to_lower())
+	e.color = str(d.get("couleur", "#ffffff"))
+	e.wander_t = rng.randf_range(1.0, 5.0)
+	z["vivants"] = int(z["vivants"]) + 1
+
+
+# ============================================================ personnages
+
+## Nouveau personnage (dictionnaire persistant). Ne le fait pas entrer dans le monde.
+static func new_character(cid: String, account: String, cname: String, color: String, look: Dictionary) -> Dictionary:
+	var st := RpgData.section("stats")
+	var inv: Array = []
+	inv.resize(int(RpgData.section("inventaire").get("places", 30)))
+	var c := {"id": cid, "compte": account, "nom": cname.strip_edges().left(16), "couleur": color, "apparence": look,
+		"niveau": 1, "xp": 0, "sp": 0, "str": int(st.get("str_depart", 10)), "int": int(st.get("int_depart", 10)), "points": 0,
+		"maitrises": {}, "competences": {}, "eq": {}, "inv": inv, "stock": [], "or": 50,
+		"quetes": {}, "programmes": {}, "pos": [], "ville_retour": str(RpgData.section("monde").get("ville_depart", "ville_1")),
+		"stats": {"monstres": 0, "morts": 0}, "version": 0, "uid": 1, "vie": -1.0, "mana": -1.0}
+	_give_new(c, "epee_1", 1)
+	_give_new(c, "potion_vie_1", 5)
+	return c
+
+
+## Objet neuf dans un personnage hors du monde (creation uniquement).
+static func _give_new(c: Dictionary, id: String, q: int) -> void:
+	var inv: Array = c["inv"]
+	for i in inv.size():
+		if inv[i] == null:
+			var d := RpgData.item(id)
+			inv[i] = {"id": id, "q": q, "uid": int(c["uid"]), "plus": 0, "rar": 0, "dur": float(d.get("durabilite", 0))}
+			c["uid"] = int(c["uid"]) + 1
+			return
+
+
+## Fait entrer un personnage dans le monde. Renvoie l'id d'entite.
+func join(c: Dictionary) -> int:
+	var cid := str(c["id"])
+	if pc_of.has(cid):
+		return int(pc_of[cid])
+	chars[cid] = c
+	var pos := Vector2.ZERO
+	var pa: Array = c.get("pos", [])
+	if pa.size() >= 2:
+		pos = Vector2(float(pa[0]), float(pa[1]))
+	var tc := tile_of(pos)
+	if pa.size() < 2 or not passable(tc):
+		pos = _town_spawn(str(c.get("ville_retour", "ville_1")))
+	var e := _new_ent("pc", "gloupon", pos)
+	e.cid = cid
+	e.name = str(c["nom"])
+	e.color = str(c.get("couleur", "#4fc3f7"))
+	pc_of[cid] = e.id
+	_derive(e)
+	e.hp = e.hp_max if float(c.get("vie", -1.0)) <= 0.0 else minf(e.hp_max, float(c["vie"]))
+	e.mp = e.mp_max if float(c.get("mana", -1.0)) < 0.0 else minf(e.mp_max, float(c["mana"]))
+	e.task = {"k": "idle"}
+	if not logs.has(cid):
+		logs[cid] = []
+	log_to(cid, "Bienvenue, %s !" % e.name, "ok")
+	if vm != null:
+		vm.on_join(e)
+	return e.id
+
+
+## Le personnage quitte le monde (deconnexion) : sauvegarde, programmes arretes.
+func leave(cid: String) -> void:
+	var e := pc(cid)
+	if e != null:
+		_sync_char(e)
+		if vm != null:
+			vm.on_leave(e)
+		_drop_aggro(e.id)
+		_remove(e)
+	if store != null and chars.has(cid):
+		store.save_char(chars[cid])
+	chars.erase(cid)
+	pc_of.erase(cid)
+	logs.erase(cid)
+
+
+func pc(cid: String) -> Ent:
+	return ents.get(int(pc_of.get(cid, 0)))
+
+
+func _town_spawn(tid: String) -> Vector2:
+	var t := RpgData.town(tid)
+	if t.is_empty():
+		t = RpgData.town(str(RpgData.section("villes").keys()[0]))
+	return _center(Vector2i(int(t["x"]), int(t["y"]) + 2)) + Vector2(rng.randf_range(-20, 20), rng.randf_range(-10, 10))
+
+
+## Recopie l'etat de l'entite dans le dictionnaire persistant.
+func _sync_char(e: Ent) -> void:
+	var c: Dictionary = chars.get(e.cid, {})
+	if c.is_empty():
+		return
+	c["pos"] = [snappedf(e.pos.x, 0.1), snappedf(e.pos.y, 0.1)]
+	c["vie"] = e.hp if not e.dead else e.hp_max * 0.5
+	c["mana"] = e.mp
+
+
+func save_all() -> void:
+	for cid in chars:
+		var e := pc(cid)
+		if e != null:
+			_sync_char(e)
+		if store != null:
+			store.save_char(chars[cid])
+
+
+# ============================================================ caracteristiques
+
+func _derive(e: Ent) -> void:
+	var c: Dictionary = chars.get(e.cid, {})
+	var st := RpgData.section("stats")
+	var lvl := int(c.get("niveau", 1))
+	var s := float(c.get("str", 10))
+	var it := float(c.get("int", 10))
+	var eq: Dictionary = c.get("eq", {})
+	var alc: Dictionary = RpgData.section("alchimie")
+	var w_id := ""
+	var wd := {}
+	var atk := 3.0
+	var mag := 0.0
+	var defp := 0.0
+	var defm := 0.0
+	var spd := float(st.get("vitesse", 110.0))
+	var block := 0.0
+	for slot in eq:
+		var o: Dictionary = eq[slot]
+		var d := RpgData.item(str(o["id"]))
+		var bonus := 1.0 + float(alc.get("bonus_par_niveau", 0.08)) * int(o.get("plus", 0)) \
+			+ float(RpgData.rarity(int(o.get("rar", 0))).get("bonus", 0.0))
+		if float(o.get("dur", 1.0)) <= 0.0 and d.has("durabilite"):
+			bonus *= 0.3   # equipement casse : presque inutile
+		if str(d.get("type", "")) == "arme":
+			w_id = str(d["arme"])
+			wd = RpgData.weapon_kind(w_id)
+			atk = float(d.get("degats", 0)) * bonus
+			mag = float(d.get("magie", 0)) * bonus
+		defp += float(d.get("def_phys", 0)) * bonus
+		defm += float(d.get("def_mag", 0)) * bonus
+		if d.has("armure"):
+			spd = minf(spd, float(st.get("vitesse", 110.0)) * float(RpgData.section("armures")[str(d["armure"])]["vitesse"]))
+		if d.get("blocage", false):
+			block = float(st.get("blocage_bouclier", 0.15))
+	e.level = lvl
+	e.hp_max = float(st["vie_base"]) + float(st["vie_niveau"]) * lvl + float(st["vie_str"]) * s
+	e.mp_max = float(st["mana_base"]) + float(st["mana_niveau"]) * lvl + float(st["mana_int"]) * it
+	e.speed = spd
+	e.st = {"arme": w_id, "phys": atk * (1.0 + s / 50.0), "mag": mag * (1.0 + it / 50.0),
+		"def_phys": defp + s * 0.3, "def_mag": defm + it * 0.3,
+		"portee": float(wd.get("portee", 40)), "cadence": float(wd.get("cadence", 1.2)),
+		"critique": float(st.get("critique", 0.05)), "esquive": float(st.get("esquive", 0.03)), "blocage": block}
+	e.hp = minf(e.hp, e.hp_max)
+	e.mp = minf(e.mp, e.mp_max)
+
+
+func _mob_stats(e: Ent) -> Dictionary:
+	var d := RpgData.monster(e.type)
+	var v: Dictionary = RpgData.section("variantes").get(e.variant, {})
+	var dmg := float(d["degats"]) * float(v.get("degats", 1.0))
+	var magic: bool = d.get("magie", false)
+	return {"phys": 0.0 if magic else dmg, "mag": dmg if magic else 0.0, "def_phys": float(d["defense"]),
+		"def_mag": float(d["defense"]) * 0.8, "portee": float(d.get("portee", 40)), "cadence": float(d.get("cadence", 1.6)),
+		"critique": 0.03, "esquive": 0.02, "blocage": 0.0}
+
+
+func stats_of(e: Ent) -> Dictionary:
+	return e.st if e.kind == "pc" else _mob_stats(e)
+
+
+# ============================================================ simulation
+
+func step() -> void:
+	time += DT
+	_paths_left = 60
+	_active = {}
+	for cid in pc_of:
+		var p := pc(cid)
+		if p == null:
+			continue
+		var c := _sector_xy(p.sector)
+		for dy in range(-ACTIVE_RANGE, ACTIVE_RANGE + 1):
+			for dx in range(-ACTIVE_RANGE, ACTIVE_RANGE + 1):
+				_active[Vector2i(c.x + dx, c.y + dy)] = true
+	if vm != null:
+		vm.tick()
+	for e: Ent in ents.values():
+		match e.kind:
+			"pc": _tick_pc(e)
+			"mob":
+				if e.dead or _active.has(_sector_xy(e.sector)) or not e.task.is_empty():
+					_tick_mob(e)
+			"drop":
+				if time >= e.expire:
+					_remove(e)
+		if e.say_t > 0.0:
+			e.say_t -= DT
+			if e.say_t <= 0.0:
+				e.say = ""
+		e.anim = maxf(0.0, e.anim - DT)
+	while not fx.is_empty() and time - float(fx[0]["t"]) > 1.5:
+		fx.pop_front()
+	_save_t -= DT
+	if _save_t <= 0.0:
+		_save_t = AUTOSAVE
+		save_all()
+
+
+func _tick_pc(e: Ent) -> void:
+	if e.dead:
+		return
+	e.cool = maxf(0.0, e.cool - DT)
+	e.potion_cd = maxf(0.0, e.potion_cd - DT)
+	# regeneration hors combat
+	var st := RpgData.section("stats")
+	if time - e.fight_t > float(st.get("delai_hors_combat", 5.0)):
+		var rg := float(st.get("regen_hors_combat", 0.03)) * DT * (3.0 if in_town(e.pos) else 1.0)
+		e.hp = minf(e.hp_max, e.hp + e.hp_max * rg)
+		e.mp = minf(e.mp_max, e.mp + e.mp_max * rg)
+	match str(e.task.get("k", "idle")):
+		"move":
+			if _walk(e, e.task["p"], 4.0):
+				_end_task(e, true)
+		"attack":
+			var t: Ent = ents.get(int(e.task["t"]))
+			if t == null or t.dead or t.kind != "mob":
+				_end_task(e, t != null and t.dead)
+				return
+			e.target = t.id
+			_fight(e, t)
+		"pickup":
+			var t: Ent = ents.get(int(e.task["t"]))
+			if t == null or t.kind != "drop":
+				_end_task(e, false, "L'objet n'est plus là.")
+				return
+			if _walk(e, t.pos, PICK_DIST - 8.0):
+				var err := _pickup(e, t)
+				_end_task(e, err == "", err)
+		"talk":
+			var t: Ent = ents.get(int(e.task["t"]))
+			if t == null:
+				_end_task(e, false)
+				return
+			if _walk(e, t.pos, NEAR_NPC - 20.0):
+				_talk(e, t)
+				_end_task(e, true)
+
+
+func _end_task(e: Ent, ok: bool, why := "") -> void:
+	var was := str(e.task.get("k", "idle"))
+	e.task = {"k": "idle"}
+	e.path = []
+	if not ok and why != "" and e.kind == "pc":
+		tell(e, why, "warn")
+	if e.kind == "pc" and vm != null and was != "idle":
+		vm.on_task_end(e, was, ok)
+
+
+## Avance vers p. Renvoie vrai une fois arrive (a moins de arrive pixels).
+func _walk(e: Ent, p: Vector2, arrive: float) -> bool:
+	if e.pos.distance_to(p) <= arrive:
+		e.path = []
+		return true
+	var mob := e.kind == "mob"
+	var need: bool = e.path.is_empty() or e.task.get("_dest", Vector2.INF) != p
+	if need and time < e.repath_t and e.path.is_empty():
+		return false
+	if need and time >= e.repath_t:
+		e.task["_dest"] = p
+		e.repath_t = time + 0.5
+		if _paths_left <= 0:
+			return false
+		_paths_left -= 1
+		e.path = find_path(e.pos, p, mob)
+		if e.path.is_empty():
+			if e.pos.distance_to(p) < tile * 1.5:
+				return true
+			e.task["_fail"] = int(e.task.get("_fail", 0)) + 1
+			if int(e.task["_fail"]) > 4 and e.kind == "pc":
+				_end_task(e, false, "Je ne peux pas aller là-bas.")
+			return false
+	var nxt: Vector2 = e.path[0]
+	var d := e.pos.distance_to(nxt)
+	var stepd := e.speed * DT
+	if d <= stepd:
+		e.pos = nxt
+		e.path.pop_front()
+	else:
+		var dir := (nxt - e.pos) / d
+		e.pos += dir * stepd
+		if absf(dir.x) > 0.2:
+			e.facing = signf(dir.x)
+	_regrid(e)
+	return e.pos.distance_to(p) <= arrive
+
+
+func _fight(e: Ent, t: Ent) -> void:
+	var st := stats_of(e)
+	var reach := float(st["portee"]) + 14.0
+	if e.pos.distance_to(t.pos) > reach:
+		_walk(e, t.pos, reach - 6.0)
+		return
+	e.path = []
+	if absf(t.pos.x - e.pos.x) > 2.0:
+		e.facing = signf(t.pos.x - e.pos.x)
+	if e.cool > 0.0:
+		return
+	e.cool = float(st["cadence"])
+	e.anim = 0.35
+	_hit(e, t, float(st["phys"]), float(st["mag"]))
+
+
+## Un coup de a sur t. Renvoie les degats infliges.
+func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
+	if t.dead:
+		return 0.0
+	var sa := stats_of(a)
+	var sd := stats_of(t)
+	a.fight_t = time
+	t.fight_t = time
+	if rng.randf() < float(sd["esquive"]):
+		_fx(t.pos, "Esquive", "miss")
+		return 0.0
+	if rng.randf() < float(sd["blocage"]):
+		_fx(t.pos, "Bloqué", "miss")
+		return 0.0
+	var lvl_a := float(a.level)
+	var red_p := float(sd["def_phys"]) / (float(sd["def_phys"]) + 40.0 + lvl_a * 8.0)
+	var red_m := float(sd["def_mag"]) / (float(sd["def_mag"]) + 40.0 + lvl_a * 8.0)
+	var dmg := (phys * (1.0 - red_p) + mag * (1.0 - red_m)) * rng.randf_range(0.9, 1.1)
+	var crit := rng.randf() < float(sa["critique"])
+	if crit:
+		dmg *= 2.0
+	dmg = maxf(1.0, round(dmg))
+	t.hp -= dmg
+	t.dmg_by[a.id] = float(t.dmg_by.get(a.id, 0.0)) + dmg
+	_fx(t.pos, ("%d !" % int(dmg)) if crit else str(int(dmg)), "crit" if crit else ("hurt" if t.kind == "pc" else "hit"))
+	if a.kind == "pc":
+		_wear(a, "arme", 0.05)
+	if t.kind == "pc":
+		_wear(t, "", 0.03)
+	if t.kind == "mob" and t.target == 0:
+		t.target = a.id
+		_call_pack(t, a)
+	if t.kind == "pc" and vm != null:
+		vm.on_attacked(t, a)
+	if t.hp <= 0.0:
+		_die(t, a)
+	return dmg
+
+
+func _call_pack(m: Ent, attacker: Ent) -> void:
+	if str(RpgData.monster(m.type).get("comportement", "")) != "collectif":
+		return
+	for o: Ent in near_ents(m.pos, 1):
+		if o.kind == "mob" and o.type == m.type and not o.dead and o.target == 0 and o.pos.distance_to(m.pos) < 260.0:
+			o.target = attacker.id
+
+
+## Usure des equipements.
+func _wear(e: Ent, slot: String, amount: float) -> void:
+	var c: Dictionary = chars.get(e.cid, {})
+	var eq: Dictionary = c.get("eq", {})
+	var slots: Array = [slot] if slot != "" else eq.keys()
+	if slot == "" and not slots.is_empty():
+		slots = [slots[rng.randi() % slots.size()]]
+	for s in slots:
+		if not eq.has(s):
+			continue
+		var o: Dictionary = eq[s]
+		if not RpgData.item(str(o["id"])).has("durabilite"):
+			continue
+		var before := float(o.get("dur", 0.0))
+		o["dur"] = maxf(0.0, before - amount)
+		if before > 0.0 and float(o["dur"]) <= 0.0:
+			_derive(e)
+			tell(e, "Mon équipement est cassé : %s. Il faut le réparer chez le forgeron." % RpgData.item_name(o), "warn")
+		elif before >= 10.0 and float(o["dur"]) < 10.0:
+			tell(e, "Mon équipement doit être réparé.", "warn")
+			if vm != null:
+				vm.fire(e, "ev_worn", {})
+
+
+func _die(t: Ent, killer: Ent) -> void:
+	t.dead = true
+	t.hp = 0.0
+	t.path = []
+	t.task = {}
+	if t.kind == "mob":
+		t.dead_t = float(RpgData.monster(t.type).get("reapparition", 20.0))
+		_reward(t, killer)
+		_loot(t)
+		_drop_aggro(t.id)
+	elif t.kind == "pc":
+		var c: Dictionary = chars[t.cid]
+		var lost := int(RpgData.xp_need(int(c["niveau"])) * RpgData.num("progression", "mort_perte_xp", 0.02))
+		c["xp"] = maxi(0, int(c["xp"]) - lost)
+		c["stats"]["morts"] = int(c["stats"].get("morts", 0)) + 1
+		tell(t, "Je suis K.O. ! (−%d XP) Clique sur « Revenir en ville »." % lost, "bad")
+		_drop_aggro(t.id)
+		if vm != null:
+			vm.fire(t, "ev_dead", {})
+
+
+func _drop_aggro(id: int) -> void:
+	for e: Ent in ents.values():
+		if e.kind == "mob" and e.target == id:
+			e.target = 0
+		if e.kind == "pc" and e.task.get("t", 0) == id and str(e.task.get("k", "")) == "attack":
+			_end_task(e, true)
+
+
+## XP et SP : partages entre les personnages qui ont frappe, selon les degats et l'ecart de niveau.
+func _reward(m: Ent, killer: Ent) -> void:
+	var d := RpgData.monster(m.type)
+	var v: Dictionary = RpgData.section("variantes").get(m.variant, {})
+	var p := RpgData.section("progression")
+	var base := float(RpgData.xp_mob(m.level)) * float(v.get("xp", 1.0))
+	var total := 0.0
+	for id in m.dmg_by:
+		total += float(m.dmg_by[id])
+	for id in m.dmg_by:
+		var e: Ent = ents.get(id)
+		if e == null or e.kind != "pc":
+			continue
+		var c: Dictionary = chars[e.cid]
+		var share := float(m.dmg_by[id]) / maxf(1.0, total)
+		var gap := int(c["niveau"]) - m.level
+		var mult := 1.0
+		if gap > int(p.get("ecart_libre", 3)):
+			mult = clampf(1.0 - float(p.get("ecart_malus", 0.1)) * (gap - int(p.get("ecart_libre", 3))), 0.1, 1.0)
+		elif gap < -int(p.get("ecart_libre", 3)):
+			mult = 1.5   # monstre bien plus fort : bonus plafonne
+		var xp := int(round(base * share * mult * float(rules_mult["xp"])))
+		var sp := int(round(xp / float(p.get("sp_div", 6)) * float(rules_mult["sp"])))
+		c["stats"]["monstres"] = int(c["stats"].get("monstres", 0)) + 1
+		_fx(e.pos + Vector2(0, -30), "+%d XP" % xp, "xp")
+		gain_xp(e, xp, sp)
+		_quest_kill(e, m, e == killer)
+		if vm != null:
+			vm.fire(e, "ev_kill", {"id": m.id, "type": m.type})
+	if d.get("unique", false) and killer != null:
+		_announce("%s a vaincu %s !" % [killer.name, m.name])
+
+
+func gain_xp(e: Ent, xp: int, sp: int) -> void:
+	var c: Dictionary = chars[e.cid]
+	c["sp"] = int(c["sp"]) + sp
+	c["xp"] = int(c["xp"]) + xp
+	var maxl := int(RpgData.num("progression", "niveau_max", 100))
+	while int(c["niveau"]) < maxl and int(c["xp"]) >= RpgData.xp_need(int(c["niveau"])):
+		c["xp"] = int(c["xp"]) - RpgData.xp_need(int(c["niveau"]))
+		c["niveau"] = int(c["niveau"]) + 1
+		c["points"] = int(c["points"]) + int(RpgData.num("progression", "points_par_niveau", 3))
+		_derive(e)
+		e.hp = e.hp_max
+		e.mp = e.mp_max
+		_fx(e.pos + Vector2(0, -46), "Niveau %d !" % int(c["niveau"]), "level")
+		tell(e, "Niveau %d ! J'ai %d points à répartir (STR / INT)." % [int(c["niveau"]), int(c["points"])], "ok")
+		if vm != null:
+			vm.fire(e, "ev_level", {})
+
+
+func _loot(m: Ent) -> void:
+	var d := RpgData.monster(m.type)
+	var v: Dictionary = RpgData.section("variantes").get(m.variant, {})
+	var bm := float(v.get("butin", 1.0)) * float(rules_mult["butin"])
+	var best := ""
+	var best_d := -1.0
+	for id in m.dmg_by:
+		var e: Ent = ents.get(id)
+		if e != null and e.kind == "pc" and float(m.dmg_by[id]) > best_d:
+			best_d = float(m.dmg_by[id])
+			best = e.cid
+	var gold := int(round(float(RpgData.num("butin", "or_par_niveau", 3)) * m.level * rng.randf_range(0.5, 1.5) * bm * float(rules_mult["or"])))
+	if gold > 0:
+		_drop(m.pos, {"id": "or", "q": gold}, best)
+	for row in d.get("butin", []):
+		if rng.randf() < minf(1.0, float(row[1]) * bm):
+			var it := {"id": str(row[0]), "q": 1, "plus": 0, "rar": 0}
+			var idf := RpgData.item(str(row[0]))
+			if idf.has("durabilite"):
+				it["dur"] = float(idf["durabilite"])
+				var r := rng.randf()
+				it["rar"] = 3 if r < 0.01 else (2 if r < 0.05 else (1 if r < 0.2 else 0))
+			_drop(m.pos, it, best)
+
+
+func _drop(p: Vector2, it: Dictionary, prio: String) -> void:
+	var a := rng.randf() * TAU
+	var e := _new_ent("drop", str(it["id"]), p + Vector2(cos(a), sin(a)) * rng.randf_range(6, 26))
+	e.item = it
+	e.prio = prio
+	e.prio_t = time + RpgData.num("butin", "priorite", 15.0)
+	e.expire = time + RpgData.num("butin", "duree_sol", 90.0)
+	if vm != null and prio != "":
+		var o := pc(prio)
+		if o != null:
+			vm.fire(o, "ev_drop", {"id": e.id})
+
+
+func _tick_mob(m: Ent) -> void:
+	if m.dead:
+		m.dead_t -= DT
+		if m.dead_t <= 0.0:
+			var zi := m.zone
+			_remove(m)
+			if zi >= 0:
+				zones[zi]["vivants"] = int(zones[zi]["vivants"]) - 1
+				_spawn_mob(zi)
+		return
+	m.cool = maxf(0.0, m.cool - DT)
+	var d := RpgData.monster(m.type)
+	var t: Ent = ents.get(m.target)
+	if t != null and (t.dead or in_town(t.pos)):
+		t = null
+		m.target = 0
+	# trop loin de sa zone : il rentre et se soigne
+	if m.pos.distance_to(m.home) > LEASH:
+		m.target = 0
+		m.task = {"k": "home"}
+	if str(m.task.get("k", "")) == "home":
+		m.hp = minf(m.hp_max, m.hp + m.hp_max * 0.05)
+		if _walk(m, m.home, 40.0):
+			m.task = {}
+			m.dmg_by = {}
+		return
+	if t == null and str(d.get("comportement", "")) in ["agressif", "collectif"]:
+		var det := float(d.get("detection", 0))
+		var best: Ent = null
+		var bd := det
+		for o: Ent in near_ents(m.pos, 1):
+			if o.kind == "pc" and not o.dead and not in_town(o.pos):
+				var dd := o.pos.distance_to(m.pos)
+				if dd < bd:
+					bd = dd
+					best = o
+		if best != null:
+			m.target = best.id
+			t = best
+			if vm != null:
+				vm.fire(best, "ev_spotted", {"id": m.id})
+	if t != null:
+		_fight(m, t)
+		return
+	if not m.task.has("k"):
+		m.task = {}
+		m.path = []
+	# promenade
+	if time - m.fight_t > 6.0 and m.hp < m.hp_max:
+		m.hp = minf(m.hp_max, m.hp + m.hp_max * 0.02)
+		if m.hp >= m.hp_max:
+			m.dmg_by = {}
+	m.wander_t -= DT
+	if m.wander_t <= 0.0:
+		m.wander_t = rng.randf_range(3.0, 8.0)
+		var z: Dictionary = zones[m.zone] if m.zone >= 0 else {"rayon": 4}
+		var a := rng.randf() * TAU
+		var r := rng.randf() * float(z["rayon"]) * tile
+		var q := tile_of(m.home + Vector2(cos(a), sin(a)) * r)
+		if passable(q, true):
+			m.task = {"k": "wander", "p": _center(q)}
+	if str(m.task.get("k", "")) == "wander":
+		var sp := m.speed
+		m.speed = sp * 0.5
+		if _walk(m, m.task["p"], 6.0):
+			m.task = {}
+		m.speed = sp
+
+
+# ============================================================ chemins (A*)
+
+func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
+	var s := tile_of(from)
+	var g := tile_of(to)
+	if not passable(g, mob):
+		g = _nearest_free(g, mob)
+		if g.x < 0:
+			return []
+	if s == g:
+		return [to] if passable(tile_of(to), mob) else [_center(g)]
+	if _straight(from, to, mob):
+		return [to]
+	var open: Array = [[0.0, _ti(s)]]
+	var came := {_ti(s): -1}
+	var cost := {_ti(s): 0.0}
+	var gi := _ti(g)
+	var found := false
+	var expanded := 0
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
+	while not open.is_empty() and expanded < 4000:
+		var cur: int = _heap_pop(open)[1]
+		expanded += 1
+		if cur == gi:
+			found = true
+			break
+		var cc := Vector2i(cur % w, cur / w)
+		for dv: Vector2i in dirs:
+			var nc: Vector2i = cc + dv
+			if not passable(nc, mob):
+				continue
+			if dv.x != 0 and dv.y != 0 and (not passable(Vector2i(cc.x + dv.x, cc.y), mob) or not passable(Vector2i(cc.x, cc.y + dv.y), mob)):
+				continue
+			var ni := _ti(nc)
+			var nc_cost: float = float(cost[cur]) + (1.4142 if dv.x != 0 and dv.y != 0 else 1.0)
+			if not cost.has(ni) or nc_cost < float(cost[ni]):
+				cost[ni] = nc_cost
+				came[ni] = cur
+				_heap_push(open, [nc_cost + Vector2(nc).distance_to(Vector2(g)), ni])
+	if not found:
+		return []
+	var out: Array = []
+	var c: int = gi
+	while c != -1 and c != _ti(s):
+		out.push_front(_center(Vector2i(c % w, c / w)))
+		c = came[c]
+	if not out.is_empty() and passable(tile_of(to), mob):
+		out[out.size() - 1] = to
+	return _smooth(from, out, mob)
+
+
+## Ligne droite praticable ?
+func _straight(a: Vector2, b: Vector2, mob: bool) -> bool:
+	var d := a.distance_to(b)
+	var n := int(d / (tile * 0.4)) + 1
+	for i in n + 1:
+		if not passable(tile_of(a.lerp(b, float(i) / n)), mob):
+			return false
+	return true
+
+
+## Retire les points intermediaires inutiles.
+func _smooth(from: Vector2, pts: Array, mob: bool) -> Array:
+	var out: Array = []
+	var cur := from
+	var i := 0
+	while i < pts.size():
+		var j := pts.size() - 1
+		while j > i and not _straight(cur, pts[j], mob):
+			j -= 1
+		out.append(pts[j])
+		cur = pts[j]
+		i = j + 1
+	return out
+
+
+static func _heap_push(hp: Array, item: Array) -> void:
+	hp.append(item)
+	var i := hp.size() - 1
+	while i > 0:
+		var p := (i - 1) / 2
+		if float(hp[p][0]) <= float(hp[i][0]):
+			break
+		var tmp: Array = hp[p]
+		hp[p] = hp[i]
+		hp[i] = tmp
+		i = p
+
+
+static func _heap_pop(hp: Array) -> Array:
+	var top: Array = hp[0]
+	var last: Array = hp.pop_back()
+	if not hp.is_empty():
+		hp[0] = last
+		var i := 0
+		while true:
+			var l := i * 2 + 1
+			var r := l + 1
+			var m := i
+			if l < hp.size() and float(hp[l][0]) < float(hp[m][0]):
+				m = l
+			if r < hp.size() and float(hp[r][0]) < float(hp[m][0]):
+				m = r
+			if m == i:
+				break
+			var tmp: Array = hp[m]
+			hp[m] = hp[i]
+			hp[i] = tmp
+			i = m
+	return top
+
+
+# ============================================================ inventaire (toute modification passe ici)
+
+func _inv(cid: String) -> Array:
+	return chars[cid]["inv"]
+
+
+func free_slots(cid: String) -> int:
+	var n := 0
+	for s in _inv(cid):
+		if s == null:
+			n += 1
+	return n
+
+
+func count_item(cid: String, id: String) -> int:
+	var n := 0
+	for s in _inv(cid):
+		if s != null and str(s["id"]) == id:
+			n += int(s["q"])
+	return n
+
+
+func find_item(cid: String, id: String) -> int:
+	var inv := _inv(cid)
+	for i in inv.size():
+		if inv[i] != null and str(inv[i]["id"]) == id:
+			return i
+	return -1
+
+
+## Ajoute un objet (empile si possible). Renvoie la quantite qui n'a pas pu entrer.
+func _add_item(cid: String, it: Dictionary) -> int:
+	var c: Dictionary = chars[cid]
+	var inv := _inv(cid)
+	var id := str(it["id"])
+	var left := int(it.get("q", 1))
+	var mx := RpgData.stack_max(id)
+	if mx > 1:
+		for s in inv:
+			if left > 0 and s != null and str(s["id"]) == id and int(s["q"]) < mx:
+				var put := mini(left, mx - int(s["q"]))
+				s["q"] = int(s["q"]) + put
+				left -= put
+	for i in inv.size():
+		if left <= 0:
+			break
+		if inv[i] == null:
+			var o := it.duplicate(true)
+			o["q"] = mini(left, mx)
+			o["uid"] = int(c["uid"])
+			c["uid"] = int(c["uid"]) + 1
+			left -= int(o["q"])
+			inv[i] = o
+	if left < int(it.get("q", 1)) and store != null:
+		store.journal(cid, "+objet", {"id": id, "q": int(it.get("q", 1)) - left})
+	if left > 0 and vm != null:
+		var e := pc(cid)
+		if e != null:
+			vm.fire(e, "ev_full", {})
+	return left
+
+
+## Retire n objets de la case i.
+func _take(cid: String, i: int, n: int) -> void:
+	var inv := _inv(cid)
+	var s: Dictionary = inv[i]
+	s["q"] = int(s["q"]) - n
+	if int(s["q"]) <= 0:
+		inv[i] = null
+	if store != null:
+		store.journal(cid, "-objet", {"id": str(s["id"]), "q": n})
+
+
+func _gold(cid: String, delta: int, why: String) -> void:
+	var c: Dictionary = chars[cid]
+	c["or"] = int(c["or"]) + delta
+	if store != null:
+		store.journal(cid, why, {"or": delta})
+
+
+func _pickup(e: Ent, d: Ent) -> String:
+	if d.prio != "" and d.prio != e.cid and time < d.prio_t:
+		return "Cet objet est réservé à un autre joueur pour quelques secondes."
+	if str(d.item["id"]) == "or":
+		_gold(e.cid, int(d.item["q"]), "ramasse")
+		_fx(e.pos + Vector2(0, -24), "+%d or" % int(d.item["q"]), "gold")
+		_remove(d)
+		return ""
+	var left := _add_item(e.cid, d.item)
+	if left > 0:
+		d.item["q"] = left
+		return "Mon inventaire est plein."
+	_fx(e.pos + Vector2(0, -24), RpgData.item_name(d.item), "item")
+	_remove(d)
+	return ""
+
+
+# ============================================================ PNJ, quetes
+
+func _talk(e: Ent, n: Ent) -> void:
+	var d := RpgData.npc(n.type)
+	e.task = {"k": "idle"}
+	_quest_talk(e, n.type)
+	if d.get("quetes", false):
+		var avail := quests_available(e.cid)
+		var ready := quests_ready(e.cid)
+		if not ready.is_empty():
+			n.say = "Bravo ! Tu as terminé : %s." % RpgData.label(str(ready[0]))
+		elif not avail.is_empty():
+			n.say = "J'ai une quête pour toi : %s." % RpgData.label(str(avail[0]))
+		else:
+			n.say = "Reviens me voir plus tard !"
+	else:
+		n.say = "Bonjour %s !" % e.name
+	n.say_t = 3.0
+	push_event(e.cid, {"k": "npc", "npc": n.type, "id": n.id})
+
+
+func near_npc(e: Ent, flag: String) -> Ent:
+	for o: Ent in near_ents(e.pos, 1):
+		if o.kind == "npc" and o.pos.distance_to(e.pos) <= NEAR_NPC:
+			var d := RpgData.npc(o.type)
+			if flag == "" or d.get(flag, false) or (flag == "vend" and d.has("vend")):
+				return o
+	return null
+
+
+func quests_available(cid: String) -> Array:
+	var c: Dictionary = chars[cid]
+	var out: Array = []
+	for q in RpgData.section("quetes"):
+		var d := RpgData.quest(q)
+		if (c["quetes"] as Dictionary).has(q):
+			continue
+		if int(c["niveau"]) < int(d.get("niveau", 1)):
+			continue
+		var prev := str(d.get("apres", ""))
+		if prev != "" and str(c["quetes"].get(prev, {}).get("etat", "")) != "finie":
+			continue
+		out.append(q)
+	return out
+
+
+func quests_ready(cid: String) -> Array:
+	var out: Array = []
+	for q in chars[cid]["quetes"]:
+		if quest_done(cid, str(q)):
+			out.append(q)
+	return out
+
+
+func quest_done(cid: String, q: String) -> bool:
+	var c: Dictionary = chars[cid]
+	var st: Dictionary = c["quetes"].get(q, {})
+	if str(st.get("etat", "")) != "en_cours":
+		return false
+	var o: Dictionary = RpgData.quest(q).get("objectif", {})
+	match str(o.get("k", "")):
+		"objet": return count_item(cid, str(o["objet"])) >= int(o["n"])
+		_: return int(st.get("n", 0)) >= int(o.get("n", 1))
+
+
+func _quest_progress(e: Ent, kind: String, arg: String) -> void:
+	var c: Dictionary = chars[e.cid]
+	for q in c["quetes"]:
+		var st: Dictionary = c["quetes"][q]
+		if str(st.get("etat", "")) != "en_cours":
+			continue
+		var o: Dictionary = RpgData.quest(q).get("objectif", {})
+		if str(o.get("k", "")) != kind:
+			continue
+		if kind == "tuer" and str(o.get("monstre", "")) != arg:
+			continue
+		if kind == "parler" and str(o.get("pnj", "")) != arg:
+			continue
+		var before := int(st.get("n", 0))
+		st["n"] = mini(before + 1, int(o.get("n", 1)))
+		if before < int(o.get("n", 1)) and int(st["n"]) >= int(o.get("n", 1)):
+			tell(e, "Quête terminée : %s ! Va voir %s." % [RpgData.label(q),
+				RpgData.label(str(RpgData.quest(q).get("pnj", "")))], "ok")
+			if vm != null:
+				vm.fire(e, "ev_quest", {})
+
+
+func _quest_kill(e: Ent, m: Ent, by_me: bool) -> void:
+	_quest_progress(e, "tuer", m.type)
+	if by_me and str(e.task.get("src", "")) == "prog":
+		_quest_progress(e, "tuer_programme", "")
+
+
+func _quest_talk(e: Ent, npc_type: String) -> void:
+	_quest_progress(e, "parler", npc_type)
+
+
+# ============================================================ commandes
+
+## Point d'entree unique des ordres (souris, programmes, bots). Renvoie "" ou un message d'erreur.
+## cmd["src"] = "prog" quand l'ordre vient d'un programme.
+func command(cid: String, cmd: Dictionary) -> String:
+	var e := pc(cid)
+	if e == null:
+		return "Personnage absent."
+	var c: Dictionary = chars[cid]
+	var k := str(cmd.get("k", ""))
+	if e.dead and k != "respawn":
+		return "Je suis K.O. : il faut revenir en ville."
+	var src := str(cmd.get("src", "mouse"))
+	if src != "prog" and k in ["move", "attack", "pickup", "talk"] and vm != null and vm.is_running(cid):
+		if control == "programmes":
+			return _err(e, "Dans ce monde, mon Gloupon n'obéit qu'à ses programmes.")
+		vm.pause_for_manual(cid)   # le programme attend la fin de l'action manuelle
+	match k:
+		"move":
+			var p := Vector2(float(cmd.get("x", 0)), float(cmd.get("y", 0)))
+			e.task = {"k": "move", "p": p, "src": src}
+			e.path = []
+		"attack":
+			var t: Ent = ents.get(int(cmd.get("t", 0)))
+			if t == null or t.kind != "mob" or t.dead:
+				return _err(e, "Il n'y a pas de monstre à attaquer ici.")
+			if in_town(e.pos) and in_town(t.pos):
+				return _err(e, "On ne se bat pas en ville.")
+			e.task = {"k": "attack", "t": t.id, "src": src}
+			e.path = []
+		"pickup":
+			var t: Ent = ents.get(int(cmd.get("t", 0)))
+			if t == null or t.kind != "drop":
+				return _err(e, "Il n'y a rien à ramasser ici.")
+			e.task = {"k": "pickup", "t": t.id, "src": src}
+			e.path = []
+		"talk":
+			var t: Ent = ents.get(int(cmd.get("t", 0)))
+			if t == null or t.kind != "npc":
+				var nid := str(cmd.get("npc", ""))
+				t = ents.get(int(npc_ids.get(nid, 0)))
+			if t == null:
+				return _err(e, "Je ne trouve pas ce personnage.")
+			e.task = {"k": "talk", "t": t.id, "src": src}
+			e.path = []
+		"stop":
+			e.task = {"k": "idle"}
+			e.path = []
+		"use":
+			return _use(e, int(cmd.get("i", -1)), src)
+		"equip":
+			return _equip(e, int(cmd.get("i", -1)))
+		"unequip":
+			return _unequip(e, str(cmd.get("slot", "")))
+		"stat":
+			var s := str(cmd.get("s", ""))
+			var n := clampi(int(cmd.get("n", 1)), 1, 100)
+			if s != "str" and s != "int":
+				return _err(e, "Je ne connais que STR et INT.")
+			if int(c["points"]) < n:
+				return _err(e, "Je n'ai pas assez de points à répartir.")
+			c["points"] = int(c["points"]) - n
+			c[s] = int(c[s]) + n
+			_derive(e)
+		"buy":
+			return _buy(e, str(cmd.get("it", "")), clampi(int(cmd.get("n", 1)), 1, 999))
+		"sell":
+			return _sell(e, int(cmd.get("i", -1)), int(cmd.get("n", 0)))
+		"repair":
+			return _repair(e)
+		"stock_put":
+			return _stock_put(e, int(cmd.get("i", -1)))
+		"stock_take":
+			return _stock_take(e, int(cmd.get("i", -1)))
+		"quest_accept":
+			return _quest_accept(e, str(cmd.get("q", "")))
+		"quest_done":
+			return _quest_finish(e, str(cmd.get("q", "")))
+		"quest_drop":
+			(c["quetes"] as Dictionary).erase(str(cmd.get("q", "")))
+		"respawn":
+			if not e.dead:
+				return _err(e, "Je ne suis pas K.O.")
+			e.dead = false
+			_derive(e)
+			e.hp = e.hp_max * 0.5
+			e.mp = e.mp_max * 0.5
+			e.pos = _town_spawn(str(c.get("ville_retour", "ville_1")))
+			e.task = {"k": "idle"}
+			_regrid(e)
+			if vm != null:
+				vm.fire(e, "ev_revive", {})
+		"say":
+			say(e, str(cmd.get("s", "")).left(80))
+		_:
+			return _err(e, "Ordre inconnu : %s" % k)
+	return ""
+
+
+func _err(e: Ent, msg: String) -> String:
+	tell(e, msg, "warn")
+	if vm != null:
+		vm.fire(e, "ev_failed", {})
+	return msg
+
+
+func _use(e: Ent, i: int, src: String) -> String:
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+	var it: Dictionary = inv[i]
+	var d := RpgData.item(str(it["id"]))
+	match str(d.get("type", "")):
+		"potion":
+			if e.potion_cd > 0.0:
+				return _err(e, "J'ai déjà bu une potion il y a un instant.")
+			var before := e.hp / e.hp_max
+			if str(d["effet"]) == "vie":
+				e.hp = minf(e.hp_max, e.hp + float(d["valeur"]))
+				_fx(e.pos + Vector2(0, -20), "+%d" % int(d["valeur"]), "heal")
+			else:
+				e.mp = minf(e.mp_max, e.mp + float(d["valeur"]))
+				_fx(e.pos + Vector2(0, -20), "+%d mana" % int(d["valeur"]), "mana")
+			e.potion_cd = float(d.get("recharge", 1.0))
+			_take(e.cid, i, 1)
+			if src == "prog" and str(d["effet"]) == "vie" and before < 0.4:
+				_quest_progress(e, "potion_programme", "")
+			if find_item(e.cid, str(it["id"])) < 0 and vm != null:
+				vm.fire(e, "ev_no_potion", {})
+		"parchemin":
+			if str(d["effet"]) == "retour":
+				_take(e.cid, i, 1)
+				e.pos = _town_spawn(str(chars[e.cid].get("ville_retour", "ville_1")))
+				e.task = {"k": "idle"}
+				e.path = []
+				_regrid(e)
+				tell(e, "Hop ! Me voilà en ville.", "ok")
+			else:
+				return _err(e, "Ce parchemin sert à ressusciter un autre Gloupon.")
+		"arme", "armure", "bijou":
+			return _equip(e, i)
+		_:
+			return _err(e, "Je ne peux pas utiliser ça.")
+	return ""
+
+
+func _slot_for(e: Ent, d: Dictionary) -> String:
+	var t := str(d.get("type", ""))
+	if t == "arme":
+		return "arme"
+	var s := str(d.get("slot", ""))
+	if s == "anneau":
+		var eq: Dictionary = chars[e.cid]["eq"]
+		return "anneau2" if eq.has("anneau1") and not eq.has("anneau2") else "anneau1"
+	return s
+
+
+func _equip(e: Ent, i: int) -> String:
+	var c: Dictionary = chars[e.cid]
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+	var it: Dictionary = inv[i]
+	var d := RpgData.item(str(it["id"]))
+	var slot := _slot_for(e, d)
+	if slot == "" or not (RpgData.rules()["emplacements"] as Array).has(slot):
+		return _err(e, "Ça ne s'équipe pas.")
+	if int(c["niveau"]) < int(d.get("niveau", 1)):
+		return _err(e, "Il faut être niveau %d pour utiliser ça." % int(d["niveau"]))
+	var eq: Dictionary = c["eq"]
+	# une arme a deux mains libere la main gauche
+	if slot == "arme" and RpgData.weapon_kind(str(d["arme"])).get("deux_mains", false) and eq.has("secondaire"):
+		if free_slots(e.cid) < 1:
+			return _err(e, "Mon inventaire est plein.")
+		_unequip(e, "secondaire")
+	if slot == "secondaire" and eq.has("arme") and RpgData.weapon_kind(str(RpgData.item(str(eq["arme"]["id"])).get("arme", ""))).get("deux_mains", false):
+		return _err(e, "Mon arme se tient à deux mains : pas de bouclier avec.")
+	inv[i] = eq.get(slot, null)
+	eq[slot] = it
+	_derive(e)
+	return ""
+
+
+func _unequip(e: Ent, slot: String) -> String:
+	var eq: Dictionary = chars[e.cid]["eq"]
+	if not eq.has(slot):
+		return _err(e, "Rien n'est équipé ici.")
+	var inv := _inv(e.cid)
+	for i in inv.size():
+		if inv[i] == null:
+			inv[i] = eq[slot]
+			eq.erase(slot)
+			_derive(e)
+			return ""
+	return _err(e, "Mon inventaire est plein.")
+
+
+func _buy(e: Ent, id: String, n: int) -> String:
+	var npc := near_npc(e, "vend")
+	if npc == null:
+		return _err(e, "Il faut être à côté d'un marchand.")
+	if not (RpgData.npc(npc.type)["vend"] as Array).has(id):
+		return _err(e, "%s ne vend pas ça." % npc.name)
+	var d := RpgData.item(id)
+	var price := int(d.get("prix", 1)) * n
+	if int(chars[e.cid]["or"]) < price:
+		return _err(e, "Il me manque %d pièces d'or." % (price - int(chars[e.cid]["or"])))
+	var need := ceili(float(n) / RpgData.stack_max(id)) if RpgData.stack_max(id) > 1 else n
+	if free_slots(e.cid) < need and find_item(e.cid, id) < 0:
+		return _err(e, "Mon inventaire est plein.")
+	var it := {"id": id, "q": n, "plus": 0, "rar": 0}
+	if d.has("durabilite"):
+		it["dur"] = float(d["durabilite"])
+	var left := _add_item(e.cid, it)
+	var bought := n - left
+	_gold(e.cid, -int(d.get("prix", 1)) * bought, "achat")
+	if left > 0:
+		tell(e, "Mon inventaire est plein : j'en ai acheté %d." % bought, "warn")
+	return ""
+
+
+## Prix de revente d'un objet (quart du prix, plus la rarete et l'amelioration).
+func sell_price(it: Dictionary) -> int:
+	var d := RpgData.item(str(it["id"]))
+	var p := float(d.get("prix", 0)) * 0.25 * (1.0 + float(RpgData.rarity(int(it.get("rar", 0))).get("bonus", 0.0)) * 2.0)
+	p *= 1.0 + 0.2 * int(it.get("plus", 0))
+	return maxi(1, int(p)) if float(d.get("prix", 0)) > 0 else 0
+
+
+func _sell(e: Ent, i: int, n: int) -> String:
+	if near_npc(e, "vend") == null:
+		return _err(e, "Il faut être à côté d'un marchand.")
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+	var it: Dictionary = inv[i]
+	var q := int(it["q"]) if n <= 0 else mini(n, int(it["q"]))
+	var gold := sell_price(it) * q
+	_take(e.cid, i, q)
+	_gold(e.cid, gold, "vente")
+	_fx(e.pos + Vector2(0, -24), "+%d or" % gold, "gold")
+	return ""
+
+
+func repair_cost(cid: String) -> int:
+	var cost := 0.0
+	for s in chars[cid]["eq"]:
+		var o: Dictionary = chars[cid]["eq"][s]
+		var d := RpgData.item(str(o["id"]))
+		if d.has("durabilite"):
+			cost += (float(d["durabilite"]) - float(o.get("dur", 0))) / float(d["durabilite"]) * float(d.get("prix", 0)) * 0.1
+	return int(ceil(cost))
+
+
+func _repair(e: Ent) -> String:
+	if near_npc(e, "repare") == null:
+		return _err(e, "Il faut être à côté du forgeron.")
+	var cost := repair_cost(e.cid)
+	if cost <= 0:
+		return _err(e, "Mon équipement n'a pas besoin de réparation.")
+	if int(chars[e.cid]["or"]) < cost:
+		return _err(e, "La réparation coûte %d pièces d'or : je n'en ai pas assez." % cost)
+	_gold(e.cid, -cost, "reparation")
+	for s in chars[e.cid]["eq"]:
+		var o: Dictionary = chars[e.cid]["eq"][s]
+		var d := RpgData.item(str(o["id"]))
+		if d.has("durabilite"):
+			o["dur"] = float(d["durabilite"])
+	_derive(e)
+	tell(e, "Équipement réparé (%d or)." % cost, "ok")
+	return ""
+
+
+func _stock_put(e: Ent, i: int) -> String:
+	if near_npc(e, "stockage") == null:
+		return _err(e, "Il faut être à côté du gardien du coffre.")
+	var inv := _inv(e.cid)
+	var st: Array = chars[e.cid]["stock"]
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+	if st.size() >= int(RpgData.section("inventaire").get("stockage", 60)):
+		return _err(e, "Le coffre est plein.")
+	st.append(inv[i])
+	inv[i] = null
+	return ""
+
+
+func _stock_take(e: Ent, i: int) -> String:
+	if near_npc(e, "stockage") == null:
+		return _err(e, "Il faut être à côté du gardien du coffre.")
+	var st: Array = chars[e.cid]["stock"]
+	if i < 0 or i >= st.size():
+		return _err(e, "Il n'y a rien à cet endroit du coffre.")
+	var inv := _inv(e.cid)
+	for k in inv.size():
+		if inv[k] == null:
+			inv[k] = st[i]
+			st.remove_at(i)
+			return ""
+	return _err(e, "Mon inventaire est plein.")
+
+
+func _quest_accept(e: Ent, q: String) -> String:
+	if near_npc(e, "quetes") == null:
+		return _err(e, "Il faut être à côté du maître des quêtes.")
+	if not quests_available(e.cid).has(q):
+		return _err(e, "Cette quête n'est pas disponible.")
+	chars[e.cid]["quetes"][q] = {"etat": "en_cours", "n": 0}
+	tell(e, "Nouvelle quête : %s. %s" % [RpgData.label(q), str(RpgData.quest(q).get("texte", ""))], "ok")
+	return ""
+
+
+func _quest_finish(e: Ent, q: String) -> String:
+	if near_npc(e, "quetes") == null:
+		return _err(e, "Il faut être à côté du maître des quêtes.")
+	if not quest_done(e.cid, q):
+		return _err(e, "Cette quête n'est pas encore terminée.")
+	var d := RpgData.quest(q)
+	var o: Dictionary = d.get("objectif", {})
+	if str(o.get("k", "")) == "objet":
+		var need := int(o["n"])
+		while need > 0:
+			var i := find_item(e.cid, str(o["objet"]))
+			var take := mini(need, int(_inv(e.cid)[i]["q"]))
+			_take(e.cid, i, take)
+			need -= take
+	var r: Dictionary = d.get("recompense", {})
+	chars[e.cid]["quetes"][q]["etat"] = "finie"
+	_gold(e.cid, int(r.get("or", 0)), "quete")
+	for row in r.get("objets", []):
+		var it := {"id": str(row[0]), "q": int(row[1]), "plus": 0, "rar": 0}
+		if RpgData.item(str(row[0])).has("durabilite"):
+			it["dur"] = float(RpgData.item(str(row[0]))["durabilite"])
+		if _add_item(e.cid, it) > 0:
+			_drop(e.pos, it, e.cid)
+	tell(e, "Récompense : %d XP, %d SP, %d or." % [int(r.get("xp", 0)), int(r.get("sp", 0)), int(r.get("or", 0))], "ok")
+	gain_xp(e, int(r.get("xp", 0)), int(r.get("sp", 0)))
+	return ""
+
+
+# ============================================================ messages et effets
+
+func tell(e: Ent, txt: String, lvl := "info") -> void:
+	if e.say != txt or e.say_t <= 0.0:
+		e.say = txt
+		e.say_t = 3.0
+		log_to(e.cid, txt, lvl)
+
+
+func say(e: Ent, txt: String) -> void:
+	e.say = txt
+	e.say_t = 3.0
+
+
+func log_to(cid: String, txt: String, lvl := "info") -> void:
+	if cid == "" or not logs.has(cid):
+		return
+	var l: Array = logs[cid]
+	if not l.is_empty() and str(l[l.size() - 1][1]) == txt and time - float(l[l.size() - 1][3]) < 3.0:
+		return   # pas de repetition
+	_log_seq += 1
+	l.append([_log_seq, txt, lvl, time])
+	if l.size() > 60:
+		l.pop_front()
+
+
+func _announce(txt: String) -> void:
+	for cid in logs:
+		log_to(cid, txt, "ok")
+
+
+func push_event(cid: String, ev: Dictionary) -> void:
+	if logs.has(cid):
+		_log_seq += 1
+		(logs[cid] as Array).append([_log_seq, "", "event", time, ev])
+
+
+func _fx(p: Vector2, txt: String, k: String) -> void:
+	_fx_id += 1
+	fx.append({"id": _fx_id, "t": time, "x": snappedf(p.x, 1), "y": snappedf(p.y, 1), "txt": txt, "k": k})
+
+
+# ============================================================ vue (ce que voit un joueur)
+
+## Vue compacte pour le client. since : dernier numero de message deja recu.
+func view(cid: String, since := 0) -> Dictionary:
+	var e := pc(cid)
+	if e == null:
+		return {}
+	var c: Dictionary = chars[cid]
+	var rows: Array = []
+	for o: Ent in near_ents(e.pos, 1):
+		var fl := 0
+		if o.dead:
+			fl |= 1
+		if not o.path.is_empty():
+			fl |= 2
+		if o.anim > 0.0:
+			fl |= 4
+		if o.kind == "drop" and (o.prio == "" or o.prio == cid or time >= o.prio_t):
+			fl |= 8
+		if time - o.fight_t < 3.0:
+			fl |= 16
+		var label := o.name
+		if o.kind == "drop":
+			label = ("%d or" % int(o.item["q"])) if str(o.item["id"]) == "or" else RpgData.item_name(o.item)
+		rows.append([o.id, o.kind, o.type, snappedf(o.pos.x, 0.1), snappedf(o.pos.y, 0.1), snappedf(o.hp, 0.1),
+			snappedf(o.hp_max, 0.1), o.level, fl, o.facing, o.say, label, o.color, o.variant,
+			int(o.item.get("rar", 0)) if o.kind == "drop" else 0])
+	var fxs: Array = []
+	for f in fx:
+		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:
+			fxs.append(f)
+	var msgs: Array = []
+	for m in logs.get(cid, []):
+		if int(m[0]) > since:
+			msgs.append(m)
+	return {"t": snappedf(time, 0.1), "me": e.id, "e": rows, "fx": fxs, "log": msgs,
+		"c": {"nom": c["nom"], "couleur": c["couleur"], "niveau": c["niveau"], "xp": c["xp"], "xp_need": RpgData.xp_need(int(c["niveau"])),
+			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
+			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
+			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,
+			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
+			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid)}}

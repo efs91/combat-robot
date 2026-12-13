@@ -1,0 +1,96 @@
+class_name RpgData
+extends RefCounted
+## Donnees du mode Jeu de role, lues dans res://rpg/regles.json (genere par tools/gen_rpg.py).
+## Aucune valeur d'equilibrage n'est codee en dur : tout vient de ce fichier.
+
+const PATH := "res://rpg/regles.json"
+
+static var _r: Dictionary = {}
+
+
+static func rules() -> Dictionary:
+	if _r.is_empty():
+		var f := FileAccess.open(PATH, FileAccess.READ)
+		if f != null:
+			var parsed = JSON.parse_string(f.get_as_text())
+			if parsed is Dictionary:
+				_r = parsed
+		if _r.is_empty():
+			push_error("RPG : regles introuvables (%s)" % PATH)
+	return _r
+
+
+static func section(k: String) -> Dictionary:
+	return rules().get(k, {})
+
+
+static func item(id: String) -> Dictionary:
+	return section("objets").get(id, {})
+
+
+static func monster(id: String) -> Dictionary:
+	return section("monstres").get(id, {})
+
+
+static func npc(id: String) -> Dictionary:
+	return section("pnj").get(id, {})
+
+
+static func quest(id: String) -> Dictionary:
+	return section("quetes").get(id, {})
+
+
+static func town(id: String) -> Dictionary:
+	return section("villes").get(id, {})
+
+
+static func weapon_kind(id: String) -> Dictionary:
+	return section("armes").get(id, {})
+
+
+static func num(sec: String, key: String, def := 0.0) -> float:
+	return float(section(sec).get(key, def))
+
+
+static func label(id: String) -> String:
+	for sec in ["objets", "monstres", "pnj", "villes", "quetes"]:
+		var d: Dictionary = section(sec).get(id, {})
+		if not d.is_empty():
+			return str(d.get("label", id))
+	return id
+
+
+## XP pour passer du niveau n au niveau n + 1.
+static func xp_need(n: int) -> int:
+	var p := section("progression")
+	return int(round(float(p["xp_base"]) * pow(float(n), float(p["xp_exp"]))))
+
+
+## XP d'un monstre de niveau m (avant variante et ecart de niveau).
+static func xp_mob(m: int) -> int:
+	var p := section("progression")
+	return int(round(float(p["xp_mob_base"]) * pow(float(maxi(1, m)), float(p["xp_mob_exp"]))))
+
+
+## Cout en SP pour monter une maitrise du niveau n au niveau n + 1.
+static func sp_mastery(n: int) -> int:
+	return int(num("progression", "sp_maitrise_base", 40) * (n + 1))
+
+
+static func stack_max(id: String) -> int:
+	return int(item(id).get("pile", 1))
+
+
+static func rarity(i: int) -> Dictionary:
+	var r: Array = rules().get("raretes", [])
+	return r[clampi(i, 0, r.size() - 1)] if not r.is_empty() else {}
+
+
+static func item_name(it: Dictionary) -> String:
+	if it.is_empty():
+		return ""
+	var t := str(it.get("id", ""))
+	var s := label(t)
+	if int(it.get("plus", 0)) > 0:
+		s += " +%d" % int(it["plus"])
+	return s

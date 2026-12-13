@@ -1,0 +1,221 @@
+# Mode Jeu de rôle (RPG) des Gloupons : conception technique
+
+Ce document répond au §43 du cahier des charges [RPG.md](../RPG.md). Il décrit ce qui existe, ce qu'on réutilise, ce qu'on crée, et l'ordre de travail. Aucune ligne du mode RPG n'est écrite avant validation de ce document.
+
+---
+
+## 1. État actuel du projet
+
+| Domaine | Fichiers | État |
+|---|---|---|
+| Langage par blocs (définitions, palette, filtres par mode) | `scripts/core/block_defs.gd` | Complet. Les catégories sont filtrées par mode (`CAT_MODES`, `BLOCK_MODES`) et les blocs par contexte (`SCOPE_CTX`). |
+| Éditeur de blocs | `scripts/ui/block_editor.gd`, `puzzle_style.gd` | Complet : variables, listes, variables communes, fonctions à 4 paramètres, groupes. |
+| Moteur de programmes, mode Simple/Combat | `scripts/core/simulation.gd` | Un robot par élève, pas de budget par contexte. |
+| Moteur de programmes, mode RTS | `scripts/rts/rts_vm.gd` | Le plus abouti : contextes multiples, budget d'instructions (`OPS_ENT`, `OPS_PLAYER`), limite de récursion, événements avec délai anti-répétition, interruption puis reprise d'une tâche (`saved_task`), messages. |
+| Simulation autoritaire, pas fixe | `scripts/rts/rts_sim.gd` | Pas de 1/20 s, commandes uniques pour souris, programmes et IA (`command()`), brouillard par joueur, vue filtrée par joueur (`view(pid)`), sauvegarde/chargement (`save_state` / `load_state`). |
+| Réseau | `scripts/net/net.gd` | WebSocket via l'API multiplayer de Godot, un serveur dédié (`--server`), des « salles » par classe, une partie RTS par classe. Pas de monde persistant. |
+| Comptes et classes | `scripts/net/accounts.gd` | Fichier JSON unique `data/comptes.json` : jetons de session, classes, messages. |
+| Débogage | `rts_screen.gd` + `rts_vm.gd` | Surbrillance du bloc, pause, pas à pas, variables, bulles, console avec limitation des répétitions. |
+| Sons | `scripts/core/sfx.gd` | Autoload `Sfx`. |
+| Docker | `Dockerfile`, `docker-compose.yml` | Une image, cibles `server` et `web-files`. Le serveur écoute sur 127.0.0.1:9080 et Apache relaie `/ws`. Données dans le volume `./data`. |
+| Graphismes des Gloupons | `gloupon_spritesheet.png`, `Fiche de personnage du gloupon.png` | Planche du personnage déjà disponible. |
+
+## 2. Systèmes réutilisables tels quels
+
+- **Définitions de blocs et éditeur** : on ajoute des catégories `rpg_*` réservées au mode `"rpg"` via `CAT_MODES`, comme `r_*` pour le RTS.
+- **Contrat « une seule entrée pour les ordres »** : la fonction `command(pid, cmd)` du RTS devient le modèle de `RpgSim.command()`. La souris, les programmes, les compagnons et les bots passent par la même validation (§38).
+- **Arbitrage action manuelle / programme** : la mécanique `saved_task` et `manual` du RTS (§27).
+- **Budget d'instructions, limite de récursion, délai entre événements** (§39).
+- **Zones** : `zone_new` et `zone_center` du RTS, plus le suivi d'une entité (§31).
+- **Comptes, jetons de session, classes** : `Accounts`.
+- **Outils de débogage** : même panneau que le RTS.
+- **Thème d'interface, sons, menu des modes** : `UiTheme`, `Sfx`, `ModeMenu` (on y ajoute une 4ᵉ carte).
+
+## 3. Systèmes à compléter
+
+| Système | Modification | Justification |
+|---|---|---|
+| Moteur de programmes | Extraire le cœur commun de `rts_vm.gd` dans une classe `BlockVM` : contrôle, opérateurs, variables, listes, fonctions, messages, budget. `RtsVM` et `RpgVM` en héritent et n'ajoutent que leurs actions et capteurs. | Éviter une 3ᵉ copie de l'interpréteur (§28 : « réutiliser le moteur commun »). Les tests RTS existants garantissent qu'on ne casse rien. |
+| Réseau | Ajouter un rôle « joueur RPG » et des messages dédiés (`rpg_*`). | Le monde persistant a d'autres besoins qu'une partie de classe : connexion et déconnexion libres, intérêt par zone. |
+| Comptes | Ajouter `characters: [ids]` par utilisateur et une vérification de jeton pour le serveur RPG (§4). | Les personnages appartiennent à un compte. |
+| Menu des modes | 4ᵉ carte « Jeu de rôle ». | |
+
+## 4. Nouveaux systèmes
+
+```
+scripts/rpg/
+  rpg_data.gd        lecture des données rpg/*.json (monstres, objets, compétences, villes, quêtes, règles)
+  rpg_world.gd       un monde : secteurs, entités, horloge, sauvegardes (pas de rendu)
+  rpg_sim.gd         règles : déplacement, combat, butin, progression, économie (appelé par rpg_world)
+  rpg_nav.gd         A* par tuile + graphe des passages entre secteurs
+  rpg_vm.gd          extends BlockVM : actions et capteurs RPG
+  rpg_store.gd       persistance (personnages, monde, journal des transactions)
+  rpg_server.gd      point d'entrée du serveur RPG (connexions, intérêt par zone, envoi des vues)
+  rpg_screen.gd      client : interface MMORPG
+  rpg_view.gd        client : dessin du monde par secteurs
+rpg/*.json           toutes les valeurs d'équilibrage (rien en dur, §38)
+tools/gen_rpg.py     génère les tables (courbes, 50 monstres, objets par degré) comme gen_regles_rts.py
+```
+
+Séparation demandée au §38 : la simulation (`rpg_world`, `rpg_sim`) ne connaît ni l'interface ni le réseau. La même simulation tourne sur le serveur et, en solo hors ligne, dans le navigateur, comme le RTS aujourd'hui.
+
+## 5. Architecture serveur
+
+- **Le serveur fait autorité** sur tout (§4) : le client n'envoie que des commandes (`{"k": "move", "x":…, "y":…}`), des programmes et des choix d'interface. Il ne reçoit qu'une vue filtrée.
+- **Horloge** : pas de 1/10 s pour la simulation, programmes exécutés au même pas avec un budget par contexte. On réduit à 1/2 s pour les secteurs sans joueur (§13 et §39).
+- **Intérêt par zone** : chaque joueur reçoit les entités de son secteur et des 8 voisins (un carré 3 × 3), 5 fois par seconde, en différentiel (seulement ce qui a changé). Les monstres lointains ne sont jamais envoyés (§13).
+- **Recherches spatiales** : grille de secteurs de 32 × 32 tuiles. Chaque secteur garde la liste de ses entités (« le monstre le plus proche » ne parcourt que 9 secteurs).
+- **Programmes côté serveur** (§33) : ils continuent si l'onglet du navigateur ralentit. Ils s'arrêtent à la déconnexion, et le personnage quitte le monde.
+
+## 6. Architecture Docker
+
+Même image, une nouvelle cible de lancement :
+
+```yaml
+  rpg:
+    build: {context: ., target: server}
+    command: ["godot", "--headless", "--path", "/game", "--", "--rpg", "--world=main"]
+    environment:
+      DATA_DIR: /data
+      AUTH_URL: http://game:9081/internal/auth   # vérification des jetons par le serveur des comptes
+    volumes: ["./data:/data"]
+    ports: ["127.0.0.1:9082:9082"]               # Apache relaie /rpg-ws
+    stop_grace_period: 30s                       # arrêt propre : sauvegarde complète sur SIGTERM
+    healthcheck: {test: ["CMD", "test", "-f", "/data/rpg/main/alive"], interval: 30s}
+    restart: unless-stopped
+```
+
+**Choix recommandé pour les mondes Classroom** : un seul conteneur `rpg-classes` héberge tous les petits mondes de classe. Chacun a son dossier `/data/rpg/<code_classe>/` et ses règles. Le monde principal reste seul dans son conteneur.
+
+L'autre option, un conteneur lancé à la demande par classe, oblige à donner au serveur de jeu l'accès au socket Docker. C'est un risque de sécurité important, que j'écarte.
+
+- **Comptes centralisés** : le serveur actuel garde `comptes.json` et répond à une route interne `/internal/auth`. Elle n'est accessible que sur le réseau Docker et n'est jamais publiée. Le serveur RPG n'écrit jamais dans le fichier des comptes.
+- **Journaux** : sortie standard, lue par `docker logs`.
+- **Disponibilité** : un fichier `alive` réécrit toutes les 10 s.
+- **Sauvegardes** : copie datée du dossier du monde chaque nuit, 7 copies gardées. La restauration consiste à recopier le dossier puis relancer le conteneur.
+
+## 7. Modèle de données persistantes
+
+```
+/data/rpg/<monde>/
+  monde.json            règles du monde (multiplicateurs), économie des villes, horloge, compteur d'identifiants
+  persos/<id>.json      un fichier par personnage
+  journal.log           une ligne par transaction (or, objet créé, détruit, vendu…) : audit et anti-duplication
+  sauvegardes/AAAA-MM-JJ/
+```
+
+Personnage (§5) :
+
+```json
+{"id": "p17", "compte": "u4", "nom": "Bidule", "couleur": "#4fc3f7", "apparence": {"corps": 2, "yeux": 1, "chapeau": 0},
+ "niveau": 7, "xp": 1820, "sp": 340, "str": 18, "int": 12, "points_libres": 3,
+ "maitrises": {"epee": 7, "feu": 3}, "competences": {"coup_bouclier": 2, "boule_feu": 1},
+ "equipement": {"arme": "o881", "torse": "o902"}, "inventaire": ["o881", "o902", "o950"], "stockage": [], "or": 1530,
+ "objets": {"o950": {"type": "potion_vie_1", "qte": 12}},
+ "montures": [], "familiers": [], "compagnons": [], "metiers": {"marchand": {"niv": 1, "xp": 0}},
+ "metier_actif": "", "quetes": {"q_principale_1": {"etat": "en_cours", "compteurs": {"gloubis": 3}}},
+ "guilde": "", "programmes": {"principal": [], "farming": [], "familier": []},
+ "position": {"monde": "main", "x": 1520, "y": 880, "ville_retour": "ville_1"}, "version": 41}
+```
+
+- **Identifiants persistants** pour personnages, objets et programmes : un compteur par monde, jamais réutilisé (§38).
+- **Écriture sûre** : on écrit dans un fichier temporaire puis on le renomme (atomique). Sauvegarde toutes les 60 s, à la déconnexion et à l'arrêt du conteneur (§5).
+- **Anti-duplication** : un objet n'existe que dans un seul conteneur (sol, inventaire, stockage, équipement). Chaque déplacement d'objet ou d'or passe par une seule fonction `transfert()`, qui vérifie, écrit dans le journal et marque le personnage « à sauvegarder ». Le numéro `version` refuse un fichier plus ancien que celui déjà chargé.
+
+## 8. Monde et secteurs
+
+- Tuiles de 32 px. Secteurs de 32 × 32 tuiles. Première région : 6 × 6 secteurs, soit environ 6 000 px de côté (une ville plus une région de niveaux 1 à 20).
+- Carte décrite dans les données (`rpg/regions/*.json` : biome, routes, zones de monstres, positions des PNJ). Les tuiles sont générées par le code de façon déterministe à partir d'une graine, comme le RTS. Seules les modifications sont stockées.
+- **Client** : charge le secteur courant et ses 8 voisins, précharge l'anneau suivant quand le joueur approche d'un bord, décharge au-delà de 2 secteurs (§13). Dessin par `TileMapLayer` avec un atlas par biome. Les animations ne tournent que pour les entités visibles.
+- **Navigation** : A* par tuile limité à une fenêtre de 3 × 3 secteurs. Pour un long trajet (« aller à la ville 2 »), un graphe des passages entre secteurs donne une suite d'étapes, puis A* local à chaque étape.
+- Donjons : des cartes séparées (instances), chargées par un écran de transition (§19).
+
+## 9. Catalogue des blocs de programmation
+
+Tous les blocs sont disponibles dès le départ (§28). Un bloc dont le prérequis manque renvoie une phrase claire dans la bulle et la console.
+
+| Catégorie | Blocs (premiers à réaliser en gras) |
+|---|---|
+| Déplacement | **aller à x y**, **aller vers [entité]**, **aller à la ville [v]**, aller vers le PNJ [p], suivre, patrouiller, explorer la zone, distance jusqu'à, monter / descendre de monture, se téléporter vers [v] |
+| Combat | **cibler le monstre le plus proche**, cibler le monstre [espèce] / de niveau entre a et b / [champion·géant·unique], **attaquer la cible**, **utiliser la compétence [c]**, compétence [c] prête ?, cible à portée ?, cible hostile ?, arrêter le combat, battre en retraite, protéger / soigner / ressusciter [perso] |
+| Moi | **niveau**, xp, sp, **vie**, **% vie**, mana, **% mana**, STR, INT, points libres, maîtrise de [arbre], effet [e] actif ?, usure de [emplacement] |
+| Inventaire | **places libres**, **nombre de [objet]**, chercher [objet], **ramasser les objets proches [filtre]**, **utiliser [objet]**, équiper / déséquiper, comparer, déposer / retirer du stockage, acheter / vendre [objet] [n], réparer |
+| Progression | **ajouter un point STR / INT**, monter la maîtrise [arbre], apprendre / améliorer [compétence], prérequis de [c] remplis ?, réinitialiser [c] |
+| Alchimie | peut être amélioré ?, niveau +n de [emplacement], chance de réussite, utiliser élixir, utiliser pierre, résultat de la dernière amélioration |
+| Quêtes | quêtes disponibles, accepter, objectif de, progression de, rendre la quête, abandonner |
+| Commerce | villes, prix de [marchandise] à [ville], stock, bénéfice prévu, acheter / vendre marchandise, charger la monture, capacité, étoiles du convoi, chercher chasseur / caravane / voleur, accepter l'escorte |
+| Groupe et compagnons | créer / inviter / accepter / quitter, membres, vie du membre n, membre en difficulté, recruter, ordre au compagnon, lancer / arrêter le programme du compagnon, entrer dans le donjon |
+| Communication | envoyer à [perso / groupe / familier / compagnon], message reçu, valeur du message, événement personnalisé |
+| Événements | démarrage, **niveau gagné**, message reçu, monstre détecté, **attaqué**, **vie sous n %**, mana sous n %, monstre vaincu, objet au sol, **inventaire plein**, plus de potion, équipement abîmé, compétence prête, quête terminée, compagnon en difficulté, voleur détecté, caravane attaquée, monture blessée, arrivée en ville, **mort**, résurrection, action échouée |
+
+Les blocs génériques (contrôle, opérateurs, variables, listes, fonctions, zones, console) viennent du moteur commun.
+
+## 10. Règles de progression (valeurs initiales, toutes dans `rpg/regles.json`)
+
+| Élément | Formule de départ |
+|---|---|
+| XP pour passer du niveau n à n+1 | `round(80 × n^1.9)` : 80 au niveau 1, ≈ 6 300 au niveau 10, ≈ 500 000 au niveau 99 |
+| XP d'un monstre de niveau m | `round(12 × m^1.5)` × variante (normal 1, champion 3, géant 8, unique 40, groupe 5) |
+| Écart de niveau (joueur de niveau p) | XP × `clamp(1 − 0,1 × max(0, p − m − 3), 0,1, 1)` ; monstre beaucoup plus fort : plafonné à ×1,5 |
+| SP d'un monstre | XP ÷ 6 |
+| Points par niveau | 3 à répartir (STR / INT) |
+| Vie | 60 + 12 × niveau + 10 × STR |
+| Mana | 40 + 8 × niveau + 10 × INT |
+| Dégâts physiques / magiques | arme × (1 + STR / 50) ; arme × (1 + INT / 50) |
+| Coup critique / esquive / blocage | 5 % / 3 % / 15 % avec un bouclier (modifiés par l'équipement) |
+| Limite globale de maîtrise | 300 points au total (un arbre plafonne au niveau du personnage) |
+| Mort | perte de 2 % de l'XP du niveau (jamais de perte de niveau), retour en ville |
+| Partage en groupe (§17) | XP répartie selon le niveau² des membres proches (< 600 px) ; un membre de plus de 15 niveaux sous le monstre ne reçoit que 10 % de sa part (anti power-leveling) ; bonus de groupe +10 % par membre |
+| Alchimie (§10) | réussite +1 à +10 : 100, 90, 80, 65, 50, 40, 30, 20, 15, 10 % ; échec à partir de +4 : retour au niveau −1 ; jamais de destruction |
+
+Noms de rareté originaux (§9, à valider) : **Commun, Pétillant, Étoilé, Lunaire, Solaire**.
+
+## 11. Règles commerciales (phase 6)
+
+- Chaque ville a pour chaque marchandise un stock S et une demande D. Prix d'achat = `base × clamp((D / S)^0,5, 0,4, 2,5)`. Les prix sont bornés : jamais nuls, jamais excessifs (§22).
+- Toutes les 5 minutes, S et D reviennent de 5 % vers leurs valeurs d'équilibre (régulation).
+- Étoiles du convoi : `1 + floor(valeur transportée / palier)`, plafonnées à 5. La probabilité d'embuscade et les points d'apparition des voleurs suivent les étoiles.
+- Téléportation refusée avec des marchandises (§12). Les blocs de commerce voient les mêmes prix que la fenêtre de commerce (§22).
+- Bots marchands, chasseurs et voleurs : leurs programmes sont écrits en blocs et tournent dans `RpgVM`, avec les mêmes règles que les joueurs. Leur nombre se règle sur le nombre de joueurs connectés (§23).
+
+## 12. Risques techniques
+
+| Risque | Parade |
+|---|---|
+| Performance du GDScript côté serveur (10 joueurs, 10 compagnons, ~400 monstres, programmes) | Pas de 1/10 s, secteurs vides ralentis, budget d'instructions, grille spatiale. Mesure de la charge dès la phase 2 avec 30 personnages programmés. |
+| Bande passante en WebGL | Intérêt par zone, différentiel, tableaux compacts comme le RTS (`[id, type, x, y, …]`). |
+| Duplication d'objets ou d'or | Fonction unique `transfert()`, journal, écritures atomiques, version des fichiers. |
+| Perte de données lors d'une mise à jour | Sauvegarde complète sur SIGTERM, `stop_grace_period`, sauvegardes datées. |
+| Volume d'images (50 monstres, 10 degrés d'équipement) | Variantes par teinte, taille et accessoire (§14) ; équipement superposé sur la planche du Gloupon ; images générées avec ComfyUI en local. |
+| Ampleur du projet | Tranche verticale d'abord (phases 1 à 3) avant d'étendre le contenu. |
+| Régression du RTS lors de l'extraction de `BlockVM` | `test_rts` et `test_sim` passent avant et après. |
+
+## 13. Plan d'implémentation détaillé
+
+Chaque étape se termine par une version jouable, des tests logiques sans affichage et une publication.
+
+**Phase 1, fondations (en cours de validation)**
+1. Carte « Jeu de rôle » dans le menu, écran vide du mode.
+2. `rpg_data.gd` et `rpg/regles.json` minimal.
+3. `rpg_world.gd` : secteurs, entités, pas fixe, commande `move`, A*.
+4. `rpg_store.gd` : création, chargement et sauvegarde d'un personnage (fichier temporaire puis renommage).
+5. Écran client : création du Gloupon (nom, couleur, apparence), carte par secteurs, déplacement au clic.
+6. Mode solo hors ligne (le monde tourne dans le navigateur, sauvegarde dans `user://`).
+7. `rpg_server.gd` + service Docker `rpg` + vérification des jetons : connexion, déconnexion, retour à la même position.
+
+**Phase 2, premier environnement** : ville 1 (PNJ marchand de potions et téléporteur), région 1 (6 espèces de monstres, variantes champion et géant), combat automatique, XP/SP, STR/INT, inventaire, équipement de degré 1, butin au sol, potions.
+
+**Phase 3, programmation** : extraction de `BlockVM`, `RpgVM`, blocs en gras du §9, événements prioritaires (vie basse → potion → reprise), farming automatique, arbitrage manuel/programme, débogage.
+
+**Phases 4 à 9** : dans l'ordre du cahier des charges. Chacune se termine par ses scénarios du §42.
+
+## 14. Critères de validation
+
+On reprend les scénarios du §42. Chacun devient un test automatique sans affichage, comme `tests/test_rts.gd` : un monde simulé, des commandes, des vérifications. Premiers tests prévus :
+
+- Créer un personnage, le sauvegarder, recharger le monde : position, niveau et inventaire identiques.
+- Arrêter le serveur (SIGTERM) puis le relancer : aucune perte.
+- Un programme seul fait passer un personnage du niveau 1 au niveau 5 (cibler, attaquer, potion sous 30 %, ramasser).
+- Boucle infinie dans un programme : le monde continue.
+- Une déconnexion arrête les programmes : aucune XP gagnée hors connexion.
+- Tenter de vendre deux fois le même objet : refusé.

@@ -1,0 +1,356 @@
+class_name RpgVM
+extends BlockVM
+## Programmes des Gloupons du mode Jeu de role : un contexte par personnage connecte.
+## Les actions passent par RpgWorld.command() avec src = "prog" : memes regles que la souris.
+## Coordonnees des blocs : x vers la droite, y vers le HAUT (0 en bas), comme les autres modes.
+
+var _w: WeakRef
+
+
+func _init(world: RpgWorld) -> void:
+	_w = weakref(world)
+
+
+func world() -> RpgWorld:
+	return _w.get_ref()
+
+
+func _now() -> float:
+	return world().time
+
+
+func _dt() -> float:
+	return RpgWorld.DT
+
+
+func _log(c: Ctx, txt: String, lvl: String) -> void:
+	world().log_to(c.owner, txt, lvl)
+	if lvl == "error" or lvl == "warn":
+		c.errors.append(txt)
+		if c.errors.size() > 20:
+			c.errors.pop_front()
+
+
+# ------------------------------------------------------------ cycle de vie
+
+## Le programme actif du personnage (re)demarre.
+func load_program(cid: String) -> void:
+	var w := world()
+	var e := w.pc(cid)
+	if e == null:
+		return
+	var ch: Dictionary = w.chars[cid]
+	var progs: Dictionary = ch.get("programmes", {})
+	var prog: Array = progs.get(str(ch.get("prog_actif", "principal")), [])
+	if not BlockVM.has_code(prog):
+		ctxs.erase(cid)
+		return
+	var c := make_ctx(cid, cid, e.id, prog)
+	ctxs[cid] = c
+	start(c)
+
+
+func on_join(e: RpgWorld.Ent) -> void:
+	if bool(world().chars[e.cid].get("prog_on", true)):
+		load_program(e.cid)
+
+
+func on_leave(e: RpgWorld.Ent) -> void:
+	ctxs.erase(e.cid)   # deconnexion : le programme s'arrete (pas de jeu hors connexion)
+
+
+func set_running(cid: String, on: bool) -> void:
+	var w := world()
+	if not w.chars.has(cid):
+		return
+	w.chars[cid]["prog_on"] = on
+	if on:
+		load_program(cid)
+	else:
+		ctxs.erase(cid)
+		var e := w.pc(cid)
+		if e != null and not e.dead:
+			w.command(cid, {"k": "stop"})
+
+
+func is_running(cid: String) -> bool:
+	return ctxs.has(cid)
+
+
+func fire(e: RpgWorld.Ent, ev: String, args: Dictionary) -> void:
+	var c: Ctx = ctxs.get(e.cid)
+	if c != null:
+		fire_ctx(c, ev, args)
+
+
+func on_attacked(e: RpgWorld.Ent, by: RpgWorld.Ent) -> void:
+	fire(e, "ev_attacked", {"id": by.id})
+
+
+## Une tache se termine : si c'etait une action manuelle, le programme reprend.
+func on_task_end(e: RpgWorld.Ent, _k: String, _ok: bool) -> void:
+	var c: Ctx = ctxs.get(e.cid)
+	if c != null and c.paused:
+		c.paused = false
+		world().log_to(e.cid, "Action manuelle terminée : mon programme reprend.", "info")
+		fire_ctx(c, "ev_manual", {})
+
+
+## Action manuelle confirmee par le joueur : le programme se met en pause jusqu'a la fin de l'action.
+func pause_for_manual(cid: String) -> void:
+	var c: Ctx = ctxs.get(cid)
+	if c != null:
+		c.paused = true
+
+
+func tick() -> void:
+	var w := world()
+	for cid in ctxs.keys():
+		var c: Ctx = ctxs.get(cid)
+		var e := w.pc(str(cid))
+		if c == null or e == null:
+			continue
+		if e.dead and not c.hats.has("ev_dead"):
+			continue
+		check_threshold(c, "ev_hp_low", e.hp / maxf(1.0, e.hp_max) * 100.0)
+		check_threshold(c, "ev_mp_low", e.mp / maxf(1.0, e.mp_max) * 100.0)
+		if c.paused:
+			continue
+		run_ctx(c)
+
+
+func _save_task(c: Ctx) -> Dictionary:
+	var e: RpgWorld.Ent = world().ents.get(c.eid)
+	if e == null or str(e.task.get("k", "idle")) == "idle":
+		return {}
+	return e.task.duplicate(true)
+
+
+func _restore_task(c: Ctx, task: Dictionary) -> void:
+	var e: RpgWorld.Ent = world().ents.get(c.eid)
+	if e == null or e.dead or str(e.task.get("k", "idle")) != "idle":
+		return
+	var t := task.duplicate(true)
+	t.erase("_dest")
+	t.erase("_fail")
+	if str(t.get("k", "")) == "attack":
+		var o: RpgWorld.Ent = world().ents.get(int(t.get("t", 0)))
+		if o == null or o.dead:
+			return
+	e.task = t
+	e.path = []
+
+
+func _game_wait(c: Ctx, w: Dictionary) -> bool:
+	if str(w["k"]) == "task":
+		var e: RpgWorld.Ent = world().ents.get(c.eid)
+		return e == null or e.dead or str(e.task.get("k", "idle")) == "idle"
+	return true
+
+
+# ------------------------------------------------------------ actions
+
+func _me(c: Ctx) -> RpgWorld.Ent:
+	return world().ents.get(c.eid)
+
+
+## Ordre a mon Gloupon ; wait : le bloc attend la fin de l'action.
+func _do(c: Ctx, t: Dictionary, cmd: Dictionary, wait: bool) -> String:
+	cmd["src"] = "prog"
+	var err := world().command(c.owner, cmd)
+	if err != "":
+		return "yield"
+	if wait:
+		t["wait"] = {"k": "task"}
+	return ""
+
+
+func _wy(v: float) -> float:
+	return world().h * world().tile - v
+
+
+func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
+	var w := world()
+	var me := _me(c)
+	if me == null:
+		return "yield"
+	match str(b["t"]):
+		"say", "say_for":
+			w.say(me, _text(c, p.get("s", "")))
+			if b["t"] == "say_for":
+				me.say_t = _num(c, p.get("n", "2"))
+				t["wait"] = {"k": "time", "t": me.say_t}
+		"g_go_xy":
+			return _do(c, t, {"k": "move", "x": _num(c, p.get("x")), "y": _wy(_num(c, p.get("y")))}, true)
+		"g_go_ent":
+			var o := _ent(c, p.get("id"))
+			if o == null:
+				w.tell(me, "Je ne vois pas le n° %s." % _text(c, p.get("id")), "warn")
+				return "yield"
+			return _do(c, t, {"k": "move", "x": o.pos.x, "y": o.pos.y}, true)
+		"g_go_npc":
+			return _do(c, t, {"k": "talk", "npc": str(p.get("pn", ""))}, true)
+		"g_go_town":
+			var tw := RpgData.town(str(w.chars[c.owner].get("ville_retour", "ville_1")))
+			var pos := w._center(Vector2i(int(tw["x"]), int(tw["y"]) + 2))
+			return _do(c, t, {"k": "move", "x": pos.x, "y": pos.y}, true)
+		"g_stop":
+			return _do(c, t, {"k": "stop"}, false)
+		"g_target_near", "g_target_type", "g_target_lvl":
+			var best := _find_mob(c, me, str(b["t"]), p)
+			c.vars["__cible"] = float(best.id) if best != null else 0.0
+			if best == null:
+				w.tell(me, "Je ne trouve pas de monstre comme ça près d'ici.", "warn")
+		"g_attack":
+			var tid := int(to_num(c.vars.get("__cible", 0.0)))
+			var o: RpgWorld.Ent = w.ents.get(tid)
+			if o == null or o.dead:
+				w.tell(me, "Je n'ai pas de cible : utilise d'abord « cibler ».", "warn")
+				return "yield"
+			return _do(c, t, {"k": "attack", "t": tid}, true)
+		"g_attack_id":
+			return _do(c, t, {"k": "attack", "t": int(_num(c, p.get("id")))}, true)
+		"g_pickup":
+			var d := _find_drop(c, me, str(p.get("fi", "tout")))
+			if d == null:
+				return ""
+			return _do(c, t, {"k": "pickup", "t": d.id}, true)
+		"g_use":
+			var i := w.find_item(c.owner, str(p.get("ob", "")))
+			if i < 0:
+				w.tell(me, "Je n'ai pas de %s." % RpgData.label(str(p.get("ob", ""))), "warn")
+				fire(me, "ev_no_potion", {})
+				return "yield"
+			w.command(c.owner, {"k": "use", "i": i, "src": "prog"})
+		"g_stat":
+			w.command(c.owner, {"k": "stat", "s": str(p.get("ca", "str")), "n": int(_num(c, p.get("n", "1"))), "src": "prog"})
+		"g_buy":
+			w.command(c.owner, {"k": "buy", "it": str(p.get("ob", "")), "n": int(_num(c, p.get("n", "1"))), "src": "prog"})
+		"g_sell_loot":
+			var inv: Array = w.chars[c.owner]["inv"]
+			for i in inv.size():
+				if inv[i] != null and str(RpgData.item(str(inv[i]["id"])).get("type", "")) == "butin":
+					if w.command(c.owner, {"k": "sell", "i": i, "src": "prog"}) != "":
+						break
+		"g_repair":
+			w.command(c.owner, {"k": "repair", "src": "prog"})
+		"g_quest_accept":
+			for q in w.quests_available(c.owner):
+				w.command(c.owner, {"k": "quest_accept", "q": q, "src": "prog"})
+		"g_quest_done":
+			for q in w.quests_ready(c.owner):
+				w.command(c.owner, {"k": "quest_done", "q": q, "src": "prog"})
+		"g_revive":
+			w.command(c.owner, {"k": "respawn", "src": "prog"})
+		_:
+			return "?"
+	return ""
+
+
+func _find_mob(c: Ctx, me: RpgWorld.Ent, kind: String, p: Dictionary) -> RpgWorld.Ent:
+	var w := world()
+	var best: RpgWorld.Ent = null
+	var bd := 900.0
+	var mt := str(p.get("mo", ""))
+	var lo := _num(c, p.get("a", "1"))
+	var hi := _num(c, p.get("b", "100"))
+	for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
+		if o.kind != "mob" or o.dead or w.in_town(o.pos):
+			continue
+		if kind == "g_target_type" and o.type != mt:
+			continue
+		if kind == "g_target_lvl" and (o.level < lo or o.level > hi):
+			continue
+		var d := o.pos.distance_to(me.pos)
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+
+func _drop_ok(d: RpgWorld.Ent, filter: String) -> bool:
+	var id := str(d.item["id"])
+	var it := RpgData.item(id)
+	match filter:
+		"or": return id == "or"
+		"potions": return str(it.get("type", "")) == "potion"
+		"equipement": return str(it.get("type", "")) in ["arme", "armure", "bijou"]
+		"rare": return int(d.item.get("rar", 0)) >= 1
+		"butin": return str(it.get("type", "")) == "butin"
+	return true
+
+
+func _find_drop(c: Ctx, me: RpgWorld.Ent, filter: String) -> RpgWorld.Ent:
+	var best: RpgWorld.Ent = null
+	var bd := 320.0
+	for o: RpgWorld.Ent in world().near_ents(me.pos, 1):
+		if o.kind != "drop" or not _drop_ok(o, filter):
+			continue
+		if o.prio != "" and o.prio != c.owner and world().time < o.prio_t:
+			continue
+		var d := o.pos.distance_to(me.pos)
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+
+## Entite visible (meme zone que moi), sinon null.
+func _ent(c: Ctx, v) -> RpgWorld.Ent:
+	var me := _me(c)
+	var o: RpgWorld.Ent = world().ents.get(int(_num(c, v)))
+	if o == null or me == null or o.pos.distance_to(me.pos) > 1200.0:
+		return null
+	return o
+
+
+# ------------------------------------------------------------ capteurs
+
+func _game_rep(c: Ctx, n: Dictionary) -> Variant:
+	var w := world()
+	var me := _me(c)
+	if me == null:
+		return null
+	var ch: Dictionary = w.chars[c.owner]
+	match str(n.get("t", "")):
+		"g_level": return float(ch["niveau"])
+		"g_hp": return snappedf(me.hp, 1.0)
+		"g_hp_pct": return roundf(me.hp / maxf(1.0, me.hp_max) * 100.0)
+		"g_mp": return snappedf(me.mp, 1.0)
+		"g_mp_pct": return roundf(me.mp / maxf(1.0, me.mp_max) * 100.0)
+		"g_gold": return float(ch["or"])
+		"g_points": return float(ch["points"])
+		"g_sp": return float(ch["sp"])
+		"g_xp_pct": return roundf(float(ch["xp"]) / maxf(1.0, RpgData.xp_need(int(ch["niveau"]))) * 100.0)
+		"g_count": return float(w.count_item(c.owner, str(n.get("ob", ""))))
+		"g_free": return float(w.free_slots(c.owner))
+		"g_target": return to_num(c.vars.get("__cible", 0.0))
+		"g_has_target":
+			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
+			return o != null and not o.dead
+		"g_near_mob":
+			var o := _find_mob(c, me, "g_target_near", {})
+			return float(o.id) if o != null else 0.0
+		"g_dist":
+			var o := _ent(c, n.get("a"))
+			return roundf(o.pos.distance_to(me.pos)) if o != null else -1.0
+		"g_hp_of":
+			var o := _ent(c, n.get("a"))
+			return snappedf(o.hp, 1.0) if o != null else 0.0
+		"g_lvl_of":
+			var o := _ent(c, n.get("a"))
+			return float(o.level) if o != null else 0.0
+		"g_in_town": return w.in_town(me.pos)
+		"g_fighting": return w.time - me.fight_t < 3.0
+		"g_drops":
+			var k := 0
+			for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
+				if o.kind == "drop" and o.pos.distance_to(me.pos) < 320.0:
+					k += 1
+			return float(k)
+		"g_worn": return w.repair_cost(c.owner) > 0
+		"g_x": return roundf(me.pos.x)
+		"g_y": return roundf(w.h * w.tile - me.pos.y)
+		"g_quest_ready": return not w.quests_ready(c.owner).is_empty()
+		"g_dead": return me.dead
+	return null

@@ -1,0 +1,4626 @@
+{
+ "progression": {
+  "niveau_max": 100,
+  "xp_base": 80,
+  "xp_exp": 1.9,
+  "xp_mob_base": 12,
+  "xp_mob_exp": 1.5,
+  "sp_div": 6,
+  "points_par_niveau": 3,
+  "ecart_malus": 0.1,
+  "ecart_libre": 3,
+  "mort_perte_xp": 0.02,
+  "maitrise_totale": 300,
+  "sp_maitrise_base": 40
+ },
+ "stats": {
+  "vie_base": 60,
+  "vie_niveau": 12,
+  "vie_str": 10,
+  "mana_base": 40,
+  "mana_niveau": 8,
+  "mana_int": 10,
+  "str_depart": 10,
+  "int_depart": 10,
+  "critique": 0.05,
+  "esquive": 0.03,
+  "blocage_bouclier": 0.15,
+  "regen_hors_combat": 0.03,
+  "delai_hors_combat": 5.0,
+  "vitesse": 110.0
+ },
+ "variantes": {
+  "normal": {
+   "label": "",
+   "vie": 1.0,
+   "degats": 1.0,
+   "xp": 1.0,
+   "butin": 1.0,
+   "taille": 1.0
+  },
+  "champion": {
+   "label": "Champion",
+   "vie": 2.5,
+   "degats": 1.4,
+   "xp": 3.0,
+   "butin": 2.0,
+   "taille": 1.2
+  },
+  "geant": {
+   "label": "Géant",
+   "vie": 8.0,
+   "degats": 1.8,
+   "xp": 8.0,
+   "butin": 4.0,
+   "taille": 1.6
+  },
+  "unique": {
+   "label": "Unique",
+   "vie": 30.0,
+   "degats": 2.5,
+   "xp": 40.0,
+   "butin": 10.0,
+   "taille": 1.9
+  },
+  "groupe": {
+   "label": "de groupe",
+   "vie": 5.0,
+   "degats": 2.0,
+   "xp": 5.0,
+   "butin": 3.0,
+   "taille": 1.4
+  }
+ },
+ "variante_chance": {
+  "champion": 0.06,
+  "geant": 0.015
+ },
+ "raretes": [
+  {
+   "id": "commun",
+   "label": "Commun",
+   "couleur": "#e0e0e0",
+   "bonus": 0.0
+  },
+  {
+   "id": "petillant",
+   "label": "Pétillant",
+   "couleur": "#64b5f6",
+   "bonus": 0.15
+  },
+  {
+   "id": "etoile",
+   "label": "Étoilé",
+   "couleur": "#ffd54f",
+   "bonus": 0.3
+  },
+  {
+   "id": "lunaire",
+   "label": "Lunaire",
+   "couleur": "#ce93d8",
+   "bonus": 0.5
+  },
+  {
+   "id": "solaire",
+   "label": "Solaire",
+   "couleur": "#ff8a65",
+   "bonus": 0.8
+  }
+ ],
+ "alchimie": {
+  "reussite": [
+   1.0,
+   0.9,
+   0.8,
+   0.65,
+   0.5,
+   0.4,
+   0.3,
+   0.2,
+   0.15,
+   0.1
+  ],
+  "recul_a_partir_de": 4,
+  "bonus_par_niveau": 0.08
+ },
+ "butin": {
+  "duree_sol": 90.0,
+  "priorite": 15.0,
+  "or_par_niveau": 3
+ },
+ "inventaire": {
+  "places": 30,
+  "stockage": 60
+ },
+ "armes": {
+  "epee": {
+   "label": "Épée",
+   "portee": 48,
+   "cadence": 1.1,
+   "degats": 1.0,
+   "magie": 0.0,
+   "arbre": "epee"
+  },
+  "lame": {
+   "label": "Lame",
+   "portee": 52,
+   "cadence": 1.0,
+   "degats": 1.1,
+   "magie": 0.0,
+   "arbre": "epee",
+   "deux_mains": true
+  },
+  "lance": {
+   "label": "Lance",
+   "portee": 70,
+   "cadence": 1.3,
+   "degats": 1.25,
+   "magie": 0.0,
+   "arbre": "lance",
+   "deux_mains": true
+  },
+  "hallebarde": {
+   "label": "Hallebarde",
+   "portee": 75,
+   "cadence": 1.5,
+   "degats": 1.45,
+   "magie": 0.0,
+   "arbre": "lance",
+   "deux_mains": true
+  },
+  "arc": {
+   "label": "Arc",
+   "portee": 260,
+   "cadence": 1.2,
+   "degats": 0.9,
+   "magie": 0.0,
+   "arbre": "archerie",
+   "deux_mains": true
+  },
+  "dagues": {
+   "label": "Dagues",
+   "portee": 40,
+   "cadence": 0.6,
+   "degats": 0.55,
+   "magie": 0.0,
+   "arbre": "dagues",
+   "deux_mains": true
+  },
+  "baton": {
+   "label": "Bâton magique",
+   "portee": 200,
+   "cadence": 1.4,
+   "degats": 0.3,
+   "magie": 1.2,
+   "arbre": "feu",
+   "deux_mains": true
+  },
+  "sceptre": {
+   "label": "Sceptre",
+   "portee": 180,
+   "cadence": 1.1,
+   "degats": 0.3,
+   "magie": 0.9,
+   "arbre": "soins"
+  }
+ },
+ "armures": {
+  "lourde": {
+   "label": "Lourde",
+   "phys": 1.4,
+   "mag": 0.6,
+   "vitesse": 0.92
+  },
+  "intermediaire": {
+   "label": "Intermédiaire",
+   "phys": 1.0,
+   "mag": 1.0,
+   "vitesse": 0.97
+  },
+  "legere": {
+   "label": "Légère",
+   "phys": 0.6,
+   "mag": 1.4,
+   "vitesse": 1.0
+  }
+ },
+ "emplacements": [
+  "casque",
+  "epaules",
+  "torse",
+  "gants",
+  "pantalon",
+  "bottes",
+  "arme",
+  "secondaire",
+  "collier",
+  "boucles",
+  "anneau1",
+  "anneau2"
+ ],
+ "emplacements_labels": {
+  "casque": "Casque",
+  "epaules": "Épaulières",
+  "torse": "Torse",
+  "gants": "Gants",
+  "pantalon": "Pantalon",
+  "bottes": "Bottes",
+  "arme": "Arme",
+  "secondaire": "Bouclier / main gauche",
+  "collier": "Collier",
+  "boucles": "Boucles d'oreilles",
+  "anneau1": "Anneau",
+  "anneau2": "Anneau"
+ },
+ "objets": {
+  "epee_1": {
+   "label": "Épée en bois",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 8.0,
+   "magie": 0.0,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "lame_1": {
+   "label": "Lame en bois",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 8.8,
+   "magie": 0.0,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "lance_1": {
+   "label": "Lance en bois",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 10.0,
+   "magie": 0.0,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "hallebarde_1": {
+   "label": "Hallebarde en bois",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 11.6,
+   "magie": 0.0,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "arc_1": {
+   "label": "Arc en bois",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 7.2,
+   "magie": 0.0,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "dagues_1": {
+   "label": "Dagues en bois",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 4.4,
+   "magie": 0.0,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "baton_1": {
+   "label": "Bâton magique en bois",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 2.4,
+   "magie": 9.6,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "sceptre_1": {
+   "label": "Sceptre en bois",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 1,
+   "niveau": 1,
+   "degats": 2.4,
+   "magie": 7.2,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "casque_lourde_1": {
+   "label": "Bonnet lourde en bois",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 5.0,
+   "def_mag": 2.2,
+   "prix": 7,
+   "durabilite": 70
+  },
+  "epaules_lourde_1": {
+   "label": "Épaulières lourde en bois",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 4.2,
+   "def_mag": 1.8,
+   "prix": 6,
+   "durabilite": 70
+  },
+  "torse_lourde_1": {
+   "label": "Plastron lourde en bois",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 12.6,
+   "def_mag": 5.4,
+   "prix": 18,
+   "durabilite": 70
+  },
+  "gants_lourde_1": {
+   "label": "Gants lourde en bois",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 4.2,
+   "def_mag": 1.8,
+   "prix": 6,
+   "durabilite": 70
+  },
+  "pantalon_lourde_1": {
+   "label": "Jambières lourde en bois",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 9.2,
+   "def_mag": 4.0,
+   "prix": 13,
+   "durabilite": 70
+  },
+  "bottes_lourde_1": {
+   "label": "Bottes lourde en bois",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 6.7,
+   "def_mag": 2.9,
+   "prix": 9,
+   "durabilite": 70
+  },
+  "casque_intermediaire_1": {
+   "label": "Bonnet intermédiaire en bois",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 3.6,
+   "def_mag": 3.6,
+   "prix": 7,
+   "durabilite": 70
+  },
+  "epaules_intermediaire_1": {
+   "label": "Épaulières intermédiaire en bois",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 3.0,
+   "def_mag": 3.0,
+   "prix": 6,
+   "durabilite": 70
+  },
+  "torse_intermediaire_1": {
+   "label": "Plastron intermédiaire en bois",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 9.0,
+   "def_mag": 9.0,
+   "prix": 18,
+   "durabilite": 70
+  },
+  "gants_intermediaire_1": {
+   "label": "Gants intermédiaire en bois",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 3.0,
+   "def_mag": 3.0,
+   "prix": 6,
+   "durabilite": 70
+  },
+  "pantalon_intermediaire_1": {
+   "label": "Jambières intermédiaire en bois",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 6.6,
+   "def_mag": 6.6,
+   "prix": 13,
+   "durabilite": 70
+  },
+  "bottes_intermediaire_1": {
+   "label": "Bottes intermédiaire en bois",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 4.8,
+   "def_mag": 4.8,
+   "prix": 9,
+   "durabilite": 70
+  },
+  "casque_legere_1": {
+   "label": "Bonnet légère en bois",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 2.2,
+   "def_mag": 5.0,
+   "prix": 7,
+   "durabilite": 70
+  },
+  "epaules_legere_1": {
+   "label": "Épaulières légère en bois",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 1.8,
+   "def_mag": 4.2,
+   "prix": 6,
+   "durabilite": 70
+  },
+  "torse_legere_1": {
+   "label": "Plastron légère en bois",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 5.4,
+   "def_mag": 12.6,
+   "prix": 18,
+   "durabilite": 70
+  },
+  "gants_legere_1": {
+   "label": "Gants légère en bois",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 1.8,
+   "def_mag": 4.2,
+   "prix": 6,
+   "durabilite": 70
+  },
+  "pantalon_legere_1": {
+   "label": "Jambières légère en bois",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 4.0,
+   "def_mag": 9.2,
+   "prix": 13,
+   "durabilite": 70
+  },
+  "bottes_legere_1": {
+   "label": "Bottes légère en bois",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 2.9,
+   "def_mag": 6.7,
+   "prix": 9,
+   "durabilite": 70
+  },
+  "bouclier_1": {
+   "label": "Bouclier en bois",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 1,
+   "niveau": 1,
+   "def_phys": 9.0,
+   "def_mag": 4.0,
+   "blocage": true,
+   "prix": 40,
+   "durabilite": 70
+  },
+  "collier_1": {
+   "label": "Collier en bois",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 1,
+   "niveau": 1,
+   "def_mag": 5.0,
+   "prix": 24
+  },
+  "boucles_1": {
+   "label": "Boucles d'oreilles en bois",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 1,
+   "niveau": 1,
+   "def_mag": 5.0,
+   "prix": 24
+  },
+  "anneau_1": {
+   "label": "Anneau en bois",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 1,
+   "niveau": 1,
+   "def_mag": 5.0,
+   "prix": 24
+  },
+  "elixir_arme_1": {
+   "label": "Élixir d'arme (degré 1)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 1,
+   "prix": 60,
+   "pile": 50
+  },
+  "elixir_armure_1": {
+   "label": "Élixir d'armure (degré 1)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 1,
+   "prix": 50,
+   "pile": 50
+  },
+  "elixir_bijou_1": {
+   "label": "Élixir de bijou (degré 1)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 1,
+   "prix": 50,
+   "pile": 50
+  },
+  "epee_2": {
+   "label": "Épée en cuivre",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 20.4,
+   "magie": 0.0,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "lame_2": {
+   "label": "Lame en cuivre",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 22.4,
+   "magie": 0.0,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "lance_2": {
+   "label": "Lance en cuivre",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 25.5,
+   "magie": 0.0,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "hallebarde_2": {
+   "label": "Hallebarde en cuivre",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 29.6,
+   "magie": 0.0,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "arc_2": {
+   "label": "Arc en cuivre",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 18.4,
+   "magie": 0.0,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "dagues_2": {
+   "label": "Dagues en cuivre",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 11.2,
+   "magie": 0.0,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "baton_2": {
+   "label": "Bâton magique en cuivre",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 6.1,
+   "magie": 24.5,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "sceptre_2": {
+   "label": "Sceptre en cuivre",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 2,
+   "niveau": 11,
+   "degats": 6.1,
+   "magie": 18.4,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "casque_lourde_2": {
+   "label": "Bonnet lourde en cuivre",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 12.4,
+   "def_mag": 5.3,
+   "prix": 32,
+   "durabilite": 80
+  },
+  "epaules_lourde_2": {
+   "label": "Épaulières lourde en cuivre",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 10.3,
+   "def_mag": 4.4,
+   "prix": 27,
+   "durabilite": 80
+  },
+  "torse_lourde_2": {
+   "label": "Plastron lourde en cuivre",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 31.0,
+   "def_mag": 13.3,
+   "prix": 82,
+   "durabilite": 80
+  },
+  "gants_lourde_2": {
+   "label": "Gants lourde en cuivre",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 10.3,
+   "def_mag": 4.4,
+   "prix": 27,
+   "durabilite": 80
+  },
+  "pantalon_lourde_2": {
+   "label": "Jambières lourde en cuivre",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 22.8,
+   "def_mag": 9.8,
+   "prix": 60,
+   "durabilite": 80
+  },
+  "bottes_lourde_2": {
+   "label": "Bottes lourde en cuivre",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 16.5,
+   "def_mag": 7.1,
+   "prix": 43,
+   "durabilite": 80
+  },
+  "casque_intermediaire_2": {
+   "label": "Bonnet intermédiaire en cuivre",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 8.9,
+   "def_mag": 8.9,
+   "prix": 32,
+   "durabilite": 80
+  },
+  "epaules_intermediaire_2": {
+   "label": "Épaulières intermédiaire en cuivre",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 7.4,
+   "def_mag": 7.4,
+   "prix": 27,
+   "durabilite": 80
+  },
+  "torse_intermediaire_2": {
+   "label": "Plastron intermédiaire en cuivre",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 22.2,
+   "def_mag": 22.2,
+   "prix": 82,
+   "durabilite": 80
+  },
+  "gants_intermediaire_2": {
+   "label": "Gants intermédiaire en cuivre",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 7.4,
+   "def_mag": 7.4,
+   "prix": 27,
+   "durabilite": 80
+  },
+  "pantalon_intermediaire_2": {
+   "label": "Jambières intermédiaire en cuivre",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 16.3,
+   "def_mag": 16.3,
+   "prix": 60,
+   "durabilite": 80
+  },
+  "bottes_intermediaire_2": {
+   "label": "Bottes intermédiaire en cuivre",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 11.8,
+   "def_mag": 11.8,
+   "prix": 43,
+   "durabilite": 80
+  },
+  "casque_legere_2": {
+   "label": "Bonnet légère en cuivre",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 5.3,
+   "def_mag": 12.4,
+   "prix": 32,
+   "durabilite": 80
+  },
+  "epaules_legere_2": {
+   "label": "Épaulières légère en cuivre",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 4.4,
+   "def_mag": 10.3,
+   "prix": 27,
+   "durabilite": 80
+  },
+  "torse_legere_2": {
+   "label": "Plastron légère en cuivre",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 13.3,
+   "def_mag": 31.0,
+   "prix": 82,
+   "durabilite": 80
+  },
+  "gants_legere_2": {
+   "label": "Gants légère en cuivre",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 4.4,
+   "def_mag": 10.3,
+   "prix": 27,
+   "durabilite": 80
+  },
+  "pantalon_legere_2": {
+   "label": "Jambières légère en cuivre",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 9.8,
+   "def_mag": 22.8,
+   "prix": 60,
+   "durabilite": 80
+  },
+  "bottes_legere_2": {
+   "label": "Bottes légère en cuivre",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 7.1,
+   "def_mag": 16.5,
+   "prix": 43,
+   "durabilite": 80
+  },
+  "bouclier_2": {
+   "label": "Bouclier en cuivre",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 2,
+   "niveau": 11,
+   "def_phys": 22.2,
+   "def_mag": 9.8,
+   "blocage": true,
+   "prix": 183,
+   "durabilite": 80
+  },
+  "collier_2": {
+   "label": "Collier en cuivre",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 2,
+   "niveau": 11,
+   "def_mag": 12.3,
+   "prix": 109
+  },
+  "boucles_2": {
+   "label": "Boucles d'oreilles en cuivre",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 2,
+   "niveau": 11,
+   "def_mag": 12.3,
+   "prix": 109
+  },
+  "anneau_2": {
+   "label": "Anneau en cuivre",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 2,
+   "niveau": 11,
+   "def_mag": 12.3,
+   "prix": 109
+  },
+  "elixir_arme_2": {
+   "label": "Élixir d'arme (degré 2)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 2,
+   "prix": 120,
+   "pile": 50
+  },
+  "elixir_armure_2": {
+   "label": "Élixir d'armure (degré 2)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 2,
+   "prix": 100,
+   "pile": 50
+  },
+  "elixir_bijou_2": {
+   "label": "Élixir de bijou (degré 2)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 2,
+   "prix": 100,
+   "pile": 50
+  },
+  "epee_3": {
+   "label": "Épée en bronze",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 35.3,
+   "magie": 0.0,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "lame_3": {
+   "label": "Lame en bronze",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 38.8,
+   "magie": 0.0,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "lance_3": {
+   "label": "Lance en bronze",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 44.1,
+   "magie": 0.0,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "hallebarde_3": {
+   "label": "Hallebarde en bronze",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 51.1,
+   "magie": 0.0,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "arc_3": {
+   "label": "Arc en bronze",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 31.7,
+   "magie": 0.0,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "dagues_3": {
+   "label": "Dagues en bronze",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 19.4,
+   "magie": 0.0,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "baton_3": {
+   "label": "Bâton magique en bronze",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 10.6,
+   "magie": 42.3,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "sceptre_3": {
+   "label": "Sceptre en bronze",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 3,
+   "niveau": 21,
+   "degats": 10.6,
+   "magie": 31.7,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "casque_lourde_3": {
+   "label": "Bonnet lourde en bronze",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 21.0,
+   "def_mag": 9.0,
+   "prix": 80,
+   "durabilite": 90
+  },
+  "epaules_lourde_3": {
+   "label": "Épaulières lourde en bronze",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 17.5,
+   "def_mag": 7.5,
+   "prix": 67,
+   "durabilite": 90
+  },
+  "torse_lourde_3": {
+   "label": "Plastron lourde en bronze",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 52.6,
+   "def_mag": 22.5,
+   "prix": 201,
+   "durabilite": 90
+  },
+  "gants_lourde_3": {
+   "label": "Gants lourde en bronze",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 17.5,
+   "def_mag": 7.5,
+   "prix": 67,
+   "durabilite": 90
+  },
+  "pantalon_lourde_3": {
+   "label": "Jambières lourde en bronze",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 38.5,
+   "def_mag": 16.5,
+   "prix": 147,
+   "durabilite": 90
+  },
+  "bottes_lourde_3": {
+   "label": "Bottes lourde en bronze",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 28.0,
+   "def_mag": 12.0,
+   "prix": 107,
+   "durabilite": 90
+  },
+  "casque_intermediaire_3": {
+   "label": "Bonnet intermédiaire en bronze",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 15.0,
+   "def_mag": 15.0,
+   "prix": 80,
+   "durabilite": 90
+  },
+  "epaules_intermediaire_3": {
+   "label": "Épaulières intermédiaire en bronze",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 12.5,
+   "def_mag": 12.5,
+   "prix": 67,
+   "durabilite": 90
+  },
+  "torse_intermediaire_3": {
+   "label": "Plastron intermédiaire en bronze",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 37.5,
+   "def_mag": 37.5,
+   "prix": 201,
+   "durabilite": 90
+  },
+  "gants_intermediaire_3": {
+   "label": "Gants intermédiaire en bronze",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 12.5,
+   "def_mag": 12.5,
+   "prix": 67,
+   "durabilite": 90
+  },
+  "pantalon_intermediaire_3": {
+   "label": "Jambières intermédiaire en bronze",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 27.5,
+   "def_mag": 27.5,
+   "prix": 147,
+   "durabilite": 90
+  },
+  "bottes_intermediaire_3": {
+   "label": "Bottes intermédiaire en bronze",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 20.0,
+   "def_mag": 20.0,
+   "prix": 107,
+   "durabilite": 90
+  },
+  "casque_legere_3": {
+   "label": "Bonnet légère en bronze",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 9.0,
+   "def_mag": 21.0,
+   "prix": 80,
+   "durabilite": 90
+  },
+  "epaules_legere_3": {
+   "label": "Épaulières légère en bronze",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 7.5,
+   "def_mag": 17.5,
+   "prix": 67,
+   "durabilite": 90
+  },
+  "torse_legere_3": {
+   "label": "Plastron légère en bronze",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 22.5,
+   "def_mag": 52.6,
+   "prix": 201,
+   "durabilite": 90
+  },
+  "gants_legere_3": {
+   "label": "Gants légère en bronze",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 7.5,
+   "def_mag": 17.5,
+   "prix": 67,
+   "durabilite": 90
+  },
+  "pantalon_legere_3": {
+   "label": "Jambières légère en bronze",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 16.5,
+   "def_mag": 38.5,
+   "prix": 147,
+   "durabilite": 90
+  },
+  "bottes_legere_3": {
+   "label": "Bottes légère en bronze",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 12.0,
+   "def_mag": 28.0,
+   "prix": 107,
+   "durabilite": 90
+  },
+  "bouclier_3": {
+   "label": "Bouclier en bronze",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 3,
+   "niveau": 21,
+   "def_phys": 37.5,
+   "def_mag": 16.7,
+   "blocage": true,
+   "prix": 448,
+   "durabilite": 90
+  },
+  "collier_3": {
+   "label": "Collier en bronze",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 3,
+   "niveau": 21,
+   "def_mag": 20.9,
+   "prix": 268
+  },
+  "boucles_3": {
+   "label": "Boucles d'oreilles en bronze",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 3,
+   "niveau": 21,
+   "def_mag": 20.9,
+   "prix": 268
+  },
+  "anneau_3": {
+   "label": "Anneau en bronze",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 3,
+   "niveau": 21,
+   "def_mag": 20.9,
+   "prix": 268
+  },
+  "elixir_arme_3": {
+   "label": "Élixir d'arme (degré 3)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 3,
+   "prix": 180,
+   "pile": 50
+  },
+  "elixir_armure_3": {
+   "label": "Élixir d'armure (degré 3)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 3,
+   "prix": 150,
+   "pile": 50
+  },
+  "elixir_bijou_3": {
+   "label": "Élixir de bijou (degré 3)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 3,
+   "prix": 150,
+   "pile": 50
+  },
+  "epee_4": {
+   "label": "Épée en fer",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 52.0,
+   "magie": 0.0,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "lame_4": {
+   "label": "Lame en fer",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 57.2,
+   "magie": 0.0,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "lance_4": {
+   "label": "Lance en fer",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 65.0,
+   "magie": 0.0,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "hallebarde_4": {
+   "label": "Hallebarde en fer",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 75.4,
+   "magie": 0.0,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "arc_4": {
+   "label": "Arc en fer",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 46.8,
+   "magie": 0.0,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "dagues_4": {
+   "label": "Dagues en fer",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 28.6,
+   "magie": 0.0,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "baton_4": {
+   "label": "Bâton magique en fer",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 15.6,
+   "magie": 62.4,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "sceptre_4": {
+   "label": "Sceptre en fer",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 4,
+   "niveau": 31,
+   "degats": 15.6,
+   "magie": 46.8,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "casque_lourde_4": {
+   "label": "Bonnet lourde en fer",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 30.6,
+   "def_mag": 13.1,
+   "prix": 151,
+   "durabilite": 100
+  },
+  "epaules_lourde_4": {
+   "label": "Épaulières lourde en fer",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 25.5,
+   "def_mag": 10.9,
+   "prix": 126,
+   "durabilite": 100
+  },
+  "torse_lourde_4": {
+   "label": "Plastron lourde en fer",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 76.4,
+   "def_mag": 32.7,
+   "prix": 379,
+   "durabilite": 100
+  },
+  "gants_lourde_4": {
+   "label": "Gants lourde en fer",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 25.5,
+   "def_mag": 10.9,
+   "prix": 126,
+   "durabilite": 100
+  },
+  "pantalon_lourde_4": {
+   "label": "Jambières lourde en fer",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 56.0,
+   "def_mag": 24.0,
+   "prix": 278,
+   "durabilite": 100
+  },
+  "bottes_lourde_4": {
+   "label": "Bottes lourde en fer",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 40.7,
+   "def_mag": 17.5,
+   "prix": 202,
+   "durabilite": 100
+  },
+  "casque_intermediaire_4": {
+   "label": "Bonnet intermédiaire en fer",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 21.8,
+   "def_mag": 21.8,
+   "prix": 151,
+   "durabilite": 100
+  },
+  "epaules_intermediaire_4": {
+   "label": "Épaulières intermédiaire en fer",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 18.2,
+   "def_mag": 18.2,
+   "prix": 126,
+   "durabilite": 100
+  },
+  "torse_intermediaire_4": {
+   "label": "Plastron intermédiaire en fer",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 54.6,
+   "def_mag": 54.6,
+   "prix": 379,
+   "durabilite": 100
+  },
+  "gants_intermediaire_4": {
+   "label": "Gants intermédiaire en fer",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 18.2,
+   "def_mag": 18.2,
+   "prix": 126,
+   "durabilite": 100
+  },
+  "pantalon_intermediaire_4": {
+   "label": "Jambières intermédiaire en fer",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 40.0,
+   "def_mag": 40.0,
+   "prix": 278,
+   "durabilite": 100
+  },
+  "bottes_intermediaire_4": {
+   "label": "Bottes intermédiaire en fer",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 29.1,
+   "def_mag": 29.1,
+   "prix": 202,
+   "durabilite": 100
+  },
+  "casque_legere_4": {
+   "label": "Bonnet légère en fer",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 13.1,
+   "def_mag": 30.6,
+   "prix": 151,
+   "durabilite": 100
+  },
+  "epaules_legere_4": {
+   "label": "Épaulières légère en fer",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 10.9,
+   "def_mag": 25.5,
+   "prix": 126,
+   "durabilite": 100
+  },
+  "torse_legere_4": {
+   "label": "Plastron légère en fer",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 32.7,
+   "def_mag": 76.4,
+   "prix": 379,
+   "durabilite": 100
+  },
+  "gants_legere_4": {
+   "label": "Gants légère en fer",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 10.9,
+   "def_mag": 25.5,
+   "prix": 126,
+   "durabilite": 100
+  },
+  "pantalon_legere_4": {
+   "label": "Jambières légère en fer",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 24.0,
+   "def_mag": 56.0,
+   "prix": 278,
+   "durabilite": 100
+  },
+  "bottes_legere_4": {
+   "label": "Bottes légère en fer",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 17.5,
+   "def_mag": 40.7,
+   "prix": 202,
+   "durabilite": 100
+  },
+  "bouclier_4": {
+   "label": "Bouclier en fer",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 4,
+   "niveau": 31,
+   "def_phys": 54.6,
+   "def_mag": 24.3,
+   "blocage": true,
+   "prix": 844,
+   "durabilite": 100
+  },
+  "collier_4": {
+   "label": "Collier en fer",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 4,
+   "niveau": 31,
+   "def_mag": 30.3,
+   "prix": 506
+  },
+  "boucles_4": {
+   "label": "Boucles d'oreilles en fer",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 4,
+   "niveau": 31,
+   "def_mag": 30.3,
+   "prix": 506
+  },
+  "anneau_4": {
+   "label": "Anneau en fer",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 4,
+   "niveau": 31,
+   "def_mag": 30.3,
+   "prix": 506
+  },
+  "elixir_arme_4": {
+   "label": "Élixir d'arme (degré 4)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 4,
+   "prix": 240,
+   "pile": 50
+  },
+  "elixir_armure_4": {
+   "label": "Élixir d'armure (degré 4)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 4,
+   "prix": 200,
+   "pile": 50
+  },
+  "elixir_bijou_4": {
+   "label": "Élixir de bijou (degré 4)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 4,
+   "prix": 200,
+   "pile": 50
+  },
+  "epee_5": {
+   "label": "Épée en acier",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 70.3,
+   "magie": 0.0,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "lame_5": {
+   "label": "Lame en acier",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 77.3,
+   "magie": 0.0,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "lance_5": {
+   "label": "Lance en acier",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 87.8,
+   "magie": 0.0,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "hallebarde_5": {
+   "label": "Hallebarde en acier",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 101.9,
+   "magie": 0.0,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "arc_5": {
+   "label": "Arc en acier",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 63.2,
+   "magie": 0.0,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "dagues_5": {
+   "label": "Dagues en acier",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 38.6,
+   "magie": 0.0,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "baton_5": {
+   "label": "Bâton magique en acier",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 21.1,
+   "magie": 84.3,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "sceptre_5": {
+   "label": "Sceptre en acier",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 5,
+   "niveau": 41,
+   "degats": 21.1,
+   "magie": 63.2,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "casque_lourde_5": {
+   "label": "Bonnet lourde en acier",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 40.8,
+   "def_mag": 17.5,
+   "prix": 248,
+   "durabilite": 110
+  },
+  "epaules_lourde_5": {
+   "label": "Épaulières lourde en acier",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 34.0,
+   "def_mag": 14.6,
+   "prix": 206,
+   "durabilite": 110
+  },
+  "torse_lourde_5": {
+   "label": "Plastron lourde en acier",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 102.1,
+   "def_mag": 43.8,
+   "prix": 620,
+   "durabilite": 110
+  },
+  "gants_lourde_5": {
+   "label": "Gants lourde en acier",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 34.0,
+   "def_mag": 14.6,
+   "prix": 206,
+   "durabilite": 110
+  },
+  "pantalon_lourde_5": {
+   "label": "Jambières lourde en acier",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 74.9,
+   "def_mag": 32.1,
+   "prix": 455,
+   "durabilite": 110
+  },
+  "bottes_lourde_5": {
+   "label": "Bottes lourde en acier",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 54.5,
+   "def_mag": 23.3,
+   "prix": 330,
+   "durabilite": 110
+  },
+  "casque_intermediaire_5": {
+   "label": "Bonnet intermédiaire en acier",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 29.2,
+   "def_mag": 29.2,
+   "prix": 248,
+   "durabilite": 110
+  },
+  "epaules_intermediaire_5": {
+   "label": "Épaulières intermédiaire en acier",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 24.3,
+   "def_mag": 24.3,
+   "prix": 206,
+   "durabilite": 110
+  },
+  "torse_intermediaire_5": {
+   "label": "Plastron intermédiaire en acier",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 72.9,
+   "def_mag": 72.9,
+   "prix": 620,
+   "durabilite": 110
+  },
+  "gants_intermediaire_5": {
+   "label": "Gants intermédiaire en acier",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 24.3,
+   "def_mag": 24.3,
+   "prix": 206,
+   "durabilite": 110
+  },
+  "pantalon_intermediaire_5": {
+   "label": "Jambières intermédiaire en acier",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 53.5,
+   "def_mag": 53.5,
+   "prix": 455,
+   "durabilite": 110
+  },
+  "bottes_intermediaire_5": {
+   "label": "Bottes intermédiaire en acier",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 38.9,
+   "def_mag": 38.9,
+   "prix": 330,
+   "durabilite": 110
+  },
+  "casque_legere_5": {
+   "label": "Bonnet légère en acier",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 17.5,
+   "def_mag": 40.8,
+   "prix": 248,
+   "durabilite": 110
+  },
+  "epaules_legere_5": {
+   "label": "Épaulières légère en acier",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 14.6,
+   "def_mag": 34.0,
+   "prix": 206,
+   "durabilite": 110
+  },
+  "torse_legere_5": {
+   "label": "Plastron légère en acier",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 43.8,
+   "def_mag": 102.1,
+   "prix": 620,
+   "durabilite": 110
+  },
+  "gants_legere_5": {
+   "label": "Gants légère en acier",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 14.6,
+   "def_mag": 34.0,
+   "prix": 206,
+   "durabilite": 110
+  },
+  "pantalon_legere_5": {
+   "label": "Jambières légère en acier",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 32.1,
+   "def_mag": 74.9,
+   "prix": 455,
+   "durabilite": 110
+  },
+  "bottes_legere_5": {
+   "label": "Bottes légère en acier",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 23.3,
+   "def_mag": 54.5,
+   "prix": 330,
+   "durabilite": 110
+  },
+  "bouclier_5": {
+   "label": "Bouclier en acier",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 5,
+   "niveau": 41,
+   "def_phys": 72.9,
+   "def_mag": 32.4,
+   "blocage": true,
+   "prix": 1379,
+   "durabilite": 110
+  },
+  "collier_5": {
+   "label": "Collier en acier",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 5,
+   "niveau": 41,
+   "def_mag": 40.5,
+   "prix": 827
+  },
+  "boucles_5": {
+   "label": "Boucles d'oreilles en acier",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 5,
+   "niveau": 41,
+   "def_mag": 40.5,
+   "prix": 827
+  },
+  "anneau_5": {
+   "label": "Anneau en acier",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 5,
+   "niveau": 41,
+   "def_mag": 40.5,
+   "prix": 827
+  },
+  "elixir_arme_5": {
+   "label": "Élixir d'arme (degré 5)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 5,
+   "prix": 300,
+   "pile": 50
+  },
+  "elixir_armure_5": {
+   "label": "Élixir d'armure (degré 5)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 5,
+   "prix": 250,
+   "pile": 50
+  },
+  "elixir_bijou_5": {
+   "label": "Élixir de bijou (degré 5)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 5,
+   "prix": 250,
+   "pile": 50
+  },
+  "epee_6": {
+   "label": "Épée en argent",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 89.9,
+   "magie": 0.0,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "lame_6": {
+   "label": "Lame en argent",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 98.9,
+   "magie": 0.0,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "lance_6": {
+   "label": "Lance en argent",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 112.3,
+   "magie": 0.0,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "hallebarde_6": {
+   "label": "Hallebarde en argent",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 130.3,
+   "magie": 0.0,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "arc_6": {
+   "label": "Arc en argent",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 80.9,
+   "magie": 0.0,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "dagues_6": {
+   "label": "Dagues en argent",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 49.4,
+   "magie": 0.0,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "baton_6": {
+   "label": "Bâton magique en argent",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 27.0,
+   "magie": 107.8,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "sceptre_6": {
+   "label": "Sceptre en argent",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 6,
+   "niveau": 51,
+   "degats": 27.0,
+   "magie": 80.9,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "casque_lourde_6": {
+   "label": "Bonnet lourde en argent",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 51.8,
+   "def_mag": 22.2,
+   "prix": 370,
+   "durabilite": 120
+  },
+  "epaules_lourde_6": {
+   "label": "Épaulières lourde en argent",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 43.1,
+   "def_mag": 18.5,
+   "prix": 309,
+   "durabilite": 120
+  },
+  "torse_lourde_6": {
+   "label": "Plastron lourde en argent",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 129.4,
+   "def_mag": 55.5,
+   "prix": 927,
+   "durabilite": 120
+  },
+  "gants_lourde_6": {
+   "label": "Gants lourde en argent",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 43.1,
+   "def_mag": 18.5,
+   "prix": 309,
+   "durabilite": 120
+  },
+  "pantalon_lourde_6": {
+   "label": "Jambières lourde en argent",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 94.9,
+   "def_mag": 40.7,
+   "prix": 679,
+   "durabilite": 120
+  },
+  "bottes_lourde_6": {
+   "label": "Bottes lourde en argent",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 69.0,
+   "def_mag": 29.6,
+   "prix": 494,
+   "durabilite": 120
+  },
+  "casque_intermediaire_6": {
+   "label": "Bonnet intermédiaire en argent",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 37.0,
+   "def_mag": 37.0,
+   "prix": 370,
+   "durabilite": 120
+  },
+  "epaules_intermediaire_6": {
+   "label": "Épaulières intermédiaire en argent",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 30.8,
+   "def_mag": 30.8,
+   "prix": 309,
+   "durabilite": 120
+  },
+  "torse_intermediaire_6": {
+   "label": "Plastron intermédiaire en argent",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 92.4,
+   "def_mag": 92.4,
+   "prix": 927,
+   "durabilite": 120
+  },
+  "gants_intermediaire_6": {
+   "label": "Gants intermédiaire en argent",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 30.8,
+   "def_mag": 30.8,
+   "prix": 309,
+   "durabilite": 120
+  },
+  "pantalon_intermediaire_6": {
+   "label": "Jambières intermédiaire en argent",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 67.8,
+   "def_mag": 67.8,
+   "prix": 679,
+   "durabilite": 120
+  },
+  "bottes_intermediaire_6": {
+   "label": "Bottes intermédiaire en argent",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 49.3,
+   "def_mag": 49.3,
+   "prix": 494,
+   "durabilite": 120
+  },
+  "casque_legere_6": {
+   "label": "Bonnet légère en argent",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 22.2,
+   "def_mag": 51.8,
+   "prix": 370,
+   "durabilite": 120
+  },
+  "epaules_legere_6": {
+   "label": "Épaulières légère en argent",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 18.5,
+   "def_mag": 43.1,
+   "prix": 309,
+   "durabilite": 120
+  },
+  "torse_legere_6": {
+   "label": "Plastron légère en argent",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 55.5,
+   "def_mag": 129.4,
+   "prix": 927,
+   "durabilite": 120
+  },
+  "gants_legere_6": {
+   "label": "Gants légère en argent",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 18.5,
+   "def_mag": 43.1,
+   "prix": 309,
+   "durabilite": 120
+  },
+  "pantalon_legere_6": {
+   "label": "Jambières légère en argent",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 40.7,
+   "def_mag": 94.9,
+   "prix": 679,
+   "durabilite": 120
+  },
+  "bottes_legere_6": {
+   "label": "Bottes légère en argent",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 29.6,
+   "def_mag": 69.0,
+   "prix": 494,
+   "durabilite": 120
+  },
+  "bouclier_6": {
+   "label": "Bouclier en argent",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 6,
+   "niveau": 51,
+   "def_phys": 92.4,
+   "def_mag": 41.1,
+   "blocage": true,
+   "prix": 2060,
+   "durabilite": 120
+  },
+  "collier_6": {
+   "label": "Collier en argent",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 6,
+   "niveau": 51,
+   "def_mag": 51.4,
+   "prix": 1236
+  },
+  "boucles_6": {
+   "label": "Boucles d'oreilles en argent",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 6,
+   "niveau": 51,
+   "def_mag": 51.4,
+   "prix": 1236
+  },
+  "anneau_6": {
+   "label": "Anneau en argent",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 6,
+   "niveau": 51,
+   "def_mag": 51.4,
+   "prix": 1236
+  },
+  "elixir_arme_6": {
+   "label": "Élixir d'arme (degré 6)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 6,
+   "prix": 360,
+   "pile": 50
+  },
+  "elixir_armure_6": {
+   "label": "Élixir d'armure (degré 6)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 6,
+   "prix": 300,
+   "pile": 50
+  },
+  "elixir_bijou_6": {
+   "label": "Élixir de bijou (degré 6)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 6,
+   "prix": 300,
+   "pile": 50
+  },
+  "epee_7": {
+   "label": "Épée en cristal",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 110.7,
+   "magie": 0.0,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "lame_7": {
+   "label": "Lame en cristal",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 121.7,
+   "magie": 0.0,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "lance_7": {
+   "label": "Lance en cristal",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 138.3,
+   "magie": 0.0,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "hallebarde_7": {
+   "label": "Hallebarde en cristal",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 160.5,
+   "magie": 0.0,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "arc_7": {
+   "label": "Arc en cristal",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 99.6,
+   "magie": 0.0,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "dagues_7": {
+   "label": "Dagues en cristal",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 60.9,
+   "magie": 0.0,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "baton_7": {
+   "label": "Bâton magique en cristal",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 33.2,
+   "magie": 132.8,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "sceptre_7": {
+   "label": "Sceptre en cristal",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 7,
+   "niveau": 61,
+   "degats": 33.2,
+   "magie": 99.6,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "casque_lourde_7": {
+   "label": "Bonnet lourde en cristal",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 63.2,
+   "def_mag": 27.1,
+   "prix": 520,
+   "durabilite": 130
+  },
+  "epaules_lourde_7": {
+   "label": "Épaulières lourde en cristal",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 52.7,
+   "def_mag": 22.6,
+   "prix": 433,
+   "durabilite": 130
+  },
+  "torse_lourde_7": {
+   "label": "Plastron lourde en cristal",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 158.1,
+   "def_mag": 67.8,
+   "prix": 1301,
+   "durabilite": 130
+  },
+  "gants_lourde_7": {
+   "label": "Gants lourde en cristal",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 52.7,
+   "def_mag": 22.6,
+   "prix": 433,
+   "durabilite": 130
+  },
+  "pantalon_lourde_7": {
+   "label": "Jambières lourde en cristal",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 116.0,
+   "def_mag": 49.7,
+   "prix": 954,
+   "durabilite": 130
+  },
+  "bottes_lourde_7": {
+   "label": "Bottes lourde en cristal",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 84.3,
+   "def_mag": 36.1,
+   "prix": 694,
+   "durabilite": 130
+  },
+  "casque_intermediaire_7": {
+   "label": "Bonnet intermédiaire en cristal",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 45.2,
+   "def_mag": 45.2,
+   "prix": 520,
+   "durabilite": 130
+  },
+  "epaules_intermediaire_7": {
+   "label": "Épaulières intermédiaire en cristal",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 37.6,
+   "def_mag": 37.6,
+   "prix": 433,
+   "durabilite": 130
+  },
+  "torse_intermediaire_7": {
+   "label": "Plastron intermédiaire en cristal",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 112.9,
+   "def_mag": 112.9,
+   "prix": 1301,
+   "durabilite": 130
+  },
+  "gants_intermediaire_7": {
+   "label": "Gants intermédiaire en cristal",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 37.6,
+   "def_mag": 37.6,
+   "prix": 433,
+   "durabilite": 130
+  },
+  "pantalon_intermediaire_7": {
+   "label": "Jambières intermédiaire en cristal",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 82.8,
+   "def_mag": 82.8,
+   "prix": 954,
+   "durabilite": 130
+  },
+  "bottes_intermediaire_7": {
+   "label": "Bottes intermédiaire en cristal",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 60.2,
+   "def_mag": 60.2,
+   "prix": 694,
+   "durabilite": 130
+  },
+  "casque_legere_7": {
+   "label": "Bonnet légère en cristal",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 27.1,
+   "def_mag": 63.2,
+   "prix": 520,
+   "durabilite": 130
+  },
+  "epaules_legere_7": {
+   "label": "Épaulières légère en cristal",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 22.6,
+   "def_mag": 52.7,
+   "prix": 433,
+   "durabilite": 130
+  },
+  "torse_legere_7": {
+   "label": "Plastron légère en cristal",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 67.8,
+   "def_mag": 158.1,
+   "prix": 1301,
+   "durabilite": 130
+  },
+  "gants_legere_7": {
+   "label": "Gants légère en cristal",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 22.6,
+   "def_mag": 52.7,
+   "prix": 433,
+   "durabilite": 130
+  },
+  "pantalon_legere_7": {
+   "label": "Jambières légère en cristal",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 49.7,
+   "def_mag": 116.0,
+   "prix": 954,
+   "durabilite": 130
+  },
+  "bottes_legere_7": {
+   "label": "Bottes légère en cristal",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 36.1,
+   "def_mag": 84.3,
+   "prix": 694,
+   "durabilite": 130
+  },
+  "bouclier_7": {
+   "label": "Bouclier en cristal",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 7,
+   "niveau": 61,
+   "def_phys": 112.9,
+   "def_mag": 50.2,
+   "blocage": true,
+   "prix": 2892,
+   "durabilite": 130
+  },
+  "collier_7": {
+   "label": "Collier en cristal",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 7,
+   "niveau": 61,
+   "def_mag": 62.7,
+   "prix": 1735
+  },
+  "boucles_7": {
+   "label": "Boucles d'oreilles en cristal",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 7,
+   "niveau": 61,
+   "def_mag": 62.7,
+   "prix": 1735
+  },
+  "anneau_7": {
+   "label": "Anneau en cristal",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 7,
+   "niveau": 61,
+   "def_mag": 62.7,
+   "prix": 1735
+  },
+  "elixir_arme_7": {
+   "label": "Élixir d'arme (degré 7)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 7,
+   "prix": 420,
+   "pile": 50
+  },
+  "elixir_armure_7": {
+   "label": "Élixir d'armure (degré 7)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 7,
+   "prix": 350,
+   "pile": 50
+  },
+  "elixir_bijou_7": {
+   "label": "Élixir de bijou (degré 7)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 7,
+   "prix": 350,
+   "pile": 50
+  },
+  "epee_8": {
+   "label": "Épée en mithril",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 132.5,
+   "magie": 0.0,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "lame_8": {
+   "label": "Lame en mithril",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 145.8,
+   "magie": 0.0,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "lance_8": {
+   "label": "Lance en mithril",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 165.6,
+   "magie": 0.0,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "hallebarde_8": {
+   "label": "Hallebarde en mithril",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 192.1,
+   "magie": 0.0,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "arc_8": {
+   "label": "Arc en mithril",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 119.3,
+   "magie": 0.0,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "dagues_8": {
+   "label": "Dagues en mithril",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 72.9,
+   "magie": 0.0,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "baton_8": {
+   "label": "Bâton magique en mithril",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 39.8,
+   "magie": 159.0,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "sceptre_8": {
+   "label": "Sceptre en mithril",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 8,
+   "niveau": 71,
+   "degats": 39.8,
+   "magie": 119.3,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "casque_lourde_8": {
+   "label": "Bonnet lourde en mithril",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 75.2,
+   "def_mag": 32.2,
+   "prix": 698,
+   "durabilite": 140
+  },
+  "epaules_lourde_8": {
+   "label": "Épaulières lourde en mithril",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 62.7,
+   "def_mag": 26.9,
+   "prix": 582,
+   "durabilite": 140
+  },
+  "torse_lourde_8": {
+   "label": "Plastron lourde en mithril",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 188.1,
+   "def_mag": 80.6,
+   "prix": 1746,
+   "durabilite": 140
+  },
+  "gants_lourde_8": {
+   "label": "Gants lourde en mithril",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 62.7,
+   "def_mag": 26.9,
+   "prix": 582,
+   "durabilite": 140
+  },
+  "pantalon_lourde_8": {
+   "label": "Jambières lourde en mithril",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 137.9,
+   "def_mag": 59.1,
+   "prix": 1280,
+   "durabilite": 140
+  },
+  "bottes_lourde_8": {
+   "label": "Bottes lourde en mithril",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 100.3,
+   "def_mag": 43.0,
+   "prix": 931,
+   "durabilite": 140
+  },
+  "casque_intermediaire_8": {
+   "label": "Bonnet intermédiaire en mithril",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 53.7,
+   "def_mag": 53.7,
+   "prix": 698,
+   "durabilite": 140
+  },
+  "epaules_intermediaire_8": {
+   "label": "Épaulières intermédiaire en mithril",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 44.8,
+   "def_mag": 44.8,
+   "prix": 582,
+   "durabilite": 140
+  },
+  "torse_intermediaire_8": {
+   "label": "Plastron intermédiaire en mithril",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 134.4,
+   "def_mag": 134.4,
+   "prix": 1746,
+   "durabilite": 140
+  },
+  "gants_intermediaire_8": {
+   "label": "Gants intermédiaire en mithril",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 44.8,
+   "def_mag": 44.8,
+   "prix": 582,
+   "durabilite": 140
+  },
+  "pantalon_intermediaire_8": {
+   "label": "Jambières intermédiaire en mithril",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 98.5,
+   "def_mag": 98.5,
+   "prix": 1280,
+   "durabilite": 140
+  },
+  "bottes_intermediaire_8": {
+   "label": "Bottes intermédiaire en mithril",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 71.7,
+   "def_mag": 71.7,
+   "prix": 931,
+   "durabilite": 140
+  },
+  "casque_legere_8": {
+   "label": "Bonnet légère en mithril",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 32.2,
+   "def_mag": 75.2,
+   "prix": 698,
+   "durabilite": 140
+  },
+  "epaules_legere_8": {
+   "label": "Épaulières légère en mithril",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 26.9,
+   "def_mag": 62.7,
+   "prix": 582,
+   "durabilite": 140
+  },
+  "torse_legere_8": {
+   "label": "Plastron légère en mithril",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 80.6,
+   "def_mag": 188.1,
+   "prix": 1746,
+   "durabilite": 140
+  },
+  "gants_legere_8": {
+   "label": "Gants légère en mithril",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 26.9,
+   "def_mag": 62.7,
+   "prix": 582,
+   "durabilite": 140
+  },
+  "pantalon_legere_8": {
+   "label": "Jambières légère en mithril",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 59.1,
+   "def_mag": 137.9,
+   "prix": 1280,
+   "durabilite": 140
+  },
+  "bottes_legere_8": {
+   "label": "Bottes légère en mithril",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 43.0,
+   "def_mag": 100.3,
+   "prix": 931,
+   "durabilite": 140
+  },
+  "bouclier_8": {
+   "label": "Bouclier en mithril",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 8,
+   "niveau": 71,
+   "def_phys": 134.4,
+   "def_mag": 59.7,
+   "blocage": true,
+   "prix": 3880,
+   "durabilite": 140
+  },
+  "collier_8": {
+   "label": "Collier en mithril",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 8,
+   "niveau": 71,
+   "def_mag": 74.6,
+   "prix": 2328
+  },
+  "boucles_8": {
+   "label": "Boucles d'oreilles en mithril",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 8,
+   "niveau": 71,
+   "def_mag": 74.6,
+   "prix": 2328
+  },
+  "anneau_8": {
+   "label": "Anneau en mithril",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 8,
+   "niveau": 71,
+   "def_mag": 74.6,
+   "prix": 2328
+  },
+  "elixir_arme_8": {
+   "label": "Élixir d'arme (degré 8)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 8,
+   "prix": 480,
+   "pile": 50
+  },
+  "elixir_armure_8": {
+   "label": "Élixir d'armure (degré 8)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 8,
+   "prix": 400,
+   "pile": 50
+  },
+  "elixir_bijou_8": {
+   "label": "Élixir de bijou (degré 8)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 8,
+   "prix": 400,
+   "pile": 50
+  },
+  "epee_9": {
+   "label": "Épée en dragonite",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 155.4,
+   "magie": 0.0,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "lame_9": {
+   "label": "Lame en dragonite",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 170.9,
+   "magie": 0.0,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "lance_9": {
+   "label": "Lance en dragonite",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 194.2,
+   "magie": 0.0,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "hallebarde_9": {
+   "label": "Hallebarde en dragonite",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 225.3,
+   "magie": 0.0,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "arc_9": {
+   "label": "Arc en dragonite",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 139.8,
+   "magie": 0.0,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "dagues_9": {
+   "label": "Dagues en dragonite",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 85.4,
+   "magie": 0.0,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "baton_9": {
+   "label": "Bâton magique en dragonite",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 46.6,
+   "magie": 186.4,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "sceptre_9": {
+   "label": "Sceptre en dragonite",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 9,
+   "niveau": 81,
+   "degats": 46.6,
+   "magie": 139.8,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "casque_lourde_9": {
+   "label": "Bonnet lourde en dragonite",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 87.7,
+   "def_mag": 37.6,
+   "prix": 904,
+   "durabilite": 150
+  },
+  "epaules_lourde_9": {
+   "label": "Épaulières lourde en dragonite",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 73.1,
+   "def_mag": 31.3,
+   "prix": 754,
+   "durabilite": 150
+  },
+  "torse_lourde_9": {
+   "label": "Plastron lourde en dragonite",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 219.2,
+   "def_mag": 94.0,
+   "prix": 2262,
+   "durabilite": 150
+  },
+  "gants_lourde_9": {
+   "label": "Gants lourde en dragonite",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 73.1,
+   "def_mag": 31.3,
+   "prix": 754,
+   "durabilite": 150
+  },
+  "pantalon_lourde_9": {
+   "label": "Jambières lourde en dragonite",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 160.8,
+   "def_mag": 68.9,
+   "prix": 1658,
+   "durabilite": 150
+  },
+  "bottes_lourde_9": {
+   "label": "Bottes lourde en dragonite",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 116.9,
+   "def_mag": 50.1,
+   "prix": 1206,
+   "durabilite": 150
+  },
+  "casque_intermediaire_9": {
+   "label": "Bonnet intermédiaire en dragonite",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 62.6,
+   "def_mag": 62.6,
+   "prix": 904,
+   "durabilite": 150
+  },
+  "epaules_intermediaire_9": {
+   "label": "Épaulières intermédiaire en dragonite",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 52.2,
+   "def_mag": 52.2,
+   "prix": 754,
+   "durabilite": 150
+  },
+  "torse_intermediaire_9": {
+   "label": "Plastron intermédiaire en dragonite",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 156.6,
+   "def_mag": 156.6,
+   "prix": 2262,
+   "durabilite": 150
+  },
+  "gants_intermediaire_9": {
+   "label": "Gants intermédiaire en dragonite",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 52.2,
+   "def_mag": 52.2,
+   "prix": 754,
+   "durabilite": 150
+  },
+  "pantalon_intermediaire_9": {
+   "label": "Jambières intermédiaire en dragonite",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 114.8,
+   "def_mag": 114.8,
+   "prix": 1658,
+   "durabilite": 150
+  },
+  "bottes_intermediaire_9": {
+   "label": "Bottes intermédiaire en dragonite",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 83.5,
+   "def_mag": 83.5,
+   "prix": 1206,
+   "durabilite": 150
+  },
+  "casque_legere_9": {
+   "label": "Bonnet légère en dragonite",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 37.6,
+   "def_mag": 87.7,
+   "prix": 904,
+   "durabilite": 150
+  },
+  "epaules_legere_9": {
+   "label": "Épaulières légère en dragonite",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 31.3,
+   "def_mag": 73.1,
+   "prix": 754,
+   "durabilite": 150
+  },
+  "torse_legere_9": {
+   "label": "Plastron légère en dragonite",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 94.0,
+   "def_mag": 219.2,
+   "prix": 2262,
+   "durabilite": 150
+  },
+  "gants_legere_9": {
+   "label": "Gants légère en dragonite",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 31.3,
+   "def_mag": 73.1,
+   "prix": 754,
+   "durabilite": 150
+  },
+  "pantalon_legere_9": {
+   "label": "Jambières légère en dragonite",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 68.9,
+   "def_mag": 160.8,
+   "prix": 1658,
+   "durabilite": 150
+  },
+  "bottes_legere_9": {
+   "label": "Bottes légère en dragonite",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 50.1,
+   "def_mag": 116.9,
+   "prix": 1206,
+   "durabilite": 150
+  },
+  "bouclier_9": {
+   "label": "Bouclier en dragonite",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 9,
+   "niveau": 81,
+   "def_phys": 156.6,
+   "def_mag": 69.6,
+   "blocage": true,
+   "prix": 5027,
+   "durabilite": 150
+  },
+  "collier_9": {
+   "label": "Collier en dragonite",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 9,
+   "niveau": 81,
+   "def_mag": 87.0,
+   "prix": 3016
+  },
+  "boucles_9": {
+   "label": "Boucles d'oreilles en dragonite",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 9,
+   "niveau": 81,
+   "def_mag": 87.0,
+   "prix": 3016
+  },
+  "anneau_9": {
+   "label": "Anneau en dragonite",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 9,
+   "niveau": 81,
+   "def_mag": 87.0,
+   "prix": 3016
+  },
+  "elixir_arme_9": {
+   "label": "Élixir d'arme (degré 9)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 9,
+   "prix": 540,
+   "pile": 50
+  },
+  "elixir_armure_9": {
+   "label": "Élixir d'armure (degré 9)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 9,
+   "prix": 450,
+   "pile": 50
+  },
+  "elixir_bijou_9": {
+   "label": "Élixir de bijou (degré 9)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 9,
+   "prix": 450,
+   "pile": 50
+  },
+  "epee_10": {
+   "label": "Épée en étoile",
+   "type": "arme",
+   "arme": "epee",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 179.1,
+   "magie": 0.0,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "lame_10": {
+   "label": "Lame en étoile",
+   "type": "arme",
+   "arme": "lame",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 197.0,
+   "magie": 0.0,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "lance_10": {
+   "label": "Lance en étoile",
+   "type": "arme",
+   "arme": "lance",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 223.9,
+   "magie": 0.0,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "hallebarde_10": {
+   "label": "Hallebarde en étoile",
+   "type": "arme",
+   "arme": "hallebarde",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 259.7,
+   "magie": 0.0,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "arc_10": {
+   "label": "Arc en étoile",
+   "type": "arme",
+   "arme": "arc",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 161.2,
+   "magie": 0.0,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "dagues_10": {
+   "label": "Dagues en étoile",
+   "type": "arme",
+   "arme": "dagues",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 98.5,
+   "magie": 0.0,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "baton_10": {
+   "label": "Bâton magique en étoile",
+   "type": "arme",
+   "arme": "baton",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 53.7,
+   "magie": 214.9,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "sceptre_10": {
+   "label": "Sceptre en étoile",
+   "type": "arme",
+   "arme": "sceptre",
+   "degre": 10,
+   "niveau": 91,
+   "degats": 53.7,
+   "magie": 161.2,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "casque_lourde_10": {
+   "label": "Bonnet lourde en étoile",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "lourde",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 100.6,
+   "def_mag": 43.1,
+   "prix": 1141,
+   "durabilite": 160
+  },
+  "epaules_lourde_10": {
+   "label": "Épaulières lourde en étoile",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "lourde",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 83.8,
+   "def_mag": 35.9,
+   "prix": 950,
+   "durabilite": 160
+  },
+  "torse_lourde_10": {
+   "label": "Plastron lourde en étoile",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "lourde",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 251.4,
+   "def_mag": 107.7,
+   "prix": 2852,
+   "durabilite": 160
+  },
+  "gants_lourde_10": {
+   "label": "Gants lourde en étoile",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "lourde",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 83.8,
+   "def_mag": 35.9,
+   "prix": 950,
+   "durabilite": 160
+  },
+  "pantalon_lourde_10": {
+   "label": "Jambières lourde en étoile",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "lourde",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 184.4,
+   "def_mag": 79.0,
+   "prix": 2091,
+   "durabilite": 160
+  },
+  "bottes_lourde_10": {
+   "label": "Bottes lourde en étoile",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "lourde",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 134.1,
+   "def_mag": 57.5,
+   "prix": 1521,
+   "durabilite": 160
+  },
+  "casque_intermediaire_10": {
+   "label": "Bonnet intermédiaire en étoile",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "intermediaire",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 71.8,
+   "def_mag": 71.8,
+   "prix": 1141,
+   "durabilite": 160
+  },
+  "epaules_intermediaire_10": {
+   "label": "Épaulières intermédiaire en étoile",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "intermediaire",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 59.9,
+   "def_mag": 59.9,
+   "prix": 950,
+   "durabilite": 160
+  },
+  "torse_intermediaire_10": {
+   "label": "Plastron intermédiaire en étoile",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "intermediaire",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 179.6,
+   "def_mag": 179.6,
+   "prix": 2852,
+   "durabilite": 160
+  },
+  "gants_intermediaire_10": {
+   "label": "Gants intermédiaire en étoile",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "intermediaire",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 59.9,
+   "def_mag": 59.9,
+   "prix": 950,
+   "durabilite": 160
+  },
+  "pantalon_intermediaire_10": {
+   "label": "Jambières intermédiaire en étoile",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "intermediaire",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 131.7,
+   "def_mag": 131.7,
+   "prix": 2091,
+   "durabilite": 160
+  },
+  "bottes_intermediaire_10": {
+   "label": "Bottes intermédiaire en étoile",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "intermediaire",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 95.8,
+   "def_mag": 95.8,
+   "prix": 1521,
+   "durabilite": 160
+  },
+  "casque_legere_10": {
+   "label": "Bonnet légère en étoile",
+   "type": "armure",
+   "slot": "casque",
+   "armure": "legere",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 43.1,
+   "def_mag": 100.6,
+   "prix": 1141,
+   "durabilite": 160
+  },
+  "epaules_legere_10": {
+   "label": "Épaulières légère en étoile",
+   "type": "armure",
+   "slot": "epaules",
+   "armure": "legere",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 35.9,
+   "def_mag": 83.8,
+   "prix": 950,
+   "durabilite": 160
+  },
+  "torse_legere_10": {
+   "label": "Plastron légère en étoile",
+   "type": "armure",
+   "slot": "torse",
+   "armure": "legere",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 107.7,
+   "def_mag": 251.4,
+   "prix": 2852,
+   "durabilite": 160
+  },
+  "gants_legere_10": {
+   "label": "Gants légère en étoile",
+   "type": "armure",
+   "slot": "gants",
+   "armure": "legere",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 35.9,
+   "def_mag": 83.8,
+   "prix": 950,
+   "durabilite": 160
+  },
+  "pantalon_legere_10": {
+   "label": "Jambières légère en étoile",
+   "type": "armure",
+   "slot": "pantalon",
+   "armure": "legere",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 79.0,
+   "def_mag": 184.4,
+   "prix": 2091,
+   "durabilite": 160
+  },
+  "bottes_legere_10": {
+   "label": "Bottes légère en étoile",
+   "type": "armure",
+   "slot": "bottes",
+   "armure": "legere",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 57.5,
+   "def_mag": 134.1,
+   "prix": 1521,
+   "durabilite": 160
+  },
+  "bouclier_10": {
+   "label": "Bouclier en étoile",
+   "type": "armure",
+   "slot": "secondaire",
+   "degre": 10,
+   "niveau": 91,
+   "def_phys": 179.6,
+   "def_mag": 79.8,
+   "blocage": true,
+   "prix": 6339,
+   "durabilite": 160
+  },
+  "collier_10": {
+   "label": "Collier en étoile",
+   "type": "bijou",
+   "slot": "collier",
+   "degre": 10,
+   "niveau": 91,
+   "def_mag": 99.8,
+   "prix": 3803
+  },
+  "boucles_10": {
+   "label": "Boucles d'oreilles en étoile",
+   "type": "bijou",
+   "slot": "boucles",
+   "degre": 10,
+   "niveau": 91,
+   "def_mag": 99.8,
+   "prix": 3803
+  },
+  "anneau_10": {
+   "label": "Anneau en étoile",
+   "type": "bijou",
+   "slot": "anneau",
+   "degre": 10,
+   "niveau": 91,
+   "def_mag": 99.8,
+   "prix": 3803
+  },
+  "elixir_arme_10": {
+   "label": "Élixir d'arme (degré 10)",
+   "type": "elixir",
+   "pour": "arme",
+   "degre": 10,
+   "prix": 600,
+   "pile": 50
+  },
+  "elixir_armure_10": {
+   "label": "Élixir d'armure (degré 10)",
+   "type": "elixir",
+   "pour": "armure",
+   "degre": 10,
+   "prix": 500,
+   "pile": 50
+  },
+  "elixir_bijou_10": {
+   "label": "Élixir de bijou (degré 10)",
+   "type": "elixir",
+   "pour": "bijou",
+   "degre": 10,
+   "prix": 500,
+   "pile": 50
+  },
+  "potion_vie_1": {
+   "label": "Potion de vie I",
+   "type": "potion",
+   "effet": "vie",
+   "valeur": 60,
+   "niveau": 0,
+   "prix": 6,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_mana_1": {
+   "label": "Potion de mana I",
+   "type": "potion",
+   "effet": "mana",
+   "valeur": 60,
+   "niveau": 0,
+   "prix": 6,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_vie_2": {
+   "label": "Potion de vie II",
+   "type": "potion",
+   "effet": "vie",
+   "valeur": 180,
+   "niveau": 20,
+   "prix": 25,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_mana_2": {
+   "label": "Potion de mana II",
+   "type": "potion",
+   "effet": "mana",
+   "valeur": 180,
+   "niveau": 20,
+   "prix": 25,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_vie_3": {
+   "label": "Potion de vie III",
+   "type": "potion",
+   "effet": "vie",
+   "valeur": 450,
+   "niveau": 40,
+   "prix": 80,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_mana_3": {
+   "label": "Potion de mana III",
+   "type": "potion",
+   "effet": "mana",
+   "valeur": 450,
+   "niveau": 40,
+   "prix": 80,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_vie_4": {
+   "label": "Potion de vie IV",
+   "type": "potion",
+   "effet": "vie",
+   "valeur": 1100,
+   "niveau": 60,
+   "prix": 220,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_mana_4": {
+   "label": "Potion de mana IV",
+   "type": "potion",
+   "effet": "mana",
+   "valeur": 1100,
+   "niveau": 60,
+   "prix": 220,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_vie_5": {
+   "label": "Potion de vie V",
+   "type": "potion",
+   "effet": "vie",
+   "valeur": 2600,
+   "niveau": 80,
+   "prix": 600,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "potion_mana_5": {
+   "label": "Potion de mana V",
+   "type": "potion",
+   "effet": "mana",
+   "valeur": 2600,
+   "niveau": 80,
+   "prix": 600,
+   "pile": 100,
+   "recharge": 1.0
+  },
+  "parchemin_retour": {
+   "label": "Parchemin de retour",
+   "type": "parchemin",
+   "effet": "retour",
+   "prix": 30,
+   "pile": 20
+  },
+  "parchemin_resurrection": {
+   "label": "Parchemin de résurrection",
+   "type": "parchemin",
+   "effet": "resurrection",
+   "prix": 150,
+   "pile": 10
+  },
+  "gelee": {
+   "label": "Gelée de gloubi",
+   "type": "butin",
+   "prix": 2,
+   "pile": 200
+  },
+  "piquant": {
+   "label": "Piquant de piquerat",
+   "type": "butin",
+   "prix": 3,
+   "pile": 200
+  },
+  "chapeau_champi": {
+   "label": "Chapeau de champi",
+   "type": "butin",
+   "prix": 4,
+   "pile": 200
+  },
+  "aile_bourdon": {
+   "label": "Aile de bourdon",
+   "type": "butin",
+   "prix": 5,
+   "pile": 200
+  },
+  "croc_loupiot": {
+   "label": "Croc de loupiot",
+   "type": "butin",
+   "prix": 7,
+   "pile": 200
+  },
+  "bave_crapouille": {
+   "label": "Bave de crapouille",
+   "type": "butin",
+   "prix": 8,
+   "pile": 200
+  },
+  "ecorce": {
+   "label": "Écorce vivante",
+   "type": "butin",
+   "prix": 10,
+   "pile": 200
+  },
+  "couronne_gloubi": {
+   "label": "Couronne du Roi Gloubi",
+   "type": "butin",
+   "prix": 400,
+   "pile": 200
+  }
+ },
+ "monstres": {
+  "gloubi": {
+   "label": "Gloubi",
+   "niveau": 1,
+   "comportement": "passif",
+   "couleur": "#81c784",
+   "forme": "goutte",
+   "vie": 54,
+   "degats": 5.0,
+   "magie": false,
+   "defense": 2.4,
+   "portee": 40,
+   "vitesse": 55,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "gelee",
+     0.6
+    ],
+    [
+     "potion_vie_1",
+     0.12
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": "Une petite goutte de gelée qui sautille."
+  },
+  "piquerat": {
+   "label": "Piquerat",
+   "niveau": 2,
+   "comportement": "agressif",
+   "couleur": "#a1887f",
+   "forme": "boule_piquante",
+   "vie": 107,
+   "degats": 11.1,
+   "magie": false,
+   "defense": 3.8,
+   "portee": 40,
+   "vitesse": 70,
+   "detection": 140,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "piquant",
+     0.5
+    ],
+    [
+     "potion_vie_1",
+     0.1
+    ],
+    [
+     "epee_1",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": "Un rat roulé en boule plein de piquants."
+  },
+  "champignard": {
+   "label": "Champignard",
+   "niveau": 3,
+   "comportement": "passif",
+   "couleur": "#e57373",
+   "forme": "champignon",
+   "vie": 181,
+   "degats": 13.8,
+   "magie": false,
+   "defense": 5.2,
+   "portee": 40,
+   "vitesse": 50,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "chapeau_champi",
+     0.5
+    ],
+    [
+     "potion_mana_1",
+     0.12
+    ],
+    [
+     "baton_1",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": "Un champignon grincheux."
+  },
+  "bourdonnet": {
+   "label": "Bourdonnet",
+   "niveau": 4,
+   "comportement": "agressif",
+   "couleur": "#ffd54f",
+   "forme": "insecte",
+   "vie": 179,
+   "degats": 21.7,
+   "magie": false,
+   "defense": 6.6,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 170,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "aile_bourdon",
+     0.45
+    ],
+    [
+     "potion_vie_1",
+     0.12
+    ],
+    [
+     "arc_1",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": "Un bourdon très pressé."
+  },
+  "loupiot": {
+   "label": "Loupiot",
+   "niveau": 6,
+   "comportement": "collectif",
+   "couleur": "#90a4ae",
+   "forme": "loup",
+   "vie": 333,
+   "degats": 32.0,
+   "magie": false,
+   "defense": 9.4,
+   "portee": 40,
+   "vitesse": 100,
+   "detection": 180,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "croc_loupiot",
+     0.45
+    ],
+    [
+     "potion_vie_2",
+     0.05
+    ],
+    [
+     "torse_intermediaire_1",
+     0.03
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": "Il chasse toujours en meute."
+  },
+  "crapouille": {
+   "label": "Crapouille",
+   "niveau": 8,
+   "comportement": "defensif",
+   "couleur": "#4db6ac",
+   "forme": "crapaud",
+   "vie": 583,
+   "degats": 39.0,
+   "magie": true,
+   "defense": 12.2,
+   "portee": 150,
+   "vitesse": 60,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "bave_crapouille",
+     0.45
+    ],
+    [
+     "potion_mana_2",
+     0.05
+    ],
+    [
+     "sceptre_1",
+     0.03
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": "Il crache des bulles magiques."
+  },
+  "souchebou": {
+   "label": "Souchebou",
+   "niveau": 10,
+   "comportement": "defensif",
+   "couleur": "#8d6e63",
+   "forme": "souche",
+   "vie": 1076,
+   "degats": 59.0,
+   "magie": false,
+   "defense": 15.0,
+   "portee": 40,
+   "vitesse": 40,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "ecorce",
+     0.5
+    ],
+    [
+     "bouclier_1",
+     0.04
+    ],
+    [
+     "lance_1",
+     0.03
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": "Une vieille souche qui n'aime pas qu'on la dérange."
+  },
+  "roi_gloubi": {
+   "label": "Roi Gloubi",
+   "niveau": 12,
+   "comportement": "agressif",
+   "couleur": "#66bb6a",
+   "forme": "goutte",
+   "vie": 665,
+   "degats": 59.7,
+   "magie": false,
+   "defense": 17.8,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 200,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "couronne_gloubi",
+     1.0
+    ],
+    [
+     "potion_vie_2",
+     0.8
+    ],
+    [
+     "lame_2",
+     0.3
+    ],
+    [
+     "torse_lourde_2",
+     0.3
+    ]
+   ],
+   "reapparition": 600.0,
+   "desc": "Le plus gros des gloubis. Il apparaît rarement.",
+   "unique": true
+  }
+ },
+ "monde": {
+  "tuile": 32,
+  "secteur": 32,
+  "largeur": 192,
+  "hauteur": 192,
+  "graine": 7,
+  "ville_depart": "ville_1"
+ },
+ "villes": {
+  "ville_1": {
+   "label": "Gloupville",
+   "x": 96,
+   "y": 96,
+   "rayon": 11,
+   "niveaux": "1 à 20",
+   "biome": "plaine"
+  }
+ },
+ "pnj": {
+  "marchand_potions": {
+   "label": "Mamie Fiole",
+   "role": "Marchande de potions",
+   "ville": "ville_1",
+   "dx": -5,
+   "dy": -3,
+   "vend": [
+    "potion_vie_1",
+    "potion_mana_1",
+    "potion_vie_2",
+    "potion_mana_2",
+    "parchemin_retour",
+    "parchemin_resurrection"
+   ]
+  },
+  "marchand_armes": {
+   "label": "Bob l'Enclume",
+   "role": "Marchand d'armes",
+   "ville": "ville_1",
+   "dx": 5,
+   "dy": -3,
+   "vend": [
+    "epee_1",
+    "lame_1",
+    "lance_1",
+    "hallebarde_1",
+    "arc_1",
+    "dagues_1",
+    "baton_1",
+    "sceptre_1",
+    "bouclier_1",
+    "epee_2",
+    "arc_2",
+    "baton_2"
+   ]
+  },
+  "marchand_armures": {
+   "label": "Couturine",
+   "role": "Marchande d'armures",
+   "ville": "ville_1",
+   "dx": 5,
+   "dy": 3,
+   "vend": [
+    "casque_lourde_1",
+    "epaules_lourde_1",
+    "torse_lourde_1",
+    "gants_lourde_1",
+    "pantalon_lourde_1",
+    "bottes_lourde_1",
+    "casque_intermediaire_1",
+    "epaules_intermediaire_1",
+    "torse_intermediaire_1",
+    "gants_intermediaire_1",
+    "pantalon_intermediaire_1",
+    "bottes_intermediaire_1",
+    "casque_legere_1",
+    "epaules_legere_1",
+    "torse_legere_1",
+    "gants_legere_1",
+    "pantalon_legere_1",
+    "bottes_legere_1"
+   ]
+  },
+  "marchand_bijoux": {
+   "label": "Perlette",
+   "role": "Marchande de bijoux",
+   "ville": "ville_1",
+   "dx": -5,
+   "dy": 3,
+   "vend": [
+    "collier_1",
+    "boucles_1",
+    "anneau_1",
+    "elixir_arme_1",
+    "elixir_armure_1",
+    "elixir_bijou_1"
+   ]
+  },
+  "forgeron": {
+   "label": "Marteau",
+   "role": "Forgeron (réparations)",
+   "ville": "ville_1",
+   "dx": 0,
+   "dy": -6,
+   "repare": true
+  },
+  "stockage": {
+   "label": "Coffrin",
+   "role": "Gardien du coffre",
+   "ville": "ville_1",
+   "dx": 0,
+   "dy": 6,
+   "stockage": true
+  },
+  "maitre_quetes": {
+   "label": "Sage Plouf",
+   "role": "Maître des quêtes",
+   "ville": "ville_1",
+   "dx": -2,
+   "dy": 0,
+   "quetes": true
+  }
+ },
+ "zones": [
+  {
+   "monstre": "gloubi",
+   "x": 96,
+   "y": 120,
+   "rayon": 9,
+   "nombre": 10
+  },
+  {
+   "monstre": "gloubi",
+   "x": 120,
+   "y": 96,
+   "rayon": 8,
+   "nombre": 8
+  },
+  {
+   "monstre": "piquerat",
+   "x": 70,
+   "y": 100,
+   "rayon": 9,
+   "nombre": 9
+  },
+  {
+   "monstre": "champignard",
+   "x": 96,
+   "y": 66,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "bourdonnet",
+   "x": 135,
+   "y": 125,
+   "rayon": 10,
+   "nombre": 9
+  },
+  {
+   "monstre": "loupiot",
+   "x": 55,
+   "y": 140,
+   "rayon": 11,
+   "nombre": 10
+  },
+  {
+   "monstre": "crapouille",
+   "x": 145,
+   "y": 60,
+   "rayon": 11,
+   "nombre": 9
+  },
+  {
+   "monstre": "souchebou",
+   "x": 45,
+   "y": 50,
+   "rayon": 12,
+   "nombre": 9
+  },
+  {
+   "monstre": "roi_gloubi",
+   "x": 150,
+   "y": 160,
+   "rayon": 3,
+   "nombre": 1
+  }
+ ],
+ "quetes": {
+  "q_bienvenue": {
+   "label": "Bienvenue à Gloupville",
+   "type": "principale",
+   "pnj": "maitre_quetes",
+   "niveau": 1,
+   "texte": "Va parler à Mamie Fiole, la marchande de potions.",
+   "objectif": {
+    "k": "parler",
+    "pnj": "marchand_potions"
+   },
+   "recompense": {
+    "xp": 60,
+    "or": 50,
+    "objets": [
+     [
+      "potion_vie_1",
+      5
+     ]
+    ]
+   }
+  },
+  "q_gloubis": {
+   "label": "Trop de gloubis !",
+   "type": "secondaire",
+   "pnj": "maitre_quetes",
+   "niveau": 1,
+   "apres": "q_bienvenue",
+   "texte": "Élimine 8 gloubis au sud de la ville.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "gloubi",
+    "n": 8
+   },
+   "recompense": {
+    "xp": 200,
+    "sp": 60,
+    "or": 80
+   }
+  },
+  "q_premier_programme": {
+   "label": "Mon premier programme",
+   "type": "programmation",
+   "pnj": "maitre_quetes",
+   "niveau": 2,
+   "apres": "q_bienvenue",
+   "texte": "Écris un programme qui attaque tout seul 5 monstres (sans cliquer).",
+   "objectif": {
+    "k": "tuer_programme",
+    "n": 5
+   },
+   "recompense": {
+    "xp": 300,
+    "sp": 100,
+    "or": 100
+   }
+  },
+  "q_piquants": {
+   "label": "Des piquants pour Bob",
+   "type": "secondaire",
+   "pnj": "maitre_quetes",
+   "niveau": 2,
+   "apres": "q_gloubis",
+   "texte": "Rapporte 5 piquants de piquerat.",
+   "objectif": {
+    "k": "objet",
+    "objet": "piquant",
+    "n": 5
+   },
+   "recompense": {
+    "xp": 350,
+    "sp": 80,
+    "or": 120,
+    "objets": [
+     [
+      "epee_1",
+      1
+     ]
+    ]
+   }
+  },
+  "q_potion_auto": {
+   "label": "La potion magique",
+   "type": "programmation",
+   "pnj": "maitre_quetes",
+   "niveau": 3,
+   "apres": "q_premier_programme",
+   "texte": "Programme ton Gloupon pour boire une potion tout seul quand sa vie descend sous 40 %.",
+   "objectif": {
+    "k": "potion_programme",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 400,
+    "sp": 120,
+    "or": 150
+   }
+  }
+ }
+}
