@@ -132,7 +132,7 @@ func _test_campaign_tracks() -> void:
 		[260, "S", 295, "D", 410, "S", 70, "D", 375, "S", 155, "D", 210],
 	]
 	var courses := Maps.course_ids()
-	check(courses.size() == routes.size() and Maps.ids().size() == 11, "10 courses et 1 arene au catalogue")
+	check(courses.size() == routes.size() and Maps.ids().size() == 12, "10 courses, 1 arene et 1 recolte")
 	for i in mini(courses.size(), routes.size()):
 		var sim := Simulation.new()
 		sim.setup(courses[i], 120.0)

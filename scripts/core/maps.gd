@@ -12,6 +12,7 @@ static func ids() -> Array[String]:
 	for scene in CATALOG.arenas:
 		if scene != null:
 			result.append(_id(scene))
+	result.append("recolte_1")   # carte de recolte dessinee dans le code
 	return result
 
 
