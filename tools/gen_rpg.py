@@ -189,6 +189,68 @@ R["competences"] = {
     "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, duree=30, stat="vitesse", bonus=0.3, desc="+30 % de vitesse."),
 }
 
+# competences avancees (maitrises 20, 40, 60, 80). "fx" : animation reutilisee tant que
+# assets/rpg/effets/<id>.png n'existe pas (voir docs/RPG_CONCEPTION.md).
+R["competences"].update({
+    # epee
+    "double_taille": sk("Double taille", "epee", "multi", 20, 500, 22, 5, mult=1.4, coups=2, fx="coup_puissant", desc="Deux grands coups d'épée."),
+    "lame_tournoyante": sk("Lame tournoyante", "epee", "zone", 40, 900, 40, 12, mult=1.9, rayon=110, fx="tourbillon", desc="Un tourbillon encore plus large."),
+    "cri_guerre": sk("Cri de guerre", "epee", "buff", 60, 1400, 35, 40, duree=20, stat="phys", bonus=0.35, fx="garde", desc="+35 % de dégâts physiques."),
+    "coup_titan": sk("Coup du titan", "epee", "attaque", 80, 2200, 70, 15, mult=5.0, fx="coup_puissant", desc="Le coup d'épée le plus puissant."),
+    # lance
+    "triple_estoc": sk("Triple estoc", "lance", "multi", 20, 500, 22, 5, mult=0.95, coups=3, fx="perce", desc="Trois coups de lance très rapides."),
+    "ouragan_lance": sk("Ouragan de lance", "lance", "zone", 40, 900, 40, 12, mult=2.0, rayon=120, fx="balayage", desc="La lance balaie tout autour."),
+    "bond_dragon": sk("Bond du dragon", "lance", "elan", 60, 1400, 45, 12, portee=300, mult=2.8, fx="charge", desc="Un bond énorme sur la cible."),
+    "lance_celeste": sk("Lance céleste", "lance", "attaque", 80, 2200, 70, 15, mult=5.2, fx="perce", desc="La lance transperce comme la foudre."),
+    # archerie
+    "fleche_percante": sk("Flèche perçante", "archerie", "attaque", 20, 500, 20, 4, portee=280, mult=2.5, fx="fleche_double", desc="Une flèche qui traverse l'armure."),
+    "rafale": sk("Tir en rafale", "archerie", "multi", 40, 900, 35, 8, portee=260, mult=0.85, coups=4, fx="fleche_double", desc="Quatre flèches d'affilée."),
+    "pas_chasseur": sk("Pas du chasseur", "archerie", "passif", 60, 1400, 0, 0, stat="esquive", bonus=0.05, fx="oeil_aigle", desc="+5 % d'esquive (toujours actif)."),
+    "deluge_fleches": sk("Déluge de flèches", "archerie", "zone", 80, 2200, 70, 16, portee=280, mult=2.5, rayon=140, fx="pluie_fleches", desc="Le ciel se couvre de flèches."),
+    # dagues
+    "coup_sournois": sk("Coup sournois", "dagues", "attaque", 20, 500, 18, 4, mult=2.6, fx="pique", desc="Un coup rapide dans le dos."),
+    "venin": sk("Venin", "dagues", "debuff", 40, 900, 30, 14, duree=10, stat="poison", bonus=0.09, fx="poison", desc="La cible perd 9 % de sa vie chaque seconde."),
+    "danse_lames": sk("Danse des lames", "dagues", "multi", 60, 1400, 40, 10, mult=0.85, coups=5, fx="pique", desc="Cinq coups de dagues tourbillonnants."),
+    "assassin_ombre": sk("Assassin de l'ombre", "dagues", "elan", 80, 2200, 60, 14, portee=280, mult=4.2, fx="ombre", desc="Surgit de l'ombre pour un coup terrible."),
+    # feu
+    "flammeches": sk("Flammèches", "feu", "multi", 20, 500, 24, 5, portee=220, mult=1.1, coups=3, magique=True, fx="boule_feu", desc="Trois petites flammes sur les monstres proches."),
+    "mur_feu": sk("Mur de feu", "feu", "zone", 40, 900, 45, 12, portee=220, mult=2.3, rayon=110, magique=True, fx="brasier", desc="Un mur de flammes autour de la cible."),
+    "coeur_ardent": sk("Cœur ardent", "feu", "buff", 60, 1400, 35, 40, duree=20, stat="mag", bonus=0.35, fx="brasier", desc="+35 % de dégâts magiques."),
+    "pluie_meteores": sk("Pluie de météores", "feu", "zone", 80, 2200, 80, 20, portee=240, mult=3.3, rayon=140, magique=True, fx="meteore", desc="Des météores tombent sur toute la zone."),
+    # glace
+    "lance_glace": sk("Lance de glace", "glace", "attaque", 20, 500, 22, 4, portee=230, mult=2.5, magique=True, ralenti=0.5, fx="eclat_glace", desc="Transperce et ralentit beaucoup."),
+    "froid_mordant": sk("Froid mordant", "glace", "debuff", 40, 900, 30, 15, portee=220, duree=10, stat="phys", bonus=-0.3, magique=True, fx="eclat_glace", desc="La cible fait 30 % de dégâts en moins."),
+    "tempete_neige": sk("Tempête de neige", "glace", "zone", 60, 1400, 50, 14, portee=220, mult=2.5, rayon=130, magique=True, ralenti=0.6, fx="blizzard", desc="Une tempête qui gèle tout."),
+    "zero_absolu": sk("Zéro absolu", "glace", "attaque", 80, 2200, 70, 15, portee=240, mult=5.0, magique=True, ralenti=0.7, fx="eclat_glace", desc="Le froid le plus terrible."),
+    # foudre
+    "etincelles": sk("Étincelles", "foudre", "multi", 20, 500, 20, 4, portee=230, mult=1.2, coups=2, magique=True, fx="eclair", desc="Deux petits éclairs."),
+    "foudre_boule": sk("Foudre en boule", "foudre", "attaque", 40, 900, 35, 6, portee=240, mult=3.1, magique=True, fx="eclair", desc="Une boule d'électricité."),
+    "super_chaine": sk("Super chaîne", "foudre", "multi", 60, 1400, 50, 10, portee=240, mult=1.2, coups=5, magique=True, fx="chaine", desc="L'éclair rebondit 5 fois."),
+    "colere_ciel": sk("Colère du ciel", "foudre", "zone", 80, 2200, 80, 20, portee=240, mult=3.5, rayon=150, magique=True, fx="orage", desc="Le ciel entier s'abat sur les monstres."),
+    # terre
+    "pluie_cailloux": sk("Pluie de cailloux", "terre", "zone", 20, 500, 28, 8, portee=200, mult=1.7, rayon=100, magique=True, fx="seisme", desc="Des cailloux tombent autour de la cible."),
+    "pic_pierre": sk("Pic de pierre", "terre", "attaque", 40, 900, 35, 6, portee=210, mult=3.1, magique=True, fx="rocher", desc="Un pic jaillit du sol."),
+    "sables_mouvants": sk("Sables mouvants", "terre", "debuff", 60, 1400, 35, 15, portee=210, duree=10, stat="vitesse", bonus=-0.5, magique=True, fx="seisme", desc="La cible avance deux fois moins vite."),
+    "tremblement_geant": sk("Tremblement géant", "terre", "zone", 80, 2200, 80, 20, portee=0, mult=3.1, rayon=170, magique=True, fx="seisme", desc="Toute la terre tremble autour de moi."),
+    # soins
+    "grand_soin": sk("Grand soin", "soins", "soin", 20, 500, 25, 5, portee=230, valeur=150, fx="soin", desc="Rend beaucoup de vie."),
+    "bouclier_lumiere": sk("Bouclier de lumière", "soins", "buff", 40, 900, 30, 40, duree=20, stat="def_mag", bonus=0.4, fx="regeneration", desc="+40 % de protection magique."),
+    "vague_soin": sk("Vague de soin", "soins", "soin", 60, 1400, 50, 14, portee=0, valeur=170, rayon=250, fx="soin_zone", desc="Soigne tous les Gloupons autour."),
+    "miracle": sk("Miracle", "soins", "soin", 80, 2200, 80, 30, portee=240, valeur=450, fx="soin", desc="Un soin énorme."),
+    # soutien
+    "peau_dure": sk("Peau dure", "soutien", "buff", 20, 500, 18, 40, duree=30, stat="def_phys", bonus=0.3, fx="force", desc="+30 % de protection physique."),
+    "esprit_vif": sk("Esprit vif", "soutien", "buff", 40, 900, 25, 40, duree=30, stat="critique", bonus=1.0, fx="sagesse", desc="Deux fois plus de coups critiques."),
+    "ailes_vent": sk("Ailes du vent", "soutien", "buff", 60, 1400, 30, 40, duree=30, stat="vitesse", bonus=0.45, fx="vitesse", desc="+45 % de vitesse."),
+    "benediction": sk("Bénédiction", "soutien", "buff", 80, 2200, 40, 60, duree=30, stat="esquive", bonus=2.0, fx="force", desc="Trois fois plus d'esquive."),
+})
+# rangs (comme Silkroad) : un rang de plus tous les 10 niveaux de maitrise, 10 rangs au plus
+R["progression"]["palier_rang"] = 10
+for _sid, _d in R["competences"].items():
+    _d["rangs"] = max(1, min(10, (100 - _d["maitrise"]) // 10 + 1))
+    # animation propre dès que sa planche existe (sinon celle de "fx")
+    if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "rpg", "effets", _sid + ".png")):
+        _d.pop("fx", None)
+
 # ---------------------------------------------------------------- monstres (region 1 pour commencer)
 def mob(label, niveau, comp, couleur, forme, vie_mult=1.0, deg_mult=1.0, portee=40, vitesse=70, detection=0,
         butin=None, magie=False, desc=""):

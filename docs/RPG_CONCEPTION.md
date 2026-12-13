@@ -213,7 +213,7 @@ Chaque étape se termine par une version jouable, des tests logiques sans affich
 
 **Phase 3, programmation** : extraction de `BlockVM`, `RpgVM`, blocs en gras du §9, événements prioritaires (vie basse → potion → reprise), farming automatique, arbitrage manuel/programme, débogage.
 
-**Phase 4, compétences et alchimie (faite)** : 10 arbres (épée, lance, archerie, dagues, feu, glace, foudre, terre, soins, soutien), maîtrises payées en SP (≤ niveau du personnage, total ≤ 300, +1 % de dégâts d'arme ou +2 % de compétence par niveau), 30 compétences (attaque, zone, coups multiples, élan, poison, ralentissement, soins, effets temporaires, passifs), PNJ Maître Hop, fenêtre Compétences (K), barre rapide (touches 1 à 9 + clic du milieu, glisser-déposer des compétences, potions et parchemins ; vente par glisser-déposer chez le marchand), alchimie par élixirs (+1 à +10, chances décroissantes, recul à partir de +4), catégorie de blocs « Compétences », 3 quêtes (apprendre, combo programmé, alchimie).
+**Phase 4, compétences et alchimie (faite)** : 10 arbres (épée, lance, archerie, dagues, feu, glace, foudre, terre, soins, soutien), maîtrises payées en SP (≤ niveau du personnage, total ≤ 300, +1 % de dégâts d'arme ou +2 % de compétence par niveau), 30 compétences, puis 70 avec 10 rangs chacune (un rang tous les 10 niveaux de maîtrise, +20 % de puissance par rang) et 4 compétences avancées par arbre aux maîtrises 20, 40, 60 et 80 (attaque, zone, coups multiples, élan, poison, ralentissement, soins, effets temporaires, passifs), PNJ Maître Hop, fenêtre Compétences (K), barre rapide (touches 1 à 9 + clic du milieu, glisser-déposer des compétences, potions et parchemins ; vente par glisser-déposer chez le marchand), alchimie par élixirs (+1 à +10, chances décroissantes, recul à partir de +4), catégorie de blocs « Compétences », 3 quêtes (apprendre, combo programmé, alchimie).
 
 **Phase 5, jeu ensemble (faite en partie)** : groupes de 6 (invitation, XP partagée à moins de 700 px avec +10 % par membre, quêtes de chasse partagées, cadres du groupe), duel amical consenti hors des villes (personne n'est K.O.), soin d'un allié, résurrection par parchemin, familiers (Fouineur qui ramasse le butin, Luciole qui soigne), blocs d'entraide. Restent : donjons instanciés, compagnons PNJ.
 
@@ -353,9 +353,155 @@ Une **planche par famille** : toutes les variantes côte à côte, en cases carr
 
 Total : 75 images.
 
-### Icônes des compétences (facultatif)
+### Icônes des compétences
 
-- `assets/rpg/competences/<id>.png`, 64 × 64 : `coup_puissant`, `tourbillon`, `garde`, `perce`, `balayage`, `charge`, `fleche_double`, `pluie_fleches`, `oeil_aigle`, `pique`, `poison`, `ombre`, `boule_feu`, `brasier`, `meteore`, `eclat_glace`, `blizzard`, `armure_givre`, `eclair`, `chaine`, `orage`, `rocher`, `seisme`, `peau_pierre`, `soin`, `soin_zone`, `regeneration`, `force`, `sagesse`, `vitesse`.
-- `assets/rpg/arbres/<id>.png`, 64 × 64 (icône de la maîtrise) : `epee`, `lance`, `archerie`, `dagues`, `feu`, `glace`, `foudre`, `terre`, `soins`, `soutien`.
+Format : PNG 128 × 128, fond transparent ou carré aux coins arrondis, style cartoon des Gloupons, lisible en petit (affiché en 54 à 60 px). Une couleur dominante par arbre (celle de l’arbre ci-dessous). Sans image, le jeu affiche un carré de la couleur de l’arbre avec les initiales.
 
-Sans image, le jeu affiche un carré de la couleur de la maîtrise avec les initiales.
+**Arbres** (`assets/rpg/arbres/<id>.png`, icône de la maîtrise) :
+- `epee.png` : Épée et lame (couleur #ef5350)
+- `lance.png` : Lance et hallebarde (couleur #ff7043)
+- `archerie.png` : Archerie (couleur #8d6e63)
+- `dagues.png` : Dagues (couleur #78909c)
+- `feu.png` : Feu (couleur #ff5722)
+- `glace.png` : Glace (couleur #4fc3f7)
+- `foudre.png` : Foudre (couleur #ffee58)
+- `terre.png` : Terre (couleur #a1887f)
+- `soins.png` : Soins (couleur #66bb6a)
+- `soutien.png` : Soutien (couleur #ab47bc)
+
+**Compétences** (`assets/rpg/competences/<id>.png`, 70 images) :
+
+*Épée et lame*
+- `coup_puissant.png` : Coup puissant (maîtrise 1, attaque) — Un grand coup d'épée.
+- `tourbillon.png` : Tourbillon (maîtrise 5, zone) — Frappe tous les monstres autour.
+- `garde.png` : Garde de fer (maîtrise 8, buff) — +40 % de protection physique.
+- `double_taille.png` : Double taille (maîtrise 20, multi) — Deux grands coups d'épée.
+- `lame_tournoyante.png` : Lame tournoyante (maîtrise 40, zone) — Un tourbillon encore plus large.
+- `cri_guerre.png` : Cri de guerre (maîtrise 60, buff) — +35 % de dégâts physiques.
+- `coup_titan.png` : Coup du titan (maîtrise 80, attaque) — Le coup d'épée le plus puissant.
+
+*Lance et hallebarde*
+- `perce.png` : Coup perçant (maîtrise 1, attaque) — La lance traverse la défense.
+- `balayage.png` : Balayage (maîtrise 5, zone) — Un grand cercle avec la lance.
+- `charge.png` : Charge (maîtrise 8, elan) — Bondit sur la cible.
+- `triple_estoc.png` : Triple estoc (maîtrise 20, multi) — Trois coups de lance très rapides.
+- `ouragan_lance.png` : Ouragan de lance (maîtrise 40, zone) — La lance balaie tout autour.
+- `bond_dragon.png` : Bond du dragon (maîtrise 60, elan) — Un bond énorme sur la cible.
+- `lance_celeste.png` : Lance céleste (maîtrise 80, attaque) — La lance transperce comme la foudre.
+
+*Archerie*
+- `fleche_double.png` : Flèche double (maîtrise 1, multi) — Deux flèches d'un coup.
+- `pluie_fleches.png` : Pluie de flèches (maîtrise 5, zone) — Des flèches tombent autour de la cible.
+- `oeil_aigle.png` : Œil d'aigle (maîtrise 8, passif) — +5 % de coups critiques (toujours actif).
+- `fleche_percante.png` : Flèche perçante (maîtrise 20, attaque) — Une flèche qui traverse l'armure.
+- `rafale.png` : Tir en rafale (maîtrise 40, multi) — Quatre flèches d'affilée.
+- `pas_chasseur.png` : Pas du chasseur (maîtrise 60, passif) — +5 % d'esquive (toujours actif).
+- `deluge_fleches.png` : Déluge de flèches (maîtrise 80, zone) — Le ciel se couvre de flèches.
+
+*Dagues*
+- `pique.png` : Piqûre rapide (maîtrise 1, multi) — Trois coups très rapides.
+- `poison.png` : Lame empoisonnée (maîtrise 5, debuff) — La cible perd 6 % de sa vie chaque seconde.
+- `ombre.png` : Pas de l'ombre (maîtrise 8, elan) — Apparaît derrière la cible.
+- `coup_sournois.png` : Coup sournois (maîtrise 20, attaque) — Un coup rapide dans le dos.
+- `venin.png` : Venin (maîtrise 40, debuff) — La cible perd 9 % de sa vie chaque seconde.
+- `danse_lames.png` : Danse des lames (maîtrise 60, multi) — Cinq coups de dagues tourbillonnants.
+- `assassin_ombre.png` : Assassin de l'ombre (maîtrise 80, elan) — Surgit de l'ombre pour un coup terrible.
+
+*Feu*
+- `boule_feu.png` : Boule de feu (maîtrise 1, attaque) — Une boule de feu brûlante.
+- `brasier.png` : Brasier (maîtrise 5, zone) — Le sol prend feu autour de la cible.
+- `meteore.png` : Météore (maîtrise 10, attaque) — Un énorme rocher en feu.
+- `flammeches.png` : Flammèches (maîtrise 20, multi) — Trois petites flammes sur les monstres proches.
+- `mur_feu.png` : Mur de feu (maîtrise 40, zone) — Un mur de flammes autour de la cible.
+- `coeur_ardent.png` : Cœur ardent (maîtrise 60, buff) — +35 % de dégâts magiques.
+- `pluie_meteores.png` : Pluie de météores (maîtrise 80, zone) — Des météores tombent sur toute la zone.
+
+*Glace*
+- `eclat_glace.png` : Éclat de glace (maîtrise 1, attaque) — Ralentit la cible.
+- `blizzard.png` : Blizzard (maîtrise 5, zone) — Gèle tout autour de la cible.
+- `armure_givre.png` : Armure de givre (maîtrise 8, buff) — +50 % de protection magique.
+- `lance_glace.png` : Lance de glace (maîtrise 20, attaque) — Transperce et ralentit beaucoup.
+- `froid_mordant.png` : Froid mordant (maîtrise 40, debuff) — La cible fait 30 % de dégâts en moins.
+- `tempete_neige.png` : Tempête de neige (maîtrise 60, zone) — Une tempête qui gèle tout.
+- `zero_absolu.png` : Zéro absolu (maîtrise 80, attaque) — Le froid le plus terrible.
+
+*Foudre*
+- `eclair.png` : Éclair (maîtrise 1, attaque) — Rapide comme l'éclair.
+- `chaine.png` : Chaîne d'éclairs (maîtrise 5, multi) — L'éclair rebondit 3 fois.
+- `orage.png` : Orage (maîtrise 10, zone) — Un orage sur toute la zone.
+- `etincelles.png` : Étincelles (maîtrise 20, multi) — Deux petits éclairs.
+- `foudre_boule.png` : Foudre en boule (maîtrise 40, attaque) — Une boule d'électricité.
+- `super_chaine.png` : Super chaîne (maîtrise 60, multi) — L'éclair rebondit 5 fois.
+- `colere_ciel.png` : Colère du ciel (maîtrise 80, zone) — Le ciel entier s'abat sur les monstres.
+
+*Terre*
+- `rocher.png` : Lancer de rocher (maîtrise 1, attaque) — Un rocher bien lourd.
+- `seisme.png` : Séisme (maîtrise 5, zone) — La terre tremble autour de moi.
+- `peau_pierre.png` : Peau de pierre (maîtrise 8, buff) — +60 % de protection physique.
+- `pluie_cailloux.png` : Pluie de cailloux (maîtrise 20, zone) — Des cailloux tombent autour de la cible.
+- `pic_pierre.png` : Pic de pierre (maîtrise 40, attaque) — Un pic jaillit du sol.
+- `sables_mouvants.png` : Sables mouvants (maîtrise 60, debuff) — La cible avance deux fois moins vite.
+- `tremblement_geant.png` : Tremblement géant (maîtrise 80, zone) — Toute la terre tremble autour de moi.
+
+*Soins*
+- `soin.png` : Soin (maîtrise 1, soin) — Rend de la vie (à moi ou à un allié).
+- `soin_zone.png` : Pluie de soin (maîtrise 5, soin) — Soigne tous les Gloupons autour.
+- `regeneration.png` : Régénération (maîtrise 8, buff) — Rend 2 % de vie chaque seconde.
+- `grand_soin.png` : Grand soin (maîtrise 20, soin) — Rend beaucoup de vie.
+- `bouclier_lumiere.png` : Bouclier de lumière (maîtrise 40, buff) — +40 % de protection magique.
+- `vague_soin.png` : Vague de soin (maîtrise 60, soin) — Soigne tous les Gloupons autour.
+- `miracle.png` : Miracle (maîtrise 80, soin) — Un soin énorme.
+
+*Soutien*
+- `force.png` : Force du Gloupon (maîtrise 1, buff) — +25 % de dégâts physiques.
+- `sagesse.png` : Sagesse (maîtrise 5, buff) — +25 % de dégâts magiques.
+- `vitesse.png` : Vent rapide (maîtrise 8, buff) — +30 % de vitesse.
+- `peau_dure.png` : Peau dure (maîtrise 20, buff) — +30 % de protection physique.
+- `esprit_vif.png` : Esprit vif (maîtrise 40, buff) — Deux fois plus de coups critiques.
+- `ailes_vent.png` : Ailes du vent (maîtrise 60, buff) — +45 % de vitesse.
+- `benediction.png` : Bénédiction (maîtrise 80, buff) — Trois fois plus d'esquive.
+
+### Animations des nouvelles compétences (facultatif)
+
+Même format que les 30 premières (`assets/rpg/effets/<id>.png`, 512 × 128, quatre cases). En attendant, chaque nouvelle compétence réutilise l’animation indiquée entre parenthèses. Quand une planche est ajoutée : ajouter l’id dans `RpgSkillFx.STYLES` (scripts/rpg/rpg_skill_fx.gd), puis relancer `python tools/gen_rpg.py` (le lien vers l’ancienne animation disparaît tout seul).
+
+- `double_taille.png` : Double taille (multi) — pour l’instant : `coup_puissant`
+- `lame_tournoyante.png` : Lame tournoyante (zone) — pour l’instant : `tourbillon`
+- `cri_guerre.png` : Cri de guerre (buff) — pour l’instant : `garde`
+- `coup_titan.png` : Coup du titan (attaque) — pour l’instant : `coup_puissant`
+- `triple_estoc.png` : Triple estoc (multi) — pour l’instant : `perce`
+- `ouragan_lance.png` : Ouragan de lance (zone) — pour l’instant : `balayage`
+- `bond_dragon.png` : Bond du dragon (elan) — pour l’instant : `charge`
+- `lance_celeste.png` : Lance céleste (attaque) — pour l’instant : `perce`
+- `fleche_percante.png` : Flèche perçante (attaque) — pour l’instant : `fleche_double`
+- `rafale.png` : Tir en rafale (multi) — pour l’instant : `fleche_double`
+- `pas_chasseur.png` : Pas du chasseur (passif) — pour l’instant : `oeil_aigle`
+- `deluge_fleches.png` : Déluge de flèches (zone) — pour l’instant : `pluie_fleches`
+- `coup_sournois.png` : Coup sournois (attaque) — pour l’instant : `pique`
+- `venin.png` : Venin (debuff) — pour l’instant : `poison`
+- `danse_lames.png` : Danse des lames (multi) — pour l’instant : `pique`
+- `assassin_ombre.png` : Assassin de l'ombre (elan) — pour l’instant : `ombre`
+- `flammeches.png` : Flammèches (multi) — pour l’instant : `boule_feu`
+- `mur_feu.png` : Mur de feu (zone) — pour l’instant : `brasier`
+- `coeur_ardent.png` : Cœur ardent (buff) — pour l’instant : `brasier`
+- `pluie_meteores.png` : Pluie de météores (zone) — pour l’instant : `meteore`
+- `lance_glace.png` : Lance de glace (attaque) — pour l’instant : `eclat_glace`
+- `froid_mordant.png` : Froid mordant (debuff) — pour l’instant : `eclat_glace`
+- `tempete_neige.png` : Tempête de neige (zone) — pour l’instant : `blizzard`
+- `zero_absolu.png` : Zéro absolu (attaque) — pour l’instant : `eclat_glace`
+- `etincelles.png` : Étincelles (multi) — pour l’instant : `eclair`
+- `foudre_boule.png` : Foudre en boule (attaque) — pour l’instant : `eclair`
+- `super_chaine.png` : Super chaîne (multi) — pour l’instant : `chaine`
+- `colere_ciel.png` : Colère du ciel (zone) — pour l’instant : `orage`
+- `pluie_cailloux.png` : Pluie de cailloux (zone) — pour l’instant : `seisme`
+- `pic_pierre.png` : Pic de pierre (attaque) — pour l’instant : `rocher`
+- `sables_mouvants.png` : Sables mouvants (debuff) — pour l’instant : `seisme`
+- `tremblement_geant.png` : Tremblement géant (zone) — pour l’instant : `seisme`
+- `grand_soin.png` : Grand soin (soin) — pour l’instant : `soin`
+- `bouclier_lumiere.png` : Bouclier de lumière (buff) — pour l’instant : `regeneration`
+- `vague_soin.png` : Vague de soin (soin) — pour l’instant : `soin_zone`
+- `miracle.png` : Miracle (soin) — pour l’instant : `soin`
+- `peau_dure.png` : Peau dure (buff) — pour l’instant : `force`
+- `esprit_vif.png` : Esprit vif (buff) — pour l’instant : `sagesse`
+- `ailes_vent.png` : Ailes du vent (buff) — pour l’instant : `vitesse`
+- `benediction.png` : Bénédiction (buff) — pour l’instant : `force`

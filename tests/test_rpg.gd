@@ -26,6 +26,7 @@ func _init() -> void:
 	_test_buttons_regen()
 	_test_jewels()
 	_test_drop_options()
+	_test_skill_ranks()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -539,3 +540,36 @@ func _test_drop_options() -> void:
 			found += 1
 			break
 	check(found > 0, "une arme lachee")
+
+
+func _test_skill_ranks() -> void:
+	print("Rangs de competences")
+	check(RpgData.section("competences").size() == 70, "70 competences (%d)" % RpgData.section("competences").size())
+	check(int(RpgData.skill("boule_feu")["rangs"]) == 10 and int(RpgData.skill("pluie_meteores")["rangs"]) == 3, "nombre de rangs")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	c["niveau"] = 40
+	c["sp"] = 100000
+	c["maitrises"] = {"feu": 10}
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	check(w.command("p1", {"k": "learn", "s": "boule_feu"}) == "", "apprendre rang 1")
+	check(w.command("p1", {"k": "learn", "s": "boule_feu"}) != "", "rang 2 refuse (maitrise 10 < 11)")
+	c["maitrises"]["feu"] = 21
+	check(w.command("p1", {"k": "learn", "s": "boule_feu"}) == "", "rang 2")
+	check(w.command("p1", {"k": "learn", "s": "boule_feu"}) == "", "rang 3")
+	check(int(c["competences"]["boule_feu"]) == 3, "rang 3 enregistre")
+	check(w.command("p1", {"k": "learn", "s": "flammeches"}) == "", "competence de maitrise 20")
+	check(RpgWorld.skill_mana(c, "boule_feu") > float(RpgData.skill("boule_feu")["mana"]), "plus de mana au rang 3")
+	var m := _nearest_mob(w, e, "gloubi")
+	e.pos = m.pos + Vector2(60, 0)
+	w._regrid(e)
+	m.hp = 1e6
+	e.mp = 1000.0
+	w._cast(e, "boule_feu", m)
+	var d3 := 1e6 - m.hp
+	c["competences"]["boule_feu"] = 1
+	m.hp = 1e6
+	e.skill_cd.clear()
+	w._cast(e, "boule_feu", m)
+	var d1 := 1e6 - m.hp
+	check(d3 > d1 * 1.2, "rang 3 plus fort (%d contre %d)" % [int(d3), int(d1)])

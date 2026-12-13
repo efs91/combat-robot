@@ -1210,21 +1210,29 @@ func _fill_skills() -> void:
 	var detail := UiTheme.label("Clique sur une compétence pour l'apprendre. Passe la souris dessus pour la voir.", 13, UiTheme.TEXT_DIM)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.custom_minimum_size = Vector2(520, 60)
+	var tree_skills: Array = []
 	for sid in RpgData.section("competences"):
+		if str(RpgData.skill(sid)["arbre"]) == _sk_tree:
+			tree_skills.append(sid)
+	tree_skills.sort_custom(func(a, b) -> bool: return int(RpgData.skill(a)["maitrise"]) < int(RpgData.skill(b)["maitrise"]))
+	for sid in tree_skills:
 		var d := RpgData.skill(sid)
-		if str(d["arbre"]) != _sk_tree:
-			continue
 		var has := known.has(sid)
-		var open := n >= int(d["maitrise"])
+		var rank := RpgWorld.rank_of(_me, sid)
+		var rmax := int(d.get("rangs", 1))
+		var open := n >= RpgWorld.rank_mastery(d, rank + 1) and rank < rmax
 		var ib := _skill_icon(sid, 60, has or open, has)
-		var info := "%s\n%s\n%s" % [d["label"], d.get("desc", ""), ("Toujours active" if str(d["type"]) == "passif" else
-			"Mana %d · recharge %s s" % [int(d["mana"]), str(d["recharge"])])]
-		if has:
-			info += "\n✓ Apprise"
+		var info := "%s%s\n%s\n%s" % [d["label"], ("  (rang %d / %d)" % [rank, rmax]) if has else "", d.get("desc", ""),
+			("Toujours active" if str(d["type"]) == "passif" else
+			"Mana %d · recharge %s s" % [int(RpgWorld.skill_mana(_me, sid) if has else float(d["mana"])), str(d["recharge"])])]
+		if rank >= rmax:
+			info += "\n✓ Rang maximum"
 		elif not open:
-			info += "\n✖ Il faut la maîtrise au niveau %d" % int(d["maitrise"])
+			info += "\n✖ %s : il faut la maîtrise au niveau %d" % ["Rang %d" % (rank + 1) if has else "Pour l'apprendre", RpgWorld.rank_mastery(d, rank + 1)]
+		elif has:
+			info += "\n▲ Rang %d (+20 %% de puissance) : %d SP (clic)" % [rank + 1, RpgWorld.rank_sp(d, rank + 1)]
 		else:
-			info += "\nApprendre : %d SP (clic)" % int(d["sp"])
+			info += "\nApprendre : %d SP (clic)" % RpgWorld.rank_sp(d, 1)
 		ib.tooltip_text = info
 		var ss: String = sid
 		if has and str(d["type"]) != "passif":
@@ -1237,7 +1245,7 @@ func _fill_skills() -> void:
 		ib.mouse_entered.connect(func() -> void: detail.text = txt.replace("\n", " — ", ))
 		ib.pressed.connect(func() -> void:
 			detail.text = txt.replace("\n", " — ")
-			if not has and open and _send({"k": "learn", "s": ss}) == "":
+			if open and _send({"k": "learn", "s": ss}) == "":
 				Sfx.play("victory", -10.0))
 		grid.add_child(ib)
 	skills_box.add_child(detail)
@@ -1295,8 +1303,10 @@ func _skill_icon(id: String, px: int, lit: bool, learned: bool) -> Button:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 	if not is_tree:
-		var badge := UiTheme.label("✓" if learned else ("M%d" % int(d.get("maitrise", 1))), 11, Color("ffd740") if learned else UiTheme.TEXT_DIM)
-		badge.position = Vector2(px - 22, px - 17)
+		var rk := RpgWorld.rank_of(_me, key)
+		var badge := UiTheme.label(("%d/%d" % [rk, int(d.get("rangs", 1))]) if learned else ("M%d" % int(d.get("maitrise", 1))), 11,
+			Color("ffd740") if learned else UiTheme.TEXT_DIM)
+		badge.position = Vector2(px - 30, px - 17)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_theme_color_override("font_outline_color", Color.BLACK)
 		badge.add_theme_constant_override("outline_size", 3)

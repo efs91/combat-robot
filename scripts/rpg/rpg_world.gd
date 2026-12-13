@@ -619,7 +619,7 @@ func _derive(e: Ent) -> void:
 	for sid in c.get("competences", {}):
 		var sd := RpgData.skill(str(sid))
 		if str(sd.get("type", "")) == "passif" and e.st.has(str(sd.get("stat", ""))):
-			e.st[str(sd["stat"])] = float(e.st[str(sd["stat"])]) + float(sd.get("bonus", 0.0))
+			e.st[str(sd["stat"])] = float(e.st[str(sd["stat"])]) + float(sd.get("bonus", 0.0)) * rank_effect(rank_of(c, str(sid)))
 	e.hp = minf(e.hp, e.hp_max)
 	e.mp = minf(e.mp, e.mp_max)
 
@@ -894,7 +894,7 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	if crit:
 		dmg *= 2.0
 		if a.kind == "pc" and chars[a.cid].get("competences", {}).has("oeil_aigle"):
-			var bonus := float(RpgData.skill("oeil_aigle").get("bonus", 0.0))
+			var bonus := float(RpgData.skill("oeil_aigle").get("bonus", 0.0)) * rank_effect(rank_of(chars[a.cid], "oeil_aigle"))
 			if roll >= critical_rate - bonus:
 				_skill_fx("oeil_aigle", "", a.pos, a.pos, a.id)
 	dmg = maxf(1.0, round(dmg))
@@ -2058,16 +2058,49 @@ func _mastery_up(e: Ent, a: String) -> String:
 	return ""
 
 
+## Rang d'une competence connue (0 = pas apprise).
+static func rank_of(c: Dictionary, sid: String) -> int:
+	return int(c.get("competences", {}).get(sid, 0))
+
+
+## Maitrise demandee pour le rang r (un rang de plus tous les « palier_rang » niveaux).
+static func rank_mastery(d: Dictionary, r: int) -> int:
+	return int(d["maitrise"]) + int(RpgData.num("progression", "palier_rang", 10)) * (r - 1)
+
+
+## Prix en SP du rang r.
+static func rank_sp(d: Dictionary, r: int) -> int:
+	return int(round(float(d["sp"]) * (1.0 + 0.5 * (r - 1))))
+
+
+## Puissance du rang r (degats, soins) : +20 % par rang. Effets (bonus, poison) : +10 % par rang.
+static func rank_power(r: int) -> float:
+	return 1.0 + 0.2 * maxf(0.0, r - 1)
+
+
+static func rank_effect(r: int) -> float:
+	return 1.0 + 0.1 * maxf(0.0, r - 1)
+
+
+## Mana d'une competence a son rang (+12 % par rang).
+static func skill_mana(c: Dictionary, sid: String) -> float:
+	var d := RpgData.skill(sid)
+	return float(d.get("mana", 0)) * (1.0 + 0.12 * maxf(0.0, rank_of(c, sid) - 1))
+
+
+## Apprendre une competence, ou monter son rang si elle est deja connue. "" si possible.
 func can_learn(c: Dictionary, sid: String) -> String:
 	var d := RpgData.skill(sid)
 	if d.is_empty():
 		return "Je ne connais pas cette compétence."
-	if c.get("competences", {}).has(sid):
-		return "Je connais déjà cette compétence."
-	if int(c.get("maitrises", {}).get(str(d["arbre"]), 0)) < int(d["maitrise"]):
-		return "Il faut la maîtrise %s au niveau %d." % [str(RpgData.section("arbres")[str(d["arbre"])]["label"]), int(d["maitrise"])]
-	if int(c["sp"]) < int(d["sp"]):
-		return "Il me faut %d SP." % int(d["sp"])
+	var r := rank_of(c, sid) + 1
+	if r > int(d.get("rangs", 1)):
+		return "« %s » est déjà au rang maximum." % str(d["label"])
+	var need := rank_mastery(d, r)
+	if int(c.get("maitrises", {}).get(str(d["arbre"]), 0)) < need:
+		return "Il faut la maîtrise %s au niveau %d." % [str(RpgData.section("arbres")[str(d["arbre"])]["label"]), need]
+	if int(c["sp"]) < rank_sp(d, r):
+		return "Il me faut %d SP." % rank_sp(d, r)
 	return ""
 
 
@@ -2077,16 +2110,20 @@ func _learn(e: Ent, sid: String) -> String:
 	if why != "":
 		return _err(e, why)
 	var d := RpgData.skill(sid)
-	c["sp"] = int(c["sp"]) - int(d["sp"])
+	var r := rank_of(c, sid) + 1
+	c["sp"] = int(c["sp"]) - rank_sp(d, r)
 	if not c.has("competences"):
 		c["competences"] = {}
-	c["competences"][sid] = 1
+	c["competences"][sid] = r
 	_dirty[e.cid] = true
 	_derive(e)
-	_quest_progress(e, "apprendre", sid)
-	tell(e, "Nouvelle compétence : %s !" % str(d["label"]), "ok")
+	if r == 1:
+		_quest_progress(e, "apprendre", sid)
+		tell(e, "Nouvelle compétence : %s !" % str(d["label"]), "ok")
+	else:
+		tell(e, "%s passe au rang %d !" % [str(d["label"]), r], "ok")
 	if str(d["type"]) == "passif":
-		_skill_fx(sid, "", e.pos, e.pos, e.id)
+		_skill_fx(str(d.get("fx", sid)), "", e.pos, e.pos, e.id)
 	return ""
 
 
@@ -2115,7 +2152,7 @@ func skill_ready(e: Ent, sid: String) -> String:
 		return "Il faut une arme du type %s." % str(tree["label"]).to_lower()
 	if time < float(e.skill_cd.get(sid, 0.0)):
 		return "« %s » se recharge." % str(d["label"])
-	if e.mp < float(d["mana"]):
+	if e.mp < skill_mana(c, sid):
 		return "Pas assez de mana."
 	return ""
 
@@ -2170,7 +2207,9 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 		return why
 	var d := RpgData.skill(sid)
 	var c: Dictionary = chars[e.cid]
-	e.mp -= float(d["mana"])
+	e.mp -= skill_mana(c, sid)
+	var rank := maxi(1, rank_of(c, sid))
+	var fx_id := str(d.get("fx", sid))
 	e.skill_cd[sid] = time + float(d["recharge"])
 	e.cool = maxf(e.cool, 0.6)
 	var origin := e.pos
@@ -2182,9 +2221,9 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 		action = Action.HEAL
 	elif not bool(d.get("magique", false)) and str(d["type"]) in ["attaque", "elan", "multi", "zone", "debuff"]:
 		action = Action.ATTACK
-	_start_action(e, action, t.pos, sid)
+	_start_action(e, action, t.pos, fx_id)
 	var mast := 1.0 + 0.02 * int(c.get("maitrises", {}).get(str(d["arbre"]), 0))
-	var mult := float(d.get("mult", 1.0)) * mast
+	var mult := float(d.get("mult", 1.0)) * mast * rank_power(rank)
 	var magic: bool = d.get("magique", false)
 	var phys := 0.0 if magic else float(e.st["phys"]) * mult
 	var mag := 0.0
@@ -2229,9 +2268,9 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 			follow = t.id
 			_skill_hit(e, t, phys, mag, 0.0)
 			if not t.dead:
-				t.buffs[str(d["stat"])] = [float(d["bonus"]), time + float(d["duree"]), e.id]
+				t.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"]), e.id]
 		"soin":
-			var heal := float(d.get("valeur", 50)) * (1.0 + float(c["int"]) / 50.0) * mast
+			var heal := float(d.get("valeur", 50)) * (1.0 + float(c["int"]) / 50.0) * mast * rank_power(rank)
 			var targets: Array[Ent] = []
 			if d.has("rayon"):
 				center = e.pos
@@ -2248,9 +2287,9 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 		"buff":
 			center = e.pos
 			follow = e.id
-			e.buffs[str(d["stat"])] = [float(d["bonus"]), time + float(d["duree"])]
+			e.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"])]
 			tell(e, "%s : %s pendant %d s." % [str(d["label"]), str(d.get("desc", "")), int(d["duree"])], "ok")
-	_skill_fx(sid, str(d["label"]), origin, center, follow, links)
+	_skill_fx(fx_id, str(d["label"]) + (" %d" % rank if rank > 1 else ""), origin, center, follow, links)
 	return ""
 
 

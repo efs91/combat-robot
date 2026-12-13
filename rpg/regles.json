@@ -11,7 +11,8 @@
   "ecart_libre": 3,
   "mort_perte_xp": 0.02,
   "maitrise_totale": 300,
-  "sp_maitrise_base": 40
+  "sp_maitrise_base": 40,
+  "palier_rang": 10
  },
  "stats": {
   "vie_base": 60,
@@ -4482,7 +4483,8 @@
    "recharge": 4,
    "portee": 0,
    "mult": 1.8,
-   "desc": "Un grand coup d'épée."
+   "desc": "Un grand coup d'épée.",
+   "rangs": 10
   },
   "tourbillon": {
    "label": "Tourbillon",
@@ -4496,7 +4498,8 @@
    "portee": 0,
    "mult": 1.2,
    "desc": "Frappe tous les monstres autour.",
-   "rayon": 90
+   "rayon": 90,
+   "rangs": 10
   },
   "garde": {
    "label": "Garde de fer",
@@ -4512,7 +4515,8 @@
    "desc": "+40 % de protection physique.",
    "duree": 15,
    "stat": "def_phys",
-   "bonus": 0.4
+   "bonus": 0.4,
+   "rangs": 10
   },
   "perce": {
    "label": "Coup perçant",
@@ -4525,7 +4529,8 @@
    "recharge": 4,
    "portee": 0,
    "mult": 1.9,
-   "desc": "La lance traverse la défense."
+   "desc": "La lance traverse la défense.",
+   "rangs": 10
   },
   "balayage": {
    "label": "Balayage",
@@ -4539,7 +4544,8 @@
    "portee": 0,
    "mult": 1.3,
    "desc": "Un grand cercle avec la lance.",
-   "rayon": 100
+   "rayon": 100,
+   "rangs": 10
   },
   "charge": {
    "label": "Charge",
@@ -4552,7 +4558,8 @@
    "recharge": 12,
    "portee": 260,
    "mult": 1.5,
-   "desc": "Bondit sur la cible."
+   "desc": "Bondit sur la cible.",
+   "rangs": 10
   },
   "fleche_double": {
    "label": "Flèche double",
@@ -4566,7 +4573,8 @@
    "portee": 0,
    "mult": 0.9,
    "desc": "Deux flèches d'un coup.",
-   "coups": 2
+   "coups": 2,
+   "rangs": 10
   },
   "pluie_fleches": {
    "label": "Pluie de flèches",
@@ -4580,7 +4588,8 @@
    "portee": 260,
    "mult": 1.0,
    "desc": "Des flèches tombent autour de la cible.",
-   "rayon": 110
+   "rayon": 110,
+   "rangs": 10
   },
   "oeil_aigle": {
    "label": "Œil d'aigle",
@@ -4595,7 +4604,8 @@
    "mult": 1.0,
    "desc": "+5 % de coups critiques (toujours actif).",
    "stat": "critique",
-   "bonus": 0.05
+   "bonus": 0.05,
+   "rangs": 10
   },
   "pique": {
    "label": "Piqûre rapide",
@@ -4609,7 +4619,8 @@
    "portee": 0,
    "mult": 0.7,
    "desc": "Trois coups très rapides.",
-   "coups": 3
+   "coups": 3,
+   "rangs": 10
   },
   "poison": {
    "label": "Lame empoisonnée",
@@ -4625,7 +4636,8 @@
    "desc": "La cible perd 6 % de sa vie chaque seconde.",
    "duree": 8,
    "stat": "poison",
-   "bonus": 0.06
+   "bonus": 0.06,
+   "rangs": 10
   },
   "ombre": {
    "label": "Pas de l'ombre",
@@ -4638,7 +4650,8 @@
    "recharge": 10,
    "portee": 240,
    "mult": 1.4,
-   "desc": "Apparaît derrière la cible."
+   "desc": "Apparaît derrière la cible.",
+   "rangs": 10
   },
   "boule_feu": {
    "label": "Boule de feu",
@@ -4652,7 +4665,8 @@
    "portee": 220,
    "mult": 1.9,
    "desc": "Une boule de feu brûlante.",
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "brasier": {
    "label": "Brasier",
@@ -4667,7 +4681,8 @@
    "mult": 1.4,
    "desc": "Le sol prend feu autour de la cible.",
    "rayon": 90,
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "meteore": {
    "label": "Météore",
@@ -4681,7 +4696,8 @@
    "portee": 240,
    "mult": 4.0,
    "desc": "Un énorme rocher en feu.",
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "eclat_glace": {
    "label": "Éclat de glace",
@@ -4696,7 +4712,8 @@
    "mult": 1.6,
    "desc": "Ralentit la cible.",
    "magique": true,
-   "ralenti": 0.4
+   "ralenti": 0.4,
+   "rangs": 10
   },
   "blizzard": {
    "label": "Blizzard",
@@ -4712,7 +4729,8 @@
    "desc": "Gèle tout autour de la cible.",
    "rayon": 100,
    "magique": true,
-   "ralenti": 0.5
+   "ralenti": 0.5,
+   "rangs": 10
   },
   "armure_givre": {
    "label": "Armure de givre",
@@ -4728,7 +4746,8 @@
    "desc": "+50 % de protection magique.",
    "duree": 20,
    "stat": "def_mag",
-   "bonus": 0.5
+   "bonus": 0.5,
+   "rangs": 10
   },
   "eclair": {
    "label": "Éclair",
@@ -4742,7 +4761,8 @@
    "portee": 230,
    "mult": 1.7,
    "desc": "Rapide comme l'éclair.",
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "chaine": {
    "label": "Chaîne d'éclairs",
@@ -4757,7 +4777,8 @@
    "mult": 1.0,
    "desc": "L'éclair rebondit 3 fois.",
    "coups": 3,
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "orage": {
    "label": "Orage",
@@ -4772,7 +4793,8 @@
    "mult": 2.2,
    "desc": "Un orage sur toute la zone.",
    "rayon": 120,
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "rocher": {
    "label": "Lancer de rocher",
@@ -4786,7 +4808,8 @@
    "portee": 200,
    "mult": 2.0,
    "desc": "Un rocher bien lourd.",
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "seisme": {
    "label": "Séisme",
@@ -4801,7 +4824,8 @@
    "mult": 1.3,
    "desc": "La terre tremble autour de moi.",
    "rayon": 130,
-   "magique": true
+   "magique": true,
+   "rangs": 10
   },
   "peau_pierre": {
    "label": "Peau de pierre",
@@ -4817,7 +4841,8 @@
    "desc": "+60 % de protection physique.",
    "duree": 20,
    "stat": "def_phys",
-   "bonus": 0.6
+   "bonus": 0.6,
+   "rangs": 10
   },
   "soin": {
    "label": "Soin",
@@ -4831,7 +4856,8 @@
    "portee": 220,
    "mult": 1.0,
    "desc": "Rend de la vie (à moi ou à un allié).",
-   "valeur": 60
+   "valeur": 60,
+   "rangs": 10
   },
   "soin_zone": {
    "label": "Pluie de soin",
@@ -4846,7 +4872,8 @@
    "mult": 1.0,
    "desc": "Soigne tous les Gloupons autour.",
    "valeur": 80,
-   "rayon": 200
+   "rayon": 200,
+   "rangs": 10
   },
   "regeneration": {
    "label": "Régénération",
@@ -4862,7 +4889,8 @@
    "desc": "Rend 2 % de vie chaque seconde.",
    "duree": 20,
    "stat": "regen",
-   "bonus": 0.02
+   "bonus": 0.02,
+   "rangs": 10
   },
   "force": {
    "label": "Force du Gloupon",
@@ -4878,7 +4906,8 @@
    "desc": "+25 % de dégâts physiques.",
    "duree": 30,
    "stat": "phys",
-   "bonus": 0.25
+   "bonus": 0.25,
+   "rangs": 10
   },
   "sagesse": {
    "label": "Sagesse",
@@ -4894,7 +4923,8 @@
    "desc": "+25 % de dégâts magiques.",
    "duree": 30,
    "stat": "mag",
-   "bonus": 0.25
+   "bonus": 0.25,
+   "rangs": 10
   },
   "vitesse": {
    "label": "Vent rapide",
@@ -4910,7 +4940,678 @@
    "desc": "+30 % de vitesse.",
    "duree": 30,
    "stat": "vitesse",
-   "bonus": 0.3
+   "bonus": 0.3,
+   "rangs": 10
+  },
+  "double_taille": {
+   "label": "Double taille",
+   "arbre": "epee",
+   "type": "multi",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 22,
+   "recharge": 5,
+   "portee": 0,
+   "mult": 1.4,
+   "desc": "Deux grands coups d'épée.",
+   "coups": 2,
+   "fx": "coup_puissant",
+   "rangs": 9
+  },
+  "lame_tournoyante": {
+   "label": "Lame tournoyante",
+   "arbre": "epee",
+   "type": "zone",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 40,
+   "recharge": 12,
+   "portee": 0,
+   "mult": 1.9,
+   "desc": "Un tourbillon encore plus large.",
+   "rayon": 110,
+   "fx": "tourbillon",
+   "rangs": 7
+  },
+  "cri_guerre": {
+   "label": "Cri de guerre",
+   "arbre": "epee",
+   "type": "buff",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 35,
+   "recharge": 40,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+35 % de dégâts physiques.",
+   "duree": 20,
+   "stat": "phys",
+   "bonus": 0.35,
+   "fx": "garde",
+   "rangs": 5
+  },
+  "coup_titan": {
+   "label": "Coup du titan",
+   "arbre": "epee",
+   "type": "attaque",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 70,
+   "recharge": 15,
+   "portee": 0,
+   "mult": 5.0,
+   "desc": "Le coup d'épée le plus puissant.",
+   "fx": "coup_puissant",
+   "rangs": 3
+  },
+  "triple_estoc": {
+   "label": "Triple estoc",
+   "arbre": "lance",
+   "type": "multi",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 22,
+   "recharge": 5,
+   "portee": 0,
+   "mult": 0.95,
+   "desc": "Trois coups de lance très rapides.",
+   "coups": 3,
+   "fx": "perce",
+   "rangs": 9
+  },
+  "ouragan_lance": {
+   "label": "Ouragan de lance",
+   "arbre": "lance",
+   "type": "zone",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 40,
+   "recharge": 12,
+   "portee": 0,
+   "mult": 2.0,
+   "desc": "La lance balaie tout autour.",
+   "rayon": 120,
+   "fx": "balayage",
+   "rangs": 7
+  },
+  "bond_dragon": {
+   "label": "Bond du dragon",
+   "arbre": "lance",
+   "type": "elan",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 45,
+   "recharge": 12,
+   "portee": 300,
+   "mult": 2.8,
+   "desc": "Un bond énorme sur la cible.",
+   "fx": "charge",
+   "rangs": 5
+  },
+  "lance_celeste": {
+   "label": "Lance céleste",
+   "arbre": "lance",
+   "type": "attaque",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 70,
+   "recharge": 15,
+   "portee": 0,
+   "mult": 5.2,
+   "desc": "La lance transperce comme la foudre.",
+   "fx": "perce",
+   "rangs": 3
+  },
+  "fleche_percante": {
+   "label": "Flèche perçante",
+   "arbre": "archerie",
+   "type": "attaque",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 20,
+   "recharge": 4,
+   "portee": 280,
+   "mult": 2.5,
+   "desc": "Une flèche qui traverse l'armure.",
+   "fx": "fleche_double",
+   "rangs": 9
+  },
+  "rafale": {
+   "label": "Tir en rafale",
+   "arbre": "archerie",
+   "type": "multi",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 35,
+   "recharge": 8,
+   "portee": 260,
+   "mult": 0.85,
+   "desc": "Quatre flèches d'affilée.",
+   "coups": 4,
+   "fx": "fleche_double",
+   "rangs": 7
+  },
+  "pas_chasseur": {
+   "label": "Pas du chasseur",
+   "arbre": "archerie",
+   "type": "passif",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 0,
+   "recharge": 0,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+5 % d'esquive (toujours actif).",
+   "stat": "esquive",
+   "bonus": 0.05,
+   "fx": "oeil_aigle",
+   "rangs": 5
+  },
+  "deluge_fleches": {
+   "label": "Déluge de flèches",
+   "arbre": "archerie",
+   "type": "zone",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 70,
+   "recharge": 16,
+   "portee": 280,
+   "mult": 2.5,
+   "desc": "Le ciel se couvre de flèches.",
+   "rayon": 140,
+   "fx": "pluie_fleches",
+   "rangs": 3
+  },
+  "coup_sournois": {
+   "label": "Coup sournois",
+   "arbre": "dagues",
+   "type": "attaque",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 18,
+   "recharge": 4,
+   "portee": 0,
+   "mult": 2.6,
+   "desc": "Un coup rapide dans le dos.",
+   "fx": "pique",
+   "rangs": 9
+  },
+  "venin": {
+   "label": "Venin",
+   "arbre": "dagues",
+   "type": "debuff",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 30,
+   "recharge": 14,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "La cible perd 9 % de sa vie chaque seconde.",
+   "duree": 10,
+   "stat": "poison",
+   "bonus": 0.09,
+   "fx": "poison",
+   "rangs": 7
+  },
+  "danse_lames": {
+   "label": "Danse des lames",
+   "arbre": "dagues",
+   "type": "multi",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 40,
+   "recharge": 10,
+   "portee": 0,
+   "mult": 0.85,
+   "desc": "Cinq coups de dagues tourbillonnants.",
+   "coups": 5,
+   "fx": "pique",
+   "rangs": 5
+  },
+  "assassin_ombre": {
+   "label": "Assassin de l'ombre",
+   "arbre": "dagues",
+   "type": "elan",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 60,
+   "recharge": 14,
+   "portee": 280,
+   "mult": 4.2,
+   "desc": "Surgit de l'ombre pour un coup terrible.",
+   "fx": "ombre",
+   "rangs": 3
+  },
+  "flammeches": {
+   "label": "Flammèches",
+   "arbre": "feu",
+   "type": "multi",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 24,
+   "recharge": 5,
+   "portee": 220,
+   "mult": 1.1,
+   "desc": "Trois petites flammes sur les monstres proches.",
+   "coups": 3,
+   "magique": true,
+   "fx": "boule_feu",
+   "rangs": 9
+  },
+  "mur_feu": {
+   "label": "Mur de feu",
+   "arbre": "feu",
+   "type": "zone",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 45,
+   "recharge": 12,
+   "portee": 220,
+   "mult": 2.3,
+   "desc": "Un mur de flammes autour de la cible.",
+   "rayon": 110,
+   "magique": true,
+   "fx": "brasier",
+   "rangs": 7
+  },
+  "coeur_ardent": {
+   "label": "Cœur ardent",
+   "arbre": "feu",
+   "type": "buff",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 35,
+   "recharge": 40,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+35 % de dégâts magiques.",
+   "duree": 20,
+   "stat": "mag",
+   "bonus": 0.35,
+   "fx": "brasier",
+   "rangs": 5
+  },
+  "pluie_meteores": {
+   "label": "Pluie de météores",
+   "arbre": "feu",
+   "type": "zone",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 80,
+   "recharge": 20,
+   "portee": 240,
+   "mult": 3.3,
+   "desc": "Des météores tombent sur toute la zone.",
+   "rayon": 140,
+   "magique": true,
+   "fx": "meteore",
+   "rangs": 3
+  },
+  "lance_glace": {
+   "label": "Lance de glace",
+   "arbre": "glace",
+   "type": "attaque",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 22,
+   "recharge": 4,
+   "portee": 230,
+   "mult": 2.5,
+   "desc": "Transperce et ralentit beaucoup.",
+   "magique": true,
+   "ralenti": 0.5,
+   "fx": "eclat_glace",
+   "rangs": 9
+  },
+  "froid_mordant": {
+   "label": "Froid mordant",
+   "arbre": "glace",
+   "type": "debuff",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 30,
+   "recharge": 15,
+   "portee": 220,
+   "mult": 1.0,
+   "desc": "La cible fait 30 % de dégâts en moins.",
+   "duree": 10,
+   "stat": "phys",
+   "bonus": -0.3,
+   "magique": true,
+   "fx": "eclat_glace",
+   "rangs": 7
+  },
+  "tempete_neige": {
+   "label": "Tempête de neige",
+   "arbre": "glace",
+   "type": "zone",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 50,
+   "recharge": 14,
+   "portee": 220,
+   "mult": 2.5,
+   "desc": "Une tempête qui gèle tout.",
+   "rayon": 130,
+   "magique": true,
+   "ralenti": 0.6,
+   "fx": "blizzard",
+   "rangs": 5
+  },
+  "zero_absolu": {
+   "label": "Zéro absolu",
+   "arbre": "glace",
+   "type": "attaque",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 70,
+   "recharge": 15,
+   "portee": 240,
+   "mult": 5.0,
+   "desc": "Le froid le plus terrible.",
+   "magique": true,
+   "ralenti": 0.7,
+   "fx": "eclat_glace",
+   "rangs": 3
+  },
+  "etincelles": {
+   "label": "Étincelles",
+   "arbre": "foudre",
+   "type": "multi",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 20,
+   "recharge": 4,
+   "portee": 230,
+   "mult": 1.2,
+   "desc": "Deux petits éclairs.",
+   "coups": 2,
+   "magique": true,
+   "fx": "eclair",
+   "rangs": 9
+  },
+  "foudre_boule": {
+   "label": "Foudre en boule",
+   "arbre": "foudre",
+   "type": "attaque",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 35,
+   "recharge": 6,
+   "portee": 240,
+   "mult": 3.1,
+   "desc": "Une boule d'électricité.",
+   "magique": true,
+   "fx": "eclair",
+   "rangs": 7
+  },
+  "super_chaine": {
+   "label": "Super chaîne",
+   "arbre": "foudre",
+   "type": "multi",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 50,
+   "recharge": 10,
+   "portee": 240,
+   "mult": 1.2,
+   "desc": "L'éclair rebondit 5 fois.",
+   "coups": 5,
+   "magique": true,
+   "fx": "chaine",
+   "rangs": 5
+  },
+  "colere_ciel": {
+   "label": "Colère du ciel",
+   "arbre": "foudre",
+   "type": "zone",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 80,
+   "recharge": 20,
+   "portee": 240,
+   "mult": 3.5,
+   "desc": "Le ciel entier s'abat sur les monstres.",
+   "rayon": 150,
+   "magique": true,
+   "fx": "orage",
+   "rangs": 3
+  },
+  "pluie_cailloux": {
+   "label": "Pluie de cailloux",
+   "arbre": "terre",
+   "type": "zone",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 28,
+   "recharge": 8,
+   "portee": 200,
+   "mult": 1.7,
+   "desc": "Des cailloux tombent autour de la cible.",
+   "rayon": 100,
+   "magique": true,
+   "fx": "seisme",
+   "rangs": 9
+  },
+  "pic_pierre": {
+   "label": "Pic de pierre",
+   "arbre": "terre",
+   "type": "attaque",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 35,
+   "recharge": 6,
+   "portee": 210,
+   "mult": 3.1,
+   "desc": "Un pic jaillit du sol.",
+   "magique": true,
+   "fx": "rocher",
+   "rangs": 7
+  },
+  "sables_mouvants": {
+   "label": "Sables mouvants",
+   "arbre": "terre",
+   "type": "debuff",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 35,
+   "recharge": 15,
+   "portee": 210,
+   "mult": 1.0,
+   "desc": "La cible avance deux fois moins vite.",
+   "duree": 10,
+   "stat": "vitesse",
+   "bonus": -0.5,
+   "magique": true,
+   "fx": "seisme",
+   "rangs": 5
+  },
+  "tremblement_geant": {
+   "label": "Tremblement géant",
+   "arbre": "terre",
+   "type": "zone",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 80,
+   "recharge": 20,
+   "portee": 0,
+   "mult": 3.1,
+   "desc": "Toute la terre tremble autour de moi.",
+   "rayon": 170,
+   "magique": true,
+   "fx": "seisme",
+   "rangs": 3
+  },
+  "grand_soin": {
+   "label": "Grand soin",
+   "arbre": "soins",
+   "type": "soin",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 25,
+   "recharge": 5,
+   "portee": 230,
+   "mult": 1.0,
+   "desc": "Rend beaucoup de vie.",
+   "valeur": 150,
+   "fx": "soin",
+   "rangs": 9
+  },
+  "bouclier_lumiere": {
+   "label": "Bouclier de lumière",
+   "arbre": "soins",
+   "type": "buff",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 30,
+   "recharge": 40,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+40 % de protection magique.",
+   "duree": 20,
+   "stat": "def_mag",
+   "bonus": 0.4,
+   "fx": "regeneration",
+   "rangs": 7
+  },
+  "vague_soin": {
+   "label": "Vague de soin",
+   "arbre": "soins",
+   "type": "soin",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 50,
+   "recharge": 14,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "Soigne tous les Gloupons autour.",
+   "valeur": 170,
+   "rayon": 250,
+   "fx": "soin_zone",
+   "rangs": 5
+  },
+  "miracle": {
+   "label": "Miracle",
+   "arbre": "soins",
+   "type": "soin",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 80,
+   "recharge": 30,
+   "portee": 240,
+   "mult": 1.0,
+   "desc": "Un soin énorme.",
+   "valeur": 450,
+   "fx": "soin",
+   "rangs": 3
+  },
+  "peau_dure": {
+   "label": "Peau dure",
+   "arbre": "soutien",
+   "type": "buff",
+   "maitrise": 20,
+   "niveau": 20,
+   "sp": 500,
+   "mana": 18,
+   "recharge": 40,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+30 % de protection physique.",
+   "duree": 30,
+   "stat": "def_phys",
+   "bonus": 0.3,
+   "fx": "force",
+   "rangs": 9
+  },
+  "esprit_vif": {
+   "label": "Esprit vif",
+   "arbre": "soutien",
+   "type": "buff",
+   "maitrise": 40,
+   "niveau": 40,
+   "sp": 900,
+   "mana": 25,
+   "recharge": 40,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "Deux fois plus de coups critiques.",
+   "duree": 30,
+   "stat": "critique",
+   "bonus": 1.0,
+   "fx": "sagesse",
+   "rangs": 7
+  },
+  "ailes_vent": {
+   "label": "Ailes du vent",
+   "arbre": "soutien",
+   "type": "buff",
+   "maitrise": 60,
+   "niveau": 60,
+   "sp": 1400,
+   "mana": 30,
+   "recharge": 40,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+45 % de vitesse.",
+   "duree": 30,
+   "stat": "vitesse",
+   "bonus": 0.45,
+   "fx": "vitesse",
+   "rangs": 5
+  },
+  "benediction": {
+   "label": "Bénédiction",
+   "arbre": "soutien",
+   "type": "buff",
+   "maitrise": 80,
+   "niveau": 80,
+   "sp": 2200,
+   "mana": 40,
+   "recharge": 60,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "Trois fois plus d'esquive.",
+   "duree": 30,
+   "stat": "esquive",
+   "bonus": 2.0,
+   "fx": "force",
+   "rangs": 3
   }
  },
  "monstres": {
