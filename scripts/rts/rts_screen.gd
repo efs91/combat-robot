@@ -119,6 +119,17 @@ func _opt(items: Array, sel_i: int = 0) -> OptionButton:
 	return o
 
 
+func _stock_icon(id: String, tooltip: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = RtsArt.texture("icons", id)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(22, 22)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.tooltip_text = tooltip
+	return icon
+
+
 func _row(parent: Control, label: String, c: Control) -> HBoxContainer:
 	var h := UiTheme.hbox(10)
 	var l := UiTheme.label(label, 15, UiTheme.TEXT_DIM)
@@ -500,17 +511,13 @@ func _build_game() -> void:
 	var h := UiTheme.hbox(10)
 	top.add_child(h)
 	for r in RtsData.RES:
-		var sw := ColorRect.new()
-		sw.color = RtsView.RES_COL[r]
-		sw.custom_minimum_size = Vector2(14, 14)
-		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sw.tooltip_text = RtsData.res_label(r)
-		h.add_child(sw)
+		h.add_child(_stock_icon(r, RtsData.res_label(r)))
 		var l := UiTheme.label("0", 17)
 		l.tooltip_text = RtsData.res_label(r)
 		l.custom_minimum_size.x = 48
 		res_labels[r] = l
 		h.add_child(l)
+	h.add_child(_stock_icon("population", "Population"))
 	pop_label = UiTheme.label("", 17)
 	pop_label.tooltip_text = "Population : habitants / places (construis des maisons pour en avoir plus)"
 	h.add_child(pop_label)

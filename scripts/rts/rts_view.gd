@@ -15,6 +15,8 @@ signal painted(world: Vector2, first: bool)
 const RES_COL := {"nourriture": Color("e5534b"), "bois": Color("a0522d"), "pierre": Color("9e9e9e"), "metal": Color("ffd54f")}
 const SAY_COL := {"info": Color("ffffff"), "ok": Color("b9f6ca"), "warn": Color("ffe082"), "error": Color("ff8a80")}
 const PROJ_COL := {"fleche": Color("5d4037"), "balle": Color("212121"), "missile": Color("ff5722"), "bombe": Color("000000")}
+const TERRAIN_PIXELS := 32
+const SHORE_LAND := [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT]
 
 var n := 0
 var tile := 32
@@ -59,7 +61,7 @@ func set_map(md: Dictionary) -> void:
 	tile = int(md.get("tile", 32))
 	terr = PackedByteArray(md["terr"])
 	biome = str(md.get("biome", "plaine"))
-	_terrain_img = terrain_image(n, terr, biome, 4)
+	_terrain_img = terrain_image(n, terr, biome, TERRAIN_PIXELS)
 	_terrain_tex = ImageTexture.create_from_image(_terrain_img)
 	_fog_img = Image.create(n, n, false, Image.FORMAT_LA8)
 	_fog_tex = ImageTexture.create_from_image(_fog_img)
@@ -95,6 +97,11 @@ static func paint_tiles(img: Image, nn: int, tr: PackedByteArray, bio: String, k
 		rng.seed = y * nn + x + 7
 		var t := tr[y * nn + x]
 		var shore := t == 1 and _near(nn, tr, x, y, 0)
+		if k > 4:
+			var image := _terrain_art(nn, tr, cell, bio, k)
+			if image != null:
+				img.blit_rect(image, Rect2i(0, 0, k, k), cell * k)
+				continue
 		for py in k:
 			for px in k:
 				var c: Color
@@ -119,7 +126,7 @@ func update_tiles(cells: Array) -> void:
 		for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			if not all.has(c + d):
 				all.append(c + d)
-	paint_tiles(_terrain_img, n, terr, biome, 4, all)
+	paint_tiles(_terrain_img, n, terr, biome, TERRAIN_PIXELS, all)
 	_terrain_tex.update(_terrain_img)
 	queue_redraw()
 
@@ -131,6 +138,19 @@ static func _near(nn: int, tr: PackedByteArray, x: int, y: int, want: int) -> bo
 		if cx >= 0 and cy >= 0 and cx < nn and cy < nn and tr[cy * nn + cx] == want:
 			return true
 	return false
+
+
+static func _terrain_art(nn: int, tr: PackedByteArray, p: Vector2i, biome_id: String, k: int) -> Image:
+	match tr[p.y * nn + p.x]:
+		1:
+			for i in SHORE_LAND.size():
+				var q: Vector2i = p + SHORE_LAND[i]
+				if q.x >= 0 and q.y >= 0 and q.x < nn and q.y < nn and tr[q.y * nn + q.x] == 0:
+					return RtsArt.terrain(biome_id, "rivage", k, i)
+			return RtsArt.terrain(biome_id, "eau", k)
+		2:
+			return RtsArt.terrain(biome_id, "montagne", k)
+	return RtsArt.terrain(biome_id, "terre_2" if (p.x * 17 + p.y * 31 + p.x * p.y) % 7 < 3 else "terre", k)
 
 
 ## Brouillard : 0 jamais vu, 1 deja vu, 2 visible.
@@ -394,8 +414,12 @@ func _draw() -> void:
 		_draw_unit(e, str(e[1]), p)
 	for pr in projs:
 		var pp := to_screen(Vector2(float(pr[0]), float(pr[1])))
-		var col: Color = PROJ_COL.get(str(pr[2]), Color.BLACK)
-		draw_circle(pp, maxf(2.0, (4.0 if str(pr[2]) in ["missile", "bombe"] else 2.5) * zoom), col)
+		var id := str(pr[2])
+		var radius := maxf(2.0, (4.0 if id in ["missile", "bombe"] else 2.5) * zoom)
+		draw_set_transform(pp, float(pr[3]) if pr.size() > 3 else 0.0)
+		if not _draw_sprite("projectiles", id, Vector2.ZERO, radius * 3.5):
+			draw_circle(Vector2.ZERO, radius, PROJ_COL.get(id, Color.BLACK))
+		draw_set_transform(Vector2.ZERO)
 	# brouillard
 	if _fog_tex != null:
 		draw_texture_rect(_fog_tex, map_r, false, Color.BLACK)
@@ -462,9 +486,23 @@ func _ellipse(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
 	draw_polyline(pts, col, w)
 
 
+func _draw_sprite(category: String, id: String, center: Vector2, side: float,
+		team := Color.WHITE, alpha := 1.0) -> bool:
+	var texture := RtsArt.texture(category, id, team)
+	if texture == null:
+		return false
+	var extent := Vector2.ONE * side
+	draw_texture_rect(texture, Rect2(center - extent * 0.5, extent), false, Color(1, 1, 1, alpha))
+	return true
+
+
 func _draw_node(t: String, p: Vector2, hov: bool) -> void:
 	var c := to_screen(p)
 	var r := float(RtsData.node(t)["radius"]) * zoom
+	if _draw_sprite("resources", t, c, maxf(float(tile) * zoom, r * 2.25)):
+		if hov:
+			draw_arc(c, r + 3.0, 0, TAU, 24, Color(1, 1, 1, 0.7), 1.5)
+		return
 	match t:
 		"arbre":
 			draw_circle(c + Vector2(0, r * 0.55), r * 0.28, Color("5d4037"))
@@ -509,6 +547,9 @@ func _draw_building(t: String, p: Vector2, owner: int, built: float, level: int,
 	var hs := float(d["size"]) * tile / 2.0 * zoom
 	var c := to_screen(p)
 	var pc: Color = colors.get(owner, Color.GRAY)
+	var art := RtsArt.building_id(t, level, built, gate_open)
+	if _draw_sprite("buildings", art, c, hs * 2.0, pc, alpha):
+		return
 	var a := alpha * (0.55 if built < 1.0 else 1.0)
 	var body := Rect2(c - Vector2(hs, hs) + Vector2(2, 2), Vector2(hs, hs) * 2.0 - Vector2(4, 4))
 	match t:
@@ -572,6 +613,12 @@ func _draw_unit(e: Array, t: String, p: Vector2) -> void:
 	var c := to_screen(p)
 	var pc: Color = colors.get(int(e[2]), Color.GRAY)
 	var r := _radius("unit", t) * zoom
+	var art := t
+	if t == "villageois" and (int(e[7]) & 4) != 0 and not str(e[9]).is_empty():
+		art += "_" + str(e[9])
+	if _draw_sprite("units", art, c, float(tile) * zoom, pc):
+		_cargo(e, c, r)
+		return
 	var dom := str(d.get("domain", "terre"))
 	var tags: Array = d.get("tags", [])
 	if dom == "air":
@@ -664,4 +711,6 @@ func _draw_ghost() -> void:
 	for tc in cells:
 		var r := Rect2(to_screen(Vector2(tc) * tile), Vector2(sz, sz) * tile * zoom)
 		draw_rect(r, col)
+		_draw_sprite("buildings", RtsArt.building_id(bt, 0, 0.0, false), r.get_center(), r.size.x,
+			colors.get(my_pid, Color.WHITE), 0.65)
 		draw_rect(r, Color(col, 0.9), false, 2.0)

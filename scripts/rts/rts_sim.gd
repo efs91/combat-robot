@@ -1975,7 +1975,8 @@ func view(pid: int) -> Dictionary:
 	var pr: Array = []
 	for p in projs:
 		if pid < 0 or pl(pid)["fog_vis"][_ti(_tile_of(p["p"]))] == 1:
-			pr.append([snappedf(p["p"].x, 0.1), snappedf(p["p"].y, 0.1), p["proj"]])
+			var direction: Vector2 = p["tp"] - p["p"]
+			pr.append([snappedf(p["p"].x, 0.1), snappedf(p["p"].y, 0.1), p["proj"], direction.angle()])
 	var me := {}
 	if pid >= 0:
 		var p: Dictionary = pl(pid)
