@@ -20,6 +20,7 @@ var seed_value := 0
 var time := 0.0
 var tick := 0
 var speed := 1.0
+var res_mult := 2.0         # quantite dans chaque arbre, buisson, carriere... (x1 faible, x2 normal, x4, x10)
 var paused := false
 var ended := false
 var winner_team := -1
@@ -111,6 +112,7 @@ func setup(cfg: Dictionary) -> void:
 	occ = PackedInt32Array()
 	occ.resize(n * n)
 	speed = float(cfg.get("speed", 1.0))
+	res_mult = clampf(float(cfg.get("res_mult", 2.0)), 0.5, 20.0)
 	var start_res: Dictionary = cfg.get("start", rules["defaults"]["start"])
 	var starts: Array = m.get("starts", [])
 	var pls: Array = cfg.get("players", [])
@@ -182,12 +184,17 @@ func _new_ent(kind: String, type: String, owner: int, pos: Vector2) -> Ent:
 	return e
 
 
+## Quantite de depart d'une ressource (selon le reglage de la partie).
+func node_max(type: String) -> int:
+	return int(round(float(RtsData.node(type).get("amount", 0)) * res_mult))
+
+
 func _spawn_node(type: String, pos: Vector2) -> Ent:
 	var d := RtsData.node(type)
 	if d.is_empty():
 		return null
 	var e := _new_ent("node", type, -1, pos)
-	e.amount = int(d["amount"])
+	e.amount = node_max(type)
 	var c := _tile_of(pos)
 	if _in(c) and occ[_ti(c)] == 0:
 		occ[_ti(c)] = e.id
@@ -526,7 +533,7 @@ func max_hp(e: Ent) -> float:
 	if e.kind == "building":
 		return float(_bstat(e, "hp"))
 	if e.kind == "node":
-		return float(RtsData.node(e.type)["amount"])
+		return float(node_max(e.type))
 	return stat(e, "hp")
 
 
@@ -1853,6 +1860,29 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 					return _refuse(b, e)
 				b.queue.append({"u": ut, "t": float(ud["time"]), "total": float(ud["time"]), "pop": int(ud["pop"])})
 		"cancel":
+			var qk := str(cmd.get("q", ""))
+			var qi := int(cmd.get("i", -1))
+			if qk == "unit" and qi >= 0 and qi < b.queue.size():   # un element precis de la file
+				var uq: Dictionary = b.queue[qi]
+				b.queue.remove_at(qi)
+				_refund(pid, RtsData.unit(str(uq["u"]))["cost"])
+				return ""
+			if qk == "rq" and qi >= 0 and qi < b.rqueue.size():
+				_refund(pid, RtsData.tech(str(b.rqueue[qi]))["cost"])
+				b.rqueue.remove_at(qi)
+				return ""
+			if qk == "research" and not b.research.is_empty():
+				var rid := str(b.research["id"])
+				if rid == "__niveau":
+					_refund(pid, d["levels"][b.level + 1]["cost"])
+				else:
+					_refund(pid, RtsData.tech(rid)["cost"])
+				b.research = {}
+				if not b.rqueue.is_empty():
+					var nx := str(b.rqueue.pop_front())
+					var nt := float(RtsData.tech(nx).get("time", 30))
+					b.research = {"id": nx, "t": nt, "total": nt}
+				return ""
 			if b.queue.is_empty():
 				if not b.rqueue.is_empty():   # sinon : la derniere recherche en attente
 					_refund(pid, RtsData.tech(str(b.rqueue.pop_back()))["cost"])
@@ -2118,7 +2148,7 @@ func view(pid: int) -> Dictionary:
 		if e.research.size() > 0 or e.queue.size() > 0: fl |= 128
 		var extra: Variant = e.carry_res if e.kind == "unit" else (e.built if e.kind == "building" else e.amount)
 		es.append([e.id, e.type, e.owner, snappedf(e.pos.x, 0.1), snappedf(e.pos.y, 0.1), ceili(e.hp),
-			ceili(max_hp(e)) if e.kind != "node" else int(RtsData.node(e.type)["amount"]), fl, e.level, extra,
+			ceili(max_hp(e)) if e.kind != "node" else node_max(e.type), fl, e.level, extra,
 			e.say, e.say_lvl, e.cargo.size()])
 		if e.kind == "unit":
 			var start: float = e.attack_since if e.pose == Pose.ATTACK else e.pose_since
@@ -2168,7 +2198,7 @@ func detail(pid: int, id: int) -> Dictionary:
 	if e == null or (pid >= 0 and not _visible_ent(pid, e) and e.kind != "node"):
 		return {}
 	var d := {"id": e.id, "type": e.type, "label": RtsData.label(e.type), "owner": e.owner, "kind": e.kind,
-		"hp": ceili(e.hp), "max": ceili(max_hp(e)) if e.kind != "node" else int(RtsData.node(e.type)["amount"])}
+		"hp": ceili(e.hp), "max": ceili(max_hp(e)) if e.kind != "node" else node_max(e.type)}
 	if e.kind == "node":
 		d["amount"] = e.amount
 		d["res"] = RtsData.node(e.type)["res"]
@@ -2250,6 +2280,7 @@ func load_state(d: Dictionary) -> void:
 	tick = int(d["tick"])
 	speed = float(d.get("speed", 1.0))
 	settings = d["settings"]
+	res_mult = clampf(float(settings.get("res_mult", 1.0)), 0.5, 20.0)   # anciennes sauvegardes : x1
 	players = d["players"]
 	next_id = int(d["next_id"])
 	projs = d.get("projs", [])

@@ -45,6 +45,7 @@ var o_seed: SpinBox
 var o_ais: OptionButton
 var o_lvl: OptionButton
 var o_res: OptionButton
+var o_mult: OptionButton
 var o_pop: OptionButton
 var o_vic: OptionButton
 var o_ctrl: OptionButton
@@ -212,6 +213,9 @@ func _build_setup() -> void:
 	setup_rows["lvl"] = _row(v, "Niveau de l'ordinateur", o_lvl)
 	o_res = _opt(["Peu (100 bois)", "Normal", "Beaucoup"], 1)
 	setup_rows["res"] = _row(v, "Ressources de départ", o_res)
+	o_mult = _opt(["Faible (×1)", "Normal (×2)", "Élevé (×4)", "Énorme (×10)"], 1)
+	o_mult.tooltip_text = "Quantité de bois, nourriture, pierre et métal dans chaque arbre, buisson, carrière, mine…"
+	setup_rows["mult"] = _row(v, "Ressources sur la carte", o_mult)
 	o_pop = _opt(["50", "100", "200"], 2)
 	setup_rows["pop"] = _row(v, "Population maximum", o_pop)
 	o_vic = _opt(["Détruire tous les bâtiments ennemis", "Meilleur score en 10 minutes", "Meilleur score en 20 minutes"])
@@ -238,7 +242,7 @@ func _update_setup() -> void:
 	var random_map := o_map.selected == 0
 	setup_rows["mission"].visible = mission
 	mission_text.visible = mission
-	for k in ["map", "res", "pop", "vic"]:
+	for k in ["map", "res", "mult", "pop", "vic"]:
 		setup_rows[k].visible = not mission
 	for k in ["size", "biome", "seed"]:
 		setup_rows[k].visible = not mission and random_map
@@ -262,7 +266,7 @@ func _start_new() -> void:
 	var start: Dictionary = [{"bois": 100, "nourriture": 0, "pierre": 0, "metal": 0},
 		{"bois": 200, "nourriture": 100, "pierre": 50, "metal": 0},
 		{"bois": 500, "nourriture": 500, "pierre": 300, "metal": 300}][o_res.selected]
-	var cfg := {"pop_max": [50, 100, 200][o_pop.selected], "start": start,
+	var cfg := {"pop_max": [50, 100, 200][o_pop.selected], "start": start, "res_mult": [1.0, 2.0, 4.0, 10.0][o_mult.selected],
 		"victory": "batiments", "time_limit": [0, 600, 1200][o_vic.selected]}
 	_mission = {}
 	if o_type.selected == 2 and o_mission.selected < _missions.size():
@@ -1699,19 +1703,20 @@ func _update_queue(d: Dictionary) -> void:
 		var sep := tid.rfind("_")
 		var suf := tid.substr(sep + 1)
 		var fam := tid.left(sep) if suf.is_valid_int() else tid
-		items.append([RtsArt.technology_icon(fam), "Recherche : " + RtsData.label(tid),
-			1.0 - float(rs["t"]) / maxf(0.01, float(rs["total"]))])
-	for rid in d.get("rqueue", []):
-		var t2 := str(rid)
+		items.append([RtsArt.technology_icon(fam), ("Amélioration" if tid == "__niveau" else "Recherche : " + RtsData.label(tid)),
+			1.0 - float(rs["t"]) / maxf(0.01, float(rs["total"])), "research", 0])
+	var rq: Array = d.get("rqueue", [])
+	for ri in rq.size():
+		var t2 := str(rq[ri])
 		var sep2 := t2.rfind("_")
 		var fam2 := t2.left(sep2) if t2.substr(sep2 + 1).is_valid_int() else t2
-		items.append([RtsArt.technology_icon(fam2), "En attente : " + RtsData.label(t2), -1.0])
+		items.append([RtsArt.technology_icon(fam2), "En attente : " + RtsData.label(t2), -1.0, "rq", ri])
 	var q: Array = d.get("queue", [])
 	for i in q.size():
 		var it: Dictionary = q[i]
 		items.append([RtsArt.texture("units", str(it["u"]), view.colors.get(pid, Color.WHITE)), RtsData.label(str(it["u"])),
-			1.0 - float(it["t"]) / maxf(0.01, float(it["total"])) if i == 0 else -1.0])
-	var sig := ""
+			1.0 - float(it["t"]) / maxf(0.01, float(it["total"])) if i == 0 else -1.0, "unit", i])
+	var sig := str(d.get("id", 0)) + ":"
 	for it in items:
 		sig += str(it[1]) + ("*" if float(it[2]) >= 0.0 else "") + "|"
 	if sig != _queue_sig:
@@ -1723,7 +1728,16 @@ func _update_queue(d: Dictionary) -> void:
 		for it in items:
 			var cell := PanelContainer.new()
 			cell.add_theme_stylebox_override("panel", UiTheme.box(Color("2f3442"), 6, 2, Color("4a5468")))
-			cell.tooltip_text = str(it[1])
+			cell.tooltip_text = str(it[1]) + "\nClic : retirer de la file (ressources rendues)"
+			cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			var bid := int(d.get("id", 0))
+			var qk := str(it[3])
+			var qi := int(it[4])
+			cell.gui_input.connect(func(ev: InputEvent) -> void:
+				if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed \
+						and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and not observer:
+					_send({"k": "cancel", "ids": [bid], "q": qk, "i": qi})
+					Sfx.play("ui_delete", -4.0))
 			var cv := VBoxContainer.new()
 			cv.add_theme_constant_override("separation", 1)
 			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE

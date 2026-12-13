@@ -754,6 +754,8 @@ func _build_rts_tab() -> void:
 		"ais": [[0, "Aucun ordinateur"], [1, "1 ordinateur"], [2, "2 ordinateurs"]],
 		"ai_level": [["facile", "Ordinateur facile"], ["moyen", "Ordinateur moyen"], ["difficile", "Ordinateur difficile"]],
 		"start": [[0, "Peu de ressources"], [1, "Ressources normales"], [2, "Beaucoup de ressources"]],
+		"res_mult": [[1, "Ressources faibles (×1)"], [2, "Ressources normales (×2)"], [4, "Ressources élevées (×4)"],
+			[10, "Ressources énormes (×10)"]],
 		"pop_max": [[50, "50 habitants max"], [100, "100 habitants max"], [200, "200 habitants max"]],
 		"time_limit": [[0, "Sans limite de temps"], [900, "15 minutes (meilleur score)"], [1800, "30 minutes (meilleur score)"]],
 		"control": [["libre", "Souris et programmes"], ["programmes", "Programmes seulement"]],
@@ -761,11 +763,11 @@ func _build_rts_tab() -> void:
 	for b in RtsData.biomes():
 		opts["biome"].append([b, str(RtsData.biomes()[b].get("label", b)).capitalize()])
 	var titles := {"teams": "Équipes", "size": "Carte", "biome": "Paysage", "ais": "Ordinateurs", "ai_level": "Niveau",
-		"start": "Départ", "pop_max": "Population", "time_limit": "Durée", "control": "Commandes"}
+		"start": "Départ", "res_mult": "Sur la carte", "pop_max": "Population", "time_limit": "Durée", "control": "Commandes"}
 	for k in opts:
 		var o := _opt(opts[k])
 		o.set_meta("vals", opts[k])
-		if k in ["size", "start", "pop_max"]:
+		if k in ["size", "start", "pop_max", "res_mult"]:
 			o.select(1 if k != "pop_max" else 2)
 		elif k == "control":
 			o.select(1)   # par defaut : programmes seulement

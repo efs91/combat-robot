@@ -1043,6 +1043,7 @@ func m_rts_create(cfg: Dictionary) -> void:
 		{"bois": 500, "nourriture": 500, "pierre": 300, "metal": 300}][clampi(int(cfg.get("start", 1)), 0, 2)]
 	var sim := RtsSim.new()
 	sim.setup({"map": m, "players": players, "start": start, "pop_max": clampi(int(cfg.get("pop_max", 200)), 10, 300),
+		"res_mult": clampf(float(cfg.get("res_mult", 2)), 1.0, 10.0),
 		"victory": "batiments", "time_limit": clampf(float(cfg.get("time_limit", 0)), 0.0, 7200.0)})
 	_room["rts"] = {"sim": sim, "keys": kmap, "acc": 0.0, "tick": 0, "watch": {}, "log_sent": {}, "prog_ver": {},
 		"prog_sent": {}, "fog_t": {}, "follow": {}, "ended_sent": false}
