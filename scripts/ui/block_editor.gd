@@ -29,6 +29,10 @@ var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
 var _widgets := {}            # id -> PanelContainer
 var _last_vars: Array = []
 var _menu_frame := -1
+var _split: HSplitContainer
+var _ws_holder: Control
+var _zoom := 1.0
+var _pan := {}                # deplacement du plan de travail en cours : {m, s}
 var _hl_target: Control = null   # case eclairee pendant qu'on glisse un bloc rond / hexagonal
 var _rep_drag := {}           # bloc rond / hexagonal en cours de deplacement : {node, holder, key}
 var _cat_headers := {}        # categorie -> Label (palette)
@@ -44,8 +48,21 @@ var _line: ColorRect
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
 	theme = UiTheme.get_theme()
+	# palette | plan de travail : separation a faire glisser (position retenue)
+	_split = HSplitContainer.new()
+	_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_split)
 	_build_palette()
 	_build_workspace()
+	var cfg := ConfigFile.new()
+	if cfg.load("user://ecran.cfg") == OK:
+		_split.split_offset = int(cfg.get_value("editeur", "palette", 0))
+	_split.drag_ended.connect(func() -> void:
+		var c := ConfigFile.new()
+		c.load("user://ecran.cfg")
+		c.set_value("editeur", "palette", _split.split_offset)
+		c.save("user://ecran.cfg"))
 	_overlay = Control.new()
 	_overlay.top_level = true
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,15 +80,12 @@ func _ready() -> void:
 
 func _build_palette() -> void:
 	palette_panel = UiTheme.panel(UiTheme.PANEL, 6)
-	palette_panel.custom_minimum_size.x = 250
-	add_child(palette_panel)
+	palette_panel.custom_minimum_size.x = 150
+	palette_panel.size_flags_horizontal = Control.SIZE_FILL
+	_split.add_child(palette_panel)
 	var v := UiTheme.vbox(6)
 	palette_panel.add_child(v)
-	var cfg := ConfigFile.new()
-	if cfg.load("user://niveau.cfg") == OK:
-		level = str(cfg.get_value("editeur", "niveau", "dev"))
-	if not BlockDefs.LEVEL_CATS.has(level):
-		level = "dev"
+	level = BlockDefs.level_of(program)
 	level_select = OptionButton.new()
 	level_select.focus_mode = Control.FOCUS_NONE
 	for i in BlockDefs.LEVELS.size():
@@ -99,17 +113,18 @@ func _build_palette() -> void:
 
 
 ## Change de niveau (Dev / Auto) : la palette ne montre que ses categories.
-func set_level(l: String, save: bool = false) -> void:
+## by_user : l'eleve a choisi dans la liste -> chaque niveau a son propre programme.
+func set_level(l: String, by_user: bool = false) -> void:
 	if not BlockDefs.LEVEL_CATS.has(l) or l == level:
 		return
 	level = l
 	for i in BlockDefs.LEVELS.size():
 		if BlockDefs.LEVELS[i][0] == level:
 			level_select.select(i)
-	if save:
-		var cfg := ConfigFile.new()
-		cfg.set_value("editeur", "niveau", level)
-		cfg.save("user://niveau.cfg")
+	if by_user and not read_only:
+		BlockDefs.switch_level(program, level)
+		program_changed.emit()
+		_render()
 	_fill_palette()
 
 
@@ -222,14 +237,23 @@ func _fill_palette() -> void:
 func _build_workspace() -> void:
 	ws_panel = UiTheme.panel(UiTheme.WORKSPACE, 0)
 	ws_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(ws_panel)
+	_split.add_child(ws_panel)
 	ws_scroll = ScrollContainer.new()
 	ws_panel.add_child(ws_scroll)
 	ws_scroll.resized.connect(func() -> void: _fit_canvas.call_deferred())
+	# ws_holder (taille zoomee, pour les barres de defilement) > ws_root (agrandi par le zoom)
+	_ws_holder = Control.new()
+	_ws_holder.mouse_filter = Control.MOUSE_FILTER_PASS
+	ws_scroll.add_child(_ws_holder)
 	ws_root = Control.new()   # plan de travail libre : les piles y sont placees en x, y
 	ws_root.mouse_filter = Control.MOUSE_FILTER_PASS
 	ws_root.custom_minimum_size = Vector2(900, 700)
-	ws_scroll.add_child(ws_root)
+	_ws_holder.add_child(ws_root)
+	# clic dans le vide + glisser : deplace le plan de travail (comme Scratch)
+	ws_root.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+				and (ev as InputEventMouseButton).pressed and _press.get("frame", -1) != Engine.get_process_frames():
+			_pan = {"m": get_global_mouse_position(), "s": Vector2(ws_scroll.scroll_horizontal, ws_scroll.scroll_vertical)})
 	# un bloc rond / hexagonal lache dans le vide reste pose la (comme Scratch)
 	ws_root.set_drag_forwarding(Callable(), func(_at: Vector2, data: Variant) -> bool:
 		return not read_only and data is Dictionary and BlockDefs.is_rep(data.get("rep")), func(at: Vector2, data: Variant) -> void:
@@ -764,6 +788,7 @@ func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Contr
 
 func set_program(p: Array) -> void:
 	program = p if BlockDefs.is_stacks(p) else BlockDefs.sanitize(p)
+	set_level(BlockDefs.level_of(program))
 	var vars := BlockDefs.user_vars(program) + BlockDefs.user_lists(program)
 	if palette_box != null and vars != _last_vars:
 		_fill_palette()
@@ -822,13 +847,31 @@ func _render() -> void:
 func _fit_canvas() -> void:
 	for ch in ws_root.get_children():
 		if ch is Label:   # phrase d'aide : tient dans la largeur visible
-			ch.size = Vector2(maxf(200.0, ws_scroll.size.x - 30.0), 0)
-	var need := ws_scroll.size
+			ch.size = Vector2(maxf(200.0, ws_scroll.size.x / _zoom - 30.0), 0)
+	var need := ws_scroll.size / _zoom
 	for ch in ws_root.get_children():
 		if ch.has_meta("stack"):
 			var c := ch as Control
 			need = need.max(c.position + c.get_combined_minimum_size() + Vector2(300, 300))
 	ws_root.custom_minimum_size = need
+	ws_root.size = need
+	ws_root.scale = Vector2(_zoom, _zoom)
+	_ws_holder.custom_minimum_size = need * _zoom
+
+
+## Molette : zoom autour de la souris.
+func _zoom_at(factor: float) -> void:
+	var nz := clampf(_zoom * factor, 0.4, 2.0)
+	if is_equal_approx(nz, _zoom):
+		return
+	var p := ws_root.get_local_mouse_position()   # point du plan sous la souris
+	var m := get_global_mouse_position() - ws_scroll.global_position
+	_zoom = nz
+	_fit_canvas()
+	var target := p * _zoom - m
+	(func() -> void:
+		ws_scroll.scroll_horizontal = int(maxf(0.0, target.x))
+		ws_scroll.scroll_vertical = int(maxf(0.0, target.y))).call_deferred()
 
 
 ## Pile (dict) qui contient cette liste, ou {}.
@@ -917,6 +960,23 @@ func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and is_visible_in_tree():
+		var wb := event as InputEventMouseButton
+		if wb.pressed and (wb.button_index == MOUSE_BUTTON_WHEEL_UP or wb.button_index == MOUSE_BUTTON_WHEEL_DOWN) \
+				and ws_panel.get_global_rect().has_point(get_global_mouse_position()) and _drag.is_empty():
+			_zoom_at(1.1 if wb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)
+			get_viewport().set_input_as_handled()
+			return
+		if wb.button_index == MOUSE_BUTTON_LEFT and not wb.pressed:
+			_pan = {}
+	if event is InputEventMouseMotion and not _pan.is_empty():
+		if (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
+			_pan = {}
+		else:
+			var d: Vector2 = get_global_mouse_position() - _pan["m"]
+			ws_scroll.scroll_horizontal = int(_pan["s"].x - d.x)
+			ws_scroll.scroll_vertical = int(_pan["s"].y - d.y)
+		return
 	if event is InputEventMouseMotion:
 		if _drag.is_empty() and not _press.is_empty():
 			if (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT == 0:
@@ -959,6 +1019,7 @@ func _begin_drag() -> void:
 		gv.add_child(_build_block(b, false, 0, []))
 	_ghost = gv
 	_ghost.modulate.a = 0.9
+	_ghost.scale = Vector2(_zoom, _zoom)
 	_overlay.add_child(_ghost)
 	trash_label.visible = not _drag["new"]
 	_update_drag()
@@ -1003,7 +1064,7 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 		return {"delete": true}
 	if not ws_panel.get_global_rect().has_point(mp):
 		return {}
-	var new_pos: Vector2 = (mp - _drag["off"] - ws_root.global_position).max(Vector2.ZERO)
+	var new_pos: Vector2 = ((mp - _drag["off"] - ws_root.global_position) / _zoom).max(Vector2.ZERO)
 	var drag_ids: Array = []
 	for b in _drag["blocks"]:
 		drag_ids.append(int(b["id"]))
@@ -1017,9 +1078,9 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 			if not _drag["new"] and is_same(L["arr"], _drag.get("src_arr")):
 				continue
 			var node: Control = L["node"]
-			var top := Rect2(node.global_position + Vector2(-30, -60), Vector2(node.size.x + 60, 80))
+			var top := Rect2(node.global_position + Vector2(-30, -60), Vector2(node.get_global_rect().size.x + 60, 80))
 			if top.has_point(mp):
-				return {"top": L, "line": Rect2(node.global_position.x, node.global_position.y - 3.0, maxf(node.size.x, 160.0), 4.0)}
+				return {"top": L, "line": Rect2(node.global_position.x, node.global_position.y - 3.0, maxf(node.get_global_rect().size.x, 160.0), 4.0)}
 		return {"new": new_pos}
 	var best: Dictionary = {}
 	for L in _lists:
@@ -1046,7 +1107,7 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 	var y := node.global_position.y + 2.0
 	if not kids.is_empty():
 		var last: Control = kids.back()
-		y = last.global_position.y + last.size.y + 1.0
+		y = last.get_global_rect().end.y + 1.0
 	for k in kids.size():
 		var r: Rect2 = kids[k].get_global_rect()
 		if mp.y < r.get_center().y:
@@ -1057,7 +1118,7 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 	if idx == 0 and not arr.is_empty() and arr[0]["t"] == "start":
 		idx = 1   # rien au-dessus d'un evenement
 		y = kids[0].get_global_rect().end.y + 1.0 if kids.size() > 0 else y
-	return {"L": best, "index": idx, "line": Rect2(node.global_position.x, y - 1.0, maxf(node.size.x, 160.0), 4.0)}
+	return {"L": best, "index": idx, "line": Rect2(node.global_position.x, y - 1.0, maxf(node.get_global_rect().size.x, 160.0), 4.0)}
 
 
 func _shares(a: Array, b: Array) -> bool:

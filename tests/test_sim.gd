@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_sensors_on()
 	_test_lists()
 	_test_shooter()
+	_test_levels()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -291,6 +292,22 @@ func _test_shooter() -> void:
 	sim.robots[0].vars["compteur"] = 3.0
 	check(sim._text(a, {"t": "join", "a": "Tué ", "b": {"t": "join", "a": {"t": "var", "v": "compteur"}, "b": " ennemis"}}) == "Tué 3 ennemis", "regrouper")
 	check(sim._cond(a, {"t": "enemy_fires"}) and sim._cond(a, {"t": "ally_fires"}), "un ennemi / un allie tire ?")
+
+
+func _test_levels() -> void:
+	print("Niveaux")
+	var prog := BlockDefs.sanitize([BlockDefs.make("start"), BlockDefs.make("move")])
+	BlockDefs.add_var(prog, "score")
+	BlockDefs.switch_level(prog, "auto")
+	check(BlockDefs.level_of(prog) == "auto" and BlockDefs.runnable(prog).is_empty(), "auto : programme neuf")
+	prog.append(BlockDefs.make_stack([BlockDefs.make("start"), BlockDefs.make("aim")], 10, 10))
+	prog = BlockDefs.sanitize(JSON.parse_string(JSON.stringify(prog)))
+	BlockDefs.switch_level(prog, "dev")
+	var run_dev := BlockDefs.runnable(prog)
+	check(run_dev.size() == 1 and run_dev[0]["t"] == "move" and BlockDefs.user_vars(prog).has("score"), "retour en dev : son code, variables communes")
+	BlockDefs.switch_level(prog, "auto")
+	var run_auto := BlockDefs.runnable(prog)
+	check(run_auto.size() == 1 and run_auto[0]["t"] == "aim", "retour en auto : son code")
 
 
 func _test_animation_snapshot() -> void:

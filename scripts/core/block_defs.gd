@@ -409,7 +409,7 @@ static func is_stacks(prog) -> bool:
 	if not (prog is Array):
 		return false
 	for b in prog:
-		if b is Dictionary and str(b.get("t", "")) == "stack":
+		if b is Dictionary and ["stack", "vars", "lvl", "rep"].has(str(b.get("t", ""))):
 			return true
 	return false
 
@@ -458,6 +458,27 @@ static func sanitize(prog) -> Array:
 						ls.append(t)
 			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", [])), "w": clean_watch_list(st.get("w", [])), "ls": ls})
 			break
+	# niveau en cours + programme de l'autre niveau, mis de cote
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "lvl":
+			var cur := str(st.get("cur", "dev"))
+			if not LEVEL_CATS.has(cur):
+				cur = "dev"
+			var saved := {}
+			var src_saved = st.get("saved", {})
+			if src_saved is Dictionary:
+				for l in LEVEL_CATS:
+					if l != cur and src_saved.get(l) is Array:
+						saved[l] = _san_entries(src_saved[l], counter)
+			out.append({"t": "lvl", "cur": cur, "saved": saved})
+			break
+	out.append_array(_san_entries(prog, counter))
+	return out
+
+
+## Piles et blocs poses seuls (sans la liste des variables ni le niveau).
+static func _san_entries(prog: Array, counter: Array) -> Array:
+	var out: Array = []
 	for st in prog:
 		# bloc rond / hexagonal pose seul sur le plan de travail (ne s'execute pas)
 		if st is Dictionary and str(st.get("t", "")) == "rep" and is_rep(st.get("n")) and out.size() < 60:
@@ -689,3 +710,48 @@ static func find_parent(prog: Array, id: int) -> Array:
 				if not r.is_empty():
 					return r
 	return []
+
+
+# ---------------------------------------------------------------- niveaux
+
+## Niveau du programme ("dev" ou "auto").
+static func level_of(prog: Array) -> String:
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "lvl":
+			return str(st.get("cur", "dev"))
+	return "dev"
+
+
+## Change de niveau : le code du niveau quitte est mis de cote, celui du nouveau niveau revient
+## (ou un programme neuf). Les variables et listes restent communes. Modifie prog.
+static func switch_level(prog: Array, new_level: String) -> void:
+	var entry: Dictionary = {}
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "lvl":
+			entry = st
+	if entry.is_empty():
+		entry = {"t": "lvl", "cur": "dev", "saved": {}}
+		prog.append(entry)
+	var old := str(entry.get("cur", "dev"))
+	if old == new_level:
+		return
+	if not (entry.get("saved") is Dictionary):
+		entry["saved"] = {}
+	var keep: Array = []
+	var code: Array = []
+	for st in prog:
+		var t := str(st.get("t", "")) if st is Dictionary else ""
+		if t == "stack" or t == "rep":
+			code.append(st)
+		else:
+			keep.append(st)
+	entry["saved"][old] = code
+	var back = entry["saved"].get(new_level, null)
+	entry["saved"].erase(new_level)
+	entry["cur"] = new_level
+	prog.clear()
+	prog.append_array(keep)
+	if back is Array and not back.is_empty():
+		prog.append_array(back)
+	else:
+		prog.append(make_stack([make("start")], 20.0, 20.0))
