@@ -66,6 +66,9 @@ var speed_btn: Button
 var pause_btn: Button
 var info: RichTextLabel
 var coord_lbl: Label
+var group_bar: HFlowContainer
+var _group_sig := ""
+var _group_click := {"g": "", "t": 0}
 var info_pic: TextureRect
 var queue_box: HFlowContainer
 var _queue_sig := ""
@@ -619,6 +622,16 @@ func _build_game() -> void:
 	coord_lbl.offset_bottom = -6
 	coord_lbl.tooltip_text = "Position de la souris, comme dans les blocs (x vers la droite, y vers le haut)"
 	mid.add_child(coord_lbl)
+	# groupes crees (armee...) : un clic les selectionne, double clic centre la camera
+	group_bar = HFlowContainer.new()
+	group_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	group_bar.offset_left = 8
+	group_bar.offset_top = 8
+	group_bar.offset_right = 420
+	group_bar.add_theme_constant_override("h_separation", 4)
+	group_bar.add_theme_constant_override("v_separation", 4)
+	group_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(group_bar)
 	feed = RichTextLabel.new()
 	feed.bbcode_enabled = true
 	feed.fit_content = true
@@ -860,6 +873,7 @@ func _refresh(force: bool) -> void:
 	_update_info()
 	_update_checks()
 	_update_feed()
+	_update_groups()
 	if prog_root.visible:
 		_update_debug()
 	if bool(_vd.get("ended", false)) and not _ended_shown:
@@ -902,6 +916,48 @@ func _remote_over() -> void:
 	remote = false
 	_toast("La partie de la classe est terminée.")
 	quit_requested.emit()
+
+
+# ================================================================ barre des groupes
+
+func _group_members(g: String) -> Array:
+	var out: Array = []
+	for id in (_vd.get("me", {}).get("groups", {}) as Dictionary).get(g, []):
+		var r := view.row(int(id))
+		if not r.is_empty() and int(r[2]) == pid:
+			out.append(int(id))
+	return out
+
+
+func _update_groups() -> void:
+	var groups: Dictionary = _vd.get("me", {}).get("groups", {})
+	var sig := ""
+	for g in groups:
+		sig += "%s:%d|" % [str(g), _group_members(str(g)).size()]
+	if sig == _group_sig:
+		return
+	_group_sig = sig
+	for c in group_bar.get_children():
+		group_bar.remove_child(c)
+		c.queue_free()
+	if observer:
+		return
+	for g in groups:
+		var gname := str(g)
+		var n := _group_members(gname).size()
+		var b := UiTheme.button("%s (%d)" % [gname, n], func() -> void: _pick_group(gname), UiTheme.PANEL_LIGHT)
+		b.add_theme_font_size_override("font_size", 14)
+		b.tooltip_text = "Groupe « %s » : %d unité(s)\nClic : sélectionner · double clic : aller voir" % [gname, n]
+		b.disabled = n == 0
+		group_bar.add_child(b)
+
+
+func _pick_group(g: String) -> void:
+	_set_sel(_group_members(g))
+	var now := Time.get_ticks_msec()
+	if _group_click["g"] == g and now - int(_group_click["t"]) < 400:
+		_center_sel()
+	_group_click = {"g": g, "t": now}
 
 
 # ================================================================ selection
