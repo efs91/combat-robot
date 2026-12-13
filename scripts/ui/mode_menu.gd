@@ -48,13 +48,8 @@ static func cards_row(cb: Callable) -> HBoxContainer:
 		mecha, UiTheme.BAD, cb.bind("combat")))
 	cards.add_child(card("Stratégie", "Récolte, construis, découvre\net programme toute une civilisation.",
 		RtsArt.texture("buildings", "hotel_de_ville"), UiTheme.ACCENT, cb.bind("rts")))
-	var hero := AtlasTexture.new()
-	hero.atlas = load("res://assets/sprites/gloupon.png")
-	hero.region = Rect2(0, 576, 192, 192)
-	cards.add_child(card("Jeu de rôle", "Explore le monde des Gloupons,
-bats des monstres et programme
-ton héros.",
-		hero, Color("ab47bc"), cb.bind("rpg")))
+	cards.add_child(card("Jeu de rôle", "Explore le monde des Gloupons,\nbats des monstres et programme ton héros.",
+		load("res://assets/rpg/menu_rpg.png"), Color("ab47bc"), cb.bind("rpg")))
 	return cards
 
 
@@ -91,5 +86,7 @@ static func card(title: String, desc: String, art: Texture2D, col: Color, cb: Ca
 	var d := UiTheme.label(desc, 14, UiTheme.TEXT_DIM.lightened(0.2))
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 200
 	cv.add_child(d)
 	return b
