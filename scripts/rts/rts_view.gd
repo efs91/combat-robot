@@ -37,6 +37,7 @@ var zones: Dictionary = {}
 var colors: Dictionary = {}      # owner -> Color
 var my_pid := 0
 var sel: Dictionary = {}         # id -> true
+var _wall_tiles := {}             # cases ou il y a un mur ou une porte
 var ghost := {}                  # {bt, tc:Vector2i, ok:bool, wall_from:Vector2i}
 var hover_id := 0
 var show_zones := true
@@ -396,6 +397,10 @@ func _draw() -> void:
 			_draw_building(str(k[0]), kp, int(k[3]), 1.0, 0, false, 0.55)
 	# ordre : ressources, batiments, unites (les avions au-dessus)
 	var air: Array = []
+	_wall_tiles.clear()   # murs / portes : pour tourner la palissade dans le sens du mur
+	for e in ents:
+		if str(e[1]) == "mur" or str(e[1]) == "porte":
+			_wall_tiles[Vector2i(floori(float(e[3]) / tile), floori(float(e[4]) / tile))] = true
 	for pass_i in 3:
 		for e in ents:
 			var t := str(e[1])
@@ -492,6 +497,27 @@ func _ellipse(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
 	draw_polyline(pts, col, w)
 
 
+## Mur dans une ligne verticale (voisins au-dessus / en dessous, pas a cote) :
+## on dessine seulement le poteau de l'image ; les poteaux empiles font une palissade.
+func _draw_wall_vertical(art: String, p: Vector2, c: Vector2, side: float, team: Color, alpha: float) -> bool:
+	var tc := Vector2i(floori(p.x / tile), floori(p.y / tile))
+	var horiz := _wall_tiles.has(tc + Vector2i(1, 0)) or _wall_tiles.has(tc + Vector2i(-1, 0))
+	var vert := _wall_tiles.has(tc + Vector2i(0, 1)) or _wall_tiles.has(tc + Vector2i(0, -1))
+	if horiz or not vert:
+		return false
+	var texture := RtsArt.texture("buildings", art, team)
+	if texture == null:
+		return false
+	var tw := float(texture.get_width())
+	var post := Rect2(tw * 2.0 / 64.0, 0, tw * 15.0 / 64.0, float(texture.get_height()))
+	var w := side * 0.3
+	var col := Color(1, 1, 1, alpha)
+	# deux poteaux par case, decales, pour une palissade continue
+	draw_texture_rect_region(texture, Rect2(c + Vector2(-w * 0.5, -side * 0.75), Vector2(w, side)), post, col)
+	draw_texture_rect_region(texture, Rect2(c + Vector2(-w * 0.5, -side * 0.25), Vector2(w, side)), post, col)
+	return true
+
+
 func _draw_sprite(category: String, id: String, center: Vector2, side: float,
 		team := Color.WHITE, alpha := 1.0) -> bool:
 	var texture := RtsArt.texture(category, id, team)
@@ -554,6 +580,8 @@ func _draw_building(t: String, p: Vector2, owner: int, built: float, level: int,
 	var c := to_screen(p)
 	var pc: Color = colors.get(owner, Color.GRAY)
 	var art := RtsArt.building_id(t, level, built, gate_open)
+	if t == "mur" and _draw_wall_vertical(art, p, c, hs * 2.0, pc, alpha):
+		return
 	if _draw_sprite("buildings", art, c, hs * 2.0, pc, alpha):
 		return
 	var a := alpha * (0.55 if built < 1.0 else 1.0)
