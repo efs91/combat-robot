@@ -2162,9 +2162,9 @@ func rpg_cmd(cmd: Dictionary) -> void:
 func s_rpg_chars(kind: String, list: Array, has_main: bool) -> void:
 	if not _from_server():
 		return
-	rpg_chars.emit(list)
 	rpg["kind"] = kind
-	rpg["has_main"] = has_main
+	rpg["has_main"] = has_main   # avant le signal : l'ecran de choix en a besoin pour afficher le choix du monde
+	rpg_chars.emit(list)
 
 
 @rpc("authority", "call_remote", "reliable")
