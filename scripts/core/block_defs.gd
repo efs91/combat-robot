@@ -232,6 +232,8 @@ const DEFS := {
 	"g_skill": {"cat": "g_comp", "text": "utiliser la compétence {sk}", "p": {"sk": "coup_puissant"}},
 	"g_learn": {"cat": "g_comp", "text": "apprendre la compétence {sk}", "p": {"sk": "coup_puissant"}},
 	"g_mastery_up": {"cat": "g_comp", "text": "monter la maîtrise {ar}", "p": {"ar": "epee"}},
+	"g_skill_ally": {"cat": "g_comp", "text": "utiliser {sk} sur l'allié le plus blessé", "p": {"sk": "soin"}},
+	"g_revive_ally": {"cat": "g_comp", "text": "relever un allié K.O. près de moi", "p": {}},
 	"g_pickup": {"cat": "g_sac", "text": "ramasser : {fi}", "p": {"fi": "tout"}},
 	"g_buy": {"cat": "g_sac", "text": "acheter {n} {ob}", "p": {"n": "5", "ob": "potion_vie_1"}},
 	"g_sell_loot": {"cat": "g_sac", "text": "vendre tout mon butin", "p": {}},
@@ -343,6 +345,8 @@ const REPORTERS := {
 	"g_knows": {"cat": "g_comp", "shape": "bool", "text": "je connais {sk} ?", "k": {"sk": "ch"}},
 	"g_mastery": {"cat": "g_comp", "shape": "value", "text": "niveau de maîtrise {ar}", "k": {"ar": "ch"}},
 	"g_has_buff": {"cat": "g_comp", "shape": "bool", "text": "j'ai l'effet {bf} ?", "k": {"bf": "ch"}},
+	"g_ally_low": {"cat": "g_comp", "shape": "value", "text": "% de vie de l'allié le plus blessé", "k": {}},
+	"g_allies": {"cat": "g_comp", "shape": "value", "text": "nombre d'alliés près de moi", "k": {}},
 }
 const REP_DEFAULTS := {"ch": "", "num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
 
@@ -580,7 +584,8 @@ const PALETTE := {
 		["g_count", {"ob": "potion_vie_1"}], ["g_free", {}], ["g_drops", {}], ["g_worn", {}]],
 	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
 	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],
-		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_has_buff", {"bf": "force"}]],
+		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_has_buff", {"bf": "phys"}],
+		["g_skill_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
 }
 
 const MAX_BLOCKS := 400

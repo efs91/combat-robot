@@ -223,6 +223,7 @@ func _draw() -> void:
 			"mob": _draw_mob(r)
 			"npc": _draw_npc(r)
 			"pc": _draw_pc(r)
+			"pet": _draw_pet(r)
 	for r in sorted:
 		_draw_overhead(r)
 	for f in floating:
@@ -320,6 +321,30 @@ func _draw_pc(r: Array) -> void:
 	if int(r[0]) == target_id or int(r[0]) == me_id:
 		_ring(to_screen(p), 22.0 * zoom, Color("69f0ae") if int(r[0]) == me_id else Color("ffd740"))
 	_draw_gloupon(p, r, Color.html(str(r[12])), 1.0)
+
+
+func _draw_pet(r: Array) -> void:
+	var p := _pos(r)
+	var tex := _tex("res://assets/rpg/familiers/%s.png" % str(r[2]))
+	var sp := to_screen(p)
+	var hop := absf(sin(_t * 9.0)) * 5.0 * zoom if int(r[8]) & 2 != 0 else 0.0
+	draw_ellipse_shadow(sp, 10.0 * zoom)
+	if tex != null:
+		var sz := 36.0 * zoom
+		draw_texture_rect(tex, Rect2(sp - Vector2(sz / 2, sz * 0.9 + hop), Vector2(sz, sz)), false)
+		return
+	var col := Color.html(str(r[12]))
+	var c := sp + Vector2(0, -10.0 * zoom - hop)
+	if str(r[2]) == "luciole":
+		draw_circle(c + Vector2(0, -8 * zoom), 14.0 * zoom, Color(col, 0.25 + 0.15 * sin(_t * 6.0)))
+		draw_circle(c + Vector2(0, -8 * zoom), 6.0 * zoom, col)
+		return
+	draw_circle(c, 9.0 * zoom, col)
+	draw_circle(c + Vector2(-6, -8) * zoom, 3.5 * zoom, col.darkened(0.2))
+	draw_circle(c + Vector2(6, -8) * zoom, 3.5 * zoom, col.darkened(0.2))
+	var f := float(r[9])
+	draw_circle(c + Vector2(3.0 * f, -1) * zoom, 1.6 * zoom, Color.BLACK)
+	draw_circle(c + Vector2(-2.0 * f, -1) * zoom, 1.6 * zoom, Color.BLACK)
 
 
 func _draw_npc(r: Array) -> void:
@@ -473,6 +498,9 @@ func _draw_overhead(r: Array) -> void:
 			_text_center(top - Vector2(0, 4), "%s  niv. %d" % [str(r[11]), lvl], 13, name_col)
 	elif k == "npc":
 		_text_center(top, str(r[11]), 14, Color("ffe082"))
+	elif k == "pet":
+		if int(r[0]) == hover_id:
+			_text_center(sp + Vector2(0, -32 * zoom), str(r[11]), 12, Color("ffe0b2"))
 	else:
 		_text_center(top, str(r[11]), 14, Color("b9f6ca") if int(r[0]) == me_id else Color.WHITE)
 		if not dead:

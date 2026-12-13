@@ -18,6 +18,8 @@ func _init() -> void:
 	_test_shop_quest()
 	_test_skills()
 	_test_alchemy()
+	_test_party()
+	_test_pet()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -269,3 +271,73 @@ func _test_alchemy() -> void:
 	var plus := int(c["eq"]["arme"]["plus"])
 	var base := float(RpgData.item("epee_1")["degats"])
 	check(float(e.st["phys"]) > base * (1.0 + 0.07 * plus), "bonus de degats applique")
+
+
+func _test_party() -> void:
+	print("Groupe, duel, entraide")
+	var w := new_world()
+	var ca := RpgWorld.new_character("pa", "a", "Ana", "#ff0000", {})
+	var cb := RpgWorld.new_character("pb", "b", "Bob", "#00ff00", {})
+	_equip_first(w, ca)
+	_equip_first(w, cb)
+	var a: RpgWorld.Ent = w.ents[w.join(ca)]
+	var b: RpgWorld.Ent = w.ents[w.join(cb)]
+	check(w.command("pa", {"k": "attack", "t": b.id}) != "", "attaquer un joueur sans duel : refuse")
+	check(w.command("pa", {"k": "party_invite", "t": b.id}) == "", "invitation")
+	check(str(w.view("pb")["c"]["invite"]) == "Ana", "Bob voit l'invitation")
+	check(w.command("pb", {"k": "party_accept"}) == "", "invitation acceptee")
+	check(w.party_members("pa").size() == 2, "groupe de 2")
+	check((w.view("pa")["c"]["groupe"] as Array).size() == 1, "Ana voit Bob dans son groupe")
+	# XP partagee : Ana tue, Bob (proche) recoit aussi
+	var m := _nearest_mob(w, a, "gloubi")
+	a.pos = m.pos + Vector2(40, 0)
+	b.pos = m.pos + Vector2(-60, 0)
+	w._regrid(a)
+	w._regrid(b)
+	w.command("pa", {"k": "attack", "t": m.id})
+	run(w, 30.0)
+	check(int(cb["xp"]) > 0, "XP partagee (Ana %d, Bob %d)" % [int(ca["xp"]), int(cb["xp"])])
+	# soin d'un allie
+	ca["maitrises"] = {"soins": 1}
+	ca["competences"] = {"soin": 1}
+	b.hp = 20.0
+	check(w.command("pa", {"k": "skill", "s": "soin", "t": b.id}) == "", "soin sur Bob")
+	check(b.hp > 60.0, "Bob soigne (%d)" % int(b.hp))
+	# duel hors de la ville
+	check(w.command("pa", {"k": "duel_ask", "t": b.id}) == "", "duel propose")
+	check(w.command("pb", {"k": "duel_accept"}) == "", "duel accepte")
+	check(w.command("pa", {"k": "attack", "t": b.id}) == "", "attaque en duel")
+	b.hp = 30.0
+	run(w, 40.0)
+	check(not b.dead and b.hp >= 1.0, "personne n'est K.O. en duel")
+	check(not w.duels.has("pa"), "duel termine")
+	# resurrection
+	b.dead = true
+	b.hp = 0.0
+	w._add_item("pa", {"id": "parchemin_resurrection", "q": 1})
+	a.pos = b.pos + Vector2(30, 0)
+	w._regrid(a)
+	check(w.command("pa", {"k": "revive", "t": b.id}) == "", "Bob releve")
+	check(not b.dead and b.hp > 0.0, "Bob est debout")
+	check(w.command("pb", {"k": "party_leave"}) == "", "quitter le groupe")
+	check(w.party_members("pa").size() == 1, "groupe dissous")
+
+
+func _test_pet() -> void:
+	print("Familier")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	w._add_item("p1", {"id": "sifflet_fouineur", "q": 1})
+	check(w.command("p1", {"k": "use", "i": w.find_item("p1", "sifflet_fouineur")}) == "", "sifflet utilise")
+	check(w.ents.has(e.pet), "le Fouineur est la")
+	w._drop(e.pos + Vector2(120, 0), {"id": "gelee", "q": 3}, "")
+	run(w, 6.0)
+	check(w.count_item("p1", "gelee") == 3, "il a ramasse le butin")
+	e.pos += Vector2(200, 0)
+	w._regrid(e)
+	run(w, 4.0)
+	check(w.ents[e.pet].pos.distance_to(e.pos) < 120.0, "il suit son maitre")
+	w.leave("p1")
+	check(w.ents.values().filter(func(x): return x.kind == "pet").is_empty(), "il part avec son maitre")
+	check(str(c.get("familier", "")) == "fouineur", "familier memorise")

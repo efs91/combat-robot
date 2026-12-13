@@ -59,6 +59,12 @@ var win_skills: PanelContainer
 var skills_box: VBoxContainer
 var _sel_target := 0               # dernier monstre clique (cible des competences)
 var _elixir := -1                  # elixir choisi pour l'alchimie (case du sac)
+var party_box: VBoxContainer
+var ask_box: PanelContainer
+var ask_lbl: Label
+var ask_kind := ""
+var pc_menu: PopupMenu
+var _menu_pc := 0
 var inv_grid: GridContainer
 var eq_grid: GridContainer
 var stats_box: VBoxContainer
@@ -382,6 +388,38 @@ func _build_game() -> void:
 	var bars := UiTheme.vbox(3)
 	bars.custom_minimum_size.x = 240
 	th.add_child(bars)
+	party_box = UiTheme.vbox(4)
+	party_box.position = Vector2(8, 120)
+	game_root.add_child(party_box)
+	ask_box = UiTheme.panel(Color(UiTheme.PANEL, 0.95), 10)
+	ask_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	ask_box.offset_top = 80
+	ask_box.offset_left = -200
+	ask_box.offset_right = 200
+	ask_box.visible = false
+	game_root.add_child(ask_box)
+	var av := UiTheme.vbox(8)
+	ask_box.add_child(av)
+	ask_lbl = UiTheme.label("", 15)
+	ask_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ask_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	av.add_child(ask_lbl)
+	var ah := UiTheme.hbox(10)
+	ah.alignment = BoxContainer.ALIGNMENT_CENTER
+	av.add_child(ah)
+	ah.add_child(UiTheme.button("Accepter", func() -> void:
+		_send({"k": ask_kind + "_accept"})
+		ask_box.visible = false, UiTheme.GOOD.darkened(0.2)))
+	ah.add_child(UiTheme.button("Refuser", func() -> void:
+		_send({"k": ask_kind + "_refuse"})
+		ask_box.visible = false, UiTheme.BAD.darkened(0.3)))
+	pc_menu = PopupMenu.new()
+	pc_menu.add_item("Inviter dans mon groupe", 0)
+	pc_menu.add_item("Proposer un duel amical", 1)
+	pc_menu.add_item("Le soigner (compétence de soin)", 2)
+	pc_menu.add_item("Le relever (parchemin de résurrection)", 3)
+	pc_menu.id_pressed.connect(_on_pc_menu)
+	game_root.add_child(pc_menu)
 	name_lbl = UiTheme.label("", 16, UiTheme.WARN)
 	bars.add_child(name_lbl)
 	var hp := _bar_row(bars, Color("e53935"))
@@ -698,6 +736,7 @@ func _update_hud() -> void:
 		target_bar.max_value = float(tr[6])
 		target_bar.value = float(tr[5])
 	_update_quick()
+	_update_party()
 	mini_dot.queue_redraw()
 	_update_windows()
 
@@ -762,6 +801,70 @@ func _update_quick() -> void:
 		b.tooltip_text = "Touche %d : %s\n%s\nMana : %d · recharge %s s" % [i + 4, d["label"], d.get("desc", ""), int(d["mana"]), str(d["recharge"])]
 		b.pressed.connect(func() -> void: _use_skill(sid))
 		quick.add_child(b)
+
+
+func _update_party() -> void:
+	var g: Array = _me.get("groupe", [])
+	var sig := JSON.stringify(g)
+	if party_box.get_meta("sig", "") != sig:
+		party_box.set_meta("sig", sig)
+		for c in party_box.get_children():
+			c.queue_free()
+		if not g.is_empty():
+			party_box.add_child(UiTheme.label("Mon groupe", 13, UiTheme.WARN))
+			for m in g:
+				var p := UiTheme.panel(Color(UiTheme.PANEL, 0.85), 4)
+				p.custom_minimum_size.x = 200
+				party_box.add_child(p)
+				var v := UiTheme.vbox(1)
+				p.add_child(v)
+				v.add_child(UiTheme.label("%s  niv. %d%s" % [m[1], int(m[4]), "  (K.O.)" if bool(m[5]) else ""], 12,
+					UiTheme.BAD if bool(m[5]) else UiTheme.TEXT))
+				var b := _bar(Color("43a047"))
+				b.custom_minimum_size.y = 8
+				b.max_value = float(m[3])
+				b.value = float(m[2])
+				v.add_child(b)
+				var mid := int(m[0])
+				p.gui_input.connect(func(ev: InputEvent) -> void:
+					if ev is InputEventMouseButton and ev.pressed:
+						_open_pc_menu(mid))
+			party_box.add_child(UiTheme.button("Quitter le groupe", func() -> void: _send({"k": "party_leave"}), UiTheme.BAD.darkened(0.4)))
+	var inv := str(_me.get("invite", ""))
+	var duel := str(_me.get("duel_demande", ""))
+	if inv != "" and not ask_box.visible:
+		ask_kind = "party"
+		ask_lbl.text = "%s t'invite dans son groupe.\nOn partage l'XP des monstres (+10 %% par membre) !" % inv
+		ask_box.visible = true
+	elif duel != "" and not ask_box.visible:
+		ask_kind = "duel"
+		ask_lbl.text = "%s te propose un duel amical.\nLe premier à 1 point de vie a perdu (personne n'est K.O.)." % duel
+		ask_box.visible = true
+	elif inv == "" and duel == "":
+		ask_box.visible = false
+
+
+func _open_pc_menu(id: int) -> void:
+	_menu_pc = id
+	var r := view.row(id)
+	var dead := not r.is_empty() and int(r[8]) & 1 != 0
+	pc_menu.set_item_disabled(3, not dead)
+	pc_menu.set_item_disabled(1, dead)
+	pc_menu.position = Vector2i(get_viewport().get_mouse_position())
+	pc_menu.popup()
+
+
+func _on_pc_menu(i: int) -> void:
+	match i:
+		0: _send({"k": "party_invite", "t": _menu_pc})
+		1: _send({"k": "duel_ask", "t": _menu_pc})
+		2:
+			for sid in _active_skills():
+				if str(RpgData.skill(sid).get("type", "")) == "soin":
+					_send({"k": "skill", "s": sid, "t": _menu_pc})
+					return
+			_print("Je ne connais pas encore de compétence de soin.", "warn")
+		3: _send({"k": "revive", "t": _menu_pc})
 
 
 func _use_skill(sid: String) -> void:
@@ -1120,6 +1223,12 @@ func _on_click_ent(id: int, kind: String) -> void:
 			if int(r[8]) & 1 == 0:
 				_order({"k": "attack", "t": id})
 		"drop": _order({"k": "pickup", "t": id})
+		"pc":
+			if id == int(_me.get("duel", 0)):
+				_sel_target = id
+				_order({"k": "attack", "t": id})
+			else:
+				_open_pc_menu(id)
 		"npc": _order({"k": "talk", "t": id})
 
 

@@ -39,6 +39,13 @@ func _draw() -> void:
 				draw_circle(c + Vector2(0, s * 0.1), s * 0.26, Color(pc, a))
 				draw_rect(Rect2(c + Vector2(-s * 0.08, -s * 0.34), Vector2(s * 0.16, s * 0.2)), Color(0.93, 0.93, 0.93, a))
 				draw_circle(c + Vector2(-s * 0.08, s * 0.02), s * 0.06, Color(1, 1, 1, 0.6 * a))
+			"familier":
+				var fc := Color(str(RpgData.section("familiers").get(str(d.get("familier", "")), {}).get("couleur", "#ffb74d")))
+				draw_circle(c + Vector2(0, s * 0.05), s * 0.24, Color(fc, a))
+				draw_circle(c + Vector2(-s * 0.16, -s * 0.18), s * 0.08, Color(fc.darkened(0.2), a))
+				draw_circle(c + Vector2(s * 0.16, -s * 0.18), s * 0.08, Color(fc.darkened(0.2), a))
+				draw_circle(c + Vector2(-s * 0.08, 0), s * 0.04, Color(0, 0, 0, a))
+				draw_circle(c + Vector2(s * 0.08, 0), s * 0.04, Color(0, 0, 0, a))
 			"parchemin":
 				draw_rect(Rect2(c - Vector2(s * 0.28, s * 0.22), Vector2(s * 0.56, s * 0.44)), Color(0.96, 0.9, 0.7, a))
 				draw_line(c + Vector2(-s * 0.18, -s * 0.06), c + Vector2(s * 0.18, -s * 0.06), Color(0.4, 0.3, 0.2, a), 2)

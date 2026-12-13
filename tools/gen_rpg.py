@@ -104,6 +104,14 @@ for i, (soin, prix) in enumerate([(60, 6), (180, 25), (450, 80), (1100, 220), (2
         OBJ["%s_%d" % (pid, i)] = {"label": "%s %s" % (lab, "I II III IV V".split()[i - 1]), "type": "potion",
             "effet": eff, "valeur": soin, "niveau": (i - 1) * 20, "prix": prix, "pile": 100, "recharge": 1.0}
 OBJ["parchemin_retour"] = {"label": "Parchemin de retour", "type": "parchemin", "effet": "retour", "prix": 30, "pile": 20}
+OBJ["sifflet_fouineur"] = {"label": "Sifflet du Fouineur", "type": "familier", "familier": "fouineur", "prix": 250, "pile": 1}
+OBJ["sifflet_luciole"] = {"label": "Sifflet de la Luciole", "type": "familier", "familier": "luciole", "prix": 600, "pile": 1}
+R["familiers"] = {
+    "fouineur": {"label": "Fouineur", "couleur": "#ffb74d", "vitesse": 160, "portee": 280, "role": "ramasse le butin",
+                 "desc": "Un petit animal qui ramasse le butin autour de moi."},
+    "luciole": {"label": "Luciole", "couleur": "#fff176", "vitesse": 170, "portee": 0, "role": "soigne",
+                "desc": "Une luciole qui me rend un peu de vie en combat.", "soin": 0.01},
+}
 OBJ["parchemin_resurrection"] = {"label": "Parchemin de résurrection", "type": "parchemin", "effet": "resurrection", "prix": 150, "pile": 10}
 # objets de butin a revendre
 for oid, lab, prix in [("gelee", "Gelée de gloubi", 2), ("piquant", "Piquant de piquerat", 3), ("chapeau_champi", "Chapeau de champi", 4),
@@ -203,7 +211,8 @@ R["villes"] = {
 }
 R["pnj"] = {
     "marchand_potions": {"label": "Mamie Fiole", "role": "Marchande de potions", "ville": "ville_1", "dx": -5, "dy": -3,
-        "vend": ["potion_vie_1", "potion_mana_1", "potion_vie_2", "potion_mana_2", "parchemin_retour", "parchemin_resurrection"]},
+        "vend": ["potion_vie_1", "potion_mana_1", "potion_vie_2", "potion_mana_2", "parchemin_retour", "parchemin_resurrection",
+                 "sifflet_fouineur", "sifflet_luciole"]},
     "marchand_armes": {"label": "Bob l'Enclume", "role": "Marchand d'armes", "ville": "ville_1", "dx": 5, "dy": -3,
         "vend": ["epee_1", "lame_1", "lance_1", "hallebarde_1", "arc_1", "dagues_1", "baton_1", "sceptre_1", "bouclier_1", "epee_2", "arc_2", "baton_2"]},
     "marchand_armures": {"label": "Couturine", "role": "Marchande d'armures", "ville": "ville_1", "dx": 5, "dy": 3,

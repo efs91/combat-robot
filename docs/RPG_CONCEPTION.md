@@ -215,7 +215,9 @@ Chaque étape se termine par une version jouable, des tests logiques sans affich
 
 **Phase 4, compétences et alchimie (faite)** : 10 arbres (épée, lance, archerie, dagues, feu, glace, foudre, terre, soins, soutien), maîtrises payées en SP (≤ niveau du personnage, total ≤ 300, +1 % de dégâts d'arme ou +2 % de compétence par niveau), 30 compétences (attaque, zone, coups multiples, élan, poison, ralentissement, soins, effets temporaires, passifs), PNJ Maître Hop, fenêtre Compétences (K), barre des touches 4 à 9, alchimie par élixirs (+1 à +10, chances décroissantes, recul à partir de +4), catégorie de blocs « Compétences », 3 quêtes (apprendre, combo programmé, alchimie).
 
-**Phases 5 à 9** : dans l'ordre du cahier des charges. Chacune se termine par ses scénarios du §42.
+**Phase 5, jeu ensemble (faite en partie)** : groupes de 6 (invitation, XP partagée à moins de 700 px avec +10 % par membre, quêtes de chasse partagées, cadres du groupe), duel amical consenti hors des villes (personne n'est K.O.), soin d'un allié, résurrection par parchemin, familiers (Fouineur qui ramasse le butin, Luciole qui soigne), blocs d'entraide. Restent : donjons instanciés, compagnons PNJ.
+
+**Phases 6 à 9** : dans l'ordre du cahier des charges. Chacune se termine par ses scénarios du §42.
 
 ## 14. Critères de validation
 
@@ -237,7 +239,8 @@ Format commun : PNG à fond transparent, vue de dessus légèrement de face (com
 | Dossier | Nom du fichier | Taille | Contenu |
 |---|---|---|---|
 | `assets/rpg/monstres/` | `<id du monstre>.png` (`gloubi`, `piquerat`, `champignard`, `bourdonnet`, `loupiot`, `crapouille`, `souchebou`, `roi_gloubi`) | 128 × 128 | Le monstre seul, les pieds en bas au centre, tourné vers la droite |
-| `assets/rpg/pnj/` | `<id du PNJ>.png` (`marchand_potions`, `marchand_armes`, `marchand_armures`, `marchand_bijoux`, `forgeron`, `stockage`, `maitre_quetes`) | 128 × 128 | Un Gloupon habillé selon son métier |
+| `assets/rpg/pnj/` | `<id du PNJ>.png` (`marchand_potions`, `marchand_armes`, `marchand_armures`, `marchand_bijoux`, `forgeron`, `stockage`, `entraineur`, `maitre_quetes`) | 128 × 128 | Un Gloupon habillé selon son métier |
+| `assets/rpg/familiers/` | `fouineur.png`, `luciole.png` | 64 × 64 | Le petit animal seul, tourné vers la droite |
 | `assets/rpg/objets/` | `<id de l'objet>.png` (ex. `potion_vie_1`, `epee_1`, `torse_lourde_1`, `gelee`, `or`) | 64 × 64 | L'objet seul, centré |
 | `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `mur.png`, `fleurs.png`, `sable.png` | 64 × 64, raccordables | Une case de sol par type (prévu, pas encore branché) |
 

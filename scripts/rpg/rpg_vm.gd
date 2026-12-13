@@ -234,6 +234,16 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			if r == "" and str(me.task.get("k", "")) == "skill":
 				t["wait"] = {"k": "task"}
 			return r
+		"g_skill_ally":
+			var a := _ally_low(me)
+			w.command(c.owner, {"k": "skill", "s": str(p.get("sk", "soin")), "t": a.id if a != null else me.id, "src": "prog"})
+		"g_revive_ally":
+			for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
+				if o.kind == "pc" and o.dead and o != me and o.pos.distance_to(me.pos) < 500.0:
+					if o.pos.distance_to(me.pos) > 100.0:
+						return _do(c, t, {"k": "move", "x": o.pos.x, "y": o.pos.y}, true)
+					w.command(c.owner, {"k": "revive", "t": o.id, "src": "prog"})
+					break
 		"g_learn":
 			w.command(c.owner, {"k": "learn", "s": str(p.get("sk", "")), "src": "prog"})
 		"g_mastery_up":
@@ -322,6 +332,15 @@ func _ent(c: Ctx, v) -> RpgWorld.Ent:
 
 # ------------------------------------------------------------ capteurs
 
+## Membre du groupe proche le plus blesse (moi compris), ou null si tout le monde est en pleine forme.
+func _ally_low(me: RpgWorld.Ent) -> RpgWorld.Ent:
+	var best: RpgWorld.Ent = null
+	for o: RpgWorld.Ent in world().party_near(me):
+		if o.hp < o.hp_max and (best == null or o.hp / o.hp_max < best.hp / best.hp_max):
+			best = o
+	return best
+
+
 func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 	var w := world()
 	var me := _me(c)
@@ -369,6 +388,10 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_y": return roundf(w.h * w.tile - me.pos.y)
 		"g_quest_ready": return not w.quests_ready(c.owner).is_empty()
 		"g_dead": return me.dead
+		"g_ally_low":
+			var a := _ally_low(me)
+			return roundf(a.hp / maxf(1.0, a.hp_max) * 100.0) if a != null else 100.0
+		"g_allies": return float(w.party_near(me).size() - 1)
 		"g_skill_ready": return w.skill_ready(me, str(n.get("sk", ""))) == ""
 		"g_knows": return ch.get("competences", {}).has(str(n.get("sk", "")))
 		"g_mastery": return float(ch.get("maitrises", {}).get(str(n.get("ar", "")), 0))

@@ -48,6 +48,14 @@ var _active := {}                  # secteurs actifs ce tour
 var _paths_left := 0
 var _tick_n := 0
 var _cast_src := ""
+var parties := {}                  # id de groupe -> {"chef": cid, "membres": [cid]}
+var party_of := {}                 # cid -> id de groupe
+var invites := {}                  # cid invite -> cid qui invite
+var duels := {}                    # cid -> cid de l'adversaire (duel en cours, des deux cotes)
+var duel_asks := {}                # cid demande -> cid qui demande
+var _party_n := 0
+const PARTY_MAX := 6
+const PARTY_RANGE := 700.0         # distance pour partager l'XP
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
 var control := "libre"             # libre (souris + programmes) ou programmes (programmation exclusive)
 
@@ -92,6 +100,8 @@ class Ent:
 	var sector := -1
 	var buffs := {}                # stat -> [bonus, fin] (bonus positifs ou negatifs, poison, regen)
 	var skill_cd := {}             # competence -> instant ou elle est de nouveau prete
+	var owner := 0                 # familier : entite du maitre
+	var pet := 0                   # personnage : entite de son familier
 
 
 # ============================================================ creation du monde
@@ -404,6 +414,8 @@ func join(c: Dictionary) -> int:
 	if not logs.has(cid):
 		logs[cid] = []
 	log_to(cid, "Bienvenue, %s !" % e.name, "ok")
+	if str(c.get("familier", "")) != "":
+		_spawn_pet(e, str(c["familier"]))
 	if vm != null:
 		vm.on_join(e)
 	return e.id
@@ -417,7 +429,13 @@ func leave(cid: String) -> void:
 		if vm != null:
 			vm.on_leave(e)
 		_drop_aggro(e.id)
+		if ents.has(e.pet):
+			_remove(ents[e.pet])
 		_remove(e)
+	_party_leave(cid)
+	_duel_end(cid, "")
+	invites.erase(cid)
+	duel_asks.erase(cid)
 	if store != null and chars.has(cid):
 		store.save_char(chars[cid])
 	chars.erase(cid)
@@ -548,6 +566,8 @@ func _tick_buffs(e: Ent) -> void:
 			continue
 		if k == "poison" and _tick_n % 10 == 0:
 			var dmg := maxf(1.0, round(e.hp_max * float(e.buffs[k][0])))
+			if e.kind == "pc":
+				dmg = minf(dmg, maxf(0.0, e.hp - 1.0))   # le poison d'un duel ne met pas K.O.
 			e.hp -= dmg
 			_fx(e.pos, str(int(dmg)), "hit")
 			if e.hp <= 0.0:
@@ -582,6 +602,7 @@ func step() -> void:
 			_tick_buffs(e)
 		match e.kind:
 			"pc": _tick_pc(e)
+			"pet": _tick_pet(e)
 			"mob":
 				if e.dead or _active.has(_sector_xy(e.sector)) or not e.task.is_empty():
 					_tick_mob(e)
@@ -618,7 +639,7 @@ func _tick_pc(e: Ent) -> void:
 				_end_task(e, true)
 		"attack":
 			var t: Ent = ents.get(int(e.task["t"]))
-			if t == null or t.dead or t.kind != "mob":
+			if t == null or t.dead or (t.kind != "mob" and not is_duel(e, t)):
 				_end_task(e, t != null and t.dead)
 				return
 			e.target = t.id
@@ -742,6 +763,13 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	if crit:
 		dmg *= 2.0
 	dmg = maxf(1.0, round(dmg))
+	if a.kind == "pc" and t.kind == "pc":
+		t.hp -= dmg
+		_fx(t.pos, str(int(dmg)), "hurt")
+		if t.hp <= 1.0:
+			t.hp = 1.0
+			_duel_end(t.cid, a.cid)
+		return dmg
 	t.hp -= dmg
 	t.dmg_by[a.id] = float(t.dmg_by.get(a.id, 0.0)) + dmg
 	_fx(t.pos, ("%d !" % int(dmg)) if crit else str(int(dmg)), "crit" if crit else ("hurt" if t.kind == "pc" else "hit"))
@@ -842,10 +870,20 @@ func _reward(m: Ent, killer: Ent) -> void:
 		elif gap < -int(p.get("ecart_libre", 3)):
 			mult = 1.5   # monstre bien plus fort : bonus plafonne
 		var xp := int(round(base * share * mult * float(rules_mult["xp"])))
-		var sp := int(round(xp / float(p.get("sp_div", 6)) * float(rules_mult["sp"])))
 		c["stats"]["monstres"] = int(c["stats"].get("monstres", 0)) + 1
-		_fx(e.pos + Vector2(0, -30), "+%d XP" % xp, "xp")
-		gain_xp(e, xp, sp)
+		var mates := party_near(e)
+		if mates.size() > 1:
+			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
+			var each := int(round(xp * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()))
+			for o: Ent in mates:
+				_fx(o.pos + Vector2(0, -30), "+%d XP" % each, "xp")
+				gain_xp(o, each, int(round(each / float(p.get("sp_div", 6)) * float(rules_mult["sp"]))))
+				if o != e:
+					_quest_kill(o, m, false)
+		else:
+			var sp := int(round(xp / float(p.get("sp_div", 6)) * float(rules_mult["sp"])))
+			_fx(e.pos + Vector2(0, -30), "+%d XP" % xp, "xp")
+			gain_xp(e, xp, sp)
 		_quest_kill(e, m, e == killer)
 		if vm != null:
 			vm.fire(e, "ev_kill", {"id": m.id, "type": m.type})
@@ -1332,9 +1370,12 @@ func command(cid: String, cmd: Dictionary) -> String:
 			e.path = []
 		"attack":
 			var t: Ent = ents.get(int(cmd.get("t", 0)))
-			if t == null or t.kind != "mob" or t.dead:
+			if t != null and t.kind == "pc" and not t.dead:
+				if not is_duel(e, t):
+					return _err(e, "On n'attaque pas un autre Gloupon… sauf en duel amical !")
+			elif t == null or t.kind != "mob" or t.dead:
 				return _err(e, "Il n'y a pas de monstre à attaquer ici.")
-			if in_town(e.pos) and in_town(t.pos):
+			if in_town(e.pos) and in_town(t.pos) and t.kind == "mob":
 				return _err(e, "On ne se bat pas en ville.")
 			e.task = {"k": "attack", "t": t.id, "src": src}
 			e.path = []
@@ -1380,6 +1421,28 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _skill(e, str(cmd.get("s", "")), int(cmd.get("t", 0)), src)
 		"enhance":
 			return _enhance(e, int(cmd.get("i", -1)), int(cmd.get("x", -1)))
+		"party_invite":
+			return _party_invite(e, ents.get(int(cmd.get("t", 0))))
+		"party_accept":
+			return _party_accept(e)
+		"party_refuse":
+			var from := str(invites.get(cid, ""))
+			invites.erase(cid)
+			if pc(from) != null:
+				tell(pc(from), "%s ne veut pas rejoindre le groupe." % e.name, "info")
+		"party_leave":
+			_party_leave(cid)
+		"duel_ask":
+			return _duel_ask(e, ents.get(int(cmd.get("t", 0))))
+		"duel_accept":
+			return _duel_accept(e)
+		"duel_refuse":
+			var from := str(duel_asks.get(cid, ""))
+			duel_asks.erase(cid)
+			if pc(from) != null:
+				tell(pc(from), "%s ne veut pas de duel." % e.name, "info")
+		"revive":
+			return _revive_other(e, ents.get(int(cmd.get("t", 0))))
 		"buy":
 			return _buy(e, str(cmd.get("it", "")), clampi(int(cmd.get("n", 1)), 1, 999))
 		"sell":
@@ -1413,6 +1476,233 @@ func command(cid: String, cmd: Dictionary) -> String:
 		_:
 			return _err(e, "Ordre inconnu : %s" % k)
 	return ""
+
+
+# ============================================================ familiers
+
+func _spawn_pet(e: Ent, kind: String) -> void:
+	var d: Dictionary = RpgData.section("familiers").get(kind, {})
+	if d.is_empty():
+		return
+	var p := _new_ent("pet", kind, e.pos + Vector2(-30, 10))
+	p.owner = e.id
+	p.name = str(d["label"])
+	p.color = str(d.get("couleur", "#ffb74d"))
+	p.speed = float(d.get("vitesse", 150))
+	p.hp = 1.0
+	p.hp_max = 1.0
+	e.pet = p.id
+
+
+func _tick_pet(p: Ent) -> void:
+	var o: Ent = ents.get(p.owner)
+	if o == null:
+		_remove(p)
+		return
+	var d: Dictionary = RpgData.section("familiers").get(p.type, {})
+	if o.pos.distance_to(p.pos) > 600.0:
+		p.pos = o.pos + Vector2(-30, 10)   # trop loin (teleportation) : il rejoint son maitre
+		p.path = []
+		_regrid(p)
+	# ramasser le butin autour du maitre
+	var reach := float(d.get("portee", 0))
+	if reach > 0.0 and not o.dead and time >= float(p.task.get("pause", 0.0)):
+		var t: Ent = ents.get(int(p.task.get("t", 0)))
+		if t == null or t.kind != "drop":
+			t = null
+			var best := reach
+			for x: Ent in near_ents(o.pos, 1):
+				if x.kind == "drop" and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
+					best = x.pos.distance_to(o.pos)
+					t = x
+			p.task = {"t": t.id} if t != null else {}
+		if t != null:
+			if _walk(p, t.pos, PICK_DIST - 10.0):
+				var err := _pickup(o, t)
+				p.task = {}
+				if err != "":
+					tell(o, "Mon %s : %s" % [p.name, err], "warn")
+					p.task = {"pause": time + 10.0}
+			return
+	# soigner en combat
+	if float(d.get("soin", 0.0)) > 0.0 and not o.dead and _tick_n % 10 == 0 and time - o.fight_t < 3.0:
+		o.hp = minf(o.hp_max, o.hp + o.hp_max * float(d["soin"]))
+	# suivre le maitre
+	if p.pos.distance_to(o.pos) > 70.0:
+		_walk(p, o.pos + Vector2(-34.0 * o.facing, 8), 20.0)
+	else:
+		p.path = []
+
+
+# ============================================================ groupes, duels, entraide
+
+## Membres du groupe de e vivants et proches (e compris).
+func party_near(e: Ent) -> Array:
+	var pid := str(party_of.get(e.cid, ""))
+	if pid == "":
+		return [e]
+	var out: Array = []
+	for m in parties[pid]["membres"]:
+		var o := pc(str(m))
+		if o != null and not o.dead and o.pos.distance_to(e.pos) <= PARTY_RANGE:
+			out.append(o)
+	if not out.has(e):
+		out.append(e)
+	return out
+
+
+## Membres du groupe (ids d'entite), e compris.
+func party_members(cid: String) -> Array:
+	var pid := str(party_of.get(cid, ""))
+	if pid == "":
+		return [cid]
+	return (parties[pid]["membres"] as Array).duplicate()
+
+
+func _party_invite(e: Ent, t: Ent) -> String:
+	if t == null or t.kind != "pc" or t == e:
+		return _err(e, "Il faut choisir un autre Gloupon.")
+	if party_of.has(t.cid):
+		return _err(e, "%s est déjà dans un groupe." % t.name)
+	var pid := str(party_of.get(e.cid, ""))
+	if pid != "" and (parties[pid]["membres"] as Array).size() >= PARTY_MAX:
+		return _err(e, "Mon groupe est complet (%d)." % PARTY_MAX)
+	invites[t.cid] = e.cid
+	tell(e, "Invitation envoyée à %s." % t.name, "info")
+	tell(t, "%s t'invite dans son groupe !" % e.name, "ok")
+	push_event(t.cid, {"k": "invite", "from": e.name})
+	return ""
+
+
+func _party_accept(e: Ent) -> String:
+	var from := str(invites.get(e.cid, ""))
+	invites.erase(e.cid)
+	var o := pc(from)
+	if o == null:
+		return _err(e, "Cette invitation n'est plus valable.")
+	if party_of.has(e.cid):
+		_party_leave(e.cid)
+	var pid := str(party_of.get(from, ""))
+	if pid == "":
+		_party_n += 1
+		pid = "g%d" % _party_n
+		parties[pid] = {"chef": from, "membres": [from]}
+		party_of[from] = pid
+	if (parties[pid]["membres"] as Array).size() >= PARTY_MAX:
+		return _err(e, "Ce groupe est complet.")
+	parties[pid]["membres"].append(e.cid)
+	party_of[e.cid] = pid
+	for m in parties[pid]["membres"]:
+		if pc(str(m)) != null:
+			tell(pc(str(m)), "%s rejoint le groupe !" % e.name, "ok")
+	return ""
+
+
+func _party_leave(cid: String) -> void:
+	var pid := str(party_of.get(cid, ""))
+	if pid == "":
+		return
+	party_of.erase(cid)
+	var mem: Array = parties[pid]["membres"]
+	mem.erase(cid)
+	var who: String = str(chars[cid]["nom"]) if chars.has(cid) else "Un Gloupon"
+	for m in mem:
+		if pc(str(m)) != null:
+			tell(pc(str(m)), "%s a quitté le groupe." % who, "info")
+	if mem.size() <= 1:
+		for m in mem:
+			party_of.erase(m)
+		parties.erase(pid)
+	elif str(parties[pid]["chef"]) == cid:
+		parties[pid]["chef"] = mem[0]
+
+
+func is_duel(a: Ent, b: Ent) -> bool:
+	return a != null and b != null and a.kind == "pc" and b.kind == "pc" and str(duels.get(a.cid, "")) == b.cid
+
+
+func _duel_ask(e: Ent, t: Ent) -> String:
+	if t == null or t.kind != "pc" or t == e:
+		return _err(e, "Il faut choisir un autre Gloupon.")
+	if duels.has(e.cid) or duels.has(t.cid):
+		return _err(e, "Un duel est déjà en cours.")
+	if in_town(e.pos) or in_town(t.pos):
+		return _err(e, "Pas de duel en ville : sortez des murs !")
+	duel_asks[t.cid] = e.cid
+	tell(e, "Défi envoyé à %s." % t.name, "info")
+	tell(t, "%s te propose un duel amical (personne n'est K.O.) !" % e.name, "ok")
+	push_event(t.cid, {"k": "duel", "from": e.name})
+	return ""
+
+
+func _duel_accept(e: Ent) -> String:
+	var from := str(duel_asks.get(e.cid, ""))
+	duel_asks.erase(e.cid)
+	var o := pc(from)
+	if o == null or o.dead or e.dead:
+		return _err(e, "Ce défi n'est plus valable.")
+	if o.pos.distance_to(e.pos) > 600.0:
+		return _err(e, "%s est trop loin pour un duel." % o.name)
+	duels[e.cid] = from
+	duels[from] = e.cid
+	for x: Ent in [e, o]:
+		tell(x, "Duel : %s contre %s ! Le premier à 1 point de vie a perdu." % [e.name, o.name], "ok")
+		x.target = (o if x == e else e).id
+	return ""
+
+
+## Fin d'un duel (loser = cid du perdant, winner = cid du gagnant ou "").
+func _duel_end(loser: String, winner: String) -> void:
+	var other := str(duels.get(loser, ""))
+	if other == "":
+		return
+	duels.erase(loser)
+	duels.erase(other)
+	for x in [loser, other]:
+		var o := pc(x)
+		if o != null:
+			if str(o.task.get("k", "")) in ["attack", "skill"]:
+				_end_task(o, true)
+			o.target = 0
+			if winner != "":
+				tell(o, "Duel terminé : %s a gagné !" % str(chars[winner]["nom"]), "ok")
+				if x == winner:
+					_fx(o.pos + Vector2(0, -46), "Victoire !", "level")
+			else:
+				tell(o, "Duel interrompu.", "info")
+
+
+func _revive_other(e: Ent, t: Ent) -> String:
+	if t == null or t.kind != "pc" or not t.dead:
+		return _err(e, "Il faut choisir un Gloupon K.O.")
+	if t.pos.distance_to(e.pos) > 120.0:
+		return _err(e, "Je dois être tout près de lui.")
+	var i := find_item(e.cid, "parchemin_resurrection")
+	if i < 0:
+		return _err(e, "Il me faut un parchemin de résurrection.")
+	_take(e.cid, i, 1)
+	t.dead = false
+	_derive(t)
+	t.hp = t.hp_max * 0.3
+	t.mp = t.mp_max * 0.3
+	t.task = {"k": "idle"}
+	tell(e, "J'ai relevé %s !" % t.name, "ok")
+	tell(t, "%s m'a relevé !" % e.name, "ok")
+	_fx(t.pos + Vector2(0, -30), "Debout !", "heal")
+	if vm != null:
+		vm.fire(t, "ev_revive", {})
+	return ""
+
+
+func _party_view(cid: String) -> Array:
+	var out: Array = []
+	for m in party_members(cid):
+		if str(m) == cid:
+			continue
+		var o := pc(str(m))
+		if o != null:
+			out.append([o.id, o.name, snappedf(o.hp, 1.0), o.hp_max, o.level, o.dead, snappedf(o.pos.x, 1.0), snappedf(o.pos.y, 1.0)])
+	return out
 
 
 # ============================================================ maitrises, competences, alchimie
@@ -1522,9 +1812,9 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 	var d := RpgData.skill(sid)
 	var t: Ent = ents.get(tid)
 	if _needs_target(d):
-		if t == null or t.kind != "mob" or t.dead:
+		if t == null or t.dead or not (t.kind == "mob" or is_duel(e, t)):
 			t = ents.get(e.target)
-		if t == null or t.kind != "mob" or t.dead:
+		if t == null or t.dead or not (t.kind == "mob" or is_duel(e, t)):
 			return _err(e, "Il me faut une cible pour « %s »." % str(d["label"]))
 		if in_town(e.pos) and in_town(t.pos):
 			return _err(e, "On ne se bat pas en ville.")
@@ -1532,8 +1822,10 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 		e.task = {"k": "skill", "s": sid, "t": t.id, "src": src}
 		e.path = []
 		return ""
-	if t != null and t.kind != "pc":
+	if t != null and (t.kind != "pc" or t.dead):
 		t = null
+	if t != null and t.pos.distance_to(e.pos) > maxf(float(d.get("portee", 0)), 60.0) + 20.0:
+		return _err(e, "Mon allié est trop loin.")
 	_cast_src = src
 	var r := _cast(e, sid, t if t != null else e)
 	_cast_src = ""
@@ -1591,7 +1883,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 			var center := t.pos if _needs_target(d) else e.pos
 			var r := float(d.get("rayon", 90))
 			for o: Ent in near_ents(center, 1):
-				if o.kind == "mob" and not o.dead and o.pos.distance_to(center) <= r and not (in_town(o.pos)):
+				if (o.kind == "mob" or is_duel(e, o)) and not o.dead and o.pos.distance_to(center) <= r and not (in_town(o.pos) and o.kind == "mob"):
 					_skill_hit(e, o, phys, mag, slow)
 			_fx(center, "✸", "skill")
 		"debuff":
@@ -1606,7 +1898,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 					if o.kind == "pc" and not o.dead and o.pos.distance_to(e.pos) <= float(d["rayon"]):
 						targets.append(o)
 			else:
-				targets.append(t if t.kind == "pc" and not t.dead else e)
+				targets.append(t if t.kind == "pc" and not t.dead and not is_duel(e, t) else e)
 			for o: Ent in targets:
 				o.hp = minf(o.hp_max, o.hp + heal)
 				_fx(o.pos + Vector2(0, -20), "+%d" % int(heal), "heal")
@@ -1728,6 +2020,20 @@ func _use(e: Ent, i: int, src: String) -> String:
 				return _err(e, "Ce parchemin sert à ressusciter un autre Gloupon.")
 		"arme", "armure", "bijou":
 			return _equip(e, i)
+		"familier":
+			var c: Dictionary = chars[e.cid]
+			var kind := str(d["familier"])
+			if ents.has(e.pet):
+				var was := ents[e.pet].type as String
+				_remove(ents[e.pet])
+				e.pet = 0
+				c["familier"] = ""
+				if was == kind:
+					tell(e, "Mon %s rentre se reposer." % str(RpgData.section("familiers")[kind]["label"]), "info")
+					return ""
+			c["familier"] = kind
+			_spawn_pet(e, kind)
+			tell(e, "Mon %s arrive : %s" % [str(RpgData.section("familiers")[kind]["label"]), str(RpgData.section("familiers")[kind]["desc"])], "ok")
 		_:
 			return _err(e, "Je ne peux pas utiliser ça.")
 	return ""
@@ -2009,7 +2315,9 @@ func view(cid: String, since := 0) -> Dictionary:
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),
-			"buffs": _buff_view(e),
+			"buffs": _buff_view(e), "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
+			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
+			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
 			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid),

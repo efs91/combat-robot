@@ -252,6 +252,25 @@
   "anneau1": "Anneau",
   "anneau2": "Anneau"
  },
+ "familiers": {
+  "fouineur": {
+   "label": "Fouineur",
+   "couleur": "#ffb74d",
+   "vitesse": 160,
+   "portee": 280,
+   "role": "ramasse le butin",
+   "desc": "Un petit animal qui ramasse le butin autour de moi."
+  },
+  "luciole": {
+   "label": "Luciole",
+   "couleur": "#fff176",
+   "vitesse": 170,
+   "portee": 0,
+   "role": "soigne",
+   "desc": "Une luciole qui me rend un peu de vie en combat.",
+   "soin": 0.01
+  }
+ },
  "objets": {
   "epee_1": {
    "label": "Épée en bois",
@@ -4030,6 +4049,20 @@
    "prix": 30,
    "pile": 20
   },
+  "sifflet_fouineur": {
+   "label": "Sifflet du Fouineur",
+   "type": "familier",
+   "familier": "fouineur",
+   "prix": 250,
+   "pile": 1
+  },
+  "sifflet_luciole": {
+   "label": "Sifflet de la Luciole",
+   "type": "familier",
+   "familier": "luciole",
+   "prix": 600,
+   "pile": 1
+  },
   "parchemin_resurrection": {
    "label": "Parchemin de résurrection",
    "type": "parchemin",
@@ -4883,7 +4916,9 @@
     "potion_vie_2",
     "potion_mana_2",
     "parchemin_retour",
-    "parchemin_resurrection"
+    "parchemin_resurrection",
+    "sifflet_fouineur",
+    "sifflet_luciole"
    ]
   },
   "marchand_armes": {
