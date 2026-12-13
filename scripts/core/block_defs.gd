@@ -37,10 +37,15 @@ const CATEGORIES := [
 ## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon), "hat" (evenement)
 const DEFS := {
 	"start": {"cat": "evenements", "text": "quand le programme est lancé", "p": {}, "shape": "hat"},
+	"on_habitant": {"cat": "evenements", "text": "quand un habitant est créé", "p": {}, "shape": "hat"},
+	"on_soldat": {"cat": "evenements", "text": "quand un soldat est créé", "p": {}, "shape": "hat"},
 	"goto": {"cat": "auto", "text": "aller {d}", "p": {"d": "hopital"}},
 	"repair": {"cat": "auto", "text": "aller à l'hôpital et se réparer", "p": {}},
 	"aim": {"cat": "auto", "text": "tirer sur l'ennemi le plus proche", "p": {}},
 	"harvest": {"cat": "recolte", "text": "récolter", "p": {}},
+	"build": {"cat": "recolte", "text": "construire {b}", "p": {"b": "maison"}},
+	"make_habitant": {"cat": "recolte", "text": "créer un habitant", "p": {}},
+	"train_soldat": {"cat": "recolte", "text": "entraîner un soldat", "p": {}},
 	"deposit": {"cat": "recolte", "text": "déposer à la base", "p": {}},
 	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
 	"back": {"cat": "mouvement", "text": "reculer de {n} pas", "p": {"n": "50"}},
@@ -104,6 +109,7 @@ const CHOICES := {
 		["arbre", "à l'arbre le plus proche"], ["rocher", "au rocher le plus proche"],
 		["buisson", "au buisson le plus proche"], ["mine", "à la mine la plus proche"], ["lac", "au lac"],
 		["base", "à la base"]],
+	"b": [["maison", "une maison"], ["ferme", "une ferme"], ["caserne", "une caserne"], ["universite", "une université"]],
 }
 
 ## Niveaux : categories visibles dans la palette.
@@ -118,10 +124,11 @@ const LEVEL_CATS := {
 ## Blocs propres a un mode de jeu (race, combat, harvest) : absents de la palette ailleurs.
 const CAT_MODES := {"actions": ["combat"], "recolte": ["harvest"]}
 const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
-	"shield_on": ["combat"], "shield_off": ["combat"], "harvest": ["harvest"], "deposit": ["harvest"]}
+	"shield_on": ["combat"], "shield_off": ["combat"], "harvest": ["harvest"], "deposit": ["harvest"],
+	"build": ["harvest"], "make_habitant": ["harvest"], "train_soldat": ["harvest"], "on_habitant": ["harvest"], "on_soldat": ["harvest"]}
 ## Variables du robot par mode : course = x, y ; combat = + vie, energie ; recolte = tout.
 const VAR_MODES := {"vie": ["combat", "harvest"], "énergie": ["combat", "harvest"],
-	"sac": ["harvest"], "bois": ["harvest"], "pierre": ["harvest"], "nourriture": ["harvest"], "métal": ["harvest"], "eau": ["harvest"], "direction": ["harvest"]}
+	"sac": ["harvest"], "bois": ["harvest"], "pierre": ["harvest"], "nourriture": ["harvest"], "métal": ["harvest"], "eau": ["harvest"], "direction": ["harvest"], "mon numéro": ["harvest"]}
 const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "rocher": ["harvest"], "buisson": ["harvest"],
 	"mine": ["harvest"], "lac": ["harvest"], "base": ["harvest"]}
 const WHAT_MODES := {"hopital": ["combat"], "allie": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "rocher": ["harvest"], "buisson": ["harvest"],
@@ -160,13 +167,14 @@ const ZONE_OPTIONS := [
 	"sur la case",
 ]
 ## Variables du robot (lecture seule), toujours proposees dans les comparaisons.
-const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "pierre", "nourriture", "métal", "eau", "x", "y", "direction"]
+const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "pierre", "nourriture", "métal", "eau", "x", "y", "direction", "mon numéro"]
 const MAX_VARS := 30
 ## Listes du robot (lecture seule). Combat : meme numero = meme robot dans les 3 listes.
 const BUILTIN_LISTS := ["ennemis", "vie des ennemis", "énergie des ennemis",
-	"alliés", "vie des alliés", "énergie des alliés"]
+	"alliés", "vie des alliés", "énergie des alliés", "habitants", "soldats"]
 const LIST_MODES := {"ennemis": ["combat"], "vie des ennemis": ["combat"], "énergie des ennemis": ["combat"],
-	"alliés": ["combat"], "vie des alliés": ["combat"], "énergie des alliés": ["combat"]}
+	"alliés": ["combat"], "vie des alliés": ["combat"], "énergie des alliés": ["combat"],
+	"habitants": ["harvest"], "soldats": ["harvest"]}
 const MAX_LIST := 200
 const REP_MODES := {"enemy_shot": ["combat"], "ally_shot": ["combat"], "enemy_fires": ["combat"], "ally_fires": ["combat"]}
 
@@ -174,7 +182,7 @@ const REP_MODES := {"enemy_shot": ["combat"], "ally_shot": ["combat"], "enemy_fi
 ## Contenu de la palette, par categorie. Chaque entree : [type, preset de parametres]
 const PALETTE := {
 	"evenements": [
-		["start", {}],
+		["start", {}], ["on_habitant", {}], ["on_soldat", {}],
 	],
 	"auto": [
 		["goto", {"d": "hopital"}], ["goto", {"d": "ennemi"}], ["repair", {}], ["aim", {}],
@@ -184,6 +192,8 @@ const PALETTE := {
 		["goto", {"d": "arbre"}, "auto"], ["goto", {"d": "rocher"}, "auto"], ["goto", {"d": "buisson"}, "auto"],
 		["goto", {"d": "mine"}, "auto"], ["goto", {"d": "lac"}, "auto"], ["goto", {"d": "base"}, "auto"],
 		["harvest", {}], ["deposit", {}],
+		["build", {"b": "maison"}], ["build", {"b": "ferme"}], ["build", {"b": "caserne"}], ["build", {"b": "universite"}],
+		["make_habitant", {}], ["train_soldat", {}],
 	],
 	"mouvement": [
 		["move", {}], ["back", {}], ["turn_r", {}], ["turn_l", {}],
@@ -246,6 +256,10 @@ static func color_of(type: String) -> Color:
 	if not DEFS.has(type):
 		return Color.GRAY
 	return color_of_cat(DEFS[type]["cat"])
+
+
+static func is_hat(type: String) -> bool:
+	return shape_of(type) == "hat"
 
 
 static func shape_of(type: String) -> String:
@@ -454,14 +468,14 @@ static func runnable(prog: Array) -> Array:
 
 ## Comme Scratch : chaque pile "quand le programme est lance" tourne en meme temps que les autres.
 ## Renvoie une liste de blocs par pile (ancien format : une seule).
-static func runnable_threads(prog: Array) -> Array:
+static func runnable_threads(prog: Array, event: String = "start") -> Array:
 	if not is_stacks(prog):
-		return [prog]
+		return [prog] if event == "start" else []
 	var stacks: Array = []
 	for st in prog:
 		if st is Dictionary and str(st.get("t", "")) == "stack":
 			var c: Array = st.get("c", [])
-			if not c.is_empty() and c[0] is Dictionary and str(c[0].get("t", "")) == "start":
+			if not c.is_empty() and c[0] is Dictionary and str(c[0].get("t", "")) == event:
 				stacks.append(st)
 	stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("y", 0)) < float(b.get("y", 0)))
 	var out: Array = []
@@ -542,7 +556,7 @@ static func _sanitize(prog, depth: int, counter: Array) -> Array:
 		var type := str(b.get("t", ""))
 		if not DEFS.has(type):
 			continue
-		if type == "start" and (depth > 0 or not out.is_empty()):
+		if is_hat(type) and (depth > 0 or not out.is_empty()):
 			continue   # un evenement ne peut etre qu'en haut d'une pile
 		counter[0] += 1
 		if counter[0] > MAX_BLOCKS:

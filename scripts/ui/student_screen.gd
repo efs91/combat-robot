@@ -503,6 +503,11 @@ func _list_value(n: String, r: Array):
 			var meta: Array = Net.sims[mid]["info"]["meta"]
 			var rs: Array = Net.sims[mid]["snap"].get("r", [])
 			var me := _my_index(mid)
+			if n == "habitants" or n == "soldats":
+				for h in Net.sims[mid]["snap"].get("h", []):
+					if int(h[3]) == me and int(h[4]) == (1 if n == "soldats" else 0):
+						items.append(str(int(h[7])))
+				return "[" + ", ".join(items) + "]"
 			var allies := n.ends_with("alliés")
 			for i in mini(meta.size(), rs.size()):
 				if i == me:
@@ -538,6 +543,29 @@ static func stock_text(stock, goal) -> String:
 	return ", ".join(parts) if not parts.is_empty() else "rien à la base"
 
 
+## Batiments et habitants du joueur n° idx (recolte).
+static func _town_text(snap: Dictionary, idx: int) -> String:
+	var counts := {}
+	for bd in snap.get("b", []):
+		if int(bd[0]) == idx:
+			counts[bd[1]] = int(counts.get(bd[1], 0)) + 1
+	var hab := 0
+	var sol := 0
+	for h in snap.get("h", []):
+		if int(h[3]) == idx:
+			if int(h[4]) == 1:
+				sol += 1
+			else:
+				hab += 1
+	if counts.is_empty() and hab == 0 and sol == 0:
+		return ""
+	var parts: PackedStringArray = []
+	for k in ["maison", "ferme", "caserne", "universite"]:
+		if counts.has(k):
+			parts.append("%d %s" % [counts[k], "université" if k == "universite" else k])
+	return "Bâtiments : %s - habitants %d, soldats %d" % [", ".join(parts) if not parts.is_empty() else "aucun", hab, sol]
+
+
 func _var_value(n: String, r: Array) -> String:
 	if r.size() < 20:
 		return "-"
@@ -548,6 +576,7 @@ func _var_value(n: String, r: Array) -> String:
 		"vie": return str(int(r[3]))
 		"énergie": return str(int(r[5]))
 		"sac": return str(int(r[16]))
+		"mon numéro": return "0"
 		"bois", "pierre", "nourriture", "métal", "eau":
 			return str(int((r[17] as Dictionary).get(n, 0))) if r[17] is Dictionary else "0"
 	var vs: Dictionary = r[19]
@@ -667,6 +696,9 @@ func _refresh_info() -> void:
 		if Maps.mode_of(sim["info"]["map"]) == "harvest" and r.size() > 17:
 			t += "Sac : %d / %d - %s" % [int(r[16]), Simulation.BAG_MAX,
 				stock_text(r[17], Maps.get_map(sim["info"]["map"])["goal"])]
+			var town := _town_text(snap, idx)
+			if town != "":
+				t += "\n" + town
 			if int(r[4]) & 8:
 				t += " - [color=#8ac926]OBJECTIF ATTEINT en %.2f s ![/color]" % float(r[10])
 			t += "\n"

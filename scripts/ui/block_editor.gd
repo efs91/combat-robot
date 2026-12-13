@@ -914,7 +914,7 @@ func _render() -> void:
 		ws_root.add_child(box)
 		for b in st["c"]:
 			box.add_child(_build_block(b, true, 0, []))
-			has_start = has_start or b["t"] == "start"
+			has_start = has_start or BlockDefs.is_hat(b["t"])
 		_lists.append({"node": box, "arr": st["c"], "depth": 0, "anc": [], "stack": st})
 	if not has_start:
 		var hint := UiTheme.label("Pour que ton robot bouge, colle tes blocs sous « quand le programme est lancé » (catégorie Événements).", 14, Color("8a93a3"))
@@ -989,7 +989,7 @@ func _apply_highlight() -> void:
 			w.queue_redraw()
 		elif is_instance_valid(w):
 			var type := str(_find_type(id))
-			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), _highlight.has(id), type == "start"))
+			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), _highlight.has(id), BlockDefs.is_hat(type)))
 
 
 func _find_type(id: int) -> String:
@@ -1161,9 +1161,9 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 	var whole_stack: bool = not _drag["new"] and int(_drag.get("src_i", -1)) == 0 \
 		and not _stack_of(_drag.get("src_arr", [])).is_empty()
 	# un evenement se pose seul, ou au-dessus d'une pile qui n'en a pas
-	if _drag["blocks"][0]["t"] == "start":
+	if BlockDefs.is_hat(_drag["blocks"][0]["t"]):
 		for L in _lists:
-			if not L.has("stack") or L["arr"].is_empty() or L["arr"][0]["t"] == "start":
+			if not L.has("stack") or L["arr"].is_empty() or BlockDefs.is_hat(L["arr"][0]["t"]):
 				continue
 			if not _drag["new"] and is_same(L["arr"], _drag.get("src_arr")):
 				continue
@@ -1205,7 +1205,7 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 			y = r.position.y - 2.0
 			break
 	var arr: Array = best["arr"]
-	if idx == 0 and not arr.is_empty() and arr[0]["t"] == "start":
+	if idx == 0 and not arr.is_empty() and BlockDefs.is_hat(arr[0]["t"]):
 		idx = 1   # rien au-dessus d'un evenement
 		y = kids[0].get_global_rect().end.y + 1.0 if kids.size() > 0 else y
 	return {"L": best, "index": idx, "line": Rect2(node.global_position.x, y - 1.0, maxf(node.get_global_rect().size.x, 160.0), 4.0)}

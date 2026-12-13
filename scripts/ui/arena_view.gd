@@ -454,6 +454,48 @@ func _draw_harvest_map() -> void:
 		var full: int = Simulation.SOURCES[kind]["w"]
 		var w: int = int(tr[i]) if i < tr.size() else full
 		_draw_source(kind, p, w, full)
+	if mid < 0 or not Net.sims.has(mid):
+		return
+	var snap: Dictionary = Net.sims[mid]["snap"]
+	var meta: Array = Net.sims[mid]["info"]["meta"]
+	for bd in snap.get("b", []):
+		_draw_building(str(bd[1]), Vector2(float(bd[2]), float(bd[3])), _owner_color(meta, int(bd[0])))
+	for h in snap.get("h", []):
+		var hp := Vector2(float(h[0]), float(h[1]))
+		var col := _owner_color(meta, int(h[3]))
+		var soldier := int(h[4]) == 1
+		draw_circle(hp + Vector2(0, 4), 11.0, Color(0, 0, 0, 0.2))
+		draw_circle(hp, 10.0, col)
+		draw_arc(hp, 10.0, 0.0, TAU, 20, Color("333333") if not soldier else Color("ffd166"), 2.5)
+		draw_line(hp, hp + Vector2.from_angle(deg_to_rad(float(h[2]))) * 12.0, Color.WHITE, 2.0)
+		var lbl := ("S" if soldier else "H") + str(int(h[7]))
+		draw_string_outline(_font, hp + Vector2(-9, -13), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.8))
+		draw_string(_font, hp + Vector2(-9, -13), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+		if str(h[6]) != "":
+			_draw_bubble(hp + Vector2(0, -24), str(h[6]))
+
+
+func _owner_color(meta: Array, i: int) -> Color:
+	if i >= 0 and i < meta.size():
+		return Simulation.team_color(int(meta[i]["team"]))
+	return Color.GRAY
+
+
+## Batiment construit a la base (petit dessin + nom).
+func _draw_building(kind: String, p: Vector2, col: Color) -> void:
+	var wall: Color = {"maison": Color("f2e3c6"), "ferme": Color("e9c46a"), "caserne": Color("8d99ae"),
+		"universite": Color("cdb4db")}.get(kind, Color.WHITE)
+	var body := Rect2(p + Vector2(-18, -10), Vector2(36, 26))
+	draw_rect(Rect2(body.position + Vector2(0, 4), body.size), Color(0, 0, 0, 0.2))
+	draw_rect(body, wall)
+	draw_rect(body, Color("5a3a1a"), false, 2.0)
+	var roof := PackedVector2Array([p + Vector2(-22, -10), p + Vector2(22, -10), p + Vector2(0, -30)])
+	draw_colored_polygon(roof, col.darkened(0.2))
+	draw_rect(Rect2(p + Vector2(-5, 2), Vector2(10, 14)), Color("5a3a1a"))
+	var name: String = {"maison": "maison", "ferme": "ferme", "caserne": "caserne", "universite": "université"}.get(kind, kind)
+	var tw := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	draw_string_outline(_font, p + Vector2(-tw / 2.0, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.8))
+	draw_string(_font, p + Vector2(-tw / 2.0, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 
 
 ## Une source de ressource (vide : souche, trou...).

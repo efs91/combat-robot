@@ -101,6 +101,19 @@ avec un classement commun par temps d'arrivée.
 | Combat | Détruire les robots adverses | Tir : 25 dégâts. Le bouclier bloque les tirs mais consomme de l'énergie. Les hôpitaux soignent. Un robot détruit réapparaît 3 s plus tard, et son programme recommence. **Pendant le match, l'élève peut modifier son programme puis cliquer sur « Envoyer au robot ».** |
 | Récolte | Rapporter des ressources à la base | 5 ressources : **bois** (arbres), **pierre** (rochers), **nourriture** (buissons), **métal** (mines), **eau** (lac, sans fin). « récolter » prend 1 ressource par seconde sur la source à portée ; le sac contient 5 ressources ; « déposer à la base » vide le sac. Variables : sac, bois, pierre, nourriture, métal, eau. Les sources vides repoussent. |
 
+**Récolte : bâtiments et habitants** (à la base, payés avec les ressources de la base) :
+
+| Bloc | Prix | Effet |
+|---|---|---|
+| construire une maison | 5 bois, 3 pierres | +1 habitant possible |
+| construire une ferme | 4 bois, 2 eau | +1 nourriture toutes les 5 s |
+| construire une caserne | 5 pierres, 3 métal | jusqu'à 5 soldats |
+| construire une université | 5 pierres, 3 métal, 3 eau | récolte 50 % plus rapide (par université) |
+| créer un habitant | 2 nourriture | un nouveau robot apparaît à la base |
+| entraîner un soldat | 3 nourriture, 2 métal | idem (il faut une caserne) |
+
+Un habitant exécute les piles « quand un habitant est créé », un soldat les piles « quand un soldat est créé » (comme les clones de Scratch). Les listes **habitants** et **soldats** donnent leurs numéros ; la variable **mon numéro** permet de donner un travail différent à chacun (`si mon numéro = 1 alors ...`). Tout le monde partage les ressources de la base. S'il manque quelque chose, le robot le dit dans une bulle.
+
 En test individuel de combat, un mannequin sert de cible.
 
 ## Les blocs

@@ -12,7 +12,7 @@ static func ids() -> Array[String]:
 	for scene in CATALOG.arenas:
 		if scene != null:
 			result.append(_id(scene))
-	result.append_array(["recolte_1", "recolte_2"])   # cartes de recolte dessinees dans le code
+	result.append_array(["recolte_1", "recolte_2", "recolte_3"])   # cartes de recolte dessinees dans le code
 	return result
 
 
@@ -70,6 +70,13 @@ static func _read(requested: String) -> Dictionary:
 	if id == "recolte_2":
 		_cache[id] = _harvest_2(id)
 		return _cache[id]
+	if id == "recolte_3":
+		var v := _harvest_2(id)
+		v["name"] = "Récolte : le village"
+		v["goal"] = {"maison": 1, "ferme": 1, "caserne": 1, "universite": 1}
+		v["objective"] = "Construis une maison, une ferme, une caserne et une université. Tes habitants peuvent t'aider !"
+		_cache[id] = v
+		return v
 	return _read(course_ids()[0])
 
 

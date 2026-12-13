@@ -41,6 +41,19 @@ const RESOURCES := ["bois", "pierre", "nourriture", "métal", "eau"]
 const BAG_MAX := 5             # le sac du robot (toutes ressources)
 const HARVEST_TIME := 1.0      # 1 ressource par seconde
 const REACH_GAP := 24.0        # recolter : bord du robot a moins de 24 pas de la source
+## Batiments (construits a la base) et leur prix.
+const BUILDINGS := {
+	"maison": {"bois": 5, "pierre": 3},         # +1 habitant possible
+	"ferme": {"bois": 4, "eau": 2},             # produit de la nourriture
+	"caserne": {"pierre": 5, "métal": 3},       # permet d'entrainer des soldats
+	"universite": {"pierre": 5, "métal": 3, "eau": 3},   # recolte plus rapide
+}
+const HABITANT_COST := {"nourriture": 2}
+const SOLDAT_COST := {"nourriture": 3, "métal": 2}
+const SOLDATS_PER_BARRACK := 5
+const FARM_TIME := 5.0         # une ferme : 1 nourriture toutes les 5 s
+const UNIV_BONUS := 0.5        # chaque universite : recolte 50 % plus rapide
+const MAX_HELPERS := 20        # habitants + soldats d'un joueur
 const WRITE_TIME := 0.1         # "ecrire dans la console" prend un peu de temps
 const LOG_SENT := 4             # dernieres lignes de console envoyees dans chaque instantane
 const OPS_PER_TICK := 200      # garde-fou
@@ -91,7 +104,13 @@ class Robot:
 	var log: Array = []        # console : [[numero, texte], ...] (les dernieres)
 	var log_seq := 0
 	var cargo := {}            # recolte : ressources portees {bois: 2, ...}
-	var stock := {}            # recolte : ressources deposees a la base
+	var stock := {}            # recolte : ressources deposees a la base (partagees avec ses habitants)
+	var owner_ref: WeakRef = null   # habitant / soldat : le robot du joueur (faible : pas de cycle)
+	var role := ""             # "" (robot du joueur), "habitant" ou "soldat"
+	var num := 0               # numero de l'habitant / du soldat (1, 2...)
+	var helpers: Array = []    # robot du joueur : ses habitants et soldats
+	var buildings: Array = []  # robot du joueur : [{k, p}]
+	var farm_t := 0.0
 
 
 var map: Dictionary = {}
@@ -103,6 +122,7 @@ var phase := "countdown"   # countdown -> running -> ended
 var countdown := COUNTDOWN
 var time := 0.0
 var robots: Array = []      # Array[Robot]
+var helpers: Array = []     # habitants et soldats (recolte)
 var shots: Array = []
 var team_names: Array = []
 var _by_id := {}
@@ -142,6 +162,8 @@ func add_robot(id: String, p_name: String, team: int, program: Array, dummy: boo
 
 func _set_program_data(r: Robot, program: Array) -> void:
 	r.thread_src = BlockDefs.runnable_threads(program)
+	r.set_meta("habitant_src", BlockDefs.runnable_threads(program, "on_habitant"))
+	r.set_meta("soldat_src", BlockDefs.runnable_threads(program, "on_soldat"))
 	program = BlockDefs.runnable(program)
 	r.program = program
 	r.block_count = BlockDefs.count_blocks(program)
@@ -155,9 +177,13 @@ func start(skip_countdown: bool = false) -> void:
 		_reset_robot(r)
 		r.cargo = {}
 		r.stock = {}
+		r.helpers = []
+		r.buildings = []
+		r.farm_t = 0.0
 		r.say = ""
 		r.log = []
 		r.lists = {}
+	helpers = []
 	phase = "running" if skip_countdown else "countdown"
 	countdown = 0.0 if skip_countdown else COUNTDOWN
 
@@ -265,6 +291,9 @@ func step() -> void:
 				t["w"] = SOURCES[t["k"]]["w"]
 	for r in robots:
 		_tick_robot(r)
+		_tick_farms(r)
+	for h in helpers.duplicate():
+		_tick_robot(h)
 	_tick_shots()
 	if _check_end():
 		phase = "ended"
@@ -435,7 +464,7 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 		"harvest":
 			var t = _source_near(r)
 			if t != null and bag_size(r) < BAG_MAX:
-				r.action = {"k": "harvest", "t": HARVEST_TIME}
+				r.action = {"k": "harvest", "t": HARVEST_TIME / (1.0 + UNIV_BONUS * _count_buildings(r, "universite"))}
 			else:
 				r.action = {"k": "wait", "t": 0.2}
 			return true
@@ -444,10 +473,21 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 				for k in r.cargo:
 					r.stock[k] = int(r.stock.get(k, 0)) + int(r.cargo[k])
 				r.cargo = {}
-				if _goal_met(r) and not r.finished:
-					r.finished = true
-					r.finish_time = time
+				_check_goal(r)
 			r.action = {"k": "wait", "t": 0.4}
+			return true
+		"build":
+			var kind := str(p.get("b", "maison"))
+			if BUILDINGS.has(kind) and _on_depot(r) and _pay(r, BUILDINGS[kind], "construire"):
+				var home := _home(r)
+				home.buildings.append({"k": kind, "p": _building_spot(home)})
+				_check_goal(r)
+			r.action = {"k": "wait", "t": 0.5}
+			return true
+		"make_habitant", "train_soldat":
+			var soldier: bool = b["t"] == "train_soldat"
+			_new_helper(r, "soldat" if soldier else "habitant")
+			r.action = {"k": "wait", "t": 0.5}
 			return true
 		"jump":
 			r.action = {"k": "jump", "t": 0.0, "dur": JUMP_DIST / (SPEED * r.speed_factor) + JUMP_LANDING,
@@ -561,6 +601,7 @@ func _num(r: Robot, s) -> float:
 		"sac": return float(bag_size(r))
 		"bois", "pierre", "nourriture", "eau": return float(r.stock.get(t.to_lower(), 0))
 		"métal", "metal": return float(r.stock.get("métal", 0))
+		"mon numéro": return float(r.num)
 	return float(r.vars.get(t, 0.0))
 
 
@@ -586,7 +627,7 @@ func _val(r: Robot, v) -> Variant:
 	var tn := t.replace(",", ".")
 	if tn.is_valid_float():
 		return tn.to_float()
-	if ["x", "y", "direction", "vie", "energie", "énergie", "sac", "metal"].has(t.to_lower()) or RESOURCES.has(t.to_lower()) or r.vars.has(t):
+	if ["x", "y", "direction", "vie", "energie", "énergie", "sac", "metal", "mon numéro"].has(t.to_lower()) or RESOURCES.has(t.to_lower()) or r.vars.has(t):
 		return _num(r, t)
 	return t.substr(0, 60)
 
@@ -638,6 +679,11 @@ func _list(r: Robot, name: String) -> Array:
 	if not BlockDefs.BUILTIN_LISTS.has(name):
 		return r.lists.get(name, [])
 	var out: Array = []
+	if name == "habitants" or name == "soldats":
+		for h in _home(r).helpers:
+			if h.role + "s" == name:
+				out.append(float(h.num))
+		return out
 	for o in _group(r, name.ends_with("alliés")):
 		if name.begins_with("vie"):
 			out.append(float(ceil(o.hp)) if o.alive else 0.0)
@@ -1087,7 +1133,26 @@ func snapshot() -> Dictionary:
 		var velocity: Vector2 = s["v"]
 		shot_angles.append(snappedf(rad_to_deg(velocity.angle()), 0.1))
 	return {"ph": phase, "cd": countdown, "t": time, "tl": maxf(0.0, duration - time), "r": rs, "s": ss,
-		"sa": shot_angles, "tr": sources.map(func(t: Dictionary) -> int: return int(t["w"]))}
+		"sa": shot_angles, "tr": sources.map(func(t: Dictionary) -> int: return int(t["w"])),
+		"h": _helpers_out(), "b": _buildings_out()}
+
+
+## Habitants et soldats : [x, y, angle, n° du joueur, soldat ?, sac, bulle, numero]
+func _helpers_out() -> Array:
+	var out: Array = []
+	for h in helpers:
+		out.append([snappedf(h.pos.x, 0.1), snappedf(h.pos.y, 0.1), snappedf(h.ang, 0.1),
+			robots.find(_home(h)), 1 if h.role == "soldat" else 0, bag_size(h), h.say, h.num])
+	return out
+
+
+## Batiments : [n° du joueur, genre, x, y]
+func _buildings_out() -> Array:
+	var out: Array = []
+	for i in robots.size():
+		for bd in robots[i].buildings:
+			out.append([i, bd["k"], snappedf(bd["p"].x, 0.1), snappedf(bd["p"].y, 0.1)])
+	return out
 
 
 ## Classement final. ranking : [{id, name, team, txt}] ; teams : [{team, name, score}]
@@ -1429,6 +1494,130 @@ func _nav_path(a: Vector2, b: Vector2) -> Array:
 
 # ---------------------------------------------------------------- recolte
 
+## Le robot du joueur (lui-meme, ou celui de cet habitant / soldat).
+static func _home(r: Robot) -> Robot:
+	if r.owner_ref != null:
+		var o = r.owner_ref.get_ref()
+		if o != null:
+			return o
+	return r
+
+
+func _count_buildings(r: Robot, kind: String) -> int:
+	var n := 0
+	for bd in _home(r).buildings:
+		if bd["k"] == kind:
+			n += 1
+	return n
+
+
+func _count_role(r: Robot, role: String) -> int:
+	var n := 0
+	for h in _home(r).helpers:
+		if h.role == role:
+			n += 1
+	return n
+
+
+## Paie avec les ressources de la base ; sinon le robot dit ce qui manque.
+func _pay(r: Robot, cost: Dictionary, what: String) -> bool:
+	var st: Dictionary = r.stock
+	var missing: PackedStringArray = []
+	for k in cost:
+		var lack := int(cost[k]) - int(st.get(k, 0))
+		if lack > 0:
+			missing.append("%d %s" % [lack, k])
+	if not missing.is_empty():
+		_tell(r, "Pour %s, il manque : %s" % [what, ", ".join(missing)])
+		return false
+	for k in cost:
+		st[k] = int(st[k]) - int(cost[k])
+	return true
+
+
+func _tell(r: Robot, txt: String) -> void:
+	r.say = txt
+	r.say_t = 2.0
+
+
+## Cree un habitant ou un soldat a la base (le robot doit y etre).
+func _new_helper(r: Robot, role: String) -> void:
+	var home := _home(r)
+	if not _on_depot(r):
+		_tell(r, "Je dois être à la base.")
+		return
+	if home.helpers.size() >= MAX_HELPERS:
+		_tell(r, "Il y a déjà trop de monde !")
+		return
+	if role == "habitant" and _count_role(r, "habitant") >= _count_buildings(r, "maison"):
+		_tell(r, "Il faut une maison de plus pour un nouvel habitant.")
+		return
+	if role == "soldat" and _count_role(r, "soldat") >= SOLDATS_PER_BARRACK * _count_buildings(r, "caserne"):
+		_tell(r, "Il faut une caserne pour entraîner des soldats.")
+		return
+	if not _pay(r, HABITANT_COST if role == "habitant" else SOLDAT_COST,
+			"un habitant" if role == "habitant" else "un soldat"):
+		return
+	var h := Robot.new()
+	h.owner_ref = weakref(home)
+	h.role = role
+	h.num = _count_role(r, role) + 1
+	h.id = "%s/%s%d" % [home.id, role, h.num]
+	h.name = "%s %d" % [role, h.num]
+	h.team = home.team
+	h.color = home.color
+	h.stock = home.stock      # meme Dictionary : la base est partagee
+	h.thread_src = home.get_meta("habitant_src" if role == "habitant" else "soldat_src", [])
+	h.speed_factor = home.speed_factor
+	h.spawn_pos = map["depot"].get_center() + Vector2(((h.num - 1) % 3) * 25.0 - 25.0, ((h.num - 1) / 3 % 3) * 25.0 - 25.0)
+	h.spawn_ang = home.ang
+	_reset_robot(h)
+	home.helpers.append(h)
+	helpers.append(h)
+
+
+## Fermes : de la nourriture arrive toute seule a la base.
+func _tick_farms(r: Robot) -> void:
+	var n := _count_buildings(r, "ferme")
+	if n == 0:
+		return
+	r.farm_t += DT * n
+	while r.farm_t >= FARM_TIME:
+		r.farm_t -= FARM_TIME
+		r.stock["nourriture"] = int(r.stock.get("nourriture", 0)) + 1
+	_check_goal(r)
+
+
+## Place libre autour de la base pour un nouveau batiment.
+func _building_spot(home: Robot) -> Vector2:
+	var dp: Rect2 = map["depot"]
+	var c := dp.get_center()
+	var taken: Array = []
+	for r in robots:
+		for bd in r.buildings:
+			taken.append(bd["p"])
+	for ring in range(1, 8):
+		var rad := maxf(dp.size.x, dp.size.y) / 2.0 + 45.0 * ring
+		var steps := 8 * ring
+		for i in steps:
+			var p := c + Vector2.from_angle(TAU * i / steps) * rad
+			if p.x < 30 or p.y < 30 or p.x > Maps.SIZE - 30 or p.y > Maps.SIZE - 30:
+				continue
+			var ok := true
+			for q in taken:
+				if p.distance_to(q) < 50.0:
+					ok = false
+			for w in map["walls"]:
+				if _rect_dist(p, w) < 24.0:
+					ok = false
+			for t in map["sources"]:
+				if p.distance_to(t[1]) < float(SOURCES[t[0]]["r"]) + 26.0:
+					ok = false
+			if ok:
+				return p
+	return c
+
+
 ## La source (non vide) la plus proche, ou null. kind "" : n'importe laquelle.
 func _nearest_source(r: Robot, kind: String = ""):
 	var best = null
@@ -1469,14 +1658,22 @@ static func stock_total(r: Robot) -> int:
 	return n
 
 
-## Objectif de la carte : un nombre (de bois) ou {ressource: quantite}.
+func _check_goal(r: Robot) -> void:
+	var home := _home(r)
+	if _goal_met(home) and not home.finished:
+		home.finished = true
+		home.finish_time = time
+
+
+## Objectif de la carte : un nombre (de bois) ou {ressource ou batiment: quantite}.
 func _goal_met(r: Robot) -> bool:
 	var g = map.get("goal", 0)
 	if g is Dictionary:
 		if g.is_empty():
 			return false
 		for k in g:
-			if int(r.stock.get(k, 0)) < int(g[k]):
+			var have := _count_buildings(r, k) if BUILDINGS.has(k) else int(r.stock.get(k, 0))
+			if have < int(g[k]):
 				return false
 		return true
 	return int(g) > 0 and int(r.stock.get("bois", 0)) >= int(g)
