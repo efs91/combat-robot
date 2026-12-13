@@ -495,7 +495,7 @@ func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: boo
 func _what_option(n: Dictionary, interactive: bool) -> Control:
 	var w := str(n.get("w", "mur"))
 	if not interactive:
-		return _block_label(w)
+		return _block_label(BlockDefs.what_label(w))
 	var opts: Array = []   # seulement ce qui existe dans ce mode (+ la valeur actuelle)
 	for wo in BlockDefs.WHAT_OPTIONS:
 		if wo[0] == w or BlockDefs.value_ok(BlockDefs.WHAT_MODES, wo[0], mode):
@@ -515,8 +515,10 @@ func _zone_option(n: Dictionary, interactive: bool) -> Control:
 	var z := clampi(int(n.get("z", 0)), 0, BlockDefs.ZONE_OPTIONS.size() - 1)
 	if not interactive:
 		return _block_label(BlockDefs.ZONE_OPTIONS[z])
-	var zs: Array = []   # "visible" : niveau Auto seulement
+	var zs: Array = [BlockDefs.ZONE_ON]   # "sur la case" en premier ; "visible" : niveau Auto seulement
 	for i in BlockDefs.ZONE_OPTIONS.size():
+		if i == BlockDefs.ZONE_ON:
+			continue
 		if i != BlockDefs.ZONE_VISIBLE or level == "auto" or i == z:
 			zs.append(i)
 	var labels: Array = []

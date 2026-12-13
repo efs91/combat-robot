@@ -525,9 +525,11 @@ func _cond(r: Robot, c) -> bool:
 		"not": return not _cond(r, c.get("a"))
 		"sense":
 			var w := str(c.get("w", "mur"))
-			var z := clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_VISIBLE)
+			var z := clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_ON)
 			if z == BlockDefs.ZONE_VISIBLE:
 				return _visible(r, w)
+			if z == BlockDefs.ZONE_ON:
+				return _on(r, w)
 			var just := z % 2 == 0
 			var gap := JUST_GAP if just else (ENEMY_GAP if w == "ennemi" else FAR_GAP)
 			var angle: float
@@ -560,11 +562,48 @@ func _sense(r: Robot, what: String, angle_deg: float, max_gap: float) -> bool:
 			for t in trees:
 				if _ray_circle(r.pos, d, t["p"], TREE_R + R, max_gap):
 					return true
-		"ennemi":
+		"hopital":
+			for h in map["hospitals"]:
+				if _ray_rect(r.pos, d, h, max_gap):
+					return true
+		"ennemi", "allie":
 			for o in robots:
-				if o != r and o.alive and not o.finished and _is_enemy(r, o):
+				if o != r and o.alive and not o.finished and _is_kind(r, o, what):
 					if _ray_circle(r.pos, d, o.pos, R + SHOT_R, max_gap) and _line_clear(r.pos, o.pos):
 						return true
+	return false
+
+
+func _is_kind(r: Robot, o: Robot, what: String) -> bool:
+	if what == "ennemi":
+		return _is_enemy(r, o)
+	return not o.dummy and not r.dummy and o.team == r.team
+
+
+## Zone "sur la case" : le robot est dessus / au contact.
+func _on(r: Robot, what: String) -> bool:
+	match what:
+		"hopital": return _on_hospital(r)
+		"trou":
+			for h in map["holes"]:
+				if h.has_point(r.pos):
+					return true
+		"obstacle":
+			for c in map["rocks"]:
+				if r.pos.distance_to(c) < R + ROCK_R + 2.0:
+					return true
+		"arbre":
+			for t in trees:
+				if r.pos.distance_to(t["p"]) <= REACH:
+					return true
+		"mur":
+			for w in map["walls"]:
+				if _rect_dist(r.pos, w) < R + 2.0:
+					return true
+		"ennemi", "allie":
+			for o in robots:
+				if o != r and o.alive and _is_kind(r, o, what) and r.pos.distance_to(o.pos) < R * 2.0 + 4.0:
+					return true
 	return false
 
 
@@ -917,6 +956,12 @@ func results() -> Dictionary:
 func _visible(r: Robot, what: String) -> bool:
 	match what:
 		"ennemi": return _nearest_enemy(r, true) != null
+		"allie":
+			for o in robots:
+				if o != r and o.alive and _is_kind(r, o, "allie") and _line_clear(r.pos, o.pos):
+					return true
+			return false
+		"hopital": return mode == "combat" and not map["hospitals"].is_empty()
 		"mur": return true
 		"obstacle": return not map["rocks"].is_empty()
 		"arbre": return _nearest_tree(r) != null
@@ -958,15 +1003,17 @@ func _turn_toward(r: Robot, want: float, dt: float) -> bool:
 
 func _goto_target(r: Robot, dest: String):
 	match dest:
-		"hopital":
-			if mode != "combat" or map["hospitals"].is_empty():
+		"hopital":   # son hopital = son point de depart
+			if mode != "combat":
 				return null
 			var best = null
 			for h in map["hospitals"]:
+				if h.has_point(r.spawn_pos):
+					return r.spawn_pos
 				var c: Vector2 = h.get_center()
 				if best == null or r.pos.distance_to(c) < r.pos.distance_to(best):
 					best = c
-			return best
+			return best   # depart hors d'un hopital : le plus proche
 		"ennemi":
 			var e: Robot = _nearest_enemy(r, false)
 			return e.pos if e != null else null
@@ -984,10 +1031,7 @@ func _goto_target(r: Robot, dest: String):
 func _goto_arrived(r: Robot, dest: String, target: Vector2) -> bool:
 	match dest:
 		"hopital":
-			for h in map["hospitals"]:
-				if h.grow(-6.0).has_point(r.pos) and r.pos.distance_to(target) < 20.0:
-					return true
-			return false
+			return r.pos.distance_to(target) < 8.0
 		"ennemi":
 			return r.pos.distance_to(target) < R * 2.0 + 60.0 and _line_clear(r.pos, target)
 		"arbre":

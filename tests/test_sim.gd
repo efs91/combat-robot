@@ -14,6 +14,7 @@ func _init() -> void:
 	_test_vars()
 	_test_operators()
 	_test_console()
+	_test_sensors_on()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -221,6 +222,24 @@ func _test_console() -> void:
 	var p2 := BlockDefs.sanitize([BlockDefs.make("start")])
 	BlockDefs.set_watch(p2, "x", true)
 	check(BlockDefs.watched(BlockDefs.sanitize(p2)) == ["x"], "variable cochee gardee")
+
+
+func _test_sensors_on() -> void:
+	print("Capteurs sur la case / hopital / allie")
+	var sim := Simulation.new()
+	sim.setup("combat_1", 60.0)
+	sim.add_robot("a", "A", 0, BlockDefs.sanitize([BlockDefs.make("move", {"n": "400"}), BlockDefs.make("goto", {"d": "hopital"})]))
+	sim.add_robot("b", "B", 0, [])
+	sim.add_robot("dummy", "M", -1, [], true)
+	sim.start(true)
+	var r: Simulation.Robot = sim.robots[0]
+	sim.robots[1].pos = Vector2(900, 740)   # l'allie est sur l'autre hopital
+	run(sim, 15.0)
+	check(r.pos.distance_to(r.spawn_pos) < 10.0, "aller a l'hopital = retour au depart (%s)" % r.pos)
+	check(sim._cond(r, {"t": "sense", "w": "hopital", "z": BlockDefs.ZONE_ON}), "hopital sur la case")
+	check(not sim._cond(r, {"t": "sense", "w": "allie", "z": BlockDefs.ZONE_ON}), "pas d'allie sur la case")
+	sim.robots[1].pos = r.pos + Vector2(30, 0)
+	check(sim._cond(r, {"t": "sense", "w": "allie", "z": BlockDefs.ZONE_ON}), "allie sur la case")
 
 
 func _test_animation_snapshot() -> void:

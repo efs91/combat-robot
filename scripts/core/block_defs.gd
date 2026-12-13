@@ -107,10 +107,12 @@ const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat
 const VAR_MODES := {"vie": ["combat", "harvest"], "énergie": ["combat", "harvest"],
 	"sac": ["harvest"], "bois": ["harvest"], "direction": ["harvest"]}
 const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "base": ["harvest"]}
-const WHAT_MODES := {"ennemi": ["combat"], "arbre": ["harvest"], "obstacle": ["race"], "trou": ["race"]}
+const WHAT_MODES := {"hopital": ["combat"], "allie": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "obstacle": ["race"], "trou": ["race"]}
 
 ## Zone speciale (pilote auto) : visible dans n'importe quelle direction.
 const ZONE_VISIBLE := 12
+## Zone "sur la case" : le robot est dessus (hopital, trou...) ou au contact.
+const ZONE_ON := 13
 
 ## Ce que les capteurs peuvent detecter.
 const WHAT_OPTIONS := [
@@ -119,6 +121,8 @@ const WHAT_OPTIONS := [
 	["trou", "trou"],
 	["ennemi", "ennemi"],
 	["arbre", "arbre"],
+	["hopital", "hôpital"],
+	["allie", "allié"],
 ]
 ## Zones : index pair = "juste" (contact), impair = a distance (sans limite).
 ## devant / derriere / a gauche / a droite : par rapport au robot (la ou il regarde).
@@ -131,6 +135,7 @@ const ZONE_OPTIONS := [
 	"juste au-dessus", "au-dessus",
 	"juste en dessous", "en dessous",
 	"visible",
+	"sur la case",
 ]
 ## Variables du robot (lecture seule), toujours proposees dans les comparaisons.
 const BUILTIN_VARS := ["vie", "énergie", "sac", "bois", "x", "y", "direction"]
@@ -160,6 +165,8 @@ const PALETTE := {
 		["sense", {"w": "trou", "z": 0}],
 		["sense", {"w": "ennemi", "z": 1}],
 		["sense", {"w": "ennemi", "z": 12}, "auto"],
+		["sense", {"w": "allie", "z": 1}],
+		["sense", {"w": "hopital", "z": 13}],
 		["sense", {"w": "arbre", "z": 0}],
 		["sense", {"w": "arbre", "z": 12}, "auto"],
 	],
@@ -275,11 +282,19 @@ static func rep_text(n) -> String:
 		var s := ""
 		match ks[k]:
 			"z": s = ZONE_OPTIONS[clampi(int(v), 0, ZONE_OPTIONS.size() - 1)]
-			"w", "v": s = str(v)
+			"w": s = what_label(str(v))
+			"v": s = str(v)
 			"bool": s = ("<" + rep_text(v) + ">") if v != null else "< >"
 			_: s = "(" + (rep_text(v) if is_rep(v) else str(v)) + ")"
 		txt = txt.replace("{" + k + "}", s)
 	return txt
+
+
+static func what_label(w: String) -> String:
+	for wo in WHAT_OPTIONS:
+		if wo[0] == w:
+			return wo[1]
+	return w
 
 
 static func cond_text(c) -> String:
