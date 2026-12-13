@@ -11,6 +11,11 @@ var key := ""
 var editor: BlockEditor
 var arena: ArenaView
 var info: RichTextLabel
+var console: RichTextLabel
+var _con_mid := -2
+var _con_lines: Array = []
+var _con_seq := 0
+var _con_text := ""
 var name_label: Label
 var status_label: Label
 var speed_label: Label
@@ -135,6 +140,18 @@ func _build() -> void:
 	info.add_theme_font_size_override("normal_font_size", 14)
 	info.add_theme_font_size_override("bold_font_size", 14)
 	ip.add_child(info)
+	# console : "ecrire dans la console" + variables cochees
+	var cp := UiTheme.panel(Color("101216"), 8)
+	cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cp.custom_minimum_size.y = 90
+	right.add_child(cp)
+	console = RichTextLabel.new()
+	console.bbcode_enabled = true
+	console.scroll_active = true
+	console.scroll_following = true
+	console.add_theme_font_size_override("normal_font_size", 14)
+	console.add_theme_font_size_override("bold_font_size", 14)
+	cp.add_child(console)
 
 
 # ================================================================ programme
@@ -265,6 +282,7 @@ func _process(delta: float) -> void:
 		_info_t = 0.25
 		_refresh_status()
 		_refresh_info()
+	_update_console()
 	# bloc en cours d'execution
 	var mid := arena.mid
 	var hl := 0
@@ -274,6 +292,53 @@ func _process(delta: float) -> void:
 		if idx >= 0 and not snap.is_empty() and snap["ph"] == "running" and idx < snap["r"].size():
 			hl = int(snap["r"][idx][6])
 	editor.set_highlight(hl)
+
+
+# ================================================================ console
+
+## Recupere les nouvelles lignes de console de mon robot et affiche les variables cochees.
+func _update_console() -> void:
+	var mid := arena.mid
+	if mid != _con_mid:
+		_con_mid = mid
+		_con_lines = []
+		_con_seq = 0
+	var r: Array = []
+	if mid >= 0 and Net.sims.has(mid):
+		var idx := _my_index(mid)
+		var snap: Dictionary = Net.sims[mid]["snap"]
+		if idx >= 0 and not snap.is_empty() and idx < snap["r"].size():
+			r = snap["r"][idx]
+	if r.size() > 20:
+		for e in r[20]:
+			if int(e[0]) > _con_seq:
+				_con_seq = int(e[0])
+				_con_lines.append(str(e[1]))
+		if _con_lines.size() > 200:
+			_con_lines = _con_lines.slice(_con_lines.size() - 200)
+	var t := "[b]Console[/b]\n"
+	for n in BlockDefs.watched(editor.program):
+		t += "[color=#ffb347]%s = %s[/color]\n" % [n, _var_value(str(n), r)]
+	for l in _con_lines:
+		t += l.replace("[", "[lb]") + "\n"
+	if t != _con_text:
+		_con_text = t
+		console.text = t
+
+
+func _var_value(n: String, r: Array) -> String:
+	if r.size() < 20:
+		return "-"
+	match n:
+		"x": return Simulation.fmt_num(float(r[0]))
+		"y": return Simulation.fmt_num(Maps.SIZE - float(r[1]))
+		"direction": return Simulation.fmt_num(float(r[2]))
+		"vie": return str(int(r[3]))
+		"énergie": return str(int(r[5]))
+		"sac": return str(int(r[16]))
+		"bois": return str(int(r[17]))
+	var vs: Dictionary = r[19]
+	return Simulation.fmt_num(float(vs.get(n, 0.0)))
 
 
 func _my_index(mid: int) -> int:

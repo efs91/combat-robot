@@ -165,8 +165,23 @@ func _fill_palette() -> void:
 			for n in BlockDefs.BUILTIN_VARS:
 				if BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode):
 					vars.append(n)
+			var watch: Array = BlockDefs.watched(program)
 			for n in vars:
-				palette_box.add_child(_palette_rep("var", {"v": n}))
+				# case a cocher : la valeur s'affiche dans la console
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 4)
+				var cb := CheckBox.new()
+				cb.focus_mode = Control.FOCUS_NONE
+				cb.button_pressed = watch.has(n)
+				cb.disabled = read_only
+				cb.tooltip_text = "Afficher « %s = valeur » dans la console" % n
+				var vn: String = n
+				cb.toggled.connect(func(on: bool) -> void:
+					BlockDefs.set_watch(program, vn, on)
+					program_changed.emit())
+				row.add_child(cb)
+				row.add_child(_palette_rep("var", {"v": n}))
+				palette_box.add_child(row)
 		for entry in _palette_entries(cid):
 			if BlockDefs.REPORTERS.has(entry[0]):
 				palette_box.add_child(_palette_rep(entry[0], entry[1]))
@@ -330,8 +345,8 @@ func _num_input(p: Dictionary, key: String, interactive: bool) -> Control:
 	le.text = str(p[key])
 	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	le.expand_to_text_length = true
-	le.custom_minimum_size.x = 44
-	le.max_length = 20
+	le.custom_minimum_size.x = 70 if key == "s" else 44
+	le.max_length = 60 if key == "s" else 20
 	le.editable = not read_only
 	le.add_theme_font_size_override("font_size", 13)
 	var s := UiTheme.box(Color.WHITE, 10, 2)

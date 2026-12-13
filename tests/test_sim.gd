@@ -13,6 +13,7 @@ func _init() -> void:
 	_test_harvest()
 	_test_vars()
 	_test_operators()
+	_test_console()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -171,7 +172,7 @@ func _test_harvest() -> void:
 	check(r.finished and r.wood >= 10, "rapporte 10 bois (%d bois, %.1f s)" % [r.wood, r.finish_time])
 	check(sim.phase == "ended", "partie finie quand l'objectif est atteint")
 	var snap := sim.snapshot()
-	check(snap["r"][0].size() == 18 and snap["tr"].size() == sim.map["trees"].size(), "snapshot recolte")
+	check(snap["r"][0].size() == 21 and snap["tr"].size() == sim.map["trees"].size(), "snapshot recolte")
 
 
 func _test_vars() -> void:
@@ -201,6 +202,25 @@ func _test_operators() -> void:
 	check(loose.size() == 2 and loose[0]["t"] == "rep" and BlockDefs.runnable(loose).is_empty(), "bloc rond pose seul : garde, pas execute")
 	var empty := BlockDefs.sanitize([BlockDefs.make("if")])
 	check(BlockDefs.runnable(empty)[0]["p"]["cond"] == null, "case vide = rien")
+
+
+func _test_console() -> void:
+	print("Console")
+	var sim := Simulation.new()
+	sim.setup("course_1", 10.0)
+	var prog := [BlockDefs.make("set_var", {"v": "score", "n": "7"}),
+		BlockDefs.make("print", {"s": "Bonjour"}),
+		BlockDefs.make("print", {"s": {"t": "var", "v": "score"}}),
+		BlockDefs.make("say", {"s": {"t": "add", "a": {"t": "var", "v": "score"}, "b": "0.5"}})]
+	sim.add_robot("a", "A", 0, BlockDefs.sanitize(prog))
+	sim.start(true)
+	run(sim, 1.0)
+	var r: Array = sim.snapshot()["r"][0]
+	check(r[20].size() == 2 and r[20][0][1] == "Bonjour" and r[20][1][1] == "7", "ecrire dans la console (%s)" % [r[20]])
+	check(r[18] == "7.5" and float(r[19].get("score", 0)) == 7.0, "dire + variables (%s, %s)" % [r[18], r[19]])
+	var p2 := BlockDefs.sanitize([BlockDefs.make("start")])
+	BlockDefs.set_watch(p2, "x", true)
+	check(BlockDefs.watched(BlockDefs.sanitize(p2)) == ["x"], "variable cochee gardee")
 
 
 func _test_animation_snapshot() -> void:

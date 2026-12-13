@@ -35,6 +35,8 @@ const TREE_REGROW := 15.0      # un arbre vide repousse en 15 s
 const BAG_MAX := 5             # le sac du robot
 const HARVEST_TIME := 1.0      # 1 bois par seconde
 const REACH := 62.0            # distance pour recolter (du centre du robot au centre de l'arbre)
+const WRITE_TIME := 0.1         # "ecrire dans la console" prend un peu de temps
+const LOG_SENT := 4             # dernieres lignes de console envoyees dans chaque instantane
 const OPS_PER_TICK := 200      # garde-fou
 
 const TEAM_COLORS := [
@@ -73,6 +75,10 @@ class Robot:
 	var jump_h := 0.0
 	var falling := false
 	var shoot_t := 0.0
+	var say := ""              # bulle ("dire")
+	var say_t := -1.0          # duree restante de la bulle (-1 : sans fin)
+	var log: Array = []        # console : [[numero, texte], ...] (les dernieres)
+	var log_seq := 0
 	var bag := 0               # recolte : bois porte
 	var wood := 0              # recolte : bois depose a la base
 
@@ -137,6 +143,8 @@ func start(skip_countdown: bool = false) -> void:
 		_reset_robot(r)
 		r.bag = 0
 		r.wood = 0
+		r.say = ""
+		r.log = []
 	phase = "running" if skip_countdown else "countdown"
 	countdown = 0.0 if skip_countdown else COUNTDOWN
 
@@ -262,6 +270,11 @@ func _tick_robot(r: Robot) -> void:
 			if h.has_point(r.pos):
 				r.hp = minf(MAX_HP, r.hp + HEAL_RATE * DT)
 	r.shoot_t = maxf(0.0, r.shoot_t - DT)
+	if r.say_t > 0.0:
+		r.say_t -= DT
+		if r.say_t <= 0.0:
+			r.say = ""
+			r.say_t = -1.0
 	if r.dummy:
 		return
 	if not r.action.is_empty():
@@ -351,6 +364,24 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 			else:
 				r.action = {"k": "wait", "t": 0.2}
 			return true
+		"print":
+			r.log_seq += 1
+			r.log.append([r.log_seq, _text(r, p.get("s", ""))])
+			if r.log.size() > LOG_SENT:
+				r.log.pop_front()
+			r.action = {"k": "wait", "t": WRITE_TIME}
+			return true
+		"say":
+			r.say = _text(r, p.get("s", ""))
+			r.say_t = -1.0
+		"say_for":
+			r.say = _text(r, p.get("s", ""))
+			var st := _num(r, p.get("n", "0"))
+			r.say_t = -1.0
+			if st > 0.0:
+				r.action = {"k": "wait", "t": st}
+				r.say_t = st
+				return true
 		"harvest":
 			var t = _tree_near(r)
 			if t != null and r.bag < BAG_MAX:
@@ -458,6 +489,26 @@ func _num(r: Robot, s) -> float:
 		"sac": return float(r.bag)
 		"bois": return float(r.wood)
 	return float(r.vars.get(t, 0.0))
+
+
+## Texte a ecrire / dire : le texte tape, ou la valeur d'un bloc rond (variable, calcul).
+func _text(r: Robot, v) -> String:
+	if v is Dictionary:
+		return fmt_num(_num(r, v))
+	return str(v).substr(0, 60)
+
+
+static func fmt_num(f: float) -> String:
+	if absf(f - roundf(f)) < 0.0001:
+		return str(int(roundf(f)))
+	return str(snappedf(f, 0.01))
+
+
+func _vars_out(r: Robot) -> Dictionary:
+	var out := {}
+	for k in r.vars:
+		out[k] = snappedf(float(r.vars[k]), 0.01)
+	return out
 
 
 ## Bloc hexagonal (capteur, comparaison, et / ou / non). Case vide = faux.
@@ -797,7 +848,8 @@ func snapshot() -> Dictionary:
 		rs.append([snappedf(r.pos.x, 0.1), snappedf(r.pos.y, 0.1), snappedf(r.ang, 0.1), int(ceil(r.hp)), fl,
 			int(r.energy), r.cur_block, r.kills, snappedf(r.jump_h, 0.01), r.deaths,
 			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01),
-			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), r.bag, r.wood])
+			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), r.bag, r.wood,
+			r.say, _vars_out(r), r.log])
 	var ss: Array = []
 	var shot_angles: Array = []
 	for s in shots:

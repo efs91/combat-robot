@@ -31,6 +31,7 @@ const CATEGORIES := [
 	{"id": "controle", "name": "Contrôle", "color": "ffab19"},
 	{"id": "actions", "name": "Actions", "color": "e6505f"},
 	{"id": "variables", "name": "Variables", "color": "ff7a1a"},
+	{"id": "console", "name": "Console", "color": "7e57c2"},
 ]
 
 ## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon), "hat" (evenement)
@@ -58,6 +59,9 @@ const DEFS := {
 	"if": {"cat": "controle", "text": "si {cond} alors", "p": {"cond": null}, "shape": "c"},
 	"if_else": {"cat": "controle", "text": "si {cond} alors", "p": {"cond": null}, "shape": "c2"},
 	"wait_until": {"cat": "controle", "text": "attendre jusqu'à {cond}", "p": {"cond": null}},
+	"print": {"cat": "console", "text": "écrire {s} dans la console", "p": {"s": "Bonjour"}},
+	"say": {"cat": "console", "text": "dire {s}", "p": {"s": "Bonjour !"}},
+	"say_for": {"cat": "console", "text": "dire {s} pendant {n} secondes", "p": {"s": "Bonjour !", "n": "2"}},
 	"set_var": {"cat": "variables", "text": "mettre {v} à {n}", "p": {"v": "compteur", "n": "0"}},
 	"change_var": {"cat": "variables", "text": "ajouter {n} à {v}", "p": {"n": "1", "v": "compteur"}},
 }
@@ -92,8 +96,8 @@ const LEVELS := [["dev", "Niveau Dev"], ["auto", "Niveau Auto"]]
 ## Les deux niveaux ont toute la logique ; Auto ajoute les cibles (Pilote auto, "aller a l'arbre",
 ## capteur "visible"...).
 const LEVEL_CATS := {
-	"auto": ["evenements", "mouvement", "auto", "recolte", "controle", "capteurs", "operateurs", "actions", "variables"],
-	"dev": ["evenements", "mouvement", "recolte", "controle", "capteurs", "operateurs", "actions", "variables"],
+	"auto": ["evenements", "mouvement", "auto", "recolte", "controle", "capteurs", "operateurs", "actions", "variables", "console"],
+	"dev": ["evenements", "mouvement", "recolte", "controle", "capteurs", "operateurs", "actions", "variables", "console"],
 }
 ## Blocs propres a un mode de jeu (race, combat, harvest) : absents de la palette ailleurs.
 const CAT_MODES := {"actions": ["combat"], "recolte": ["harvest"]}
@@ -173,6 +177,9 @@ const PALETTE := {
 	],
 	"variables": [
 		["set_var", {}], ["change_var", {}],
+	],
+	"console": [
+		["print", {}], ["say", {}], ["say_for", {}],
 	],
 }
 
@@ -399,7 +406,7 @@ static func sanitize(prog) -> Array:
 	var out: Array = []
 	for st in prog:
 		if st is Dictionary and str(st.get("t", "")) == "vars":
-			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", []))})
+			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", [])), "w": clean_watch_list(st.get("w", []))})
 			break
 	for st in prog:
 		# bloc rond / hexagonal pose seul sur le plan de travail (ne s'execute pas)
@@ -446,6 +453,9 @@ static func _sanitize(prog, depth: int, counter: Array) -> Array:
 				p["cond"] = _san_bool(conv_cond(src_p.get("cond", null)), 0)
 			elif k == "n":
 				p[k] = _san_val(src_p.get(k, def["p"][k]), 0)
+			elif k == "s":   # texte (ou bloc rond) : 60 caracteres
+				var sv = src_p.get(k, def["p"][k])
+				p[k] = _san_val(sv, 0) if sv is Dictionary else str(sv).substr(0, 60)
 			else:
 				p[k] = str(src_p.get(k, def["p"][k])).substr(0, 20)
 				if CHOICES.has(k) and choice_index(k, p[k]) < 0:
@@ -510,6 +520,40 @@ static func clean_var_list(l) -> Array:
 	return out
 
 
+## Variables cochees (affichees dans la console).
+static func clean_watch_list(l) -> Array:
+	var out: Array = []
+	if l is Array:
+		for n in l:
+			var t := str(n).strip_edges().substr(0, 20)
+			if t != "" and not out.has(t) and out.size() < MAX_VARS + BUILTIN_VARS.size():
+				out.append(t)
+	return out
+
+
+static func watched(prog: Array) -> Array:
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			return st.get("w", [])
+	return []
+
+
+static func set_watch(prog: Array, name: String, on: bool) -> void:
+	var entry: Dictionary = {}
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			entry = st
+	if entry.is_empty():
+		entry = {"t": "vars", "l": [], "w": []}
+		prog.push_front(entry)
+	if not entry.has("w"):
+		entry["w"] = []
+	if on and not entry["w"].has(name):
+		entry["w"].append(name)
+	elif not on:
+		entry["w"].erase(name)
+
+
 ## Variables creees par l'eleve : celles de la liste "vars" + celles utilisees dans les blocs.
 static func user_vars(prog: Array) -> Array:
 	var out: Array = ["compteur"]
@@ -546,7 +590,7 @@ static func add_var(prog: Array, name: String) -> String:
 			if not st["l"].has(t) and st["l"].size() < MAX_VARS:
 				st["l"].append(t)
 			return t
-	prog.push_front({"t": "vars", "l": [t]})
+	prog.push_front({"t": "vars", "l": [t], "w": []})
 	return t
 
 

@@ -415,6 +415,8 @@ func _draw_texts(off: Vector2, s: float) -> void:
 		var tp := sp + Vector2(-tw / 2.0, -(SPRITE + 2.0) * s - float(r[8]) * 26.0 * s)
 		draw_string_outline(_font, tp, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.8))
 		draw_string(_font, tp, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		if r.size() > 18 and str(r[18]) != "":
+			_draw_bubble(tp + Vector2(tw / 2.0, -fs - 4.0), str(r[18]))
 		if combat and int(r[4]) & 1:
 			var bw := 30.0
 			var bp := sp + Vector2(-bw / 2.0, (Simulation.R + 4.0) * s)
@@ -503,3 +505,23 @@ func _draw_harvest_map() -> void:
 		var k := 0.6 + 0.4 * float(w) / Simulation.TREE_WOOD
 		draw_circle(p + Vector2(0, -14), Simulation.TREE_R * k, Color("2d6a4f"))
 		draw_circle(p + Vector2(-6, -20), Simulation.TREE_R * 0.6 * k, Color("40916c"))
+
+
+## Bulle "dire" au-dessus du robot (bas de la pointe en bottom).
+func _draw_bubble(bottom: Vector2, txt: String) -> void:
+	var fs := 13
+	var w := minf(_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 220.0)
+	var lines := _font.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, 220.0, fs).y
+	var box := Rect2(bottom + Vector2(-w / 2.0 - 8.0, -lines - 18.0), Vector2(w + 16.0, lines + 10.0))
+	box.position.x = clampf(box.position.x, 2.0, maxf(2.0, size.x - box.size.x - 2.0))
+	box.position.y = maxf(box.position.y, 2.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color.WHITE
+	sb.set_corner_radius_all(8)
+	sb.set_border_width_all(2)
+	sb.border_color = Color("555555")
+	draw_style_box(sb, box)
+	var tip := PackedVector2Array([Vector2(bottom.x - 6, box.end.y - 1), Vector2(bottom.x + 6, box.end.y - 1), bottom + Vector2(0, -2)])
+	draw_colored_polygon(tip, Color.WHITE)
+	draw_polyline(PackedVector2Array([tip[0], tip[2], tip[1]]), Color("555555"), 2.0)
+	draw_multiline_string(_font, box.position + Vector2(8, fs + 3), txt, HORIZONTAL_ALIGNMENT_LEFT, 220.0, fs, -1, Color("222222"))
