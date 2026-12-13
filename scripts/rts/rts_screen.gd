@@ -1891,21 +1891,8 @@ func _open_program_for_sel() -> void:
 		prog_root.visible = true
 	var r := view.row(int(mine[0]))
 	var fam := RtsData.family_of(str(r[1]))
-	# le programme qui pilote vraiment cette unite : individuel, sinon son groupe, sinon sa famille
-	var want: Array = ["family", fam]
-	if mine.size() == 1:
-		var id := str(mine[0])
-		if not _g_prog("ent", id).is_empty():
-			want = ["ent", id]
-		else:
-			var groups: Dictionary = _vd.get("me", {}).get("groups", {})
-			for g in groups:
-				var inside := false
-				for x in groups[g]:
-					inside = inside or int(x) == int(mine[0])
-				if inside and not _g_prog("group", str(g)).is_empty():
-					want = ["group", str(g)]
-					break
+	# une seule unite / un seul batiment choisi : son programme individuel ; plusieurs : leur famille
+	var want: Array = ["ent", str(mine[0])] if mine.size() == 1 else ["family", fam]
 	_fill_scopes(-1)
 	for i in _scopes.size():
 		if _scopes[i][0] == want[0] and _scopes[i][1] == want[1]:
@@ -1939,7 +1926,7 @@ func _fill_scopes(keep: int) -> void:
 	for i in _scopes.size():
 		var s: Array = _scopes[i]
 		var has := not _g_prog(str(s[0]), str(s[1])).is_empty()
-		scope_opt.add_item(str(s[2]) + ("  ✓" if has else ""))
+		scope_opt.add_item(str(s[2]) + ("   (programmé)" if has else ""))
 		if s[0] == cur[0] and s[1] == cur[1]:
 			found = i
 	_scope_i = found if keep < 0 else keep
