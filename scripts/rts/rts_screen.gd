@@ -415,6 +415,17 @@ func _g_prog(scope: String, key: String) -> Array:
 	return sim.vm.get_program(pid, scope, key)
 
 
+## Numeros des unites / batiments qui ont un programme individuel.
+func _g_ent_prog_ids() -> Array:
+	if remote:
+		var v: Variant = (Net.rts.get("progs", {}) as Dictionary).get("ent", {})
+		return (v as Dictionary).keys() if v is Dictionary else []
+	var p: Dictionary = sim.pl(pid)
+	if p.is_empty():
+		return []
+	return (p["programs"]["ent"] as Dictionary).keys()
+
+
 func _g_set_prog(scope: String, key: String, prog: Array) -> void:
 	if observer:
 		return
@@ -1880,9 +1891,24 @@ func _open_program_for_sel() -> void:
 		prog_root.visible = true
 	var r := view.row(int(mine[0]))
 	var fam := RtsData.family_of(str(r[1]))
+	# le programme qui pilote vraiment cette unite : individuel, sinon son groupe, sinon sa famille
+	var want: Array = ["family", fam]
+	if mine.size() == 1:
+		var id := str(mine[0])
+		if not _g_prog("ent", id).is_empty():
+			want = ["ent", id]
+		else:
+			var groups: Dictionary = _vd.get("me", {}).get("groups", {})
+			for g in groups:
+				var inside := false
+				for x in groups[g]:
+					inside = inside or int(x) == int(mine[0])
+				if inside and not _g_prog("group", str(g)).is_empty():
+					want = ["group", str(g)]
+					break
 	_fill_scopes(-1)
 	for i in _scopes.size():
-		if _scopes[i][0] == "family" and _scopes[i][1] == fam:
+		if _scopes[i][0] == want[0] and _scopes[i][1] == want[1]:
 			_select_scope(i)
 			return
 
@@ -1896,10 +1922,18 @@ func _fill_scopes(keep: int) -> void:
 	var groups: Dictionary = _vd.get("me", {}).get("groups", {})
 	for g in groups:
 		_scopes.append(["group", g, "Groupe : %s (%d)" % [g, (groups[g] as Array).size()]])
+	# programmes individuels deja crees (pour les retrouver) + l'unite selectionnee
+	var ent_ids: Array = []
+	for k in _g_ent_prog_ids():
+		if not _g_prog("ent", str(k)).is_empty():
+			ent_ids.append(str(k))
 	var mine := _my_sel()
-	if mine.size() == 1:
-		var r := view.row(int(mine[0]))
-		_scopes.append(["ent", str(mine[0]), "Individuel : %s n°%d" % [RtsData.label(str(r[1])), int(mine[0])]])
+	if mine.size() == 1 and not ent_ids.has(str(mine[0])):
+		ent_ids.append(str(mine[0]))
+	for k in ent_ids:
+		var r := view.row(int(k))
+		var nm := RtsData.label(str(r[1])) if not r.is_empty() else "unité"
+		_scopes.append(["ent", k, "Individuel : %s n°%s" % [nm, k]])
 	scope_opt.clear()
 	var found := 0
 	for i in _scopes.size():
