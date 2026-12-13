@@ -80,6 +80,8 @@ func _ready() -> void:
 		editor.program_changed.connect(_on_program_edited)
 		if not (Net.offline and Net.offline_mode != ""):
 			_show_modes.call_deferred()   # en classe : on choisit d'abord son mode de jeu
+		else:
+			Sfx.music("")
 		Net.my_program_received.connect(_on_my_program)
 		Net.error_msg.connect(_flash)
 	Net.lobby_changed.connect(_refresh)
@@ -708,6 +710,7 @@ func _show_modes() -> void:
 		if m == "rts":
 			_open_rts()
 		else:
+			Sfx.music("")   # on programme : pas de musique
 			_apply_mode_filter(m))
 	mm.back.connect(func() -> void:
 		mm.queue_free()
@@ -738,7 +741,10 @@ func _apply_mode_filter(m: String) -> void:
 
 func _open_rts() -> RtsScreen:
 	var rts := RtsScreen.new()
-	rts.quit_requested.connect(rts.queue_free)
+	rts.quit_requested.connect(func() -> void:
+		rts.queue_free()
+		if mirror_key == "":
+			_show_modes.call_deferred())   # retour au choix du mode
 	add_child(rts)
 	return rts
 

@@ -99,9 +99,14 @@ var lib_name: LineEdit
 var _con_sig := ""
 
 
+func _exit_tree() -> void:
+	Sfx.music("music_menu")
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.get_theme()
+	Sfx.music("music_menu")
 	_load_missions()
 	_build_setup()
 	_build_game()
@@ -292,6 +297,7 @@ func _start_new() -> void:
 
 
 func _start_game(s: RtsSim, p: int) -> void:
+	Sfx.music("music_rts")
 	sim = s
 	pid = p
 	_acc = 0.0
@@ -348,6 +354,7 @@ func start_remote() -> void:
 	var inf: Dictionary = Net.rts.get("info", {})
 	if inf.is_empty():
 		return
+	Sfx.music("music_rts")
 	remote = true
 	sim = null
 	observer = bool(inf.get("observer", false))
@@ -856,6 +863,9 @@ func _refresh(force: bool) -> void:
 		var win := int(_vd.get("win", -1))
 		end_title.text = ("Partie terminée" if pid < 0 else ("Victoire !" if win == _team(pid) else ("Égalité" if win < 0 else "Défaite…")))
 		end_panel.visible = true
+		Sfx.music("")
+		if pid >= 0:
+			Sfx.play("victory" if win == _team(pid) else "defeat", 0.0, 0.0)
 
 
 func mini_cap(me: Dictionary) -> int:

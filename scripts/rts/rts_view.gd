@@ -37,6 +37,11 @@ var zones: Dictionary = {}
 var colors: Dictionary = {}      # owner -> Color
 var my_pid := 0
 var sel: Dictionary = {}         # id -> true
+var _snd_prev := {}               # id -> ligne precedente (pour les sons)
+var _snd_techs := -1
+const WORK_SOUNDS := {RtsSim.Pose.CHOP: "chop", RtsSim.Pose.MINE: "mine", RtsSim.Pose.FORAGE: "forage",
+	RtsSim.Pose.BUILD: "hammer"}
+const PROJ_SOUNDS := {"": "sword", "fleche": "arrow", "balle": "musket", "missile": "cannon", "bombe": "cannon"}
 var _wall_tiles := {}             # cases ou il y a un mur ou une porte
 var ghost := {}                  # {bt, tc:Vector2i, ok:bool, wall_from:Vector2i}
 var hover_id := 0
@@ -63,6 +68,68 @@ func _ready() -> void:
 
 
 ## Carte (une seule fois par partie).
+## Sons de la partie : on compare avec la vue precedente. Seulement ce qui est a l'ecran
+## (sauf les annonces : unite prete, construction finie, decouverte, alerte).
+func _sounds(v: Dictionary) -> void:
+	var rows: Array = v.get("e", [])
+	var now := {}
+	for e in rows:
+		now[int(e[0])] = e
+	var techs: int = (v.get("me", {}).get("techs", []) as Array).size()
+	var first := _snd_prev.is_empty()
+	var old := _snd_prev
+	_snd_prev = now
+	if first or not is_visible_in_tree():
+		_snd_techs = techs
+		return
+	if _snd_techs >= 0 and techs > _snd_techs:
+		Sfx.play("research", -3.0, 0.0, 1.0)
+	_snd_techs = techs
+	var screen := Rect2(Vector2(-40, -40), size + Vector2(80, 80))
+	for id in now:
+		var e: Array = now[id]
+		var t := str(e[1])
+		var kind := RtsData.kind_of(t)
+		var mine := int(e[2]) == my_pid
+		var on := screen.has_point(to_screen(Vector2(float(e[3]), float(e[4]))))
+		var p: Variant = old.get(id)
+		if p == null:
+			if mine and kind == "unit":
+				Sfx.play("unit_ready", -6.0, 0.0, 1.5)
+			continue
+		var pr: Array = p
+		if mine and kind == "building" and (int(pr[7]) & 1) != 0 and (int(e[7]) & 1) == 0:
+			Sfx.play("built", -4.0, 0.0, 1.0)
+		if mine and int(e[5]) < int(pr[5]):
+			Sfx.play("alert", -6.0, 0.0, 25.0)
+		if not on or kind != "unit" or e.size() < 16:
+			continue
+		if mine and t == "villageois" and (int(pr[7]) & 4) != 0 and (int(e[7]) & 4) == 0:
+			Sfx.play("deposit", -10.0, 0.1, 0.4)
+		var pose := int(e[14])
+		var ppose := int(pr[14]) if pr.size() > 14 else -1
+		if pose == RtsSim.Pose.ATTACK and (ppose != pose or float(e[15]) < float(pr[15])):
+			var ws: Array = RtsData.unit(t).get("weapons", [])
+			var proj := str(ws[0].get("proj", "")) if not ws.is_empty() else ""
+			Sfx.play(str(PROJ_SOUNDS.get(proj, "sword")), -8.0, 0.12, 0.12)
+		elif mine and WORK_SOUNDS.has(pose):
+			Sfx.play(str(WORK_SOUNDS[pose]), -14.0, 0.12, 0.6)
+	for id in old:
+		if now.has(id):
+			continue
+		var pr: Array = old[id]
+		var t := str(pr[1])
+		var kind := RtsData.kind_of(t)
+		if not Rect2(Vector2(-40, -40), size + Vector2(80, 80)).has_point(to_screen(Vector2(float(pr[3]), float(pr[4])))):
+			continue
+		if int(pr[5]) >= int(pr[6]):
+			continue   # pleine vie : il est entre dans un batiment (ou sorti du champ de vision)
+		if kind == "unit":
+			Sfx.play("death", -6.0, 0.1, 0.15)
+		elif kind == "building":
+			Sfx.play("collapse", -4.0, 0.05, 0.5)
+
+
 func set_map(md: Dictionary) -> void:
 	n = int(md["n"])
 	tile = int(md.get("tile", 32))
@@ -174,6 +241,7 @@ func set_fog(f: PackedByteArray) -> void:
 
 
 func set_view(v: Dictionary) -> void:
+	_sounds(v)
 	ents = v.get("e", [])
 	projs = v.get("pr", [])
 	var me: Dictionary = v.get("me", {})

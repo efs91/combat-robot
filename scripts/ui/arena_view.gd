@@ -41,6 +41,62 @@ func set_map(id: String) -> void:
 	queue_redraw()
 
 
+var _prev_snap := {}
+var _prev_mid := -1
+
+
+## Sons : on compare avec l'image precedente (tir, choc, explosion, saut, chute, arrivee, compte a rebours).
+func _sounds(snap: Dictionary) -> void:
+	if snap == _prev_snap:
+		return
+	var prev := _prev_snap
+	_prev_snap = snap
+	if _prev_mid != mid or prev.is_empty() or not is_visible_in_tree():
+		_prev_mid = mid
+		return
+	var ph := str(snap.get("ph", ""))
+	var pph := str(prev.get("ph", ""))
+	if ph == "cd" and int(ceil(float(snap.get("cd", 0)))) != int(ceil(float(prev.get("cd", 0)))):
+		Sfx.play("countdown", -4.0, 0.0)
+	if ph == "run" and pph == "cd":
+		Sfx.play("go", -2.0, 0.0)
+	var rs: Array = snap["r"]
+	var ps: Array = prev.get("r", [])
+	if rs.size() != ps.size():
+		return
+	for i in rs.size():
+		var a: Array = rs[i]
+		var b: Array = ps[i]
+		var fl := int(a[4])
+		var pfl := int(b[4])
+		var mine: bool = focus_id == "" or i == _focus_index()
+		var vol := 0.0 if mine else -8.0
+		if (pfl & 1) != 0 and (fl & 1) == 0:
+			Sfx.play("explode", vol, 0.1, 0.1)
+		elif int(a[3]) < int(b[3]):
+			Sfx.play("hit", vol - 3.0, 0.12)
+		if float(a[15]) > float(b[15]) + 0.0001:
+			Sfx.play("shoot", vol - 4.0, 0.1)
+		if (fl & 4) != 0 and (pfl & 4) == 0:
+			Sfx.play("jump", vol - 3.0, 0.08)
+		if int(a[11]) > int(b[11]):
+			Sfx.play("fall", vol - 2.0, 0.05)
+		if (fl & 2) != 0 and (pfl & 2) == 0:
+			Sfx.play("shield", vol - 4.0, 0.05)
+		if (fl & 8) != 0 and (pfl & 8) == 0:
+			Sfx.play("finish", vol, 0.0, 0.5)
+
+
+func _focus_index() -> int:
+	if mid < 0 or not Net.sims.has(mid):
+		return -1
+	var meta: Array = Net.sims[mid]["info"].get("meta", [])
+	for i in meta.size():
+		if meta[i] is Dictionary and str(meta[i].get("id", "")) == focus_id:
+			return i
+	return -1
+
+
 func set_sim(p_mid: int) -> void:
 	if p_mid == mid:
 		return
@@ -64,6 +120,7 @@ func _process(delta: float) -> void:
 	if snap.is_empty():
 		return
 	var rs: Array = snap["r"]
+	_sounds(snap)
 	if _disp.size() != rs.size():
 		_disp.clear()
 		for r in rs:

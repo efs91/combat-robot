@@ -107,6 +107,7 @@ func _start_dedicated(args: PackedStringArray) -> void:
 
 
 func _build_menu() -> void:
+	Sfx.music("music_menu")
 	menu = Control.new()
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(menu)
@@ -208,6 +209,22 @@ func _build_menu() -> void:
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(status)
+	# son
+	var sh := UiTheme.hbox(16)
+	sh.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(sh)
+	var cs := CheckButton.new()
+	cs.text = "Bruitages"
+	cs.button_pressed = Sfx.sound_on
+	cs.focus_mode = Control.FOCUS_NONE
+	cs.toggled.connect(func(on: bool) -> void: Sfx.set_sound(on))
+	sh.add_child(cs)
+	var cm := CheckButton.new()
+	cm.text = "Musique"
+	cm.button_pressed = Sfx.music_on
+	cm.focus_mode = Control.FOCUS_NONE
+	cm.toggled.connect(func(on: bool) -> void: Sfx.set_music(on))
+	sh.add_child(cm)
 	name_edit.text_submitted.connect(func(_t: String) -> void: _join_student())
 
 
@@ -281,7 +298,8 @@ func _open_rts() -> void:
 	rts.quit_requested.connect(func() -> void:
 		rts.queue_free()
 		if menu != null:
-			menu.visible = true)
+			menu.visible = true
+			Sfx.music("music_menu"))
 	add_child(rts)
 
 
@@ -341,6 +359,7 @@ func _back_to_menu(msg: String) -> void:
 		screen = null
 	if menu != null:
 		menu.visible = true
+		Sfx.music("music_menu")
 		status.add_theme_color_override("font_color", UiTheme.BAD.lightened(0.3))
 		status.text = msg
 

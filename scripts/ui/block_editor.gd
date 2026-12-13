@@ -1534,6 +1534,11 @@ func _end_drag() -> void:
 			for k in n:
 				src_arr.remove_at(src_i)
 			changed = true
+			Sfx.play("ui_delete", -4.0)
+	elif _drop.has("L") or _drop.has("top"):
+		Sfx.play("ui_snap", -3.0)
+	if _drop.has("delete"):
+		pass
 	elif _drop.has("new"):
 		var pos: Vector2 = _drop["new"]
 		var src_stack := _stack_of(src_arr) if not is_new else {}
