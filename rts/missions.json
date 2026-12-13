@@ -1,0 +1,32 @@
+[
+	{
+		"titre": "1. Premiers pas",
+		"texte": "Récolte 300 bois.\nAstuce : ouvre les programmes, choisis « Famille : Villageois » et écris : quand je suis créé → récolter du bois.",
+		"cfg": {"size": "petite", "biome": "plaine", "seed": 101, "ais": [], "victory": "ressource", "victory_arg": ["bois", 300],
+			"start": {"bois": 100, "nourriture": 50, "pierre": 0, "metal": 0}}
+	},
+	{
+		"titre": "2. Une ville qui grandit",
+		"texte": "Construis 4 maisons.\nAstuce : une maison donne de la place pour 5 habitants de plus.",
+		"cfg": {"size": "petite", "biome": "foret", "seed": 202, "ais": [], "victory": "batiment", "victory_arg": ["maison", 4],
+			"start": {"bois": 150, "nourriture": 50, "pierre": 0, "metal": 0}}
+	},
+	{
+		"titre": "3. Le savoir",
+		"texte": "Construis une université et découvre l'archerie.",
+		"cfg": {"size": "petite", "biome": "plaine", "seed": 303, "ais": [], "victory": "technologie", "victory_arg": "archerie",
+			"start": {"bois": 300, "nourriture": 100, "pierre": 80, "metal": 0}}
+	},
+	{
+		"titre": "4. Tenir bon",
+		"texte": "Survis 6 minutes face à l'ordinateur (facile).\nAstuce : construis une caserne et une tour, et programme tes soldats pour défendre la base.",
+		"cfg": {"size": "petite", "biome": "desert", "seed": 404, "ais": ["facile"], "victory": "survie", "victory_arg": 360,
+			"start": {"bois": 200, "nourriture": 100, "pierre": 50, "metal": 0}}
+	},
+	{
+		"titre": "5. Conquête",
+		"texte": "Détruis tous les bâtiments de l'ordinateur (moyen).",
+		"cfg": {"size": "moyenne", "biome": "plaine", "seed": 505, "ais": ["moyen"], "victory": "batiments",
+			"start": {"bois": 200, "nourriture": 100, "pierre": 50, "metal": 50}}
+	}
+]

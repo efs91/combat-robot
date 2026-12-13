@@ -410,6 +410,11 @@ func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContaine
 	head.mouse_filter = Control.MOUSE_FILTER_PASS
 	var txt: String = BlockDefs.DEFS[b["t"]]["text"]
 	var p: Dictionary = b["p"]
+	if b.get("bp", false):
+		var dot := _block_label("●")
+		dot.add_theme_color_override("font_color", Color("ff1744"))
+		dot.tooltip_text = "Point d'arrêt : le programme s'arrête ici."
+		head.add_child(dot)
 	while txt != "":
 		var i := txt.find("{")
 		if i < 0:
@@ -1049,10 +1054,13 @@ func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
 		if _menu_frame == Engine.get_process_frames():
 			return
 		_menu_frame = Engine.get_process_frames()
-		_context_menu([
+		var items: Array = [
 			["Dupliquer ce bloc", func() -> void: _dup_block(id, false)],
 			["Dupliquer toute la pile", func() -> void: _dup_block(id, true)],
-		])
+		]
+		if mode == "rts" and not BlockDefs.is_hat(_find_type(id)):
+			items.append(["Point d'arrêt (oui / non)", func() -> void: _toggle_bp(id)])
+		_context_menu(items)
 		return
 	# le clic remonte aussi aux blocs parents ("repeter", "si"...) : on garde le premier,
 	# c'est-a-dire le bloc le plus a l'interieur, celui qui est vraiment sous la souris.
@@ -1307,6 +1315,23 @@ func _context_menu(items: Array) -> void:
 	add_child(pm)
 	pm.position = Vector2i(get_screen_position() + get_local_mouse_position())
 	pm.popup()
+
+
+## Point d'arret (mode RTS) : le programme se met en pause avant ce bloc.
+func _toggle_bp(id: int) -> void:
+	for st in program:
+		if st is Dictionary and st.get("t", "") == "stack":
+			var r := BlockDefs.find_parent(st["c"], id)
+			if not r.is_empty():
+				var b: Dictionary = r[0][r[1]]
+				if b.get("bp", false):
+					b.erase("bp")
+				else:
+					b["bp"] = true
+				_hist_push()
+				program_changed.emit()
+				_render()
+				return
 
 
 ## Ou poser une copie : pres de la souris, sur le plan de travail.

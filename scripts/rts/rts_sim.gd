@@ -1595,12 +1595,35 @@ func command(pid: int, cmd: Dictionary) -> String:
 				e.prog_off = bool(cmd.get("on", true))
 				tell(e, "Programme suspendu." if e.prog_off else "Programme repris.", "info")
 			return ""
+		"release":
+			# rendre les unites a leur programme apres une commande a la main
+			for e in ids:
+				if e.manual:
+					e.manual = false
+					tell(e, "Je reprends mon programme.", "info")
+					vm.fire(e, "ev_manual", {})
+			return ""
 		"produce", "cancel", "research", "upgrade", "gate", "rally", "unload_here":
 			for e in ids:
 				err = _building_cmd(pid, e, k, cmd)
 			return err
 		"build", "wall":
 			return _cmd_build(pid, ids, cmd, manual)
+		"group":
+			# groupe nomme (programmes de groupe) : remplace ses membres par la selection
+			var g := str(cmd.get("name", "")).strip_edges().substr(0, 20)
+			if g == "":
+				return "Donne un nom au groupe."
+			var groups: Dictionary = players[pid]["groups"]
+			var mem: Array = []
+			for e in ids:
+				if e.kind == "unit" or e.kind == "building":
+					mem.append(e.id)
+			groups[g] = mem
+			if not players[pid]["group_order"].has(g):
+				players[pid]["group_order"].append(g)
+			vm._pending[pid] = true
+			return ""
 	var target: Ent = ents.get(int(cmd.get("target", 0)))
 	var p := Vector2(float(cmd.get("x", 0)), float(cmd.get("y", 0)))
 	var i := 0

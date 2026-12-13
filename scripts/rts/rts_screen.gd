@@ -1,0 +1,1607 @@
+class_name RtsScreen
+extends Control
+## Ecran du mode Strategie (RTS) : preparation de la partie, jeu a la souris, programmes par blocs,
+## debogage (pause, pas a pas, points d'arret, variables, console), sauvegardes.
+## La partie tourne ici (hors ligne). Toutes les actions passent par sim.command(), comme les programmes.
+
+signal quit_requested
+
+const SAVE_DIR := "user://parties_rts"
+const PROG_DIR := "user://programmes_rts"
+const MISSIONS := "res://rts/missions.json"
+const LVL_COL := {"info": "eef1f5", "ok": "8be9a8", "warn": "ffd166", "error": "ff7b7b"}
+
+var sim: RtsSim = null
+var pid := 0
+var _acc := 0.0
+var _ui_t := 0.0
+var _fog_t := 0.0
+var _vd := {}
+var sel: Array = []
+var _ctl_groups := {}
+var _last_group_key := -1
+var _last_group_t := 0
+var _mode := ""
+var _mode_arg := {}
+var _confirm_always := false
+var _sel_sig := ""
+var _act_checks: Array = []
+var _mission := {}
+var _ended_shown := false
+
+# preparation
+var setup_root: Control
+var o_type: OptionButton
+var o_mission: OptionButton
+var o_map: OptionButton
+var o_size: OptionButton
+var o_biome: OptionButton
+var o_seed: SpinBox
+var o_ais: OptionButton
+var o_lvl: OptionButton
+var o_res: OptionButton
+var o_pop: OptionButton
+var o_vic: OptionButton
+var o_ctrl: OptionButton
+var mission_text: Label
+var setup_rows := {}
+var _missions: Array = []
+var _maps: Array = []
+
+# jeu
+var game_root: Control
+var view: RtsView
+var mini: RtsMinimap
+var res_labels := {}
+var pop_label: Label
+var time_label: Label
+var goal_label: Label
+var speed_btn: Button
+var pause_btn: Button
+var info: RichTextLabel
+var actions: HFlowContainer
+var feed: RichTextLabel
+var hint: Label
+var end_panel: PanelContainer
+var end_title: Label
+var dlg_confirm: ConfirmationDialog
+var _pending_cmd := {}
+var build_pop: PopupPanel
+var build_grid: GridContainer
+
+# programmes
+var prog_root: PanelContainer
+var editor: BlockEditor
+var scope_opt: OptionButton
+var _scopes: Array = []
+var _scope_i := 0
+var inspect: RichTextLabel
+var console: RichTextLabel
+var con_filter: OptionButton
+var dbg_label: Label
+var dbg_pause: Button
+var lib_pop: PopupPanel
+var lib_list: ItemList
+var lib_name: LineEdit
+var _con_sig := ""
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = UiTheme.get_theme()
+	_load_missions()
+	_build_setup()
+	_build_game()
+	game_root.visible = false
+
+
+# ================================================================ preparation
+
+func _load_missions() -> void:
+	var f := FileAccess.open(MISSIONS, FileAccess.READ)
+	if f != null:
+		var d = JSON.parse_string(f.get_as_text())
+		if d is Array:
+			_missions = d
+
+
+func _opt(items: Array, sel_i: int = 0) -> OptionButton:
+	var o := OptionButton.new()
+	o.focus_mode = Control.FOCUS_NONE
+	for it in items:
+		o.add_item(str(it))
+	o.select(sel_i)
+	return o
+
+
+func _row(parent: Control, label: String, c: Control) -> HBoxContainer:
+	var h := UiTheme.hbox(10)
+	var l := UiTheme.label(label, 15, UiTheme.TEXT_DIM)
+	l.custom_minimum_size.x = 210
+	h.add_child(l)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(c)
+	parent.add_child(h)
+	return h
+
+
+func _build_setup() -> void:
+	setup_root = Control.new()
+	setup_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(setup_root)
+	var bg := ColorRect.new()
+	bg.color = UiTheme.BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	setup_root.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	setup_root.add_child(center)
+	var p := UiTheme.panel(UiTheme.PANEL, 22)
+	p.custom_minimum_size.x = 640
+	center.add_child(p)
+	var v := UiTheme.vbox(8)
+	p.add_child(v)
+	var t := UiTheme.label("Stratégie : bâtis ta civilisation", 30, UiTheme.WARN)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := UiTheme.label("Récolte, construis, recherche… et programme tes habitants avec des blocs !", 15, UiTheme.TEXT_DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	v.add_child(HSeparator.new())
+	o_type = _opt(["Contre l'ordinateur", "Bac à sable (seul)", "Mission"])
+	o_type.item_selected.connect(func(_i: int) -> void: _update_setup())
+	_row(v, "Type de partie", o_type)
+	var mnames: Array = []
+	for m in _missions:
+		mnames.append(str(m.get("titre", "?")))
+	o_mission = _opt(mnames if not mnames.is_empty() else ["(aucune)"])
+	o_mission.item_selected.connect(func(_i: int) -> void: _update_setup())
+	setup_rows["mission"] = _row(v, "Mission", o_mission)
+	mission_text = UiTheme.label("", 14, UiTheme.TEXT)
+	mission_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mission_text.custom_minimum_size.x = 580
+	v.add_child(mission_text)
+	_maps = RtsMapGen.list_saved()
+	o_map = _opt(["Carte aléatoire"] + _maps)
+	o_map.item_selected.connect(func(_i: int) -> void: _update_setup())
+	setup_rows["map"] = _row(v, "Carte", o_map)
+	o_size = _opt(["Petite", "Moyenne", "Grande"], 1)
+	setup_rows["size"] = _row(v, "Taille", o_size)
+	var bl: Array = []
+	for b in RtsData.biomes():
+		bl.append(str(RtsData.biomes()[b].get("label", b)).capitalize())
+	o_biome = _opt(bl)
+	setup_rows["biome"] = _row(v, "Paysage", o_biome)
+	o_seed = SpinBox.new()
+	o_seed.min_value = 0
+	o_seed.max_value = 99999
+	o_seed.tooltip_text = "0 = une carte au hasard. Le même numéro donne toujours la même carte."
+	setup_rows["seed"] = _row(v, "Numéro de carte (0 = hasard)", o_seed)
+	o_ais = _opt(["1 ordinateur", "2 ordinateurs", "3 ordinateurs"])
+	setup_rows["ais"] = _row(v, "Adversaires", o_ais)
+	o_lvl = _opt(["Facile", "Moyen", "Difficile"])
+	setup_rows["lvl"] = _row(v, "Niveau de l'ordinateur", o_lvl)
+	o_res = _opt(["Peu (100 bois)", "Normal", "Beaucoup"], 1)
+	setup_rows["res"] = _row(v, "Ressources de départ", o_res)
+	o_pop = _opt(["50", "100", "200"], 2)
+	setup_rows["pop"] = _row(v, "Population maximum", o_pop)
+	o_vic = _opt(["Détruire tous les bâtiments ennemis", "Meilleur score en 10 minutes", "Meilleur score en 20 minutes"])
+	setup_rows["vic"] = _row(v, "Victoire", o_vic)
+	o_ctrl = _opt(["Libre : souris et programmes", "Programmes seulement"])
+	o_ctrl.tooltip_text = "« Programmes seulement » : la souris sert à regarder et choisir, les ordres viennent des programmes."
+	_row(v, "Commandes", o_ctrl)
+	v.add_child(HSeparator.new())
+	var h := UiTheme.hbox(8)
+	v.add_child(h)
+	var play := UiTheme.button("Jouer !", _start_new, UiTheme.GOOD)
+	play.add_theme_font_size_override("font_size", 20)
+	play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(play)
+	h.add_child(UiTheme.button("Charger une partie", _load_game_menu, UiTheme.PANEL_LIGHT))
+	h.add_child(UiTheme.button("Éditeur de cartes", _open_map_editor, UiTheme.ACCENT.darkened(0.3)))
+	h.add_child(UiTheme.button("Retour", func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3)))
+	_update_setup()
+
+
+func _update_setup() -> void:
+	var mission := o_type.selected == 2
+	var sandbox := o_type.selected == 1
+	var random_map := o_map.selected == 0
+	setup_rows["mission"].visible = mission
+	mission_text.visible = mission
+	for k in ["map", "res", "pop", "vic"]:
+		setup_rows[k].visible = not mission
+	for k in ["size", "biome", "seed"]:
+		setup_rows[k].visible = not mission and random_map
+	for k in ["ais", "lvl"]:
+		setup_rows[k].visible = not mission and not sandbox
+	if mission and o_mission.selected < _missions.size():
+		mission_text.text = str(_missions[o_mission.selected].get("texte", ""))
+
+
+func _start_new() -> void:
+	var size_name: String = ["petite", "moyenne", "grande"][o_size.selected]
+	var biome: String = RtsData.biomes().keys()[o_biome.selected]
+	var seed_v := int(o_seed.value)
+	if seed_v == 0:
+		seed_v = randi_range(1, 99999)
+	var ais: Array = []
+	var lvl: String = ["facile", "moyen", "difficile"][o_lvl.selected]
+	if o_type.selected == 0:
+		for i in o_ais.selected + 1:
+			ais.append(lvl)
+	var start: Dictionary = [{"bois": 100, "nourriture": 0, "pierre": 0, "metal": 0},
+		{"bois": 200, "nourriture": 100, "pierre": 50, "metal": 0},
+		{"bois": 500, "nourriture": 500, "pierre": 300, "metal": 300}][o_res.selected]
+	var cfg := {"pop_max": [50, 100, 200][o_pop.selected], "start": start,
+		"victory": "batiments", "time_limit": [0, 600, 1200][o_vic.selected]}
+	_mission = {}
+	if o_type.selected == 2 and o_mission.selected < _missions.size():
+		_mission = _missions[o_mission.selected]
+		var mc: Dictionary = _mission.get("cfg", {})
+		size_name = str(mc.get("size", "petite"))
+		biome = str(mc.get("biome", "plaine"))
+		seed_v = int(mc.get("seed", 1))
+		ais = mc.get("ais", [])
+		cfg["start"] = mc.get("start", start)
+		cfg["victory"] = str(mc.get("victory", "batiments"))
+		cfg["victory_arg"] = mc.get("victory_arg", null)
+		cfg["time_limit"] = 0
+		cfg["pop_max"] = 200
+	var m: Dictionary
+	if o_type.selected != 2 and o_map.selected > 0:
+		m = RtsMapGen.load_map(str(_maps[o_map.selected - 1]))
+		if m.is_empty():
+			_toast("Impossible de lire cette carte.")
+			return
+	else:
+		m = RtsMapGen.generate(seed_v, size_name, biome, ais.size() + 1)
+	var ctrl := "libre" if o_ctrl.selected == 0 else "programmes"
+	var pls: Array = [{"name": "Toi", "team": 0, "control": ctrl}]
+	for i in ais.size():
+		pls.append({"name": "Ordinateur %d (%s)" % [i + 1, str(ais[i])], "team": i + 1, "ai": str(ais[i])})
+	cfg["map"] = m
+	cfg["players"] = pls
+	var s := RtsSim.new()
+	s.setup(cfg)
+	_start_game(s, 0)
+
+
+func _start_game(s: RtsSim, p: int) -> void:
+	sim = s
+	pid = p
+	_acc = 0.0
+	_ended_shown = false
+	sel = []
+	_ctl_groups = {}
+	_mode = ""
+	setup_root.visible = false
+	game_root.visible = true
+	end_panel.visible = false
+	prog_root.visible = false
+	view.my_pid = pid
+	view.zoom = 1.0
+	view.set_map(sim.map_data())
+	mini.refresh_terrain()
+	_refresh(true)
+	# camera sur l'hotel de ville
+	for e in _vd.get("e", []):
+		if int(e[2]) == pid and str(e[1]) == "hotel_de_ville":
+			view.center_on(Vector2(float(e[3]), float(e[4])))
+			break
+	goal_label.text = _goal_text()
+	_set_sel([])
+	if not _mission.is_empty():
+		_toast(str(_mission.get("texte", "")), 8.0)
+
+
+func _goal_text() -> String:
+	var st: Dictionary = sim.settings
+	match str(st.get("victory", "batiments")):
+		"ressource":
+			var a: Array = st.get("victory_arg", ["bois", 100])
+			return "But : avoir %d %s" % [int(a[1]), RtsData.res_label(str(a[0]))]
+		"batiment":
+			var a: Array = st.get("victory_arg", ["maison", 1])
+			return "But : %d × %s" % [int(a[1]), RtsData.label(str(a[0]))]
+		"technologie":
+			return "But : découvrir %s" % RtsData.label(str(st.get("victory_arg", "")))
+		"survie":
+			return "But : survivre %s" % UiTheme.fmt_time(float(st.get("victory_arg", 300)))
+	if float(st.get("time_limit", 0)) > 0:
+		return "But : meilleur score en %s" % UiTheme.fmt_time(float(st["time_limit"]))
+	return "But : détruire les bâtiments ennemis"
+
+
+# ================================================================ interface de jeu
+
+func _build_game() -> void:
+	game_root = Control.new()
+	game_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(game_root)
+	var root := UiTheme.vbox(0)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	game_root.add_child(root)
+	# barre du haut
+	var top := UiTheme.panel(UiTheme.PANEL, 5)
+	root.add_child(top)
+	var h := UiTheme.hbox(10)
+	top.add_child(h)
+	for r in RtsData.RES:
+		var sw := ColorRect.new()
+		sw.color = RtsView.RES_COL[r]
+		sw.custom_minimum_size = Vector2(14, 14)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sw.tooltip_text = RtsData.res_label(r)
+		h.add_child(sw)
+		var l := UiTheme.label("0", 17)
+		l.tooltip_text = RtsData.res_label(r)
+		l.custom_minimum_size.x = 48
+		res_labels[r] = l
+		h.add_child(l)
+	pop_label = UiTheme.label("", 17)
+	pop_label.tooltip_text = "Population : habitants / places (construis des maisons pour en avoir plus)"
+	h.add_child(pop_label)
+	time_label = UiTheme.label("0:00", 17, UiTheme.TEXT_DIM)
+	h.add_child(time_label)
+	goal_label = UiTheme.label("", 14, UiTheme.WARN)
+	goal_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal_label.clip_text = true
+	h.add_child(goal_label)
+	pause_btn = UiTheme.button("Pause", _toggle_pause, UiTheme.PANEL_LIGHT)
+	h.add_child(pause_btn)
+	speed_btn = UiTheme.button("Vitesse ×1", _cycle_speed, UiTheme.PANEL_LIGHT)
+	h.add_child(speed_btn)
+	var bp := UiTheme.button("Programmes (P)", _toggle_programs, UiTheme.ACCENT)
+	h.add_child(bp)
+	h.add_child(UiTheme.button("Sauver", _save_game, UiTheme.PANEL_LIGHT))
+	h.add_child(UiTheme.button("Abandonner", _resign, UiTheme.BAD.darkened(0.4)))
+	h.add_child(UiTheme.button("Quitter", _quit_game, UiTheme.BAD.darkened(0.3)))
+	# carte
+	var mid := Control.new()
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(mid)
+	view = RtsView.new()
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mid.add_child(view)
+	view.clicked.connect(_on_click)
+	view.double_clicked.connect(_on_double)
+	view.rect_selected.connect(_on_rect)
+	view.right_clicked.connect(_on_right)
+	view.placed.connect(_on_placed)
+	feed = RichTextLabel.new()
+	feed.bbcode_enabled = true
+	feed.fit_content = true
+	feed.scroll_active = false
+	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	feed.offset_left = 8
+	feed.offset_right = 560
+	feed.offset_top = -150
+	feed.offset_bottom = -6
+	feed.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	feed.add_theme_font_size_override("normal_font_size", 14)
+	feed.add_theme_constant_override("outline_size", 4)
+	feed.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	mid.add_child(feed)
+	hint = UiTheme.label("", 16, UiTheme.WARN)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	hint.offset_top = 8
+	hint.offset_left = -300
+	hint.offset_right = 300
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_constant_override("outline_size", 5)
+	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(hint)
+	# panneau du bas : minimap | infos | actions
+	var bottom := UiTheme.panel(UiTheme.PANEL, 6)
+	bottom.custom_minimum_size.y = 186
+	root.add_child(bottom)
+	var bh := UiTheme.hbox(8)
+	bottom.add_child(bh)
+	mini = RtsMinimap.new()
+	mini.view = view
+	mini.custom_minimum_size = Vector2(172, 172)
+	mini.right_clicked.connect(func(w: Vector2) -> void: _on_right(w, false))
+	bh.add_child(mini)
+	var ip := UiTheme.panel(Color("23262e"), 6)
+	ip.custom_minimum_size.x = 330
+	bh.add_child(ip)
+	info = RichTextLabel.new()
+	info.bbcode_enabled = true
+	info.scroll_active = true
+	info.add_theme_font_size_override("normal_font_size", 13)
+	info.add_theme_font_size_override("bold_font_size", 15)
+	ip.add_child(info)
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	bh.add_child(sc)
+	actions = HFlowContainer.new()
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_theme_constant_override("h_separation", 5)
+	actions.add_theme_constant_override("v_separation", 5)
+	sc.add_child(actions)
+	# fin de partie
+	end_panel = UiTheme.panel(UiTheme.PANEL, 24)
+	end_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	end_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	end_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	game_root.add_child(end_panel)
+	var ev := UiTheme.vbox(12)
+	end_panel.add_child(ev)
+	end_title = UiTheme.label("", 34, UiTheme.WARN)
+	end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ev.add_child(end_title)
+	var eh := UiTheme.hbox(8)
+	ev.add_child(eh)
+	eh.add_child(UiTheme.button("Regarder la carte", func() -> void: end_panel.visible = false, UiTheme.PANEL_LIGHT))
+	eh.add_child(UiTheme.button("Nouvelle partie", _back_to_setup, UiTheme.GOOD))
+	eh.add_child(UiTheme.button("Quitter", func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3)))
+	end_panel.visible = false
+	# confirmation : ordre a la main sur une unite programmee
+	dlg_confirm = ConfirmationDialog.new()
+	dlg_confirm.title = "Commande à la main"
+	dlg_confirm.dialog_text = "Ces unités suivent un programme.\nLeur donner cet ordre à la main ?\nLeur programme reprendra quand l'ordre sera fini."
+	dlg_confirm.ok_button_text = "Oui"
+	dlg_confirm.cancel_button_text = "Non"
+	dlg_confirm.add_button("Oui, ne plus demander", true, "always")
+	dlg_confirm.confirmed.connect(func() -> void: _send(_pending_cmd))
+	dlg_confirm.custom_action.connect(func(_a: StringName) -> void:
+		_confirm_always = true
+		dlg_confirm.hide()
+		_send(_pending_cmd))
+	add_child(dlg_confirm)
+	# menu de construction
+	build_pop = PopupPanel.new()
+	add_child(build_pop)
+	var bv := UiTheme.vbox(6)
+	build_pop.add_child(bv)
+	bv.add_child(UiTheme.label("Que construire ?", 16, UiTheme.WARN))
+	build_grid = GridContainer.new()
+	build_grid.columns = 3
+	bv.add_child(build_grid)
+	_build_programs()
+
+
+func _back_to_setup() -> void:
+	sim = null
+	game_root.visible = false
+	setup_root.visible = true
+	_maps = RtsMapGen.list_saved()
+	o_map.clear()
+	o_map.add_item("Carte aléatoire")
+	for m in _maps:
+		o_map.add_item(str(m))
+	_update_setup()
+
+
+func _quit_game() -> void:
+	_apply_program()
+	_back_to_setup()
+
+
+func _toast(msg: String, dur: float = 3.0) -> void:
+	hint.text = msg
+	var tw := create_tween()
+	hint.modulate.a = 1.0
+	tw.tween_interval(dur)
+	tw.tween_property(hint, "modulate:a", 0.0, 0.6)
+
+
+# ================================================================ boucle
+
+func _process(delta: float) -> void:
+	if sim == null:
+		return
+	if not sim.ended and not sim.paused:
+		_acc += delta * sim.speed
+		var steps := 0
+		while _acc >= RtsSim.DT and steps < 8:
+			sim.step()
+			_acc -= RtsSim.DT
+			steps += 1
+		if steps >= 8:
+			_acc = 0.0
+	_ui_t -= delta
+	if _ui_t <= 0.0:
+		_ui_t = 0.1
+		_refresh(false)
+	if _mode == "build" or _mode == "wall":
+		_update_ghost()
+
+
+func _refresh(force: bool) -> void:
+	_vd = sim.view(pid)
+	view.set_view(_vd)
+	_fog_t -= 0.1
+	if force or _fog_t <= 0.0:
+		_fog_t = 0.3
+		view.set_fog(sim.fog_of(pid))
+	mini.queue_redraw()
+	var me: Dictionary = _vd.get("me", {})
+	var st: Dictionary = me.get("stock", {})
+	for r in RtsData.RES:
+		res_labels[r].text = str(int(st.get(r, 0)))
+	pop_label.text = "Pop %d/%d" % [int(me.get("pop", 0)), mini_cap(me)]
+	time_label.text = UiTheme.fmt_time(float(_vd.get("t", 0)))
+	pause_btn.text = "Reprendre" if sim.paused else "Pause"
+	speed_btn.text = "Vitesse ×%s" % RtsSim.fmt(sim.speed)
+	# la selection ne garde que ce qui existe encore
+	var alive := {}
+	for e in _vd.get("e", []):
+		alive[int(e[0])] = true
+	var keep := sel.filter(func(id: int) -> bool: return alive.has(id))
+	if keep.size() != sel.size():
+		_set_sel(keep)
+	_update_info()
+	_update_checks()
+	_update_feed()
+	if prog_root.visible:
+		_update_debug()
+	if bool(_vd.get("ended", false)) and not _ended_shown:
+		_ended_shown = true
+		var win := int(_vd.get("win", -1))
+		end_title.text = "Victoire !" if win == sim.team_of(pid) else ("Égalité" if win < 0 else "Défaite…")
+		end_panel.visible = true
+
+
+func mini_cap(me: Dictionary) -> int:
+	return mini(int(me.get("cap", 0)), int(me.get("pop_max", 200)))
+
+
+func _toggle_pause() -> void:
+	if sim != null:
+		sim.paused = not sim.paused
+
+
+func _cycle_speed() -> void:
+	if sim == null:
+		return
+	var sp := [1.0, 2.0, 4.0, 0.5]
+	var i := sp.find(sim.speed)
+	sim.speed = sp[(i + 1) % sp.size()]
+
+
+func _resign() -> void:
+	if sim != null and not sim.ended:
+		sim.command(pid, {"k": "resign"})
+
+
+# ================================================================ selection
+
+func _set_sel(ids: Array) -> void:
+	sel = ids
+	view.sel = {}
+	for id in ids:
+		view.sel[id] = true
+	view.queue_redraw()
+	_rebuild_actions()
+	_update_info()
+
+
+func _my_sel() -> Array:
+	var out: Array = []
+	for id in sel:
+		var r := view.row(id)
+		if not r.is_empty() and int(r[2]) == pid:
+			out.append(id)
+	return out
+
+
+func _on_click(w: Vector2, shift: bool, _ctrl: bool) -> void:
+	if _mode in ["patrol", "attack_pos", "rally", "unload"]:
+		_do_point_mode(w)
+		return
+	var e := view.ent_at(w)
+	if e.is_empty():
+		if not shift:
+			_set_sel([])
+		return
+	var id := int(e[0])
+	if shift and int(e[2]) == pid:
+		var s := sel.duplicate()
+		if s.has(id):
+			s.erase(id)
+		else:
+			s.append(id)
+		_set_sel(s)
+	else:
+		_set_sel([id])
+
+
+func _on_double(w: Vector2) -> void:
+	var e := view.ent_at(w)
+	if e.is_empty() or int(e[2]) != pid:
+		return
+	var t := str(e[1])
+	var r := Rect2(view.cam, view.size / view.zoom)
+	var ids: Array = []
+	for x in view.ents:
+		if int(x[2]) == pid and str(x[1]) == t and r.has_point(Vector2(float(x[3]), float(x[4]))):
+			ids.append(int(x[0]))
+	_set_sel(ids)
+
+
+func _on_rect(r: Rect2, shift: bool) -> void:
+	var units: Array = []
+	var blds: Array = []
+	for e in view.ents:
+		if int(e[2]) != pid or not r.has_point(Vector2(float(e[3]), float(e[4]))):
+			continue
+		if RtsData.kind_of(str(e[1])) == "unit":
+			units.append(int(e[0]))
+		else:
+			blds.append(int(e[0]))
+	var ids: Array = units if not units.is_empty() else blds
+	if shift:
+		var s := _my_sel()
+		for id in ids:
+			if not s.has(id):
+				s.append(id)
+		ids = s
+	_set_sel(ids)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if sim == null or not game_root.visible or not (event is InputEventKey) or not event.pressed:
+		return
+	var k := event as InputEventKey
+	if k.keycode >= KEY_1 and k.keycode <= KEY_9:
+		var n := int(k.keycode - KEY_0)
+		if k.ctrl_pressed:
+			_ctl_groups[n] = _my_sel()
+			_toast("Groupe %d : %d sélectionné(s)" % [n, (_ctl_groups[n] as Array).size()], 1.5)
+		elif _ctl_groups.has(n):
+			_set_sel((_ctl_groups[n] as Array).duplicate())
+			if _last_group_key == n and Time.get_ticks_msec() - _last_group_t < 400:
+				_center_sel()
+			_last_group_key = n
+			_last_group_t = Time.get_ticks_msec()
+		get_viewport().set_input_as_handled()
+	elif k.keycode == KEY_ESCAPE:
+		if _mode != "":
+			_cancel_mode()
+		elif prog_root.visible:
+			_toggle_programs()
+		else:
+			_set_sel([])
+		get_viewport().set_input_as_handled()
+	elif k.keycode == KEY_P and not prog_root.visible:
+		_toggle_programs()
+		get_viewport().set_input_as_handled()
+	elif k.keycode == KEY_H:
+		for e in view.ents:
+			if int(e[2]) == pid and str(e[1]) == "hotel_de_ville":
+				view.center_on(Vector2(float(e[3]), float(e[4])))
+				break
+		get_viewport().set_input_as_handled()
+
+
+func _center_sel() -> void:
+	var s := Vector2.ZERO
+	var c := 0
+	for id in sel:
+		var r := view.row(id)
+		if not r.is_empty():
+			s += Vector2(float(r[3]), float(r[4]))
+			c += 1
+	if c > 0:
+		view.center_on(s / c)
+
+
+# ================================================================ ordres
+
+func _free_control() -> bool:
+	return str(_vd.get("me", {}).get("control", "libre")) == "libre"
+
+
+func _on_right(w: Vector2, shift: bool) -> void:
+	if _mode != "":
+		_cancel_mode()
+		return
+	var mine := _my_sel()
+	if mine.is_empty() or sim == null:
+		return
+	if not _free_control():
+		_toast("Mode « programmes seulement » : ce sont tes programmes qui donnent les ordres.")
+		return
+	var units: Array = []
+	var gatherers: Array = []
+	var vill: Array = []
+	var blds: Array = []
+	for id in mine:
+		var r := view.row(id)
+		var t := str(r[1])
+		if RtsData.kind_of(t) == "unit":
+			units.append(id)
+			if int(RtsData.unit(t).get("carry", 0)) > 0:
+				gatherers.append(id)
+			if t == "villageois":
+				vill.append(id)
+		else:
+			blds.append(id)
+	if units.is_empty():
+		_send({"k": "rally", "ids": blds, "x": w.x, "y": w.y})
+		view.ping(w, Color("ffeb3b"))
+		return
+	var tg := view.ent_at(w)
+	if tg.is_empty():
+		_order({"k": "attack_pos" if shift else "move", "ids": units, "x": w.x, "y": w.y})
+		view.ping(w, Color("e53935") if shift else Color("69f0ae"))
+		return
+	var tt := str(tg[1])
+	var kind := RtsData.kind_of(tt)
+	var owner := int(tg[2])
+	var tid := int(tg[0])
+	view.ping(Vector2(float(tg[3]), float(tg[4])), Color("ffeb3b"))
+	if kind == "node":
+		if not gatherers.is_empty():
+			_order({"k": "gather", "ids": gatherers, "target": tid})
+		var rest := units.filter(func(id: int) -> bool: return not gatherers.has(id))
+		if not rest.is_empty():
+			_order({"k": "move", "ids": rest, "x": w.x, "y": w.y})
+		return
+	if owner >= 0 and owner != pid and sim.enemies(pid, owner):
+		_order({"k": "attack", "ids": units, "target": tid})
+		return
+	if owner == pid and kind == "building":
+		var bd := RtsData.building(tt)
+		if (int(tg[7]) & 1) != 0 and not vill.is_empty():
+			_order({"k": "help_build", "ids": vill, "target": tid})
+		elif bd.has("farm") and not vill.is_empty():
+			_order({"k": "gather", "ids": [vill[0]], "target": tid})
+		elif int(tg[5]) < int(tg[6]) and not vill.is_empty():
+			_order({"k": "repair", "ids": vill, "target": tid})
+		elif int(bd.get("garrison", 0)) > 0:
+			_order({"k": "garrison", "ids": units, "target": tid})
+		else:
+			_order({"k": "move", "ids": units, "x": w.x, "y": w.y})
+		return
+	if owner == pid and kind == "unit" and int(RtsData.unit(tt).get("capacity", 0)) > 0:
+		_order({"k": "garrison", "ids": units, "target": tid})
+		return
+	if owner == pid and kind == "unit":
+		_order({"k": "follow", "ids": units, "target": tid})
+		return
+	_order({"k": "move", "ids": units, "x": w.x, "y": w.y})
+
+
+## Ordre a la main pour des unites : confirmation si elles ont un programme.
+func _order(cmd: Dictionary) -> void:
+	cmd["manual"] = true
+	var programmed := false
+	for id in cmd.get("ids", []):
+		var r := view.row(int(id))
+		if not r.is_empty() and (int(r[7]) & 32) != 0:
+			programmed = true
+	if programmed and not _confirm_always:
+		_pending_cmd = cmd
+		dlg_confirm.popup_centered()
+		return
+	_send(cmd)
+
+
+func _send(cmd: Dictionary) -> void:
+	if sim == null:
+		return
+	var err := sim.command(pid, cmd)
+	if err != "":
+		_toast(err)
+	_ui_t = 0.0
+	_sel_sig = ""
+
+
+func _cancel_mode() -> void:
+	_mode = ""
+	_mode_arg = {}
+	view.ghost = {}
+	view.queue_redraw()
+	hint.text = ""
+
+
+func _set_mode(m: String, arg: Dictionary, msg: String) -> void:
+	if not _free_control():
+		_toast("Mode « programmes seulement » : ce sont tes programmes qui donnent les ordres.")
+		return
+	_mode = m
+	_mode_arg = arg
+	hint.modulate.a = 1.0
+	hint.text = msg + "  (clic droit ou Échap : annuler)"
+
+
+func _do_point_mode(w: Vector2) -> void:
+	var mine := _my_sel()
+	match _mode:
+		"patrol": _order({"k": "patrol", "ids": mine, "x": w.x, "y": w.y})
+		"attack_pos": _order({"k": "attack_pos", "ids": mine, "x": w.x, "y": w.y})
+		"rally": _send({"k": "rally", "ids": mine, "x": w.x, "y": w.y})
+		"unload": _order({"k": "unload", "ids": mine, "x": w.x, "y": w.y})
+	view.ping(w, Color("ffeb3b"))
+	_cancel_mode()
+
+
+func _tile_at(w: Vector2) -> Vector2i:
+	return Vector2i(int(floor(w.x / view.tile)), int(floor(w.y / view.tile)))
+
+
+func _update_ghost() -> void:
+	var bt := str(_mode_arg.get("bt", "maison"))
+	var sz := int(RtsData.building(bt)["size"])
+	var w := view.to_world(view.get_local_mouse_position())
+	var tc := _tile_at(w) - Vector2i(sz / 2, sz / 2)
+	if _mode == "wall" and _mode_arg.has("from"):
+		var a: Vector2i = _mode_arg["from"]
+		var steps := maxi(absi(tc.x - a.x), absi(tc.y - a.y))
+		var cells: Array = []
+		var ok := true
+		for s in steps + 1:
+			var c := Vector2i(roundi(lerpf(a.x, tc.x, float(s) / maxf(1, steps))), roundi(lerpf(a.y, tc.y, float(s) / maxf(1, steps))))
+			if not cells.has(c):
+				cells.append(c)
+		view.ghost = {"bt": bt, "tc": tc, "ok": ok, "cells": cells}
+	else:
+		view.ghost = {"bt": bt, "tc": tc, "ok": sim.can_place(pid, bt, tc) == ""}
+	view.queue_redraw()
+
+
+func _on_placed(w: Vector2) -> void:
+	var bt := str(_mode_arg.get("bt", "maison"))
+	var sz := int(RtsData.building(bt)["size"])
+	var tc := _tile_at(w) - Vector2i(sz / 2, sz / 2)
+	var vill := _my_sel().filter(func(id: int) -> bool: return str(view.row(id)[1]) == "villageois")
+	if _mode == "build":
+		_order({"k": "build", "ids": vill, "bt": bt, "tx": tc.x, "ty": tc.y})
+		if not Input.is_key_pressed(KEY_SHIFT):
+			_cancel_mode()
+	elif _mode == "wall":
+		if not _mode_arg.has("from"):
+			_mode_arg["from"] = tc
+			_mode_arg["from_w"] = w
+			hint.text = "Clique où le mur s'arrête."
+		else:
+			var a: Vector2 = _mode_arg["from_w"]
+			_order({"k": "wall", "ids": vill, "bt": bt, "x": a.x, "y": a.y, "x2": w.x, "y2": w.y})
+			_cancel_mode()
+
+
+# ================================================================ panneau d'actions
+
+func _act(text: String, cb: Callable, tip: String = "", check: Callable = Callable(), col: Color = UiTheme.PANEL_LIGHT) -> Button:
+	var b := UiTheme.button(text, cb, col)
+	b.tooltip_text = tip
+	b.add_theme_font_size_override("font_size", 13)
+	actions.add_child(b)
+	if check.is_valid():
+		_act_checks.append([b, check, tip])
+	return b
+
+
+func _sel_signature() -> String:
+	var parts: PackedStringArray = []
+	for id in _my_sel():
+		var r := view.row(id)
+		parts.append("%d:%s:%d:%d:%d" % [id, str(r[1]), int(r[7]) & (1 | 2 | 32 | 64), int(r[8]), int(r[12])])
+	parts.append(str((_vd.get("me", {}).get("techs", []) as Array).size()))
+	return ",".join(parts)
+
+
+func _rebuild_actions() -> void:
+	_sel_sig = _sel_signature()
+	for c in actions.get_children():
+		c.queue_free()
+	_act_checks.clear()
+	var mine := _my_sel()
+	if mine.is_empty() or sim == null:
+		return
+	var rows: Array = []
+	var types := {}
+	for id in mine:
+		var r := view.row(id)
+		rows.append(r)
+		types[str(r[1])] = true
+	var first: Array = rows[0]
+	var t0 := str(first[1])
+	var all_units := true
+	for r in rows:
+		if RtsData.kind_of(str(r[1])) != "unit":
+			all_units = false
+	if all_units:
+		if types.has("villageois"):
+			_act("Construire…", _open_build_menu.bind(false), "Choisir un bâtiment à construire", Callable(), UiTheme.GOOD.darkened(0.2))
+			_act("Mur / porte…", _open_build_menu.bind(true), "Deux clics : le début et la fin du mur", Callable(), UiTheme.GOOD.darkened(0.35))
+		_act("Stop", func() -> void: _order({"k": "stop", "ids": _my_sel()}))
+		var military := false
+		var transport := false
+		for r in rows:
+			if not RtsData.unit(str(r[1])).get("weapons", []).is_empty() and str(r[1]) != "villageois":
+				military = true
+			if int(RtsData.unit(str(r[1])).get("capacity", 0)) > 0:
+				transport = true
+		if military:
+			_act("Attaquer une position", func() -> void: _set_mode("attack_pos", {}, "Clique sur la position à attaquer."))
+			_act("Patrouiller", func() -> void: _set_mode("patrol", {}, "Clique sur le bout de la patrouille."))
+		_act("Explorer", func() -> void: _order({"k": "explore", "ids": _my_sel()}))
+		_act("Retraite", func() -> void: _order({"k": "retreat", "ids": _my_sel()}), "Revenir à la base")
+		if transport:
+			_act("Débarquer…", func() -> void: _set_mode("unload", {}, "Clique sur la côte où débarquer."))
+		var st := OptionButton.new()
+		st.focus_mode = Control.FOCUS_NONE
+		st.add_item("Posture…")
+		for c in BlockDefs.CHOICES["st"]:
+			st.add_item(str(c[1]))
+		st.add_theme_font_size_override("font_size", 13)
+		st.tooltip_text = "Comment réagir face aux ennemis"
+		st.item_selected.connect(func(i: int) -> void:
+			if i > 0:
+				_send({"k": "stance", "ids": _my_sel(), "st": str(BlockDefs.CHOICES["st"][i - 1][0])}))
+		actions.add_child(st)
+	elif types.size() == 1 and RtsData.kind_of(t0) == "building" and (int(first[7]) & 1) == 0:
+		var d := RtsData.building(t0)
+		for ut in d.get("produces", []):
+			var ud := RtsData.unit(str(ut))
+			_act("%s (%s)" % [RtsData.label(str(ut)), RtsData.cost_text(ud["cost"])],
+				func() -> void: _send({"k": "produce", "ids": [_my_sel()[0]], "ut": str(ut)}),
+				"Produire : %s\nCoût : %s\nTemps : %d s" % [RtsData.label(str(ut)), RtsData.cost_text(ud["cost"]), int(ud["time"])],
+				_check_unit.bind(str(ut)), UiTheme.ACCENT.darkened(0.35))
+		var techs: Array = _vd.get("me", {}).get("techs", [])
+		for tc in d.get("research", []):
+			if techs.has(tc):
+				continue
+			var td := RtsData.tech(str(tc))
+			_act("%s (%s)" % [RtsData.label(str(tc)), RtsData.cost_text(td["cost"])],
+				func() -> void: _send({"k": "research", "ids": [_my_sel()[0]], "tc": str(tc)}),
+				"%s\n%s\nCoût : %s" % [RtsData.label(str(tc)), str(td.get("desc", "")), RtsData.cost_text(td["cost"])],
+				_check_tech.bind(str(tc)), Color("7e57c2").darkened(0.3))
+		if d.has("levels") and int(first[8]) + 1 < (d["levels"] as Array).size():
+			var nl: Dictionary = d["levels"][int(first[8]) + 1]
+			_act("Améliorer : %s (%s)" % [str(nl.get("label", "")), RtsData.cost_text(nl["cost"])],
+				func() -> void: _send({"k": "upgrade", "ids": _my_sel()}), "Passer au niveau suivant", Callable(), UiTheme.WARN.darkened(0.4))
+		if d.has("gate"):
+			_act("Ouvrir / fermer", func() -> void:
+				var r := view.row(_my_sel()[0])
+				_send({"k": "gate", "ids": _my_sel(), "open": (int(r[7]) & 2) == 0}))
+		if not d.get("produces", []).is_empty():
+			_act("Annuler la dernière", func() -> void: _send({"k": "cancel", "ids": [_my_sel()[0]]}), "Rend les ressources")
+			_act("Point de ralliement", func() -> void: _set_mode("rally", {}, "Clique où les nouvelles unités iront."))
+		if int(d.get("garrison", 0)) > 0 and int(first[12]) > 0:
+			_act("Faire sortir (%d)" % int(first[12]), func() -> void: _send({"k": "unload_here", "ids": _my_sel()}))
+	# programmes
+	var any_manual := false
+	var any_prog := false
+	for r in rows:
+		if (int(r[7]) & 64) != 0:
+			any_manual = true
+		if (int(r[7]) & 32) != 0:
+			any_prog = true
+	if any_manual:
+		_act("Rendre au programme", func() -> void: _send({"k": "release", "ids": _my_sel()}), "Le programme reprend la main",
+			Callable(), UiTheme.ACCENT.darkened(0.2))
+	if any_prog:
+		_act("Suspendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": true}))
+	else:
+		var d0: Dictionary = sim.detail(pid, int(mine[0]))
+		if d0.get("prog_off", false):
+			_act("Reprendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": false}))
+	_act("Créer un groupe…", _ask_group, "Un groupe peut avoir son propre programme")
+	_act("Programme…", _open_program_for_sel, "Ouvrir le programme de cette famille", Callable(), UiTheme.ACCENT)
+
+
+func _check_unit(ut: String) -> String:
+	var ud := RtsData.unit(ut)
+	var me: Dictionary = _vd.get("me", {})
+	for t in ud.get("req", []):
+		if not (me.get("techs", []) as Array).has(t):
+			return "Il faut d'abord découvrir : %s" % RtsData.label(str(t))
+	if int(me.get("pop", 0)) + int(ud["pop"]) > mini_cap(me):
+		return "Plus de place : construis des maisons"
+	return _check_cost(ud["cost"])
+
+
+func _check_tech(tc: String) -> String:
+	var miss := sim.missing_for(pid, tc)
+	if miss != "":
+		return "Il faut d'abord découvrir : %s" % miss
+	return _check_cost(RtsData.tech(tc)["cost"])
+
+
+func _check_cost(cost: Dictionary) -> String:
+	var st: Dictionary = _vd.get("me", {}).get("stock", {})
+	for r in cost:
+		if int(st.get(r, 0)) < int(cost[r]):
+			return "Pas assez de %s" % RtsData.res_label(str(r))
+	return ""
+
+
+func _update_checks() -> void:
+	if _sel_signature() != _sel_sig:
+		_rebuild_actions()
+		return
+	for c in _act_checks:
+		var b: Button = c[0]
+		if not is_instance_valid(b):
+			continue
+		var err: String = (c[1] as Callable).call()
+		b.disabled = err != ""
+		b.tooltip_text = str(c[2]) + ("\n⚠ " + err if err != "" else "")
+
+
+func _open_build_menu(walls: bool) -> void:
+	for c in build_grid.get_children():
+		c.queue_free()
+	for bt in RtsData.buildings():
+		var is_wall: bool = bt == "mur" or bt == "porte"
+		if is_wall != walls:
+			continue
+		var d := RtsData.building(bt)
+		var cost: Dictionary = d["levels"][0]["cost"] if d.has("levels") else d["cost"]
+		var err := sim.can_build(pid, bt)
+		var b := UiTheme.button("%s\n%s" % [RtsData.label(bt), RtsData.cost_text(cost)], func() -> void:
+			build_pop.hide()
+			_set_mode("wall" if walls else "build", {"bt": bt},
+				"Clique sur la carte pour poser : %s" % RtsData.label(bt) if not walls else "Clique où le mur commence."),
+			UiTheme.PANEL_LIGHT)
+		b.custom_minimum_size = Vector2(150, 48)
+		b.add_theme_font_size_override("font_size", 13)
+		b.disabled = err != ""
+		b.tooltip_text = str(d.get("desc", RtsData.label(bt))) + ("\n⚠ " + err if err != "" else "")
+		build_grid.add_child(b)
+	build_pop.popup_centered()
+
+
+func _ask_group() -> void:
+	var dlg := AcceptDialog.new()
+	dlg.title = "Créer un groupe"
+	var v := UiTheme.vbox(6)
+	v.add_child(UiTheme.label("Nom du groupe (par exemple : gardes) :", 14))
+	var le := LineEdit.new()
+	le.max_length = 20
+	v.add_child(le)
+	dlg.add_child(v)
+	dlg.confirmed.connect(func() -> void:
+		_send({"k": "group", "ids": _my_sel(), "name": le.text.strip_edges()})
+		_toast("Groupe « %s » créé. Tu peux lui écrire un programme." % le.text.strip_edges()))
+	dlg.close_requested.connect(dlg.queue_free)
+	dlg.confirmed.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(360, 120))
+	le.grab_focus()
+
+
+# ================================================================ informations
+
+func _update_info() -> void:
+	if sim == null:
+		return
+	if sel.is_empty():
+		var me: Dictionary = _vd.get("me", {})
+		var txt := "[b]Ta civilisation[/b]\n"
+		txt += "Découvertes : %d\n" % (me.get("techs", []) as Array).size()
+		var groups: Dictionary = me.get("groups", {})
+		if not groups.is_empty():
+			txt += "Groupes : %s\n" % ", ".join(PackedStringArray(groups.keys()))
+		txt += "\n[color=#9aa3b2]Clic : choisir · glisser : sélection en rectangle · clic droit : ordre\n"
+		txt += "Molette : zoom · flèches / ZQSD : caméra · Ctrl+1..9 : groupes · H : hôtel de ville · P : programmes[/color]"
+		info.text = txt
+		return
+	if sel.size() > 1:
+		var count := {}
+		for id in sel:
+			var r := view.row(id)
+			if not r.is_empty():
+				count[str(r[1])] = int(count.get(str(r[1]), 0)) + 1
+		var parts: PackedStringArray = []
+		for t in count:
+			parts.append("%d × %s" % [count[t], RtsData.label(t)])
+		info.text = "[b]%d sélectionnés[/b]\n%s" % [sel.size(), "\n".join(parts)]
+		return
+	var d := sim.detail(pid, int(sel[0]))
+	if d.is_empty():
+		info.text = ""
+		return
+	var owner := int(d.get("owner", -1))
+	var txt := "[b]%s[/b] [color=#9aa3b2]n°%d[/color]" % [str(d["label"]).capitalize(), int(d["id"])]
+	if owner >= 0:
+		var pl: Array = _vd.get("pl", [])
+		if owner < pl.size():
+			txt += "  [color=#%s]%s[/color]" % [str(pl[owner][2]), str(pl[owner][1])]
+	txt += "\n"
+	if d["kind"] == "node":
+		txt += "Reste : %d %s" % [int(d.get("amount", 0)), RtsData.res_label(str(d.get("res", "")))]
+		info.text = txt
+		return
+	txt += "Vie : %d / %d\n" % [int(d["hp"]), int(d["max"])]
+	if owner != pid:
+		info.text = txt
+		return
+	txt += "Tâche : %s\n" % str(d.get("task", ""))
+	var carry: Array = d.get("carry", ["", 0])
+	if int(carry[1]) > 0:
+		txt += "Porte : %d %s\n" % [int(carry[1]), RtsData.res_label(str(carry[0]))]
+	if d.has("level_label"):
+		txt += "Niveau : %s\n" % str(d["level_label"])
+	var q: Array = d.get("queue", [])
+	if not q.is_empty():
+		var qs: PackedStringArray = []
+		for i in q.size():
+			var it: Dictionary = q[i]
+			qs.append("%s%s" % [RtsData.label(str(it["u"])),
+				" (%d %%)" % int(100.0 * (1.0 - float(it["t"]) / maxf(0.01, float(it["total"])))) if i == 0 else ""])
+		txt += "File : %s\n" % ", ".join(qs)
+	var rs: Dictionary = d.get("research", {})
+	if not rs.is_empty():
+		txt += "Recherche : %d %%\n" % int(100.0 * (1.0 - float(rs["t"]) / maxf(0.01, float(rs["total"]))))
+	var stt: Dictionary = d.get("stats", {})
+	if d["kind"] == "unit":
+		txt += "Armure %s · résistance %s · vitesse %s\n" % [RtsSim.fmt(stt.get("armor", 0)), RtsSim.fmt(stt.get("resist", 0)),
+			RtsSim.fmt(stt.get("speed", 0))]
+		txt += "Posture : %s\n" % str(d.get("stance", ""))
+	for wpn in d.get("weapons", []):
+		txt += "Arme : %s dégâts, portée %s\n" % [RtsSim.fmt(wpn.get("dmg", 0)), RtsSim.fmt(wpn.get("range", 0))]
+	var scope := str(d.get("scope", ""))
+	if scope != "":
+		txt += "[color=#4c97ff]Programme : %s%s[/color]\n" % [_scope_label(scope),
+			" (pris en main)" if d.get("manual", false) else (" (suspendu)" if d.get("prog_off", false) else "")]
+	info.text = txt
+
+
+func _scope_label(s: String) -> String:
+	match s:
+		"ent": return "individuel"
+		"group": return "de groupe"
+		"family": return "de famille"
+		"global": return "global"
+	return s
+
+
+func _log_lines() -> Array:
+	return sim.pl(pid).get("log", []) if sim != null else []
+
+
+func _update_feed() -> void:
+	var lg := _log_lines()
+	var now := float(_vd.get("t", 0))
+	var lines: PackedStringArray = []
+	for l in lg.slice(-6):
+		if now - float(l[4]) > 12.0:
+			continue
+		lines.append("[color=#%s]%s[/color]" % [LVL_COL.get(str(l[1]), "ffffff"), str(l[2])])
+	feed.text = "\n".join(lines)
+
+
+# ================================================================ sauvegardes
+
+func _save_game() -> void:
+	if sim == null:
+		return
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var dt := Time.get_datetime_dict_from_system()
+	var name := "partie_%04d-%02d-%02d_%02dh%02d" % [dt["year"], dt["month"], dt["day"], dt["hour"], dt["minute"]]
+	var f := FileAccess.open("%s/%s.txt" % [SAVE_DIR, name], FileAccess.WRITE)
+	if f == null:
+		_toast("Impossible d'enregistrer la partie.")
+		return
+	f.store_string(sim.save_text())
+	f.close()
+	_toast("Partie enregistrée : %s" % name)
+
+
+func _load_game_menu() -> void:
+	var pop := PopupPanel.new()
+	var v := UiTheme.vbox(6)
+	pop.add_child(v)
+	v.add_child(UiTheme.label("Parties enregistrées", 16, UiTheme.WARN))
+	var lst := ItemList.new()
+	lst.custom_minimum_size = Vector2(380, 260)
+	v.add_child(lst)
+	var d := DirAccess.open(SAVE_DIR)
+	var files: Array = []
+	if d != null:
+		for f in d.get_files():
+			if f.ends_with(".txt"):
+				files.append(f.get_basename())
+	files.sort()
+	files.reverse()
+	for f in files:
+		lst.add_item(str(f))
+	var h := UiTheme.hbox(6)
+	v.add_child(h)
+	h.add_child(UiTheme.button("Charger", func() -> void:
+		var s := lst.get_selected_items()
+		if s.is_empty():
+			return
+		var fa := FileAccess.open("%s/%s.txt" % [SAVE_DIR, files[s[0]]], FileAccess.READ)
+		if fa == null:
+			return
+		var loaded := RtsSim.from_text(fa.get_as_text())
+		pop.hide()
+		if loaded == null:
+			_toast("Ce fichier n'est pas une partie valide.")
+			return
+		_mission = {}
+		_start_game(loaded, 0), UiTheme.GOOD))
+	h.add_child(UiTheme.button("Supprimer", func() -> void:
+		var s := lst.get_selected_items()
+		if s.is_empty():
+			return
+		DirAccess.remove_absolute("%s/%s.txt" % [SAVE_DIR, files[s[0]]])
+		files.remove_at(s[0])
+		lst.remove_item(s[0]), UiTheme.BAD.darkened(0.3)))
+	h.add_child(UiTheme.button("Fermer", func() -> void: pop.hide(), UiTheme.PANEL_LIGHT))
+	pop.popup_hide.connect(pop.queue_free)
+	add_child(pop)
+	pop.popup_centered()
+
+
+func _open_map_editor() -> void:
+	var ed := RtsMapEditor.new()
+	ed.closed.connect(func() -> void:
+		ed.queue_free()
+		setup_root.visible = true
+		_back_to_setup())
+	setup_root.visible = false
+	add_child(ed)
+
+
+# ================================================================ programmes
+
+func _build_programs() -> void:
+	prog_root = UiTheme.panel(Color("1c1f26"), 6)
+	prog_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	prog_root.anchor_right = 0.64
+	prog_root.offset_top = 46
+	prog_root.offset_bottom = -192
+	game_root.add_child(prog_root)
+	var v := UiTheme.vbox(6)
+	prog_root.add_child(v)
+	var h := UiTheme.hbox(6)
+	v.add_child(h)
+	h.add_child(UiTheme.label("Programme :", 15))
+	scope_opt = OptionButton.new()
+	scope_opt.focus_mode = Control.FOCUS_NONE
+	scope_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scope_opt.tooltip_text = "Priorité : commande à la main > individuel > groupe > famille.\nLe programme global commande toute la civilisation."
+	scope_opt.item_selected.connect(_on_scope)
+	h.add_child(scope_opt)
+	h.add_child(UiTheme.button("Appliquer", _apply_program, UiTheme.GOOD))
+	h.add_child(UiTheme.button("Bibliothèque…", _open_library, UiTheme.PANEL_LIGHT))
+	h.add_child(UiTheme.button("Exemple de l'IA", func() -> void:
+		editor.set_program(RtsAI.program("moyen"))
+		_toast("Programme de l'ordinateur (moyen) chargé : à toi de le modifier ! Puis « Appliquer »."), UiTheme.PANEL_LIGHT))
+	h.add_child(UiTheme.button("Fermer", _toggle_programs, UiTheme.BAD.darkened(0.3)))
+	var dh := UiTheme.hbox(6)
+	v.add_child(dh)
+	dbg_pause = UiTheme.button("Pause des programmes", _dbg_toggle, UiTheme.WARN.darkened(0.4))
+	dbg_pause.tooltip_text = "Arrête tous tes programmes (le jeu continue)"
+	dh.add_child(dbg_pause)
+	var bs := UiTheme.button("Pas à pas", _dbg_step, UiTheme.PANEL_LIGHT)
+	bs.tooltip_text = "Exécute un seul bloc"
+	dh.add_child(bs)
+	dbg_label = UiTheme.label("", 13, UiTheme.TEXT_DIM)
+	dbg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dbg_label.clip_text = true
+	dh.add_child(dbg_label)
+	dh.add_child(UiTheme.label("Clic droit sur un bloc : point d'arrêt", 12, UiTheme.TEXT_DIM))
+	var split := VSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(split)
+	editor = BlockEditor.new()
+	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	editor.size_flags_stretch_ratio = 3.0
+	split.add_child(editor)
+	editor.set_mode("rts")
+	var low := UiTheme.hbox(6)
+	low.custom_minimum_size.y = 130
+	split.add_child(low)
+	var ip := UiTheme.panel(Color("101216"), 6)
+	ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	low.add_child(ip)
+	inspect = RichTextLabel.new()
+	inspect.bbcode_enabled = true
+	inspect.add_theme_font_size_override("normal_font_size", 13)
+	ip.add_child(inspect)
+	var cv := UiTheme.vbox(4)
+	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cv.size_flags_stretch_ratio = 1.6
+	low.add_child(cv)
+	var ch := UiTheme.hbox(6)
+	cv.add_child(ch)
+	ch.add_child(UiTheme.label("Console", 14, UiTheme.WARN))
+	con_filter = _opt(["Tout", "Avertissements et erreurs", "Erreurs", "Sélection seulement"])
+	con_filter.item_selected.connect(func(_i: int) -> void: _con_sig = "")
+	ch.add_child(con_filter)
+	var cp := UiTheme.panel(Color("101216"), 6)
+	cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cv.add_child(cp)
+	console = RichTextLabel.new()
+	console.bbcode_enabled = true
+	console.scroll_following = true
+	console.add_theme_font_size_override("normal_font_size", 13)
+	cp.add_child(console)
+	prog_root.visible = false
+	_build_library()
+
+
+func _toggle_programs() -> void:
+	if sim == null:
+		return
+	if prog_root.visible:
+		_apply_program()
+		prog_root.visible = false
+		editor.set_highlight([])
+		return
+	prog_root.visible = true
+	_fill_scopes(-1)
+	_update_debug()
+
+
+func _open_program_for_sel() -> void:
+	var mine := _my_sel()
+	if mine.is_empty():
+		return
+	if not prog_root.visible:
+		prog_root.visible = true
+	var r := view.row(int(mine[0]))
+	var fam := RtsData.family_of(str(r[1]))
+	_fill_scopes(-1)
+	for i in _scopes.size():
+		if _scopes[i][0] == "family" and _scopes[i][1] == fam:
+			_select_scope(i)
+			return
+
+
+func _fill_scopes(keep: int) -> void:
+	var cur: Array = _scopes[_scope_i] if _scope_i < _scopes.size() else ["global", ""]
+	_scopes = [["global", "", "Global : toute ma civilisation"]]
+	var fams := RtsData.families()
+	for f in fams:
+		_scopes.append(["family", f, "Famille : %s" % str(fams[f])])
+	var groups: Dictionary = _vd.get("me", {}).get("groups", {})
+	for g in groups:
+		_scopes.append(["group", g, "Groupe : %s (%d)" % [g, (groups[g] as Array).size()]])
+	var mine := _my_sel()
+	if mine.size() == 1:
+		var r := view.row(int(mine[0]))
+		_scopes.append(["ent", str(mine[0]), "Individuel : %s n°%d" % [RtsData.label(str(r[1])), int(mine[0])]])
+	scope_opt.clear()
+	var found := 0
+	for i in _scopes.size():
+		var s: Array = _scopes[i]
+		var has := not sim.vm.get_program(pid, str(s[0]), str(s[1])).is_empty()
+		scope_opt.add_item(str(s[2]) + ("  ✓" if has else ""))
+		if s[0] == cur[0] and s[1] == cur[1]:
+			found = i
+	_scope_i = found if keep < 0 else keep
+	scope_opt.select(_scope_i)
+	_load_scope()
+
+
+func _on_scope(i: int) -> void:
+	_apply_program()
+	_select_scope(i)
+
+
+func _select_scope(i: int) -> void:
+	_scope_i = i
+	scope_opt.select(i)
+	_load_scope()
+
+
+func _load_scope() -> void:
+	var s: Array = _scopes[_scope_i]
+	var prog := sim.vm.get_program(pid, str(s[0]), str(s[1]))
+	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
+	_con_sig = ""
+
+
+func _apply_program() -> void:
+	if sim == null or _scopes.is_empty() or _scope_i >= _scopes.size():
+		return
+	var s: Array = _scopes[_scope_i]
+	var before := JSON.stringify(sim.vm.get_program(pid, str(s[0]), str(s[1])))
+	var now := BlockDefs.sanitize(editor.program)
+	if JSON.stringify(now) == before:
+		return
+	var nb := 0
+	for st in now:
+		if st is Dictionary and st.get("t", "") == "stack":
+			nb += BlockDefs.count_blocks(st.get("c", []))
+	if before == "[]" and nb == 0:
+		return
+	sim.vm.set_program(pid, str(s[0]), str(s[1]), now)
+	_toast("Programme appliqué : %s" % str(s[2]), 2.0)
+
+
+func _dbg_toggle() -> void:
+	var dbg: Dictionary = sim.pl(pid)["debug"]
+	dbg["paused"] = not bool(dbg["paused"])
+	dbg["key"] = ""
+	dbg["step"] = 0
+
+
+func _dbg_step() -> void:
+	var dbg: Dictionary = sim.pl(pid)["debug"]
+	dbg["paused"] = true
+	dbg["step"] = int(dbg.get("step", 0)) + 1
+	var s: Array = _scopes[_scope_i] if _scope_i < _scopes.size() else ["global", ""]
+	if s[0] == "global":
+		dbg["key"] = "g%d" % pid
+	elif s[0] == "ent":
+		dbg["key"] = "e%s" % str(s[1])
+	elif sel.size() == 1:
+		dbg["key"] = "e%d" % int(sel[0])
+
+
+## Variables, blocs en cours, console.
+func _update_debug() -> void:
+	var dbg: Dictionary = sim.pl(pid)["debug"]
+	dbg_pause.text = "Reprendre les programmes" if dbg["paused"] else "Pause des programmes"
+	dbg_label.text = "⏸ Programmes en pause" if dbg["paused"] else "▶ Programmes en marche"
+	var s: Array = _scopes[_scope_i] if _scope_i < _scopes.size() else ["global", ""]
+	var inf := {}
+	var who := ""
+	if s[0] == "global":
+		inf = sim.vm.global_info(pid)
+		who = "programme global"
+	elif sel.size() == 1:
+		var e: RtsSim.Ent = sim.ents.get(int(sel[0]))
+		if e != null and e.owner == pid:
+			inf = sim.vm.ctx_info(e)
+			who = "%s n°%d" % [RtsData.label(e.type), e.id]
+	elif s[0] == "ent":
+		var e: RtsSim.Ent = sim.ents.get(int(str(s[1])))
+		if e != null:
+			inf = sim.vm.ctx_info(e)
+			who = "%s n°%d" % [RtsData.label(e.type), e.id]
+	editor.set_highlight(inf.get("cur", []))
+	var txt := "[b]Variables[/b] [color=#9aa3b2](%s)[/color]\n" % (who if who != "" else "choisis une unité sur la carte")
+	var vars: Dictionary = inf.get("vars", {})
+	for k in vars:
+		txt += "%s = [color=#ffd166]%s[/color]\n" % [k, RtsSim.fmt(vars[k])]
+	var lists: Dictionary = inf.get("lists", {})
+	for k in lists:
+		var l: Array = lists[k]
+		var items: PackedStringArray = []
+		for x in l.slice(0, 12):
+			items.append(RtsSim.fmt(x))
+		txt += "%s : [color=#8be9a8][%s%s][/color]\n" % [k, ", ".join(items), "…" if l.size() > 12 else ""]
+	inspect.text = txt
+	# console
+	var lg := _log_lines()
+	var f := con_filter.selected
+	var sig := "%d/%d/%d" % [f, lg.back()[0] if not lg.is_empty() else 0, int(sel[0]) if sel.size() == 1 else 0]
+	if sig == _con_sig:
+		return
+	_con_sig = sig
+	var lines: PackedStringArray = []
+	for l in lg:
+		var lvl := str(l[1])
+		if f == 1 and lvl != "warn" and lvl != "error":
+			continue
+		if f == 2 and lvl != "error":
+			continue
+		if f == 3 and (sel.size() != 1 or int(l[3]) != int(sel[0])):
+			continue
+		lines.append("[color=#9aa3b2]%s[/color] [color=#%s]%s[/color]" % [UiTheme.fmt_time(float(l[4])),
+			LVL_COL.get(lvl, "ffffff"), str(l[2])])
+	console.text = "\n".join(lines)
+
+
+# ---------------------------------------------------------------- bibliotheque de programmes
+
+func _build_library() -> void:
+	lib_pop = PopupPanel.new()
+	add_child(lib_pop)
+	var v := UiTheme.vbox(6)
+	lib_pop.add_child(v)
+	v.add_child(UiTheme.label("Bibliothèque de programmes", 16, UiTheme.WARN))
+	lib_list = ItemList.new()
+	lib_list.custom_minimum_size = Vector2(380, 220)
+	v.add_child(lib_list)
+	var h := UiTheme.hbox(6)
+	v.add_child(h)
+	lib_name = LineEdit.new()
+	lib_name.placeholder_text = "nom du programme"
+	lib_name.max_length = 40
+	lib_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(lib_name)
+	h.add_child(UiTheme.button("Enregistrer", _lib_save, UiTheme.GOOD))
+	var h2 := UiTheme.hbox(6)
+	v.add_child(h2)
+	h2.add_child(UiTheme.button("Charger", _lib_load, UiTheme.ACCENT))
+	h2.add_child(UiTheme.button("Dupliquer", _lib_dup, UiTheme.PANEL_LIGHT))
+	h2.add_child(UiTheme.button("Supprimer", _lib_del, UiTheme.BAD.darkened(0.3)))
+	var h3 := UiTheme.hbox(6)
+	v.add_child(h3)
+	h3.add_child(UiTheme.button("Copier (exporter)", func() -> void:
+		DisplayServer.clipboard_set(JSON.stringify(BlockDefs.sanitize(editor.program)))
+		_toast("Programme copié : colle-le où tu veux pour le partager."), UiTheme.PANEL_LIGHT))
+	h3.add_child(UiTheme.button("Coller (importer)", func() -> void:
+		var d = JSON.parse_string(DisplayServer.clipboard_get())
+		if not (d is Array):
+			_toast("Le presse-papiers ne contient pas de programme.")
+			return
+		editor.set_program(BlockDefs.sanitize(d))
+		lib_pop.hide()
+		_toast("Programme importé. Clique sur « Appliquer »."), UiTheme.PANEL_LIGHT))
+	h3.add_child(UiTheme.button("Fermer", func() -> void: lib_pop.hide(), UiTheme.PANEL_LIGHT))
+	lib_list.item_selected.connect(func(i: int) -> void: lib_name.text = lib_list.get_item_text(i))
+
+
+func _lib_files() -> Array:
+	var out: Array = []
+	var d := DirAccess.open(PROG_DIR)
+	if d != null:
+		for f in d.get_files():
+			if f.ends_with(".json"):
+				out.append(f.get_basename())
+	out.sort()
+	return out
+
+
+func _open_library() -> void:
+	lib_list.clear()
+	for f in _lib_files():
+		lib_list.add_item(str(f))
+	lib_pop.popup_centered()
+
+
+func _lib_path(name: String) -> String:
+	return "%s/%s.json" % [PROG_DIR, name.strip_edges().validate_filename()]
+
+
+func _lib_save() -> void:
+	var nm := lib_name.text.strip_edges()
+	if nm == "":
+		_toast("Donne un nom au programme.")
+		return
+	DirAccess.make_dir_recursive_absolute(PROG_DIR)
+	var f := FileAccess.open(_lib_path(nm), FileAccess.WRITE)
+	if f == null:
+		_toast("Impossible d'enregistrer.")
+		return
+	f.store_string(JSON.stringify(BlockDefs.sanitize(editor.program)))
+	f.close()
+	_open_library()
+	_toast("Programme « %s » enregistré." % nm)
+
+
+func _lib_read(nm: String) -> Array:
+	var f := FileAccess.open(_lib_path(nm), FileAccess.READ)
+	if f == null:
+		return []
+	var d = JSON.parse_string(f.get_as_text())
+	return BlockDefs.sanitize(d) if d is Array else []
+
+
+func _lib_load() -> void:
+	var s := lib_list.get_selected_items()
+	if s.is_empty():
+		return
+	editor.set_program(_lib_read(lib_list.get_item_text(s[0])))
+	lib_pop.hide()
+	_toast("Programme chargé. Clique sur « Appliquer » pour l'utiliser.")
+
+
+func _lib_dup() -> void:
+	var s := lib_list.get_selected_items()
+	if s.is_empty():
+		return
+	var nm := lib_list.get_item_text(s[0])
+	var prog := _lib_read(nm)
+	var nn := nm + " (copie)"
+	var f := FileAccess.open(_lib_path(nn), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(prog))
+		f.close()
+	_open_library()
+
+
+func _lib_del() -> void:
+	var s := lib_list.get_selected_items()
+	if s.is_empty():
+		return
+	DirAccess.remove_absolute(_lib_path(lib_list.get_item_text(s[0])))
+	_open_library()

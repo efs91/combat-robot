@@ -163,6 +163,9 @@ func _build_menu() -> void:
 	if _online_address() != "":
 		var b3 := UiTheme.button("Mon compte en ligne (groupes)", func() -> void: _open_account(_online_address()), UiTheme.WARN.darkened(0.3))
 		v.add_child(b3)
+	var b4 := UiTheme.button("Stratégie : bâtis ta civilisation", _open_rts, UiTheme.ACCENT.darkened(0.15))
+	b4.tooltip_text = "Mode stratégie (hors ligne) : récolte, construis, recherche et programme tes habitants"
+	v.add_child(b4)
 
 	v.add_child(HSeparator.new())
 	v.add_child(UiTheme.label("Espace professeur", 17, UiTheme.WARN))
@@ -242,6 +245,18 @@ func _offline() -> void:
 		return
 	_save_menu()
 	Net.start_offline(n, StudentScreen.load_saved_program(n))
+
+
+## Mode strategie (RTS), hors ligne.
+func _open_rts() -> void:
+	if menu != null:
+		menu.visible = false
+	var rts := RtsScreen.new()
+	rts.quit_requested.connect(func() -> void:
+		rts.queue_free()
+		if menu != null:
+			menu.visible = true)
+	add_child(rts)
 
 
 func _on_connected() -> void:

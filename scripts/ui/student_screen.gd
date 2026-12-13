@@ -177,6 +177,10 @@ func _build() -> void:
 	btn_live = UiTheme.button("Envoyer au robot", _on_live, UiTheme.WARN.darkened(0.15))
 	btn_live.tooltip_text = "Combat : ton robot recommence avec ton nouveau programme"
 	h.add_child(btn_live)
+	if mirror_key == "":
+		var brts := UiTheme.button("Stratégie", _open_rts, UiTheme.ACCENT.darkened(0.15))
+		brts.tooltip_text = "Mode stratégie : bâtis ta civilisation et programme tes habitants"
+		h.add_child(brts)
 	btn_quit = UiTheme.button("Quitter", func() -> void:
 		if mirror_key == "":
 			_flush_program()
@@ -672,3 +676,10 @@ func _refresh_info() -> void:
 			for e in res["teams"]:
 				t += "%s : %d points\n" % [e["name"], e["score"]]
 	info.text = t
+
+
+## Mode strategie (RTS) par-dessus l'ecran de l'eleve.
+func _open_rts() -> void:
+	var rts := RtsScreen.new()
+	rts.quit_requested.connect(rts.queue_free)
+	add_child(rts)
