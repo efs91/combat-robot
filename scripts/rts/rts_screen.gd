@@ -1625,8 +1625,44 @@ func _select_scope(i: int) -> void:
 	_load_scope()
 
 
+## Contextes d'un programme : quels blocs ont un sens pour lui.
+func _scope_ctx(s: Array) -> Array:
+	match str(s[0]):
+		"global":
+			return ["global"]
+		"group":
+			return ["unit", "gatherer", "worker", "building"]
+		"family":
+			if str(s[1]) == "batiments":
+				return ["building"]
+			var types: Array = []
+			for ut in RtsData.units():
+				if str(RtsData.unit(ut).get("family", "")) == str(s[1]):
+					types.append(ut)
+			return _ctx_of_types(types)
+		"ent":
+			var r := view.row(int(str(s[1])))
+			if r.is_empty():
+				return []
+			if RtsData.kind_of(str(r[1])) == "building":
+				return ["building"]
+			return _ctx_of_types([str(r[1])])
+	return []
+
+
+func _ctx_of_types(types: Array) -> Array:
+	var out: Array = ["unit"]
+	for t in types:
+		if int(RtsData.unit(t).get("carry", 0)) > 0 and not out.has("gatherer"):
+			out.append("gatherer")
+		if float(RtsData.unit(t).get("build", 0)) > 0 and not out.has("worker"):
+			out.append("worker")
+	return out
+
+
 func _load_scope() -> void:
 	var s: Array = _scopes[_scope_i]
+	editor.set_scope_ctx(_scope_ctx(s))
 	var prog := _g_prog(str(s[0]), str(s[1]))
 	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
 	_con_sig = ""

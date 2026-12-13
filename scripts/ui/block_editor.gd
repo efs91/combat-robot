@@ -13,6 +13,7 @@ const BODY_ARM := 14       # largeur du bras gauche des blocs en C
 var program: Array = []
 var read_only := false
 var level := "dev"            # "dev" ou "auto" (categories de la palette)
+var scope_ctx: Array = []     # mode strategie : contextes du programme (global, unit, gatherer, worker, building)
 var mode := ""                # mode de la carte (race, combat, harvest) : "" = tout montrer
 
 var palette_panel: PanelContainer
@@ -219,6 +220,15 @@ func set_level(l: String, by_user: bool = false) -> void:
 
 
 ## Mode de la carte choisie : la palette ne montre que les blocs utiles ici.
+## Mode strategie : ne montrer que les blocs utiles pour ce type de programme.
+func set_scope_ctx(ctx: Array) -> void:
+	if ctx == scope_ctx:
+		return
+	scope_ctx = ctx
+	if palette_box != null:
+		_fill_palette()
+
+
 func _split_key() -> String:
 	return "palette_rts" if mode == "rts" else "palette"
 
@@ -244,6 +254,8 @@ func _palette_entries(cid: String) -> Array:
 		if entry.size() > 2 and entry[2] != level:
 			continue
 		if not BlockDefs.mode_ok(entry[0], entry[1], mode, cid):
+			continue
+		if not BlockDefs.scope_ok(str(entry[0]), scope_ctx):
 			continue
 		out.append(entry)
 	return out

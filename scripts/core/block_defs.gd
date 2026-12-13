@@ -44,6 +44,40 @@ const CATEGORIES := [
 	{"id": "r_zones", "name": "Zones", "color": "7cb342"},
 	{"id": "fonctions", "name": "Fonctions", "color": "ff6680"},
 ]
+## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
+## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
+## worker (sait construire), building (un batiment).
+const SCOPE_CTX := {
+	"ev_created": ["unit", "building"], "ev_attacked": ["unit", "building"], "ev_full": ["gatherer"],
+	"ev_depleted": ["gatherer"], "ev_failed": ["unit"], "ev_manual": ["unit"],
+	"ev_built": ["global"], "ev_destroyed": ["global"], "ev_low": ["global"], "ev_zone_in": ["global"],
+	"ev_zone_out": ["global"], "ev_damaged": ["global", "building"], "ev_produced": ["global", "building"],
+	"ev_research": ["global", "building"],
+	"go_xy": ["unit"], "go_ent": ["unit"], "follow": ["unit"], "patrol": ["unit"], "explore": ["unit"],
+	"go_zone": ["unit"], "stop": ["unit"], "dist_xy": ["unit"], "reach": ["unit"],
+	"gather": ["gatherer"], "gather_id": ["gatherer"], "deposit": ["gatherer"], "carried": ["gatherer"],
+	"carry_left": ["gatherer"], "near_res": ["gatherer", "worker"], "near_drop": ["gatherer"],
+	"build": ["worker"], "build_near": ["worker"], "wall": ["worker"], "fix": ["worker"],
+	"produce": ["global", "building"], "produce_n": ["global", "building"], "cancel_prod": ["building"],
+	"rally": ["building"], "queue_len": ["building"], "research": ["global", "building"],
+	"attack": ["unit"], "attack_xy": ["unit"], "defend_zone": ["unit"], "guard": ["unit"], "retreat": ["unit"],
+	"stance": ["unit"], "in_range": ["unit", "building"], "my_id": ["unit", "building"],
+	"embark": ["unit"], "unload": ["unit"],
+	"spot_x": ["global", "worker"], "spot_y": ["global", "worker"], "can_build": ["global", "worker"],
+	"upgrade": ["global", "building"], "formation": ["global", "unit"],
+}
+
+
+## Le bloc a-t-il un sens pour un programme de ces contextes ? (ctx vide = pas de filtre)
+static func scope_ok(type: String, ctx: Array) -> bool:
+	if ctx.is_empty() or not SCOPE_CTX.has(type):
+		return true
+	for c in SCOPE_CTX[type]:
+		if ctx.has(c):
+			return true
+	return false
+
+
 const RTS_CATS := ["r_depl", "r_eco", "r_constr", "r_prod", "r_tech", "r_combat", "r_info", "r_groupes",
 	"r_transport", "r_msg", "r_zones", "fonctions"]
 
