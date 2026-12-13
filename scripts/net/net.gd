@@ -38,6 +38,7 @@ const SESSION := "user://session.cfg"
 var role := ""                 # "", "student", "master", "server"
 var is_host := false           # ce programme fait aussi serveur
 var offline := false
+var offline_mode := ""   # jeu seul : "race" (Simple) ou "combat" ("" = toutes les cartes)
 var my_key := ""
 var my_name := ""
 var lobby := {"students": {}, "groups": {}, "matches": {}, "locked": false}

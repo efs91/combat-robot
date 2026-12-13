@@ -66,6 +66,7 @@ func _guest_play() -> void:
 	_guest = true
 	if account_screen != null:
 		account_screen.visible = false
+	Net.offline_mode = ""
 	Net.start_offline("Invité", StudentScreen.load_saved_program("Invité"))
 
 
@@ -113,33 +114,68 @@ func _build_menu() -> void:
 	bg.color = UiTheme.BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(bg)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	menu.add_child(scroll)
 	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu.add_child(center)
-	var p := UiTheme.panel(UiTheme.PANEL, 24)
-	p.custom_minimum_size.x = 620
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+	var p := UiTheme.panel(UiTheme.PANEL, 22)
+	p.custom_minimum_size.x = 980
 	center.add_child(p)
 	var v := UiTheme.vbox(10)
 	p.add_child(v)
+
+	# en-tete
+	var head := UiTheme.hbox(16)
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(head)
 	var portrait := TextureRect.new()
 	portrait.texture = load("res://assets/sprites/gloupon_portrait.png")
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.custom_minimum_size = Vector2(0, 110)
-	v.add_child(portrait)
-	var title := UiTheme.label("Combat Robot", 40, UiTheme.WARN)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-	var by := UiTheme.label("By EFS91 Studio", 15, UiTheme.TEXT_DIM)
-	by.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(by)
-	var sub := UiTheme.label("Programme ton robot avec des blocs, puis affronte les autres !", 16, UiTheme.TEXT_DIM)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(sub)
-	v.add_child(HSeparator.new())
+	portrait.custom_minimum_size = Vector2(110, 88)
+	head.add_child(portrait)
+	var tv := UiTheme.vbox(0)
+	head.add_child(tv)
+	tv.add_child(UiTheme.label("Combat Robot", 40, UiTheme.WARN))
+	tv.add_child(UiTheme.label("By EFS91 Studio", 15, UiTheme.TEXT_DIM))
+	tv.add_child(UiTheme.label("Programme avec des blocs, puis affronte les autres !", 16, UiTheme.TEXT_DIM))
 
-	name_edit = _field(v, "Ton prénom", _cfg.get_value("menu", "name", ""))
+	var nh := UiTheme.hbox(10)
+	v.add_child(nh)
+	nh.add_child(UiTheme.label("Ton prénom", 16))
+	name_edit = LineEdit.new()
+	name_edit.text = _cfg.get_value("menu", "name", "")
 	name_edit.max_length = 24
+	name_edit.add_theme_font_size_override("font_size", 18)
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nh.add_child(name_edit)
+
+	# les 3 modes de jeu
+	v.add_child(UiTheme.label("Choisis ton mode de jeu", 20, UiTheme.WARN))
+	var cards := UiTheme.hbox(12)
+	v.add_child(cards)
+	var mecha := AtlasTexture.new()
+	mecha.atlas = load("res://assets/sprites/mecha.png")
+	mecha.region = Rect2(0, 0, 192, 192)
+	cards.add_child(_mode_card("Simple", "Programme Gloupon et fais la course.\nChaque circuit réussi débloque le suivant.",
+		load("res://assets/sprites/gloupon_portrait.png"), UiTheme.GOOD, _offline.bind("race")))
+	cards.add_child(_mode_card("Combat", "Programme ton robot et affronte\ntes ennemis dans l'arène.",
+		mecha, UiTheme.BAD, _offline.bind("combat")))
+	cards.add_child(_mode_card("Stratégie", "Récolte, construis, découvre\net programme toute une civilisation.",
+		RtsArt.texture("buildings", "hotel_de_ville"), UiTheme.ACCENT, _open_rts))
+
+	v.add_child(HSeparator.new())
+	# en classe / professeur
+	var bottom := UiTheme.hbox(20)
+	v.add_child(bottom)
+	var cl := UiTheme.vbox(8)
+	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(cl)
+	cl.add_child(UiTheme.label("En classe", 17, UiTheme.WARN))
 	var default_addr := "127.0.0.1"
 	if OS.has_feature("web"):
 		# - Page servie par le PC du maitre (port 8080) : ws://adresse:9080
@@ -153,39 +189,69 @@ func _build_menu() -> void:
 				default_addr = str(host).get_slice(":", 0)
 			else:
 				default_addr = ("wss://" if proto == "https:" else "ws://") + str(host) + "/ws"
-	addr_edit = _field(v, "Adresse du serveur (PC du professeur)", _cfg.get_value("menu", "addr", default_addr) if not OS.has_feature("web") else default_addr)
-
+	addr_edit = _field(cl, "Adresse du serveur (PC du professeur)", _cfg.get_value("menu", "addr", default_addr) if not OS.has_feature("web") else default_addr)
 	var b1 := UiTheme.button("Rejoindre le groupe (élève)", _join_student, UiTheme.GOOD)
-	b1.add_theme_font_size_override("font_size", 20)
-	v.add_child(b1)
-	var b2 := UiTheme.button("Jouer seul (hors ligne)", _offline, UiTheme.PANEL_LIGHT)
-	v.add_child(b2)
+	b1.add_theme_font_size_override("font_size", 18)
+	cl.add_child(b1)
 	if _online_address() != "":
 		var b3 := UiTheme.button("Mon compte en ligne (groupes)", func() -> void: _open_account(_online_address()), UiTheme.WARN.darkened(0.3))
-		v.add_child(b3)
-	var b4 := UiTheme.button("Stratégie : bâtis ta civilisation", _open_rts, UiTheme.ACCENT.darkened(0.15))
-	b4.tooltip_text = "Mode stratégie (hors ligne) : récolte, construis, recherche et programme tes habitants"
-	v.add_child(b4)
+		cl.add_child(b3)
 
-	v.add_child(HSeparator.new())
-	v.add_child(UiTheme.label("Espace professeur", 17, UiTheme.WARN))
-	code_edit = _field(v, "Code professeur", "")
+	bottom.add_child(VSeparator.new())
+	var pr := UiTheme.vbox(8)
+	pr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(pr)
+	pr.add_child(UiTheme.label("Espace professeur", 17, UiTheme.WARN))
+	code_edit = _field(pr, "Code professeur", "")
 	code_edit.secret = true
 	code_edit.placeholder_text = "prof"
-	var h := UiTheme.hbox(8)
-	v.add_child(h)
 	if not OS.has_feature("web"):
 		var bh := UiTheme.button("Héberger le groupe (ce PC)", _host, UiTheme.ACCENT)
-		bh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(bh)
+		pr.add_child(bh)
 	var bm := UiTheme.button("Rejoindre en professeur", _join_master, UiTheme.ACCENT.darkened(0.3))
-	bm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(bm)
+	pr.add_child(bm)
 	status = UiTheme.label("", 15, UiTheme.BAD.lightened(0.3))
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(status)
 	name_edit.text_submitted.connect(func(_t: String) -> void: _join_student())
+
+
+## Grande carte cliquable d'un mode de jeu : image, titre, explication.
+func _mode_card(title: String, desc: String, art: Texture2D, col: Color, cb: Callable) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(300, 250)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_stylebox_override("normal", UiTheme.box(col.darkened(0.55), 14, 10, col.darkened(0.2)))
+	b.add_theme_stylebox_override("hover", UiTheme.box(col.darkened(0.4), 14, 10, col))
+	b.add_theme_stylebox_override("pressed", UiTheme.box(col.darkened(0.3), 14, 10, col.lightened(0.2)))
+	b.pressed.connect(cb)
+	var cv := UiTheme.vbox(6)
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(cv)
+	cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cv.offset_left = 12
+	cv.offset_right = -12
+	cv.offset_top = 12
+	cv.offset_bottom = -12
+	var pic := TextureRect.new()
+	pic.texture = art
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(pic)
+	var t := UiTheme.label(title, 26, Color.WHITE)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(t)
+	var d := UiTheme.label(desc, 14, UiTheme.TEXT_DIM.lightened(0.2))
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(d)
+	return b
 
 
 func _field(parent: Control, label: String, value: String) -> LineEdit:
@@ -239,11 +305,14 @@ func _host() -> void:
 		_on_failed("Impossible d'ouvrir le port %d (un autre serveur tourne déjà ?)" % Net.WS_PORT)
 
 
-func _offline() -> void:
+## Jouer seul : "race" (Simple, la course) ou "combat".
+func _offline(mode: String = "") -> void:
 	var n := _player_name()
 	if n == "":
+		name_edit.grab_focus()
 		return
 	_save_menu()
+	Net.offline_mode = mode
 	Net.start_offline(n, StudentScreen.load_saved_program(n))
 
 

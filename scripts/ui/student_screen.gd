@@ -43,6 +43,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.get_theme()
 	key = mirror_key if mirror_key != "" else Net.my_key
+	if mirror_key == "" and Net.offline and Net.offline_mode != "":
+		# jeu seul : seulement les cartes du mode choisi dans le menu
+		var keep: Array[String] = []
+		for id in _map_ids:
+			if (Maps.mode_of(id) == "race") == (Net.offline_mode == "race"):
+				keep.append(id)
+		if not keep.is_empty():
+			_map_ids = keep
 	_build()
 	if mirror_key == "":
 		Net.rts_started.connect(_on_rts_started)
@@ -62,6 +70,8 @@ func _ready() -> void:
 		if Net.offline:
 			_campaign = SoloCampaign.new(Net.my_name)
 			_campaign_map = _campaign.selected_map()
+			if not _map_ids.has(_campaign_map):
+				_campaign_map = _map_ids[0]
 			map_select.select(_map_ids.find(_campaign_map))
 			editor.set_program(_campaign.program(_campaign_map, _legacy_course_program()))
 			_refresh_campaign()
