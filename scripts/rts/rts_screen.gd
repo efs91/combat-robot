@@ -1487,9 +1487,8 @@ func _open_map_editor() -> void:
 func _build_programs() -> void:
 	prog_root = UiTheme.panel(Color("1c1f26"), 6)
 	prog_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	prog_root.anchor_right = 0.64
 	prog_root.offset_top = 46
-	prog_root.offset_bottom = -192
+	prog_root.offset_bottom = -192   # le panneau du bas (minimap, selection) reste visible
 	game_root.add_child(prog_root)
 	var v := UiTheme.vbox(6)
 	prog_root.add_child(v)
@@ -1520,38 +1519,38 @@ func _build_programs() -> void:
 	dbg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dbg_label.clip_text = true
 	dh.add_child(dbg_label)
-	dh.add_child(UiTheme.label("Clic droit sur un bloc : point d'arrêt", 12, UiTheme.TEXT_DIM))
-	var split := VSplitContainer.new()
+	var bph := UiTheme.label("Clic droit sur un bloc : point d'arrêt", 12, UiTheme.TEXT_DIM)
+	dh.add_child(bph)
+	# editeur (le plus de place possible) | variables + console a droite
+	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(split)
 	editor = BlockEditor.new()
+	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	editor.size_flags_stretch_ratio = 3.0
 	split.add_child(editor)
 	editor.set_mode("rts")
-	var low := UiTheme.hbox(6)
-	low.custom_minimum_size.y = 130
-	split.add_child(low)
+	var side := UiTheme.vbox(6)
+	side.custom_minimum_size.x = 300
+	split.add_child(side)
 	var ip := UiTheme.panel(Color("101216"), 6)
-	ip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	low.add_child(ip)
+	ip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(ip)
 	inspect = RichTextLabel.new()
 	inspect.bbcode_enabled = true
 	inspect.add_theme_font_size_override("normal_font_size", 13)
 	ip.add_child(inspect)
-	var cv := UiTheme.vbox(4)
-	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cv.size_flags_stretch_ratio = 1.6
-	low.add_child(cv)
 	var ch := UiTheme.hbox(6)
-	cv.add_child(ch)
+	side.add_child(ch)
 	ch.add_child(UiTheme.label("Console", 14, UiTheme.WARN))
 	con_filter = _opt(["Tout", "Avertissements et erreurs", "Erreurs", "Sélection seulement"])
+	con_filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	con_filter.item_selected.connect(func(_i: int) -> void: _con_sig = "")
 	ch.add_child(con_filter)
 	var cp := UiTheme.panel(Color("101216"), 6)
 	cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cv.add_child(cp)
+	cp.size_flags_stretch_ratio = 1.6
+	side.add_child(cp)
 	console = RichTextLabel.new()
 	console.bbcode_enabled = true
 	console.scroll_following = true

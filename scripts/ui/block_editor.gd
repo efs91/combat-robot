@@ -19,6 +19,8 @@ var palette_panel: PanelContainer
 var palette_scroll: ScrollContainer
 var palette_box: VBoxContainer
 var palette_cats: HFlowContainer
+var _cats_side: VBoxContainer     # mode strategie : categories en colonne (beaucoup de categories)
+var _cats_side_scroll: ScrollContainer
 var level_select: OptionButton
 var ws_panel: PanelContainer
 var ws_scroll: ScrollContainer
@@ -61,11 +63,11 @@ func _ready() -> void:
 	_build_workspace()
 	var cfg := ConfigFile.new()
 	if cfg.load("user://ecran.cfg") == OK:
-		_split.split_offset = int(cfg.get_value("editeur", "palette", 0))
+		_split.split_offset = int(cfg.get_value("editeur", _split_key(), 0))
 	_split.drag_ended.connect(func() -> void:
 		var c := ConfigFile.new()
 		c.load("user://ecran.cfg")
-		c.set_value("editeur", "palette", _split.split_offset)
+		c.set_value("editeur", _split_key(), _split.split_offset)
 		c.save("user://ecran.cfg"))
 	_overlay = Control.new()
 	_overlay.top_level = true
@@ -174,10 +176,22 @@ func _build_palette() -> void:
 	palette_cats.add_theme_constant_override("h_separation", 4)
 	palette_cats.add_theme_constant_override("v_separation", 4)
 	v.add_child(palette_cats)
+	var ph := UiTheme.hbox(4)
+	ph.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(ph)
+	_cats_side_scroll = ScrollContainer.new()
+	_cats_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_cats_side_scroll.custom_minimum_size.x = 104
+	_cats_side_scroll.visible = false
+	ph.add_child(_cats_side_scroll)
+	_cats_side = UiTheme.vbox(3)
+	_cats_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cats_side_scroll.add_child(_cats_side)
 	palette_scroll = ScrollContainer.new()
 	palette_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	palette_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(palette_scroll)
+	ph.add_child(palette_scroll)
 	palette_box = UiTheme.vbox(6)
 	palette_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	palette_scroll.add_child(palette_box)
@@ -205,10 +219,20 @@ func set_level(l: String, by_user: bool = false) -> void:
 
 
 ## Mode de la carte choisie : la palette ne montre que les blocs utiles ici.
+func _split_key() -> String:
+	return "palette_rts" if mode == "rts" else "palette"
+
+
 func set_mode(m: String) -> void:
 	if m == mode:
 		return
 	mode = m
+	if _split != null:
+		var cfg := ConfigFile.new()
+		cfg.load("user://ecran.cfg")
+		_split.split_offset = int(cfg.get_value("editeur", _split_key(), 0))
+	if palette_panel != null:
+		palette_panel.custom_minimum_size.x = 340 if mode == "rts" else 150
 	if palette_box != null:
 		_fill_palette()
 		_render()
@@ -228,6 +252,11 @@ func _palette_entries(cid: String) -> Array:
 func _fill_palette() -> void:
 	for ch in palette_cats.get_children():
 		ch.queue_free()
+	for ch in _cats_side.get_children():
+		ch.queue_free()
+	var side := mode == "rts"
+	palette_cats.visible = not side
+	_cats_side_scroll.visible = side
 	for ch in palette_box.get_children():
 		ch.queue_free()
 	_cat_headers.clear()
@@ -237,8 +266,14 @@ func _fill_palette() -> void:
 		if not cats_on.has(cid) or _palette_entries(cid).is_empty():
 			continue
 		var cb := UiTheme.button(c["name"], func() -> void: _scroll_palette_to(cid), Color.html(c["color"]))
-		cb.add_theme_font_size_override("font_size", 13)
-		palette_cats.add_child(cb)
+		cb.add_theme_font_size_override("font_size", 12 if side else 13)
+		if side:
+			cb.clip_text = true
+			cb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			cb.tooltip_text = str(c["name"])
+			_cats_side.add_child(cb)
+		else:
+			palette_cats.add_child(cb)
 	for c in BlockDefs.CATEGORIES:
 		var cid: String = c["id"]
 		if not cats_on.has(cid) or _palette_entries(cid).is_empty():
