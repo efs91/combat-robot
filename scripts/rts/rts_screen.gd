@@ -415,6 +415,25 @@ func _g_prog(scope: String, key: String) -> Array:
 	return sim.vm.get_program(pid, scope, key)
 
 
+## Tous les programmes du joueur sauf celui-ci (scope, key).
+func _g_all_progs(skip_scope: String, skip_key: String) -> Array:
+	var all: Dictionary = {}
+	if remote:
+		all = Net.rts.get("progs", {})
+	elif not sim.pl(pid).is_empty():
+		all = sim.pl(pid)["programs"]
+	var out: Array = []
+	if skip_scope != "global" and all.get("global") is Array:
+		out.append(all["global"])
+	for sc in ["family", "group", "ent"]:
+		var d: Variant = all.get(sc, {})
+		if d is Dictionary:
+			for k in d:
+				if not (sc == skip_scope and str(k) == skip_key) and d[k] is Array:
+					out.append(d[k])
+	return out
+
+
 ## Numeros des unites / batiments qui ont un programme individuel.
 func _g_ent_prog_ids() -> Array:
 	if remote:
@@ -1984,6 +2003,19 @@ func _load_scope() -> void:
 	var s: Array = _scopes[_scope_i]
 	editor.set_scope_ctx(_scope_ctx(s))
 	editor.group_names = (_vd.get("me", {}).get("groups", {}) as Dictionary).keys()
+	# variables / listes communes declarees dans les autres programmes
+	var sv: Array = []
+	var sl: Array = []
+	for other in _g_all_progs(str(s[0]), str(s[1])):
+		var sp := BlockDefs.shared_split(other)
+		for n in sp[0]:
+			if not sv.has(n):
+				sv.append(n)
+		for n in sp[1]:
+			if not sl.has(n):
+				sl.append(n)
+	editor.shared_vars = sv
+	editor.shared_lists = sl
 	var prog := _g_prog(str(s[0]), str(s[1]))
 	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
 	_con_sig = ""

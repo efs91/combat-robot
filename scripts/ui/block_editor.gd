@@ -13,6 +13,26 @@ const BODY_ARM := 14       # largeur du bras gauche des blocs en C
 var program: Array = []
 ## Mode strategie : groupes existants de la civilisation (rempli par l'ecran RTS).
 var group_names: Array = []
+## Mode strategie : variables / listes communes creees dans les AUTRES programmes.
+var shared_vars: Array = []
+var shared_lists: Array = []
+
+
+## Variables de ce programme + variables communes des autres programmes.
+func _my_vars() -> Array:
+	var out := BlockDefs.user_vars(program)
+	for n in shared_vars:
+		if not out.has(n):
+			out.append(n)
+	return out
+
+
+func _my_lists() -> Array:
+	var out := BlockDefs.user_lists(program)
+	for n in shared_lists:
+		if not out.has(n):
+			out.append(n)
+	return out
 var read_only := false
 var level := "dev"            # "dev" ou "auto" (categories de la palette)
 var scope_ctx: Array = []     # mode strategie : contextes du programme (global, unit, gatherer, worker, building)
@@ -136,7 +156,7 @@ func _hist_restore() -> void:
 	_press = {}
 	program = BlockDefs.sanitize(JSON.parse_string(_hist[_hist_i]))
 	set_level(BlockDefs.level_of(program))
-	_last_vars = BlockDefs.user_vars(program) + BlockDefs.user_lists(program)
+	_last_vars = _my_vars() + _my_lists()
 	_fill_palette()
 	_render()
 	program_changed.emit()
@@ -301,7 +321,7 @@ func _fill_palette() -> void:
 			nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			nb.disabled = read_only
 			palette_box.add_child(nb)
-			var vars: Array = BlockDefs.user_vars(program)
+			var vars: Array = _my_vars()
 			for n in BlockDefs.BUILTIN_VARS:
 				if BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode):
 					vars.append(n)
@@ -330,7 +350,7 @@ func _fill_palette() -> void:
 			lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			lb.disabled = read_only
 			palette_box.add_child(lb)
-			var lists: Array = BlockDefs.user_lists(program)
+			var lists: Array = _my_lists()
 			for n in BlockDefs.BUILTIN_LISTS:
 				if BlockDefs.value_ok(BlockDefs.LIST_MODES, n, mode):
 					lists.append(n)
@@ -559,7 +579,7 @@ func _num_input(p: Dictionary, key: String, interactive: bool) -> Control:
 
 ## Liste des variables (comme Scratch). with_builtin : ajoute vie, sac, bois, x, y...
 func _var_option(p: Dictionary, key: String) -> OptionButton:
-	var names: Array = BlockDefs.user_vars(program)
+	var names: Array = _my_vars()
 	var cur := str(p[key]).strip_edges()
 	if cur.to_lower() == "energie":
 		cur = "énergie"
@@ -673,7 +693,7 @@ func _list_option(p: Dictionary, key: String, with_builtin: bool, interactive: b
 	var cur := str(p[key]).strip_edges()
 	if not interactive:
 		return _block_label(cur)
-	var names: Array = BlockDefs.user_lists(program)
+	var names: Array = _my_lists()
 	if with_builtin:
 		for n in BlockDefs.BUILTIN_LISTS:
 			if BlockDefs.value_ok(BlockDefs.LIST_MODES, n, mode):
@@ -879,7 +899,12 @@ func _zone_option(n: Dictionary, interactive: bool, dirs_only: bool = false) -> 
 func _var_row_extras(row: Control, w: Control, n: String, is_list: bool) -> void:
 	var mine: Array = BlockDefs.user_lists(program) if is_list else BlockDefs.user_vars(program)
 	if not mine.has(n):
-		return   # variable du jeu (vie, x...) : ni renommer ni supprimer
+		if (shared_lists if is_list else shared_vars).has(n):
+			var ftag := UiTheme.label("commune", 11, Color("8be9a8"))
+			ftag.tooltip_text = "Commune à toute la civilisation (créée dans un autre programme)"
+			row.add_child(ftag)
+			w.tooltip_text = "Créée dans un autre programme : on la renomme ou la supprime là-bas."
+		return   # variable du jeu (vie, x...) ou d'un autre programme : ni renommer ni supprimer
 	var shared := mode == "rts" and BlockDefs.shared_names(program).has(n)
 	if shared:
 		var tag := UiTheme.label("commune", 11, Color("8be9a8"))
@@ -1133,7 +1158,7 @@ func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Contr
 func set_program(p: Array) -> void:
 	program = p if BlockDefs.is_stacks(p) else BlockDefs.sanitize(p)
 	set_level(BlockDefs.level_of(program))
-	var vars := BlockDefs.user_vars(program) + BlockDefs.user_lists(program)
+	var vars := _my_vars() + _my_lists()
 	if palette_box != null and vars != _last_vars:
 		_fill_palette()
 	_last_vars = vars

@@ -1122,6 +1122,21 @@ static func shared_names(prog: Array) -> Array:
 	return []
 
 
+## Noms communs d'un programme, separes : [variables, listes].
+static func shared_split(prog: Array) -> Array:
+	var vs: Array = []
+	var ls: Array = []
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			var lists: Array = st.get("ls", [])
+			for n in st.get("sh", []):
+				if lists.has(n):
+					ls.append(n)
+				else:
+					vs.append(n)
+	return [vs, ls]
+
+
 static func add_var(prog: Array, name: String) -> String:
 	var t := clean_var_name(name)
 	if t == "":
