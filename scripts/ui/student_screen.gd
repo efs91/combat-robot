@@ -103,8 +103,7 @@ func _show_end_menu(mid: int) -> void:
 		_end_title.text = "Bravo ! Arrivé en %.2f s" % time
 	else:
 		_end_title.text = "Pas encore arrivé... Essaie encore !"
-	var index := -1 if _campaign == null else _campaign.courses.find(_campaign_map)
-	_end_next.visible = index >= 0 and index + 1 < _campaign.courses.size() and _campaign.best_time(_campaign_map) >= 0.0
+	_end_next.visible = _next_course() != ""
 	_end_menu.visible = true
 
 
@@ -368,10 +367,23 @@ func _refresh_campaign() -> void:
 	btn_next.visible = index >= 0 and index + 1 < _campaign.courses.size() and _campaign.best_time(_campaign_map) >= 0.0
 
 
+## Course qui suit la carte choisie ("" s'il n'y en a pas, ou si la course
+## n'est pas encore reussie en solo).
+func _next_course() -> String:
+	var courses := Maps.course_ids()
+	var cur := _campaign_map if _campaign != null else _map_ids[map_select.selected]
+	var index := courses.find(cur)
+	if index < 0 or index + 1 >= courses.size():
+		return ""
+	if _campaign != null and _campaign.best_time(cur) < 0.0:
+		return ""
+	return courses[index + 1]
+
+
 func _advance_campaign() -> void:
-	var index := _campaign.courses.find(_campaign_map) + 1
-	if index > 0 and index < _campaign.courses.size() and _campaign.best_time(_campaign_map) >= 0.0:
-		var next := _map_ids.find(_campaign.courses[index])
+	var id := _next_course()
+	if id != "":
+		var next := _map_ids.find(id)
 		map_select.select(next)
 		_select_map(next)
 
