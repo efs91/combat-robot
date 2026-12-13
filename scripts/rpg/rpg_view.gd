@@ -1,0 +1,516 @@
+class_name RpgView
+extends Control
+## Dessin du monde du mode Jeu de role (vue de dessus). Ne connait que la vue envoyee par le monde
+## (rows compactes) et le terrain par secteurs. La camera suit le Gloupon du joueur.
+## Graphismes provisoires dessines par le code : si une image existe dans res://assets/rpg/...,
+## elle est utilisee a la place (voir docs/RPG_CONCEPTION.md, fiche des images).
+
+signal clicked_ground(p: Vector2)
+signal clicked_ent(id: int, kind: String)
+signal hovered(id: int)
+
+const GLOUPON := preload("res://assets/sprites/gloupon.png")
+const CELL := 192.0
+const TCOL := {0: Color("7cc35a"), 1: Color("3f8f3a"), 2: Color("3d8fd6"), 3: Color("d8b679"), 4: Color("c9c2b3"),
+	5: Color("8a7a6a"), 6: Color("86c95f"), 7: Color("ecd9a0")}
+const ROW_KIND := 1
+
+var tile := 32
+var sector := 32
+var w := 192
+var h := 192
+var terr := PackedByteArray()      # cases connues (255 = pas encore chargee)
+var cam := Vector2.ZERO
+var zoom := 1.0
+var rows: Array = []
+var by_id := {}
+var me_id := 0
+var target_id := 0
+var hover_id := 0
+var fx_seen := {}
+var floating: Array = []           # [pos, texte, couleur, age]
+var _disp := {}                    # id -> position affichee (lissage)
+var _t := 0.0
+var _textures := {}
+var font: Font
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
+	font = ThemeDB.fallback_font
+
+
+func setup(p_w: int, p_h: int, p_tile: int, p_sector: int) -> void:
+	w = p_w
+	h = p_h
+	tile = p_tile
+	sector = p_sector
+	terr.resize(w * h)
+	terr.fill(255)
+
+
+## Recoit le terrain d'un secteur (sx, sy) : sector * sector octets.
+func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
+	for y in sector:
+		for x in sector:
+			var gx := sx * sector + x
+			var gy := sy * sector + y
+			if gx < w and gy < h and y * sector + x < data.size():
+				terr[gy * w + gx] = data[y * sector + x]
+
+
+func has_sector(sx: int, sy: int) -> bool:
+	var gx := mini(sx * sector, w - 1)
+	var gy := mini(sy * sector, h - 1)
+	return terr[gy * w + gx] != 255
+
+
+## Secteurs manquants autour d'une position (pour les demander au monde).
+func missing_sectors(p: Vector2, ring := 1) -> Array:
+	var out: Array = []
+	var sx := int(p.x / tile) / sector
+	var sy := int(p.y / tile) / sector
+	var sw := (w + sector - 1) / sector
+	var sh := (h + sector - 1) / sector
+	for dy in range(-ring, ring + 1):
+		for dx in range(-ring, ring + 1):
+			var q := Vector2i(sx + dx, sy + dy)
+			if q.x >= 0 and q.y >= 0 and q.x < sw and q.y < sh and not has_sector(q.x, q.y):
+				out.append(q)
+	return out
+
+
+func set_view(v: Dictionary) -> void:
+	rows = v.get("e", [])
+	me_id = int(v.get("me", 0))
+	by_id = {}
+	for r in rows:
+		by_id[int(r[0])] = r
+	for f in v.get("fx", []):
+		var fid := int(f["id"])
+		if fx_seen.has(fid):
+			continue
+		fx_seen[fid] = _t
+		floating.append([Vector2(float(f["x"]), float(f["y"])), str(f["txt"]), _fx_color(str(f["k"])), 0.0,
+			str(f["k"]) in ["crit", "level"]])
+	if fx_seen.size() > 400:
+		for k in fx_seen.keys():
+			if _t - float(fx_seen[k]) > 5.0:
+				fx_seen.erase(k)
+	queue_redraw()
+
+
+func _fx_color(k: String) -> Color:
+	match k:
+		"hurt": return Color("ff5252")
+		"crit": return Color("ffd740")
+		"heal": return Color("69f0ae")
+		"mana": return Color("40c4ff")
+		"xp": return Color("e1bee7")
+		"level": return Color("ffeb3b")
+		"gold": return Color("ffd54f")
+		"miss": return Color("cfd8dc")
+		"item": return Color("ffffff")
+	return Color.WHITE
+
+
+func row(id: int) -> Array:
+	return by_id.get(id, [])
+
+
+func me_pos() -> Vector2:
+	var r := row(me_id)
+	return Vector2(float(r[3]), float(r[4])) if not r.is_empty() else cam
+
+
+func to_screen(p: Vector2) -> Vector2:
+	return (p - cam) * zoom + size / 2.0
+
+
+func to_world(s: Vector2) -> Vector2:
+	return (s - size / 2.0) / zoom + cam
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	for r in rows:
+		var id := int(r[0])
+		var p := Vector2(float(r[3]), float(r[4]))
+		var d: Vector2 = _disp.get(id, p)
+		_disp[id] = p if d.distance_to(p) > 200.0 else d.lerp(p, minf(1.0, delta * 12.0))
+	if _disp.size() > rows.size() * 2 + 50:
+		var keep := {}
+		for r in rows:
+			keep[int(r[0])] = _disp[int(r[0])]
+		_disp = keep
+	cam = cam.lerp(_disp.get(me_id, me_pos()), minf(1.0, delta * 8.0)) if me_id != 0 else cam
+	var i := 0
+	while i < floating.size():
+		floating[i][3] = float(floating[i][3]) + delta
+		if float(floating[i][3]) > 1.3:
+			floating.remove_at(i)
+		else:
+			i += 1
+	queue_redraw()
+
+
+func _pos(r: Array) -> Vector2:
+	return _disp.get(int(r[0]), Vector2(float(r[3]), float(r[4])))
+
+
+# ------------------------------------------------------------ entrees
+
+func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion:
+		var id := _pick(ev.position)
+		if id != hover_id:
+			hover_id = id
+			hovered.emit(id)
+	elif ev is InputEventMouseButton and ev.pressed:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom = clampf(zoom * 1.1, 0.5, 2.0)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom = clampf(zoom / 1.1, 0.5, 2.0)
+		elif mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT:
+			var id := _pick(mb.position)
+			if id != 0 and id != me_id:
+				clicked_ent.emit(id, str(row(id)[ROW_KIND]))
+			else:
+				clicked_ground.emit(to_world(mb.position))
+		accept_event()
+
+
+func _pick(s: Vector2) -> int:
+	var wp := to_world(s)
+	var best := 0
+	var bd := 34.0 / zoom * zoom
+	for r in rows:
+		var p := _pos(r)
+		var k := str(r[1])
+		var c := p + (Vector2(0, -18) if k != "drop" else Vector2.ZERO)
+		var rad := 30.0 * _size_of(r) if k != "drop" else 18.0
+		var d := c.distance_to(wp)
+		if d < rad and d < bd:
+			bd = d
+			best = int(r[0])
+	return best
+
+
+func _size_of(r: Array) -> float:
+	if str(r[1]) != "mob":
+		return 1.0
+	return float(RpgData.section("variantes").get(str(r[13]), {}).get("taille", 1.0))
+
+
+# ------------------------------------------------------------ dessin
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("1b2430"))
+	_draw_terrain()
+	var sorted := rows.duplicate()
+	sorted.sort_custom(func(a: Array, b: Array) -> bool:
+		var ka := 0 if str(a[1]) == "drop" else 1
+		var kb := 0 if str(b[1]) == "drop" else 1
+		if ka != kb:
+			return ka < kb
+		return float(a[4]) < float(b[4]))
+	for r in sorted:
+		match str(r[1]):
+			"drop": _draw_drop(r)
+			"mob": _draw_mob(r)
+			"npc": _draw_npc(r)
+			"pc": _draw_pc(r)
+	for r in sorted:
+		_draw_overhead(r)
+	for f in floating:
+		var age := float(f[3])
+		var p := to_screen(f[0]) + Vector2(0, -age * 40.0)
+		var col: Color = f[2]
+		col.a = 1.0 - maxf(0.0, age - 0.8) / 0.5
+		var fs := 22 if f[4] else 16
+		_text_center(p, str(f[1]), fs, col)
+
+
+func _draw_terrain() -> void:
+	var tl := to_world(Vector2.ZERO)
+	var br := to_world(size)
+	var x0 := clampi(int(tl.x / tile) - 1, 0, w - 1)
+	var y0 := clampi(int(tl.y / tile) - 1, 0, h - 1)
+	var x1 := clampi(int(br.x / tile) + 1, 0, w - 1)
+	var y1 := clampi(int(br.y / tile) + 1, 0, h - 1)
+	var ts := tile * zoom
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var t := terr[y * w + x]
+			var p := to_screen(Vector2(x * tile, y * tile))
+			if t == 255:
+				draw_rect(Rect2(p, Vector2(ts + 1, ts + 1)), Color("0f141b"))
+				continue
+			var col: Color = TCOL.get(int(t), Color.MAGENTA)
+			if t == 0 or t == 6:
+				col = col.darkened(0.04 * float((x * 7 + y * 13) % 3))
+			draw_rect(Rect2(p, Vector2(ts + 1, ts + 1)), col)
+			match int(t):
+				2:
+					var wy := sin(_t * 2.0 + x * 0.7 + y * 0.3) * 3.0 * zoom
+					draw_line(p + Vector2(ts * 0.2, ts * 0.5 + wy), p + Vector2(ts * 0.6, ts * 0.5 + wy), Color(1, 1, 1, 0.35), 2.0)
+				5:
+					draw_rect(Rect2(p + Vector2(1, 1), Vector2(ts - 2, ts * 0.45)), Color("a08f7c"))
+				6:
+					var fc: Color = [Color("ff8a80"), Color("fff176"), Color("ea80fc")][(x + y) % 3]
+					draw_circle(p + Vector2(ts * 0.3, ts * 0.4), 2.5 * zoom, fc)
+					draw_circle(p + Vector2(ts * 0.7, ts * 0.7), 2.5 * zoom, fc)
+				4:
+					if (x + y) % 2 == 0:
+						draw_rect(Rect2(p, Vector2(ts, ts)), Color(1, 1, 1, 0.05))
+	# arbres (dessines apres pour deborder sur la case du dessus)
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			if terr[y * w + x] == 1:
+				var c := to_screen(Vector2((x + 0.5) * tile, (y + 0.5) * tile))
+				var r := ts * (0.55 + 0.08 * float((x * 31 + y * 17) % 3))
+				draw_circle(c + Vector2(0, ts * 0.25), r * 0.3, Color("5d4037"))
+				draw_circle(c + Vector2(0, -ts * 0.1), r, Color("2e7d32"))
+				draw_circle(c + Vector2(-r * 0.3, -ts * 0.25), r * 0.55, Color("43a047"))
+
+
+func _tex(path: String) -> Texture2D:
+	if not _textures.has(path):
+		_textures[path] = load(path) if ResourceLoader.exists(path) else null
+	return _textures[path]
+
+
+func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
+	var moving := int(r[8]) & 2 != 0
+	var attacking := int(r[8]) & 4 != 0
+	var dead := int(r[8]) & 1 != 0
+	var facing := float(r[9])
+	var row_i := 3
+	var col := int(_t * 5.0) % 4
+	if moving:
+		row_i = 0
+		col = int(_t * 10.0) % 8
+	if attacking:
+		row_i = 2
+		col = 3
+	var sz := 64.0 * zoom * scale_f
+	var mod := Color(1, 1, 1).lerp(tint, 0.35)
+	if dead:
+		mod = Color(0.6, 0.6, 0.6, 0.6)
+	var sp := to_screen(p)
+	draw_ellipse_shadow(sp, sz * 0.32)
+	draw_set_transform(sp, PI * 0.5 if dead else 0.0, Vector2(facing if facing != 0.0 else 1.0, 1.0))
+	draw_texture_rect_region(GLOUPON, Rect2(-sz / 2.0, -sz * 0.9, sz, sz), Rect2(col * CELL, row_i * CELL, CELL, CELL), mod)
+	draw_set_transform(Vector2.ZERO)
+
+
+func draw_ellipse_shadow(c: Vector2, rx: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 16:
+		var a := TAU * i / 16.0
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * rx * 0.35))
+	draw_colored_polygon(pts, Color(0, 0, 0, 0.22))
+
+
+func _draw_pc(r: Array) -> void:
+	var p := _pos(r)
+	if int(r[0]) == target_id or int(r[0]) == me_id:
+		_ring(to_screen(p), 22.0 * zoom, Color("69f0ae") if int(r[0]) == me_id else Color("ffd740"))
+	_draw_gloupon(p, r, Color.html(str(r[12])), 1.0)
+
+
+func _draw_npc(r: Array) -> void:
+	var p := _pos(r)
+	var tex := _tex("res://assets/rpg/pnj/%s.png" % str(r[2]))
+	if tex != null:
+		var sz := 64.0 * zoom
+		draw_texture_rect(tex, Rect2(to_screen(p) - Vector2(sz / 2, sz * 0.9), Vector2(sz, sz)), false)
+	else:
+		_draw_gloupon(p, r, Color("ffcc80"), 1.0)
+		# chapeau de PNJ
+		var c := to_screen(p) + Vector2(0, -50 * zoom)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 4) * zoom, c + Vector2(12, 4) * zoom, c + Vector2(0, -14) * zoom]),
+			Color("7e57c2"))
+
+
+func _draw_mob(r: Array) -> void:
+	var p := _pos(r)
+	var sp := to_screen(p)
+	var d := RpgData.monster(str(r[2]))
+	var s := _size_of(r)
+	var col := Color.html(str(r[12]))
+	var dead := int(r[8]) & 1 != 0
+	if dead:
+		col = col.darkened(0.5)
+		col.a = 0.45
+	if int(r[0]) == target_id:
+		_ring(sp, 24.0 * zoom * s, Color("ff5252"))
+	elif int(r[0]) == hover_id:
+		_ring(sp, 24.0 * zoom * s, Color(1, 1, 1, 0.6))
+	draw_ellipse_shadow(sp, 18.0 * zoom * s)
+	var tex := _tex("res://assets/rpg/monstres/%s.png" % str(r[2]))
+	var bounce := 0.0 if dead else absf(sin(_t * (9.0 if int(r[8]) & 2 else 3.0) + float(r[0]))) * 4.0 * zoom
+	if int(r[8]) & 4:
+		bounce += 6.0 * zoom
+	var z := zoom * s
+	if tex != null:
+		var sz := 56.0 * z
+		draw_texture_rect(tex, Rect2(sp - Vector2(sz / 2, sz * 0.9 + bounce), Vector2(sz, sz)), false, col if dead else Color.WHITE)
+		return
+	var c := sp + Vector2(0, -16 * z - bounce)
+	var eye := Color.WHITE if not dead else Color(1, 1, 1, 0.4)
+	var flip := float(r[9])
+	match str(d.get("forme", "goutte")):
+		"goutte":
+			draw_circle(c + Vector2(0, 4 * z), 15 * z, col)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -4) * z, c + Vector2(10, -4) * z, c + Vector2(0, -22) * z]), col)
+			draw_circle(c + Vector2(-5, -6) * z, 3 * z, col.lightened(0.4))
+		"boule_piquante":
+			for i in 10:
+				var a := TAU * i / 10.0 + _t * 0.5
+				draw_line(c, c + Vector2(cos(a), sin(a)) * 19 * z, col.darkened(0.3), 3 * z)
+			draw_circle(c, 13 * z, col)
+		"champignon":
+			draw_rect(Rect2(c + Vector2(-6, 0) * z, Vector2(12, 14) * z), Color("fff3e0"))
+			draw_circle(c + Vector2(0, -2 * z), 16 * z, col)
+			draw_circle(c + Vector2(-7, -8) * z, 3 * z, Color.WHITE)
+			draw_circle(c + Vector2(6, -5) * z, 2.5 * z, Color.WHITE)
+		"insecte":
+			draw_circle(c + Vector2(-8, -10) * z, 8 * z, Color(1, 1, 1, 0.6))
+			draw_circle(c + Vector2(8, -10) * z, 8 * z, Color(1, 1, 1, 0.6))
+			draw_circle(c, 11 * z, col)
+			draw_line(c + Vector2(-9, -2) * z, c + Vector2(9, -2) * z, Color("3e2723"), 3 * z)
+			draw_line(c + Vector2(-9, 5) * z, c + Vector2(9, 5) * z, Color("3e2723"), 3 * z)
+		"loup":
+			draw_rect(Rect2(c + Vector2(-14, -6) * z, Vector2(28, 16) * z), col)
+			draw_circle(c + Vector2(14 * flip, -8) * z, 9 * z, col)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(10 * flip, -14) * z, c + Vector2(16 * flip, -14) * z,
+				c + Vector2(13 * flip, -24) * z]), col.darkened(0.2))
+		"crapaud":
+			draw_circle(c + Vector2(0, 4) * z, 16 * z, col)
+			draw_circle(c + Vector2(-8, -10) * z, 6 * z, col)
+			draw_circle(c + Vector2(8, -10) * z, 6 * z, col)
+		"souche":
+			draw_rect(Rect2(c + Vector2(-14, -14) * z, Vector2(28, 30) * z), col)
+			draw_rect(Rect2(c + Vector2(-16, -18) * z, Vector2(32, 6) * z), col.lightened(0.2))
+			draw_line(c + Vector2(-14, 16) * z, c + Vector2(-20, 20) * z, col, 4 * z)
+			draw_line(c + Vector2(14, 16) * z, c + Vector2(20, 20) * z, col, 4 * z)
+		_:
+			draw_circle(c, 15 * z, col)
+	if not dead:
+		draw_circle(c + Vector2(-5 + 2 * flip, -4) * z, 3.5 * z, eye)
+		draw_circle(c + Vector2(5 + 2 * flip, -4) * z, 3.5 * z, eye)
+		draw_circle(c + Vector2(-5 + 3 * flip, -4) * z, 1.6 * z, Color.BLACK)
+		draw_circle(c + Vector2(5 + 3 * flip, -4) * z, 1.6 * z, Color.BLACK)
+	if str(r[13]) == "unique":
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -24) * z, c + Vector2(-6, -34) * z, c + Vector2(0, -26) * z,
+			c + Vector2(6, -34) * z, c + Vector2(10, -24) * z]), Color("ffd740"))
+
+
+func _draw_drop(r: Array) -> void:
+	var sp := to_screen(_pos(r))
+	var id := str(r[2])
+	var mine := int(r[8]) & 8 != 0
+	var a := 1.0 if mine else 0.5
+	var bob := sin(_t * 3.0 + float(r[0])) * 2.0
+	if int(r[0]) == hover_id:
+		_ring(sp, 14.0 * zoom, Color(1, 1, 1, 0.7))
+	var tex := _tex("res://assets/rpg/objets/%s.png" % id)
+	if tex != null:
+		var sz := 28.0 * zoom
+		draw_texture_rect(tex, Rect2(sp - Vector2(sz / 2, sz / 2 + bob), Vector2(sz, sz)), false, Color(1, 1, 1, a))
+		return
+	var d := RpgData.item(id)
+	var rar := RpgData.rarity(int(r[14]))
+	match "or" if id == "or" else str(d.get("type", "")):
+		"or":
+			for i in 3:
+				draw_circle(sp + Vector2(-5 + i * 5, -i * 3 + bob), 5 * zoom, Color("ffca28", a))
+				draw_arc(sp + Vector2(-5 + i * 5, -i * 3 + bob), 5 * zoom, 0, TAU, 12, Color("ff8f00", a), 1.0)
+		"potion":
+			var pc := Color("e53935", a) if str(d.get("effet", "")) == "vie" else Color("1e88e5", a)
+			draw_circle(sp + Vector2(0, 2 + bob), 7 * zoom, pc)
+			draw_rect(Rect2(sp + Vector2(-2.5, -9 + bob), Vector2(5, 6) * zoom), Color("eeeeee", a))
+		"arme", "armure", "bijou":
+			var rc := Color.html(str(rar.get("couleur", "#e0e0e0")))
+			rc.a = a
+			draw_rect(Rect2(sp + Vector2(-8, -8 + bob), Vector2(16, 16) * zoom), Color("5d4037", a))
+			draw_rect(Rect2(sp + Vector2(-8, -8 + bob), Vector2(16, 16) * zoom), rc, false, 2.0)
+			draw_line(sp + Vector2(-5, 5 + bob), sp + Vector2(5, -5 + bob), Color("cfd8dc", a), 3.0)
+		_:
+			draw_circle(sp + Vector2(0, bob), 7 * zoom, Color("8d6e63", a))
+			draw_circle(sp + Vector2(-2, -2 + bob), 2.5 * zoom, Color("d7ccc8", a))
+
+
+func _ring(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 25:
+		var a := TAU * i / 24.0
+		pts.append(c + Vector2(cos(a) * r, sin(a) * r * 0.45))
+	draw_polyline(pts, col, 2.0)
+
+
+func _draw_overhead(r: Array) -> void:
+	var k := str(r[1])
+	var sp := to_screen(_pos(r))
+	var s := _size_of(r)
+	var top := sp + Vector2(0, (-62.0 if k != "mob" else -44.0 * s) * zoom)
+	if k == "drop":
+		if int(r[0]) == hover_id:
+			_text_center(sp + Vector2(0, -16), str(r[11]), 13, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))
+		return
+	var dead := int(r[8]) & 1 != 0
+	var name_col := Color.WHITE
+	if k == "mob":
+		var lvl := int(r[7])
+		name_col = Color("ffccbc") if str(r[13]) == "normal" else Color("ffd740")
+		var show := int(r[0]) == hover_id or int(r[0]) == target_id or float(r[5]) < float(r[6])
+		if show and not dead:
+			_bar(top + Vector2(0, 8), 44.0 * s, float(r[5]) / maxf(1.0, float(r[6])), Color("e53935"))
+			_text_center(top - Vector2(0, 4), "%s  niv. %d" % [str(r[11]), lvl], 13, name_col)
+	elif k == "npc":
+		_text_center(top, str(r[11]), 14, Color("ffe082"))
+	else:
+		_text_center(top, str(r[11]), 14, Color("b9f6ca") if int(r[0]) == me_id else Color.WHITE)
+		if not dead:
+			_bar(top + Vector2(0, 6), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("43a047"))
+	var say := str(r[10])
+	if say != "":
+		_bubble(top + Vector2(0, -20), say)
+
+
+func _bar(c: Vector2, wpx: float, f: float, col: Color) -> void:
+	var r := Rect2(c - Vector2(wpx / 2.0, 0), Vector2(wpx, 5))
+	draw_rect(r, Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(r.position, Vector2(wpx * clampf(f, 0.0, 1.0), 5)), col)
+
+
+func _text_center(p: Vector2, txt: String, fs: int, col: Color) -> void:
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string_outline(font, p - Vector2(tw / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, col.a * 0.85))
+	draw_string(font, p - Vector2(tw / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+func _bubble(p: Vector2, txt: String) -> void:
+	var fs := 13
+	var maxw := 220.0
+	var lines := font.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, fs)
+	var bw := minf(maxw, lines.x) + 14.0
+	var bh := lines.y + 8.0
+	var r := Rect2(p - Vector2(bw / 2.0, bh), Vector2(bw, bh))
+	draw_rect(r, Color(1, 1, 1, 0.93))
+	draw_rect(r, Color(0.2, 0.2, 0.2), false, 1.0)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 0), p + Vector2(5, 0), p + Vector2(0, 6)]), Color(1, 1, 1, 0.93))
+	draw_multiline_string(font, r.position + Vector2(7, fs + 2), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, fs, -1, Color(0.1, 0.1, 0.1))
+
+
+## Petite carte du monde (pour la mini-carte) : une couleur par case.
+func minimap_image() -> Image:
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	for y in h:
+		for x in w:
+			var t := terr[y * w + x]
+			img.set_pixel(x, y, Color("0f141b") if t == 255 else TCOL.get(int(t), Color.MAGENTA))
+	return img

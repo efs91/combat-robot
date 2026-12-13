@@ -3,7 +3,7 @@ extends Control
 ## Choix du mode de jeu : Simple (course), Combat, Strategie.
 ## Utilise par le menu principal (cartes) et par l'ecran eleve (ecran plein).
 
-signal chosen(mode: String)   # "race", "combat" ou "rts"
+signal chosen(mode: String)   # "race", "combat", "rts" ou "rpg"
 signal back
 
 var title_text := "Choisis ton mode de jeu"
@@ -23,7 +23,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var p := UiTheme.panel(UiTheme.PANEL, 24)
-	p.custom_minimum_size.x = 980
+	p.custom_minimum_size.x = 1100
 	center.add_child(p)
 	var v := UiTheme.vbox(14)
 	p.add_child(v)
@@ -48,6 +48,13 @@ static func cards_row(cb: Callable) -> HBoxContainer:
 		mecha, UiTheme.BAD, cb.bind("combat")))
 	cards.add_child(card("Stratégie", "Récolte, construis, découvre\net programme toute une civilisation.",
 		RtsArt.texture("buildings", "hotel_de_ville"), UiTheme.ACCENT, cb.bind("rts")))
+	var hero := AtlasTexture.new()
+	hero.atlas = load("res://assets/sprites/gloupon.png")
+	hero.region = Rect2(0, 576, 192, 192)
+	cards.add_child(card("Jeu de rôle", "Explore le monde des Gloupons,
+bats des monstres et programme
+ton héros.",
+		hero, Color("ab47bc"), cb.bind("rpg")))
 	return cards
 
 
@@ -55,7 +62,7 @@ static func cards_row(cb: Callable) -> HBoxContainer:
 static func card(title: String, desc: String, art: Texture2D, col: Color, cb: Callable) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(300, 250)
+	b.custom_minimum_size = Vector2(230, 250)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_stylebox_override("normal", UiTheme.box(col.darkened(0.55), 14, 10, col.darkened(0.2)))

@@ -1,0 +1,935 @@
+class_name RpgScreen
+extends Control
+## Ecran du mode Jeu de role : choix / creation du Gloupon, puis interface de jeu (barres, sac,
+## equipement, marchands, quetes, programmes, mini-carte, console).
+## Solo : le monde tourne ici (RpgWorld) et se sauvegarde dans user://rpg/solo.
+## En ligne : le monde tourne sur le serveur (Net) ; on n'envoie que des commandes.
+
+signal quit_requested
+
+const COLORS := ["#4fc3f7", "#81c784", "#ffb74d", "#e57373", "#ba68c8", "#fff176", "#f06292", "#a1887f"]
+const NEAR_NPC := 110.0
+
+var remote := false
+var account := "solo"
+var world: RpgWorld = null
+var store: RpgStore = null
+var cid := ""
+var _vd: Dictionary = {}
+var _me: Dictionary = {}
+var _acc := 0.0
+var _ui_t := 0.0
+var _log_since := 0
+var _skip_confirm := false
+var _npc := ""                      # PNJ dont la fenetre est ouverte
+var _npc_id := 0
+var _pending_cmd: Dictionary = {}
+var _inv_sig := ""
+var _mini_dirty := true
+
+var select_root: Control
+var game_root: Control
+var view: RpgView
+var name_lbl: Label
+var hp_bar: ProgressBar
+var mp_bar: ProgressBar
+var xp_bar: ProgressBar
+var hp_lbl: Label
+var mp_lbl: Label
+var xp_lbl: Label
+var gold_lbl: Label
+var sp_lbl: Label
+var target_box: PanelContainer
+var target_lbl: Label
+var target_bar: ProgressBar
+var console: RichTextLabel
+var quick: HBoxContainer
+var revive_btn: Button
+var prog_btn: Button
+var mini: TextureRect
+var mini_dot: Control
+var win_char: PanelContainer
+var win_quests: PanelContainer
+var win_npc: PanelContainer
+var win_prog: Control
+var inv_grid: GridContainer
+var eq_grid: GridContainer
+var stats_box: VBoxContainer
+var quests_box: VBoxContainer
+var npc_box: VBoxContainer
+var editor: BlockEditor
+var prog_state: Label
+var dbg_box: HBoxContainer
+var confirm: ConfirmationDialog
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = UiTheme.get_theme()
+	var bg := ColorRect.new()
+	bg.color = UiTheme.BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	if not remote:
+		store = RpgStore.new("user://rpg/solo")
+	Sfx.music("music_rts")
+	_build_select()
+
+
+func _exit_tree() -> void:
+	if world != null and cid != "":
+		_flush_program()
+		world.leave(cid)
+	Sfx.music("music_menu")
+
+
+# ================================================================ choix du personnage
+
+func _build_select() -> void:
+	if select_root != null:
+		select_root.queue_free()
+	select_root = CenterContainer.new()
+	select_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(select_root)
+	var p := UiTheme.panel(UiTheme.PANEL, 22)
+	p.custom_minimum_size = Vector2(760, 0)
+	select_root.add_child(p)
+	var v := UiTheme.vbox(12)
+	p.add_child(v)
+	var t := UiTheme.label("Jeu de rôle : choisis ton Gloupon", 28, UiTheme.WARN)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var chars: Array = store.chars_of(account) if store != null else []
+	if chars.is_empty():
+		v.add_child(UiTheme.label("Tu n'as pas encore de Gloupon. Crée le premier !", 16, UiTheme.TEXT_DIM))
+	for c in chars:
+		var row := UiTheme.panel(UiTheme.PANEL_LIGHT, 8)
+		v.add_child(row)
+		var h := UiTheme.hbox(12)
+		row.add_child(h)
+		var pic := TextureRect.new()
+		pic.texture = load("res://assets/sprites/gloupon_portrait.png")
+		pic.custom_minimum_size = Vector2(56, 46)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.modulate = Color(1, 1, 1).lerp(Color.html(str(c.get("couleur", "#ffffff"))), 0.4)
+		h.add_child(pic)
+		var info := UiTheme.label("%s\nNiveau %d · %d or" % [c["nom"], int(c["niveau"]), int(c["or"])], 17)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(info)
+		var cc: Dictionary = c
+		h.add_child(UiTheme.button("Jouer", func() -> void: _start(cc), UiTheme.GOOD.darkened(0.2)))
+		h.add_child(UiTheme.button("Supprimer", func() -> void: _ask_delete(cc), UiTheme.BAD.darkened(0.4)))
+	v.add_child(HSeparator.new())
+	v.add_child(UiTheme.label("Nouveau Gloupon", 18, UiTheme.WARN))
+	var nh := UiTheme.hbox(10)
+	v.add_child(nh)
+	nh.add_child(UiTheme.label("Nom", 16))
+	var name_edit := LineEdit.new()
+	name_edit.max_length = 16
+	name_edit.placeholder_text = "Gloupy"
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nh.add_child(name_edit)
+	var ch := UiTheme.hbox(6)
+	v.add_child(ch)
+	ch.add_child(UiTheme.label("Couleur", 16))
+	var chosen := [COLORS[0]]
+	var swatches: Array = []
+	for col in COLORS:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(40, 34)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_stylebox_override("normal", UiTheme.box(Color.html(col), 8, 4))
+		b.add_theme_stylebox_override("hover", UiTheme.box(Color.html(col).lightened(0.2), 8, 4))
+		b.add_theme_stylebox_override("pressed", UiTheme.box(Color.html(col), 8, 4, Color.WHITE))
+		b.toggle_mode = true
+		b.button_pressed = col == COLORS[0]
+		swatches.append(b)
+		var cs: String = col
+		b.pressed.connect(func() -> void:
+			chosen[0] = cs
+			for s in swatches:
+				s.button_pressed = s == b)
+		ch.add_child(b)
+	var err := UiTheme.label("", 14, UiTheme.BAD)
+	v.add_child(err)
+	var bh := UiTheme.hbox(10)
+	v.add_child(bh)
+	bh.add_child(UiTheme.button("Créer et jouer", func() -> void:
+		var nm := name_edit.text.strip_edges()
+		if nm.length() < 2:
+			err.text = "Choisis un nom d'au moins 2 lettres."
+			return
+		var c := RpgWorld.new_character(store.new_id(), account, nm, str(chosen[0]), {})
+		store.add_char(c)
+		_start(c), UiTheme.GOOD))
+	bh.add_child(UiTheme.spacer())
+	bh.add_child(UiTheme.button("Retour", func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3)))
+
+
+func _ask_delete(c: Dictionary) -> void:
+	var d := ConfirmationDialog.new()
+	d.title = "Supprimer"
+	d.dialog_text = "Supprimer %s (niveau %d) ? On ne pourra pas revenir en arrière." % [c["nom"], int(c["niveau"])]
+	d.ok_button_text = "Supprimer"
+	d.cancel_button_text = "Annuler"
+	add_child(d)
+	d.confirmed.connect(func() -> void:
+		store.delete_char(account, str(c["id"]))
+		_build_select())
+	d.popup_centered()
+
+
+# ================================================================ lancement
+
+func _start(c: Dictionary) -> void:
+	cid = str(c["id"])
+	select_root.queue_free()
+	select_root = null
+	if not remote:
+		world = RpgWorld.new()
+		world.vm = RpgVM.new(world)
+		world.store = store
+		world.setup()
+		world.join(c)
+	_build_game()
+	view.setup(world.w, world.h, world.tile, world.sector)
+	_refresh()
+	_load_sectors()
+
+
+func _send(cmd: Dictionary) -> String:
+	if world != null:
+		var err := world.command(cid, cmd)
+		if err != "":
+			Sfx.play("ui_error", -8.0)
+		return err
+	return ""
+
+
+## Ordre de la souris : si un programme tourne, on demande d'abord (il reprendra apres l'action).
+func _order(cmd: Dictionary) -> void:
+	if bool(_me.get("prog", false)) and not _skip_confirm and str(_me.get("control", "libre")) == "libre":
+		_pending_cmd = cmd
+		confirm.popup_centered()
+		return
+	_send(cmd)
+
+
+func _process(delta: float) -> void:
+	if world == null or game_root == null:
+		return
+	_acc += delta
+	var steps := 0
+	while _acc >= RpgWorld.DT and steps < 5:
+		world.step()
+		_acc -= RpgWorld.DT
+		steps += 1
+	if steps >= 5:
+		_acc = 0.0
+	_ui_t -= delta
+	if _ui_t <= 0.0:
+		_ui_t = 0.1
+		_refresh()
+
+
+func _refresh() -> void:
+	if world == null:
+		return
+	_vd = world.view(cid, _log_since)
+	if _vd.is_empty():
+		return
+	_me = _vd["c"]
+	view.set_view(_vd)
+	_load_sectors()
+	_update_hud()
+	for m in _vd.get("log", []):
+		_log_since = maxi(_log_since, int(m[0]))
+		if str(m[2]) == "event":
+			_on_event(m[4])
+		else:
+			_print(str(m[1]), str(m[2]))
+	for f in _vd.get("fx", []):
+		if not view.fx_seen.has(int(f["id"])) or float(view.fx_seen[int(f["id"])]) == view._t:
+			match str(f["k"]):
+				"hit", "crit": Sfx.play("sword", -10.0, 0.15, 0.08)
+				"hurt": Sfx.play("hit", -10.0, 0.15, 0.08)
+				"level": Sfx.play("research", -4.0)
+				"gold": Sfx.play("deposit", -10.0, 0.1, 0.1)
+	if win_npc.visible and _npc_id != 0:
+		var r := view.row(_npc_id)
+		if r.is_empty() or Vector2(float(r[3]), float(r[4])).distance_to(view.me_pos()) > NEAR_NPC * 1.6:
+			win_npc.visible = false
+	if win_prog.visible:
+		_update_prog_state()
+
+
+func _load_sectors() -> void:
+	if world == null:
+		return
+	var changed := false
+	for q in view.missing_sectors(view.me_pos(), 2):
+		view.set_sector(q.x, q.y, world.sector_data(q.x, q.y))
+		changed = true
+	if changed or _mini_dirty:
+		mini.texture = ImageTexture.create_from_image(view.minimap_image())
+		_mini_dirty = false
+
+
+# ================================================================ interface de jeu
+
+func _build_game() -> void:
+	game_root = Control.new()
+	game_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(game_root)
+	view = RpgView.new()
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	game_root.add_child(view)
+	view.clicked_ground.connect(func(p: Vector2) -> void: _order({"k": "move", "x": p.x, "y": p.y}))
+	view.clicked_ent.connect(_on_click_ent)
+	# --- haut gauche : portrait et barres
+	var top := UiTheme.panel(Color(UiTheme.PANEL, 0.92), 8)
+	top.position = Vector2(8, 8)
+	game_root.add_child(top)
+	var th := UiTheme.hbox(10)
+	top.add_child(th)
+	var pic := TextureRect.new()
+	pic.texture = load("res://assets/sprites/gloupon_portrait.png")
+	pic.custom_minimum_size = Vector2(70, 58)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	th.add_child(pic)
+	var bars := UiTheme.vbox(3)
+	bars.custom_minimum_size.x = 240
+	th.add_child(bars)
+	name_lbl = UiTheme.label("", 16, UiTheme.WARN)
+	bars.add_child(name_lbl)
+	var hp := _bar_row(bars, Color("e53935"))
+	hp_bar = hp[0]
+	hp_lbl = hp[1]
+	var mp := _bar_row(bars, Color("1e88e5"))
+	mp_bar = mp[0]
+	mp_lbl = mp[1]
+	var xp := _bar_row(bars, Color("ab47bc"))
+	xp_bar = xp[0]
+	xp_lbl = xp[1]
+	var gh := UiTheme.hbox(12)
+	bars.add_child(gh)
+	gold_lbl = UiTheme.label("", 14, Color("ffd54f"))
+	gh.add_child(gold_lbl)
+	sp_lbl = UiTheme.label("", 14, Color("80deea"))
+	gh.add_child(sp_lbl)
+	# --- haut milieu : cible
+	target_box = UiTheme.panel(Color(UiTheme.PANEL, 0.9), 6)
+	target_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	target_box.offset_top = 8
+	target_box.offset_left = -130
+	target_box.offset_right = 130
+	target_box.visible = false
+	game_root.add_child(target_box)
+	var tv := UiTheme.vbox(2)
+	target_box.add_child(tv)
+	target_lbl = UiTheme.label("", 14)
+	target_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(target_lbl)
+	target_bar = _bar(Color("e53935"))
+	tv.add_child(target_bar)
+	# --- haut droite : mini-carte et boutons
+	var tr := UiTheme.vbox(6)
+	tr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tr.offset_left = -200
+	tr.offset_right = -8
+	tr.offset_top = 8
+	game_root.add_child(tr)
+	var mp_panel := UiTheme.panel(Color(UiTheme.PANEL, 0.92), 4)
+	tr.add_child(mp_panel)
+	mini = TextureRect.new()
+	mini.custom_minimum_size = Vector2(184, 184)
+	mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mini.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mini.mouse_filter = Control.MOUSE_FILTER_STOP
+	mini.gui_input.connect(_on_mini_input)
+	mp_panel.add_child(mini)
+	mini_dot = Control.new()
+	mini_dot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mini_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini_dot.draw.connect(_draw_mini)
+	mini.add_child(mini_dot)
+	var bgrid := GridContainer.new()
+	bgrid.columns = 2
+	tr.add_child(bgrid)
+	for b in [["Personnage (C)", func() -> void: _toggle(win_char)], ["Quêtes (J)", func() -> void: _toggle(win_quests)],
+			["Programme (P)", _toggle_prog], ["Quitter", _quit]]:
+		var btn := UiTheme.button(str(b[0]), b[1], UiTheme.PANEL_LIGHT if str(b[0]) != "Quitter" else UiTheme.BAD.darkened(0.3))
+		btn.add_theme_font_size_override("font_size", 13)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bgrid.add_child(btn)
+		if str(b[0]).begins_with("Programme"):
+			prog_btn = btn
+	# --- bas gauche : console
+	console = RichTextLabel.new()
+	console.bbcode_enabled = true
+	console.scroll_following = true
+	console.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	console.offset_left = 8
+	console.offset_right = 470
+	console.offset_top = -170
+	console.offset_bottom = -8
+	console.add_theme_font_size_override("normal_font_size", 13)
+	console.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0.45), 8, 6))
+	console.mouse_filter = Control.MOUSE_FILTER_PASS
+	game_root.add_child(console)
+	# --- bas milieu : raccourcis
+	var qp := UiTheme.panel(Color(UiTheme.PANEL, 0.92), 6)
+	qp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	qp.offset_top = -78
+	qp.offset_bottom = -8
+	qp.offset_left = -150
+	qp.offset_right = 150
+	game_root.add_child(qp)
+	quick = UiTheme.hbox(6)
+	quick.alignment = BoxContainer.ALIGNMENT_CENTER
+	qp.add_child(quick)
+	revive_btn = UiTheme.button("Revenir en ville", func() -> void: _send({"k": "respawn"}), UiTheme.GOOD)
+	revive_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	revive_btn.offset_left = -110
+	revive_btn.offset_right = 110
+	revive_btn.offset_top = 40
+	revive_btn.offset_bottom = 80
+	revive_btn.visible = false
+	game_root.add_child(revive_btn)
+	_build_windows()
+	confirm = ConfirmationDialog.new()
+	confirm.title = "Action manuelle"
+	confirm.dialog_text = "Ton programme est en train de tourner.\nFaire cette action à la main ? Ton programme attendra, puis reprendra tout seul."
+	confirm.ok_button_text = "Oui, à la main"
+	confirm.cancel_button_text = "Non"
+	var never := CheckBox.new()
+	never.text = "Ne plus demander"
+	confirm.add_child(never)
+	confirm.confirmed.connect(func() -> void:
+		_skip_confirm = never.button_pressed
+		_send(_pending_cmd))
+	add_child(confirm)
+
+
+func _bar(col: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.custom_minimum_size = Vector2(0, 14)
+	b.show_percentage = false
+	b.add_theme_stylebox_override("fill", UiTheme.box(col, 4, 0))
+	b.add_theme_stylebox_override("background", UiTheme.box(Color(0, 0, 0, 0.5), 4, 0))
+	return b
+
+
+func _bar_row(parent: Control, col: Color) -> Array:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(0, 16)
+	parent.add_child(holder)
+	var b := _bar(col)
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(b)
+	var l := UiTheme.label("", 11)
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 3)
+	holder.add_child(l)
+	return [b, l]
+
+
+func _window(title: String, w_px: float) -> Array:
+	var p := UiTheme.panel(Color(UiTheme.PANEL, 0.97), 10)
+	p.visible = false
+	p.custom_minimum_size.x = w_px
+	game_root.add_child(p)
+	var v := UiTheme.vbox(8)
+	p.add_child(v)
+	var h := UiTheme.hbox(8)
+	v.add_child(h)
+	var t := UiTheme.label(title, 18, UiTheme.WARN)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(t)
+	h.add_child(UiTheme.button("✕", func() -> void: p.visible = false, UiTheme.BAD.darkened(0.4)))
+	return [p, v, t]
+
+
+func _build_windows() -> void:
+	# --- personnage : equipement, caracteristiques, sac
+	var wc := _window("Mon Gloupon", 640)
+	win_char = wc[0]
+	win_char.position = Vector2(270, 90)
+	var ch := UiTheme.hbox(14)
+	wc[1].add_child(ch)
+	var left := UiTheme.vbox(8)
+	ch.add_child(left)
+	left.add_child(UiTheme.label("Équipement (clic : enlever)", 14, UiTheme.TEXT_DIM))
+	eq_grid = GridContainer.new()
+	eq_grid.columns = 3
+	left.add_child(eq_grid)
+	stats_box = UiTheme.vbox(3)
+	left.add_child(stats_box)
+	var right := UiTheme.vbox(8)
+	ch.add_child(right)
+	right.add_child(UiTheme.label("Sac (clic : utiliser / équiper · clic droit : vendre ou ranger)", 14, UiTheme.TEXT_DIM))
+	inv_grid = GridContainer.new()
+	inv_grid.columns = 6
+	right.add_child(inv_grid)
+	# --- quetes
+	var wq := _window("Quêtes", 420)
+	win_quests = wq[0]
+	win_quests.position = Vector2(270, 90)
+	quests_box = UiTheme.vbox(6)
+	wq[1].add_child(quests_box)
+	# --- PNJ (marchand, forgeron, coffre, quetes)
+	var wn := _window("", 420)
+	win_npc = wn[0]
+	win_npc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	win_npc.offset_left = -440
+	win_npc.offset_right = -10
+	win_npc.offset_top = -200
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(400, 380)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	wn[1].add_child(sc)
+	npc_box = UiTheme.vbox(6)
+	npc_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(npc_box)
+	win_npc.set_meta("title", wn[2])
+	# --- programme
+	win_prog = PanelContainer.new()
+	win_prog.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.BG, 0.98), 0, 8))
+	win_prog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	win_prog.visible = false
+	game_root.add_child(win_prog)
+	var pv := UiTheme.vbox(6)
+	win_prog.add_child(pv)
+	var ph := UiTheme.hbox(8)
+	pv.add_child(ph)
+	ph.add_child(UiTheme.label("Programme de mon Gloupon", 20, UiTheme.WARN))
+	prog_state = UiTheme.label("", 15)
+	prog_state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ph.add_child(prog_state)
+	ph.add_child(UiTheme.button("Lancer", func() -> void:
+		_flush_program()
+		_send({"k": "prog_run", "on": true}), UiTheme.GOOD.darkened(0.2)))
+	ph.add_child(UiTheme.button("Arrêter", func() -> void: _send({"k": "prog_run", "on": false}), UiTheme.BAD.darkened(0.3)))
+	dbg_box = UiTheme.hbox(4)
+	ph.add_child(dbg_box)
+	dbg_box.add_child(UiTheme.button("Pause", func() -> void: _send({"k": "debug", "op": "pause"}), UiTheme.PANEL_LIGHT))
+	dbg_box.add_child(UiTheme.button("Pas à pas", func() -> void: _send({"k": "debug", "op": "step"}), UiTheme.PANEL_LIGHT))
+	dbg_box.add_child(UiTheme.button("Reprendre", func() -> void: _send({"k": "debug", "op": "resume"}), UiTheme.PANEL_LIGHT))
+	ph.add_child(UiTheme.button("Retour au jeu (P)", _toggle_prog, UiTheme.ACCENT))
+	editor = BlockEditor.new()
+	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pv.add_child(editor)
+	editor.set_mode("rpg")
+
+
+func _toggle(p: Control) -> void:
+	p.visible = not p.visible
+	if p.visible:
+		Sfx.play("ui_open", -8.0)
+		_inv_sig = ""
+		_update_windows()
+
+
+func _toggle_prog() -> void:
+	if win_prog.visible:
+		_flush_program()
+		win_prog.visible = false
+		return
+	var progs: Dictionary = world.chars[cid].get("programmes", {}) if world != null else {}
+	var prog: Array = progs.get("principal", [])
+	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
+	win_prog.visible = true
+	_update_prog_state()
+
+
+func _flush_program() -> void:
+	if editor == null or not is_instance_valid(editor):
+		return
+	var now := BlockDefs.sanitize(editor.program)
+	var progs: Dictionary = world.chars[cid].get("programmes", {}) if world != null and world.chars.has(cid) else {}
+	if JSON.stringify(progs.get("principal", [])) != JSON.stringify(now):
+		_send({"k": "prog_set", "prog": now})
+
+
+func _update_prog_state() -> void:
+	var on := bool(_me.get("prog", false))
+	var paused := bool(_me.get("prog_pause", false))
+	var dbg: Dictionary = _me.get("debug", {})
+	prog_state.text = ("  ● Le programme tourne" if on else "  ○ Programme arrêté") + \
+		("  (attend la fin d'une action manuelle)" if paused else "") + ("  — en pause (débogage)" if dbg.get("paused", false) else "")
+	prog_state.add_theme_color_override("font_color", UiTheme.GOOD if on else UiTheme.TEXT_DIM)
+	editor.set_highlight((_me.get("dbg", {}) as Dictionary).get("cur", []))
+
+
+func _quit() -> void:
+	if world != null:
+		_flush_program()
+		world.leave(cid)
+		world = null
+	quit_requested.emit()
+
+
+# ================================================================ mise a jour
+
+func _update_hud() -> void:
+	var m := _me
+	name_lbl.text = "%s  —  niveau %d" % [m["nom"], int(m["niveau"])]
+	hp_bar.max_value = float(m["vie_max"])
+	hp_bar.value = float(m["vie"])
+	hp_lbl.text = "Vie %d / %d" % [int(m["vie"]), int(m["vie_max"])]
+	mp_bar.max_value = float(m["mana_max"])
+	mp_bar.value = float(m["mana"])
+	mp_lbl.text = "Mana %d / %d" % [int(m["mana"]), int(m["mana_max"])]
+	xp_bar.max_value = float(m["xp_need"])
+	xp_bar.value = float(m["xp"])
+	xp_lbl.text = "XP %d / %d (%d %%)" % [int(m["xp"]), int(m["xp_need"]), int(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 100.0)]
+	gold_lbl.text = "%d or" % int(m["or"])
+	sp_lbl.text = "%d SP%s" % [int(m["sp"]), ("   %d point(s) à répartir !" % int(m["points"])) if int(m["points"]) > 0 else ""]
+	revive_btn.visible = bool(m.get("dead", false))
+	prog_btn.text = "Programme (P)" + (" ●" if bool(m.get("prog", false)) else "")
+	# cible
+	var tid := int(m.get("target", 0))
+	view.target_id = tid
+	var tr := view.row(tid)
+	target_box.visible = not tr.is_empty() and str(tr[1]) == "mob"
+	if target_box.visible:
+		target_lbl.text = "%s — niveau %d" % [tr[11], int(tr[7])]
+		target_bar.max_value = float(tr[6])
+		target_bar.value = float(tr[5])
+	_update_quick()
+	mini_dot.queue_redraw()
+	_update_windows()
+
+
+func _update_quick() -> void:
+	var inv: Array = m_inv()
+	var keys := ["potion_vie", "potion_mana", "parchemin_retour"]
+	var sig := ""
+	for k in keys:
+		sig += "%s:%d|" % [k, _count_prefix(inv, k)]
+	if quick.get_meta("sig", "") == sig:
+		return
+	quick.set_meta("sig", sig)
+	for c in quick.get_children():
+		c.queue_free()
+	for i in keys.size():
+		var k: String = keys[i]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(58, 58)
+		b.focus_mode = Control.FOCUS_NONE
+		var slot := _first_prefix(inv, k)
+		var icon := RpgItemIcon.new(inv[slot] if slot >= 0 else {"id": k + ("_1" if k != "parchemin_retour" else "")})
+		icon.dim = slot < 0
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		b.add_child(icon)
+		var kl := UiTheme.label(str(i + 1), 11, UiTheme.TEXT_DIM)
+		kl.position = Vector2(4, 2)
+		b.add_child(kl)
+		b.tooltip_text = "Touche %d : %s (%d)" % [i + 1, RpgData.label(k + ("_1" if k != "parchemin_retour" else "")), _count_prefix(inv, k)]
+		b.pressed.connect(func() -> void: _quick_use(k))
+		quick.add_child(b)
+
+
+func m_inv() -> Array:
+	return _me.get("inv", [])
+
+
+func _count_prefix(inv: Array, k: String) -> int:
+	var n := 0
+	for s in inv:
+		if s != null and str(s["id"]).begins_with(k):
+			n += int(s["q"])
+	return n
+
+
+func _first_prefix(inv: Array, k: String) -> int:
+	for i in inv.size():
+		if inv[i] != null and str(inv[i]["id"]).begins_with(k):
+			return i
+	return -1
+
+
+func _quick_use(k: String) -> void:
+	var i := _first_prefix(m_inv(), k)
+	if i < 0:
+		_print("Je n'ai plus de %s." % RpgData.label(k + ("_1" if k != "parchemin_retour" else "")).to_lower(), "warn")
+		return
+	if _send({"k": "use", "i": i}) == "":
+		Sfx.play("forage", -6.0)
+
+
+func _update_windows() -> void:
+	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
+		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible])
+	if sig == _inv_sig:
+		return
+	_inv_sig = sig
+	if win_char.visible:
+		_fill_char()
+	if win_quests.visible:
+		_fill_quests()
+	if win_npc.visible:
+		_fill_npc()
+
+
+func _slot_button(it, size_px := 54.0) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(size_px, size_px)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0.35), 6, 2, Color(1, 1, 1, 0.12)))
+	b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.12), 6, 2, Color(1, 1, 1, 0.4)))
+	var icon := RpgItemIcon.new(it if it is Dictionary else {})
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(icon)
+	return b
+
+
+func _fill_char() -> void:
+	for c in eq_grid.get_children():
+		c.queue_free()
+	var eq: Dictionary = _me.get("eq", {})
+	var labels: Dictionary = RpgData.rules().get("emplacements_labels", {})
+	for slot in RpgData.rules().get("emplacements", []):
+		var v := UiTheme.vbox(0)
+		var it = eq.get(slot, null)
+		var b := _slot_button(it, 50)
+		b.tooltip_text = (RpgItemIcon.tooltip(it) + "\nClic : enlever") if it != null else str(labels.get(slot, slot))
+		var s: String = slot
+		b.pressed.connect(func() -> void: _send({"k": "unequip", "slot": s}))
+		v.add_child(b)
+		var l := UiTheme.label(str(labels.get(slot, slot)), 10, UiTheme.TEXT_DIM)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = 60
+		l.clip_text = true
+		v.add_child(l)
+		eq_grid.add_child(v)
+	for c in stats_box.get_children():
+		c.queue_free()
+	var st: Dictionary = _me.get("st", {})
+	var pts := int(_me.get("points", 0))
+	for k in ["str", "int"]:
+		var h := UiTheme.hbox(6)
+		stats_box.add_child(h)
+		var l := UiTheme.label("%s : %d" % ["STR (force)" if k == "str" else "INT (intelligence)", int(_me[k])], 15)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		if pts > 0:
+			var kk: String = k
+			h.add_child(UiTheme.button("+1", func() -> void: _send({"k": "stat", "s": kk, "n": 1}), UiTheme.GOOD.darkened(0.3)))
+	if pts > 0:
+		stats_box.add_child(UiTheme.label("%d point(s) à répartir" % pts, 14, UiTheme.WARN))
+	stats_box.add_child(UiTheme.label("Dégâts : %d physiques, %d magiques" % [int(st.get("phys", 0)), int(st.get("mag", 0))], 13, UiTheme.TEXT_DIM))
+	stats_box.add_child(UiTheme.label("Protection : %d physique, %d magique" % [int(st.get("def_phys", 0)), int(st.get("def_mag", 0))], 13, UiTheme.TEXT_DIM))
+	stats_box.add_child(UiTheme.label("Portée : %d · coup toutes les %s s" % [int(st.get("portee", 0)), str(st.get("cadence", 0))], 13, UiTheme.TEXT_DIM))
+	for c in inv_grid.get_children():
+		c.queue_free()
+	var inv: Array = m_inv()
+	var shop := win_npc.visible and RpgData.npc(_npc).has("vend")
+	var stock: bool = win_npc.visible and RpgData.npc(_npc).get("stockage", false)
+	for i in inv.size():
+		var it = inv[i]
+		var b := _slot_button(it)
+		if it != null:
+			var price := world.sell_price(it) if world != null else -1
+			b.tooltip_text = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
+				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else ""))
+		var idx := i
+		b.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and inv[idx] != null:
+				if ev.button_index == MOUSE_BUTTON_LEFT:
+					if _send({"k": "use", "i": idx}) == "":
+						Sfx.play("ui_snap", -8.0)
+				elif ev.button_index == MOUSE_BUTTON_RIGHT:
+					if win_npc.visible and RpgData.npc(_npc).has("vend"):
+						_send({"k": "sell", "i": idx, "n": 0})
+					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
+						_send({"k": "stock_put", "i": idx}))
+		inv_grid.add_child(b)
+
+
+func _fill_quests() -> void:
+	for c in quests_box.get_children():
+		c.queue_free()
+	var qs: Dictionary = _me.get("quetes", {})
+	var any := false
+	for q in qs:
+		var st: Dictionary = qs[q]
+		if str(st.get("etat", "")) != "en_cours":
+			continue
+		any = true
+		var d := RpgData.quest(q)
+		var o: Dictionary = d.get("objectif", {})
+		var n := int(st.get("n", 0))
+		var need := int(o.get("n", 1))
+		var prog := ""
+		if str(o.get("k", "")) == "objet":
+			prog = "%d / %d" % [mini(_count_prefix(m_inv(), str(o["objet"])), need), need]
+		elif str(o.get("k", "")) != "parler":
+			prog = "%d / %d" % [n, need]
+		var done := (_me.get("pretes", []) as Array).has(q)
+		quests_box.add_child(UiTheme.label(("✓ " if done else "• ") + RpgData.label(q) + ("  (" + prog + ")" if prog != "" else ""),
+			15, UiTheme.GOOD if done else UiTheme.TEXT))
+		var tl := UiTheme.label(str(d.get("texte", "")) + ("\nTerminée : va voir %s." % RpgData.label(str(d.get("pnj", ""))) if done else ""), 13, UiTheme.TEXT_DIM)
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		quests_box.add_child(tl)
+	if not any:
+		quests_box.add_child(UiTheme.label("Aucune quête en cours. Va voir le Sage Plouf en ville !", 14, UiTheme.TEXT_DIM))
+	var finished := 0
+	for q in qs:
+		if str(qs[q].get("etat", "")) == "finie":
+			finished += 1
+	if finished > 0:
+		quests_box.add_child(UiTheme.label("Quêtes terminées : %d" % finished, 13, UiTheme.TEXT_DIM))
+
+
+func _fill_npc() -> void:
+	for c in npc_box.get_children():
+		c.queue_free()
+	var d := RpgData.npc(_npc)
+	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role", "")]
+	if d.has("vend"):
+		npc_box.add_child(UiTheme.label("Clic droit sur un objet de ton sac pour le vendre.", 13, UiTheme.TEXT_DIM))
+		for id in d["vend"]:
+			var it := RpgData.item(str(id))
+			var h := UiTheme.hbox(6)
+			npc_box.add_child(h)
+			var ic := _slot_button({"id": str(id), "q": 1, "dur": float(it.get("durabilite", 1))}, 40)
+			ic.tooltip_text = RpgItemIcon.tooltip({"id": str(id), "q": 1, "dur": float(it.get("durabilite", 1))})
+			h.add_child(ic)
+			var too_low := int(it.get("niveau", 1)) > int(_me.get("niveau", 1))
+			var l := UiTheme.label("%s\n%d or%s" % [RpgData.label(str(id)), int(it.get("prix", 0)),
+				("  (niveau %d)" % int(it["niveau"])) if too_low else ""], 13, UiTheme.BAD if too_low else UiTheme.TEXT)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var sid := str(id)
+			h.add_child(UiTheme.button("Acheter", func() -> void:
+				if _send({"k": "buy", "it": sid, "n": 1}) == "":
+					Sfx.play("deposit", -6.0), UiTheme.GOOD.darkened(0.3)))
+			if RpgData.stack_max(sid) > 1:
+				h.add_child(UiTheme.button("×10", func() -> void:
+					if _send({"k": "buy", "it": sid, "n": 10}) == "":
+						Sfx.play("deposit", -6.0), UiTheme.GOOD.darkened(0.4)))
+	if d.get("repare", false):
+		var cost := int(_me.get("reparation", 0))
+		npc_box.add_child(UiTheme.label("Réparer tout mon équipement : %d or" % cost if cost > 0 else "Ton équipement est en parfait état.", 15))
+		if cost > 0:
+			npc_box.add_child(UiTheme.button("Réparer", func() -> void:
+				if _send({"k": "repair"}) == "":
+					Sfx.play("hammer", -6.0), UiTheme.GOOD.darkened(0.2)))
+	if d.get("stockage", false):
+		npc_box.add_child(UiTheme.label("Clic droit sur un objet du sac pour le ranger. Clic ici pour le reprendre.", 13, UiTheme.TEXT_DIM))
+		var g := GridContainer.new()
+		g.columns = 6
+		npc_box.add_child(g)
+		var st: Array = _me.get("stock", [])
+		for i in st.size():
+			var b := _slot_button(st[i], 50)
+			b.tooltip_text = RpgItemIcon.tooltip(st[i])
+			var idx := i
+			b.pressed.connect(func() -> void: _send({"k": "stock_take", "i": idx}))
+			g.add_child(b)
+		if st.is_empty():
+			npc_box.add_child(UiTheme.label("Le coffre est vide.", 13, UiTheme.TEXT_DIM))
+	if d.get("quetes", false):
+		for q in _me.get("pretes", []):
+			var h := UiTheme.hbox(6)
+			npc_box.add_child(h)
+			var l := UiTheme.label("✓ " + RpgData.label(str(q)), 15, UiTheme.GOOD)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var qq := str(q)
+			h.add_child(UiTheme.button("Rendre", func() -> void:
+				if _send({"k": "quest_done", "q": qq}) == "":
+					Sfx.play("victory", -8.0), UiTheme.GOOD))
+		for q in _me.get("dispo", []):
+			var qd := RpgData.quest(str(q))
+			var r := RpgData.section("quetes")[str(q)].get("recompense", {}) as Dictionary
+			var v := UiTheme.vbox(2)
+			npc_box.add_child(v)
+			v.add_child(UiTheme.label(RpgData.label(str(q)), 15, UiTheme.WARN))
+			var tl := UiTheme.label("%s\nRécompense : %d XP, %d or" % [qd.get("texte", ""), int(r.get("xp", 0)), int(r.get("or", 0))], 13, UiTheme.TEXT_DIM)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(tl)
+			var qq := str(q)
+			v.add_child(UiTheme.button("Accepter", func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
+		if (_me.get("pretes", []) as Array).is_empty() and (_me.get("dispo", []) as Array).is_empty():
+			npc_box.add_child(UiTheme.label("Pas de nouvelle quête pour l'instant.", 14, UiTheme.TEXT_DIM))
+
+
+# ================================================================ evenements
+
+func _on_event(ev: Dictionary) -> void:
+	if str(ev.get("k", "")) == "npc":
+		_npc = str(ev["npc"])
+		_npc_id = int(ev.get("id", 0))
+		win_npc.visible = true
+		_inv_sig = ""
+		Sfx.play("ui_open", -8.0)
+		if RpgData.npc(_npc).has("vend") or RpgData.npc(_npc).get("stockage", false):
+			win_char.visible = true
+
+
+func _on_click_ent(id: int, kind: String) -> void:
+	match kind:
+		"mob":
+			var r := view.row(id)
+			if int(r[8]) & 1 == 0:
+				_order({"k": "attack", "t": id})
+		"drop": _order({"k": "pickup", "t": id})
+		"npc": _order({"k": "talk", "t": id})
+
+
+func _print(txt: String, lvl: String) -> void:
+	var col := {"ok": "#9ccc65", "warn": "#ffb74d", "bad": "#ef5350", "error": "#ef5350"}.get(lvl, "#e0e0e0") as String
+	console.append_text("[color=%s]%s[/color]\n" % [col, txt.replace("[", "(")])
+
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if game_root == null or not (ev is InputEventKey) or not ev.pressed or win_prog.visible and ev.keycode != KEY_ESCAPE:
+		return
+	match ev.keycode:
+		KEY_C, KEY_I: _toggle(win_char)
+		KEY_J: _toggle(win_quests)
+		KEY_P: _toggle_prog()
+		KEY_1: _quick_use("potion_vie")
+		KEY_2: _quick_use("potion_mana")
+		KEY_3: _quick_use("parchemin_retour")
+		KEY_ESCAPE:
+			if win_prog.visible:
+				_toggle_prog()
+			else:
+				win_char.visible = false
+				win_quests.visible = false
+				win_npc.visible = false
+		_: return
+	get_viewport().set_input_as_handled()
+
+
+# ================================================================ mini-carte
+
+func _draw_mini() -> void:
+	if view == null or view.w == 0:
+		return
+	var s := mini.size / Vector2(view.w * view.tile, view.h * view.tile)
+	for r in view.rows:
+		var k := str(r[1])
+		var col := Color("ff5252") if k == "mob" else (Color("ffd740") if k == "npc" else (Color.WHITE if k == "pc" else Color.TRANSPARENT))
+		if col.a > 0.0 and int(r[8]) & 1 == 0:
+			mini_dot.draw_circle(Vector2(float(r[3]), float(r[4])) * s, 1.5, col)
+	mini_dot.draw_circle(view.me_pos() * s, 3.0, Color("69f0ae"))
+	for tid in RpgData.section("villes"):
+		var t := RpgData.town(tid)
+		var p := Vector2((float(t["x"]) + 0.5) * view.tile, (float(t["y"]) + 0.5) * view.tile) * s
+		mini_dot.draw_string(ThemeDB.fallback_font, p + Vector2(-20, -10), str(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+
+
+func _on_mini_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		var p: Vector2 = ev.position / mini.size * Vector2(view.w * view.tile, view.h * view.tile)
+		_order({"k": "move", "x": p.x, "y": p.y})

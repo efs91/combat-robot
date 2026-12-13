@@ -1228,6 +1228,29 @@ func command(cid: String, cmd: Dictionary) -> String:
 		return "Personnage absent."
 	var c: Dictionary = chars[cid]
 	var k := str(cmd.get("k", ""))
+	# programmes : toujours possibles (meme K.O.)
+	match k:
+		"prog_set":
+			var prog: Array = BlockDefs.sanitize(cmd.get("prog", []))
+			if not c.has("programmes"):
+				c["programmes"] = {}
+			c["programmes"][str(c.get("prog_actif", "principal"))] = prog
+			if vm != null and vm.is_running(cid):
+				vm.load_program(cid)
+			return ""
+		"prog_run":
+			if vm != null:
+				vm.set_running(cid, bool(cmd.get("on", true)))
+			return ""
+		"debug":
+			if vm != null:
+				if not vm.debug.has(cid):
+					vm.debug[cid] = {"paused": false, "step": 0}
+				match str(cmd.get("op", "")):
+					"pause": vm.debug[cid]["paused"] = true
+					"resume": vm.debug[cid] = {"paused": false, "step": 0}
+					"step": vm.debug[cid]["step"] = int(vm.debug[cid].get("step", 0)) + 1
+			return ""
 	if e.dead and k != "respawn":
 		return "Je suis K.O. : il faut revenir en ville."
 	var src := str(cmd.get("src", "mouse"))
@@ -1641,4 +1664,19 @@ func view(cid: String, since := 0) -> Dictionary:
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
-			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid)}}
+			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid),
+			"prog": vm != null and vm.is_running(cid), "prog_pause": vm != null and vm.ctxs.has(cid) and vm.ctxs[cid].paused,
+			"debug": vm.debug.get(cid, {}) if vm != null else {}, "control": control,
+			"dbg": vm.info(vm.ctxs[cid]) if vm != null and vm.ctxs.has(cid) else {}}}
+
+
+## Terrain d'un secteur (chargement progressif chez le client).
+func sector_data(sx: int, sy: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(sector * sector)
+	for y in sector:
+		for x in sector:
+			var gx := sx * sector + x
+			var gy := sy * sector + y
+			out[y * sector + x] = terr[gy * w + gx] if gx < w and gy < h else T_FOREST
+	return out

@@ -160,6 +160,8 @@ func _build_menu() -> void:
 	v.add_child(ModeMenu.cards_row(func(m: String) -> void:
 		if m == "rts":
 			_open_rts()
+		elif m == "rpg":
+			_open_rpg()
 		else:
 			_offline(m)))
 
@@ -288,6 +290,19 @@ func _offline(mode: String = "") -> void:
 	_save_menu()
 	Net.offline_mode = mode
 	Net.start_offline(n, StudentScreen.load_saved_program(n))
+
+
+## Mode Jeu de role, en solo (le monde tourne dans le navigateur).
+func _open_rpg() -> void:
+	if menu != null:
+		menu.visible = false
+	var rpg := RpgScreen.new()
+	rpg.quit_requested.connect(func() -> void:
+		rpg.queue_free()
+		if menu != null:
+			menu.visible = true
+			Sfx.music("music_menu"))
+	add_child(rpg)
 
 
 ## Mode strategie (RTS), hors ligne.

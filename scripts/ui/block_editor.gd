@@ -252,7 +252,7 @@ func set_scope_ctx(ctx: Array) -> void:
 
 
 func _split_key() -> String:
-	return "palette_rts" if mode == "rts" else "palette"
+	return "palette_rts" if mode in ["rts", "rpg"] else "palette"
 
 
 func set_mode(m: String) -> void:
@@ -264,7 +264,7 @@ func set_mode(m: String) -> void:
 		cfg.load("user://ecran.cfg")
 		_split.split_offset = int(cfg.get_value("editeur", _split_key(), 0))
 	if palette_panel != null:
-		palette_panel.custom_minimum_size.x = 340 if mode == "rts" else 150
+		palette_panel.custom_minimum_size.x = 340 if mode in ["rts", "rpg"] else 150
 	if palette_box != null:
 		_fill_palette()
 		_render()
@@ -288,7 +288,7 @@ func _fill_palette() -> void:
 		ch.queue_free()
 	for ch in _cats_side.get_children():
 		ch.queue_free()
-	var side := mode == "rts"
+	var side := mode in ["rts", "rpg"]
 	palette_cats.visible = not side
 	_cats_side_scroll.visible = side
 	for ch in palette_box.get_children():
@@ -1323,7 +1323,7 @@ func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
 			["Dupliquer ce bloc", func() -> void: _dup_block(id, false)],
 			["Dupliquer toute la pile", func() -> void: _dup_block(id, true)],
 		]
-		if mode == "rts" and not BlockDefs.is_hat(_find_type(id)):
+		if mode in ["rts", "rpg"] and not BlockDefs.is_hat(_find_type(id)):
 			items.append(["Point d'arrêt (oui / non)", func() -> void: _toggle_bp(id)])
 		_context_menu(items)
 		return

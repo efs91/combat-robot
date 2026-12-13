@@ -700,7 +700,7 @@ func _refresh_info() -> void:
 ## Ecran de choix du mode (Simple / Combat / Strategie), par-dessus l'ecran eleve.
 func _show_modes() -> void:
 	for c in get_children():
-		if c is ModeMenu or c is RtsScreen:
+		if c is ModeMenu or c is RtsScreen or c is RpgScreen:
 			return   # deja ouvert, ou partie de strategie lancee par le professeur
 	var mm := ModeMenu.new()
 	mm.back_text = "Quitter"
@@ -709,6 +709,13 @@ func _show_modes() -> void:
 		mm.queue_free()
 		if m == "rts":
 			_open_rts()
+		elif m == "rpg":
+			var rpg := RpgScreen.new()
+			rpg.account = "eleve_" + Net.my_name.to_lower().validate_filename()
+			rpg.quit_requested.connect(func() -> void:
+				rpg.queue_free()
+				_show_modes.call_deferred())
+			add_child(rpg)
 		else:
 			Sfx.music("")   # on programme : pas de musique
 			_apply_mode_filter(m))

@@ -1,0 +1,122 @@
+class_name RpgItemIcon
+extends Control
+## Icone d'objet (sac, equipement, marchand). Image res://assets/rpg/objets/<id>.png si elle existe,
+## sinon un dessin provisoire. Affiche la quantite et le niveau d'amelioration.
+
+var item: Dictionary = {}
+var dim := false
+
+
+func _init(it: Dictionary = {}) -> void:
+	item = it
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func set_item(it) -> void:
+	item = it if it is Dictionary else {}
+	queue_redraw()
+
+
+func _draw() -> void:
+	if item.is_empty():
+		return
+	var id := str(item.get("id", ""))
+	var d := RpgData.item(id)
+	var c := size / 2.0
+	var s := minf(size.x, size.y)
+	var a := 0.45 if dim else 1.0
+	var rar := RpgData.rarity(int(item.get("rar", 0)))
+	var rc := Color.html(str(rar.get("couleur", "#e0e0e0")))
+	if int(item.get("rar", 0)) > 0:
+		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(rc, 0.25 * a))
+	var path := "res://assets/rpg/objets/%s.png" % id
+	if ResourceLoader.exists(path):
+		draw_texture_rect(load(path), Rect2(Vector2(4, 4), size - Vector2(8, 8)), false, Color(1, 1, 1, a))
+	else:
+		match str(d.get("type", "")):
+			"potion":
+				var pc := Color("e53935") if str(d.get("effet", "")) == "vie" else Color("1e88e5")
+				draw_circle(c + Vector2(0, s * 0.1), s * 0.26, Color(pc, a))
+				draw_rect(Rect2(c + Vector2(-s * 0.08, -s * 0.34), Vector2(s * 0.16, s * 0.2)), Color(0.93, 0.93, 0.93, a))
+				draw_circle(c + Vector2(-s * 0.08, s * 0.02), s * 0.06, Color(1, 1, 1, 0.6 * a))
+			"parchemin":
+				draw_rect(Rect2(c - Vector2(s * 0.28, s * 0.22), Vector2(s * 0.56, s * 0.44)), Color(0.96, 0.9, 0.7, a))
+				draw_line(c + Vector2(-s * 0.18, -s * 0.06), c + Vector2(s * 0.18, -s * 0.06), Color(0.4, 0.3, 0.2, a), 2)
+				draw_line(c + Vector2(-s * 0.18, s * 0.06), c + Vector2(s * 0.1, s * 0.06), Color(0.4, 0.3, 0.2, a), 2)
+			"arme":
+				var k := str(d.get("arme", "epee"))
+				var metal := Color(0.82, 0.86, 0.9, a)
+				if k in ["arc"]:
+					draw_arc(c, s * 0.3, -PI * 0.4, PI * 0.4, 12, Color(0.5, 0.33, 0.2, a), 3)
+					draw_line(c + Vector2(s * 0.09, -s * 0.28), c + Vector2(s * 0.09, s * 0.28), Color(0.9, 0.9, 0.9, a), 1)
+				elif k in ["baton", "sceptre"]:
+					draw_line(c + Vector2(-s * 0.25, s * 0.3), c + Vector2(s * 0.2, -s * 0.25), Color(0.5, 0.33, 0.2, a), 4)
+					draw_circle(c + Vector2(s * 0.22, -s * 0.28), s * 0.1, Color(0.4, 0.8, 1.0, a))
+				else:
+					var ln := 0.36 if k in ["lance", "hallebarde"] else 0.3
+					draw_line(c + Vector2(-s * ln, s * ln), c + Vector2(s * ln, -s * ln), metal, 4)
+					draw_line(c + Vector2(-s * 0.2, s * 0.06), c + Vector2(-s * 0.06, s * 0.2), Color(0.5, 0.33, 0.2, a), 4)
+			"armure":
+				var ac := {"lourde": Color("90a4ae"), "intermediaire": Color("a1887f"), "legere": Color("81c784")}.get(str(d.get("armure", "")), Color("b0bec5")) as Color
+				match str(d.get("slot", "")):
+					"secondaire":
+						draw_circle(c, s * 0.3, Color(ac, a))
+						draw_circle(c, s * 0.12, Color(1, 0.85, 0.3, a))
+					"casque":
+						draw_arc(c + Vector2(0, s * 0.1), s * 0.28, PI, TAU, 12, Color(ac, a), s * 0.2)
+					"bottes":
+						draw_rect(Rect2(c + Vector2(-s * 0.2, -s * 0.25), Vector2(s * 0.18, s * 0.4)), Color(ac, a))
+						draw_rect(Rect2(c + Vector2(-s * 0.2, s * 0.1), Vector2(s * 0.34, s * 0.12)), Color(ac, a))
+					_:
+						draw_rect(Rect2(c - Vector2(s * 0.25, s * 0.28), Vector2(s * 0.5, s * 0.56)), Color(ac, a))
+						draw_rect(Rect2(c - Vector2(s * 0.25, s * 0.28), Vector2(s * 0.5, s * 0.56)), Color(0, 0, 0, 0.3 * a), false, 2)
+			"bijou":
+				draw_arc(c, s * 0.22, 0, TAU, 16, Color(1, 0.84, 0.3, a), 3)
+				draw_circle(c + Vector2(0, -s * 0.22), s * 0.08, Color(0.5, 0.9, 1.0, a))
+			"elixir":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.3), c + Vector2(s * 0.22, s * 0.25), c + Vector2(-s * 0.22, s * 0.25)]),
+					Color(0.7, 0.4, 1.0, a))
+			_:
+				draw_circle(c, s * 0.24, Color(0.55, 0.43, 0.39, a))
+				draw_circle(c - Vector2(s * 0.08, s * 0.08), s * 0.08, Color(0.84, 0.8, 0.78, a))
+	var font := ThemeDB.fallback_font
+	if int(item.get("q", 1)) > 1:
+		var t := str(int(item["q"]))
+		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string_outline(font, Vector2(size.x - tw - 3, size.y - 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color.BLACK)
+		draw_string(font, Vector2(size.x - tw - 3, size.y - 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	if int(item.get("plus", 0)) > 0:
+		draw_string_outline(font, Vector2(3, 13), "+%d" % int(item["plus"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color.BLACK)
+		draw_string(font, Vector2(3, 13), "+%d" % int(item["plus"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffd740"))
+	if d.has("durabilite") and float(item.get("dur", 1.0)) <= 0.0:
+		draw_line(Vector2(4, 4), size - Vector2(4, 4), Color("ff5252"), 2)
+
+
+## Texte d'aide d'un objet.
+static func tooltip(it: Dictionary, sell := -1) -> String:
+	if it.is_empty():
+		return ""
+	var d := RpgData.item(str(it["id"]))
+	var lines: PackedStringArray = [RpgData.item_name(it)]
+	if int(it.get("rar", 0)) > 0:
+		lines.append("Rareté : %s" % RpgData.rarity(int(it["rar"]))["label"])
+	if d.has("niveau") and int(d["niveau"]) > 1:
+		lines.append("Niveau requis : %d" % int(d["niveau"]))
+	if float(d.get("degats", 0)) > 0:
+		lines.append("Dégâts : %s" % d["degats"])
+	if float(d.get("magie", 0)) > 0:
+		lines.append("Magie : %s" % d["magie"])
+	if d.has("arme"):
+		var wk := RpgData.weapon_kind(str(d["arme"]))
+		lines.append("%s · portée %d%s" % [wk.get("label", ""), int(wk.get("portee", 0)), " · deux mains" if wk.get("deux_mains", false) else ""])
+	if float(d.get("def_phys", 0)) > 0:
+		lines.append("Protection : %s physique, %s magique" % [d["def_phys"], d.get("def_mag", 0)])
+	if d.has("armure"):
+		lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
+	if d.has("effet") and d.has("valeur"):
+		lines.append("Rend %d %s" % [int(d["valeur"]), "points de vie" if str(d["effet"]) == "vie" else "points de mana"])
+	if d.has("durabilite"):
+		lines.append("Solidité : %d / %d" % [int(it.get("dur", 0)), int(d["durabilite"])])
+	if sell >= 0:
+		lines.append("Revente : %d or" % sell)
+	return "\n".join(lines)

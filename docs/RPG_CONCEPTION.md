@@ -186,7 +186,7 @@ Noms de rareté originaux (§9, à valider) : **Commun, Pétillant, Étoilé, Lu
 | Bande passante en WebGL | Intérêt par zone, différentiel, tableaux compacts comme le RTS (`[id, type, x, y, …]`). |
 | Duplication d'objets ou d'or | Fonction unique `transfert()`, journal, écritures atomiques, version des fichiers. |
 | Perte de données lors d'une mise à jour | Sauvegarde complète sur SIGTERM, `stop_grace_period`, sauvegardes datées. |
-| Volume d'images (50 monstres, 10 degrés d'équipement) | Variantes par teinte, taille et accessoire (§14) ; équipement superposé sur la planche du Gloupon ; images générées avec ComfyUI en local. |
+| Volume d'images (50 monstres, 10 degrés d'équipement) | Variantes par teinte, taille et accessoire (§14). Images faites par l'IA d'images (voir §15) ; en attendant, dessins provisoires dans le code. Sons générés avec ComfyUI en local. |
 | Ampleur du projet | Tranche verticale d'abord (phases 1 à 3) avant d'étendre le contenu. |
 | Régression du RTS lors de l'extraction de `BlockVM` | `test_rts` et `test_sim` passent avant et après. |
 
@@ -219,3 +219,20 @@ On reprend les scénarios du §42. Chacun devient un test automatique sans affic
 - Boucle infinie dans un programme : le monde continue.
 - Une déconnexion arrête les programmes : aucune XP gagnée hors connexion.
 - Tenter de vendre deux fois le même objet : refusé.
+
+## 15. Fiche des images et des sons à produire
+
+Le jeu fonctionne déjà avec des dessins provisoires faits par le code. Une image déposée au bon endroit remplace automatiquement le dessin provisoire. Le code n'a pas besoin d'être modifié.
+
+Format commun : PNG à fond transparent, vue de dessus légèrement de face (comme les bâtiments du RTS), style cartoon des Gloupons, contours épais, couleurs vives.
+
+| Dossier | Nom du fichier | Taille | Contenu |
+|---|---|---|---|
+| `assets/rpg/monstres/` | `<id du monstre>.png` (`gloubi`, `piquerat`, `champignard`, `bourdonnet`, `loupiot`, `crapouille`, `souchebou`, `roi_gloubi`) | 128 × 128 | Le monstre seul, les pieds en bas au centre, tourné vers la droite |
+| `assets/rpg/pnj/` | `<id du PNJ>.png` (`marchand_potions`, `marchand_armes`, `marchand_armures`, `marchand_bijoux`, `forgeron`, `stockage`, `maitre_quetes`) | 128 × 128 | Un Gloupon habillé selon son métier |
+| `assets/rpg/objets/` | `<id de l'objet>.png` (ex. `potion_vie_1`, `epee_1`, `torse_lourde_1`, `gelee`, `or`) | 64 × 64 | L'objet seul, centré |
+| `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `mur.png`, `fleurs.png`, `sable.png` | 64 × 64, raccordables | Une case de sol par type (prévu, pas encore branché) |
+
+La liste complète des identifiants est dans `rpg/regles.json` (sections `monstres`, `pnj`, `objets`).
+
+Sons (ComfyUI) à ajouter dans `assets/sfx/` : `rpg_coup.ogg`, `rpg_magie.ogg`, `rpg_niveau.ogg`, `rpg_potion.ogg`, `rpg_ramasse.ogg`, `rpg_achat.ogg`, `rpg_ko.ogg`, `music_rpg.ogg`. En attendant, le jeu réutilise les sons du RTS.
