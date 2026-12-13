@@ -196,6 +196,9 @@ func _test_operators() -> void:
 	sim.start(true)
 	run(sim, 0.2)
 	check(float(sim.robots[0].vars.get("resultat", 0)) == 20.0, "et / non / > / + / x (%s)" % sim.robots[0].vars)
+	var loose := BlockDefs.sanitize([BlockDefs.make_stack([BlockDefs.make("start")], 0, 0),
+		{"t": "rep", "id": 5, "x": 10, "y": 300, "n": {"t": "lt", "a": {"t": "var", "v": "x"}, "b": "3"}}])
+	check(loose.size() == 2 and loose[0]["t"] == "rep" and BlockDefs.runnable(loose).is_empty(), "bloc rond pose seul : garde, pas execute")
 	var empty := BlockDefs.sanitize([BlockDefs.make("if")])
 	check(BlockDefs.runnable(empty)[0]["p"]["cond"] == null, "case vide = rien")
 

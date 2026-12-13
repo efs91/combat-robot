@@ -402,6 +402,12 @@ static func sanitize(prog) -> Array:
 			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", []))})
 			break
 	for st in prog:
+		# bloc rond / hexagonal pose seul sur le plan de travail (ne s'execute pas)
+		if st is Dictionary and str(st.get("t", "")) == "rep" and is_rep(st.get("n")) and out.size() < 60:
+			out.append({"t": "rep", "id": int(st.get("id", new_id())),
+				"x": clampf(float(st.get("x", 20)), 0.0, 4000.0), "y": clampf(float(st.get("y", 20)), 0.0, 4000.0),
+				"n": _san_rep(st["n"], 0)})
+	for st in prog:
 		if not (st is Dictionary) or str(st.get("t", "")) != "stack":
 			continue
 		var c := _sanitize(st.get("c", []), 0, counter)

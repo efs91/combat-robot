@@ -28,6 +28,7 @@ var trash_label: Label
 var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
 var _widgets := {}            # id -> PanelContainer
 var _last_vars: Array = []
+var _menu_frame := -1
 var _rep_drag := {}           # bloc rond / hexagonal en cours de deplacement : {node, holder, key}
 var _cat_headers := {}        # categorie -> Label (palette)
 var _highlight := 0
@@ -187,6 +188,14 @@ func _build_workspace() -> void:
 	ws_root.mouse_filter = Control.MOUSE_FILTER_PASS
 	ws_root.custom_minimum_size = Vector2(900, 700)
 	ws_scroll.add_child(ws_root)
+	# un bloc rond / hexagonal lache dans le vide reste pose la (comme Scratch)
+	ws_root.set_drag_forwarding(Callable(), func(_at: Vector2, data: Variant) -> bool:
+		return not read_only and data is Dictionary and BlockDefs.is_rep(data.get("rep")), func(at: Vector2, data: Variant) -> void:
+		var n: Dictionary = data["rep"]
+		_take_from_source(n)
+		program.append({"t": "rep", "id": BlockDefs.new_id(), "x": maxf(0.0, at.x - 12.0), "y": maxf(0.0, at.y - 12.0), "n": n})
+		program_changed.emit()
+		_render.call_deferred())
 
 
 func _scroll_palette_to(cid: String) -> void:
@@ -532,6 +541,13 @@ func _make_rep_draggable(w: Control, n: Dictionary, holder: Dictionary, key: Str
 		w.set_drag_preview(_rep_preview(n))
 		_rep_drag = {"node": n, "holder": holder, "key": key}
 		return {"rep": n}, Callable(), Callable())
+	w.gui_input.connect(func(ev: InputEvent) -> void:
+		if read_only or not (ev is InputEventMouseButton):
+			return
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+			w.accept_event()
+			_context_menu([["Dupliquer", func() -> void: _dup_rep(n)]]))
 
 
 ## La case accepte un bloc de cette forme ("bool" ou "value") : il y est pose.
@@ -555,7 +571,9 @@ func _take_from_source(n: Dictionary) -> void:
 		return
 	var h: Dictionary = _rep_drag["holder"]
 	var k: String = _rep_drag["key"]
-	if is_same(h.get(k), n):
+	if str(h.get("t", "")) == "rep" and h.has("x"):
+		program.erase(h)   # il etait pose seul : on enleve l'entree
+	elif is_same(h.get(k), n):
 		h[k] = null if BlockDefs.is_rep(n, "bool") else ""
 	_rep_drag = {}
 
@@ -651,6 +669,13 @@ func _render() -> void:
 	_widgets.clear()
 	var has_start := false
 	for st in program:
+		if str(st.get("t", "")) == "rep" and BlockDefs.is_rep(st.get("n")):
+			# bloc rond / hexagonal pose seul sur le plan de travail
+			var lw := _build_rep(st["n"], st, "n", true)
+			lw.position = Vector2(float(st["x"]), float(st["y"]))
+			lw.set_meta("stack", int(st["id"]))
+			ws_root.add_child(lw)
+			continue
 		if str(st.get("t", "")) != "stack":
 			continue   # liste des variables
 		var box := VBoxContainer.new()
@@ -750,6 +775,16 @@ func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
 	if read_only or not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
+	if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+		# le clic remonte aux blocs parents : seul le premier (le plus a l'interieur) compte
+		if _menu_frame == Engine.get_process_frames():
+			return
+		_menu_frame = Engine.get_process_frames()
+		_context_menu([
+			["Dupliquer ce bloc", func() -> void: _dup_block(id, false)],
+			["Dupliquer toute la pile", func() -> void: _dup_block(id, true)],
+		])
+		return
 	# le clic remonte aussi aux blocs parents ("repeter", "si"...) : on garde le premier,
 	# c'est-a-dire le bloc le plus a l'interieur, celui qui est vraiment sous la souris.
 	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _press.get("frame", -1) != Engine.get_process_frames():
@@ -967,3 +1002,61 @@ func _end_drag() -> void:
 	if changed:
 		program_changed.emit()
 	_render()
+
+
+# ================================================================ clic droit : dupliquer
+
+func _context_menu(items: Array) -> void:
+	var pm := PopupMenu.new()
+	for i in items.size():
+		pm.add_item(items[i][0], i)
+	pm.id_pressed.connect(func(i: int) -> void: items[i][1].call())
+	pm.popup_hide.connect(pm.queue_free)
+	add_child(pm)
+	pm.position = Vector2i(get_screen_position() + get_local_mouse_position())
+	pm.popup()
+
+
+## Ou poser une copie : pres de la souris, sur le plan de travail.
+func _dup_pos() -> Vector2:
+	var p := ws_root.get_local_mouse_position() + Vector2(24, 24)
+	return Vector2(maxf(0.0, p.x), maxf(0.0, p.y))
+
+
+## Copie profonde avec de nouveaux numeros de blocs.
+func _renew_ids(arr: Array) -> void:
+	for b in arr:
+		if b is Dictionary:
+			b["id"] = BlockDefs.new_id()
+			for k in ["c", "e"]:
+				if b.get(k) is Array:
+					_renew_ids(b[k])
+
+
+## whole = false : ce bloc seulement (avec ce qu'il contient) ; true : toute la pile.
+func _dup_block(id: int, whole: bool) -> void:
+	var blocks: Array = []
+	if whole:
+		for st in program:
+			if str(st.get("t", "")) == "stack" and not BlockDefs.find_parent(st["c"], id).is_empty():
+				blocks = (st["c"] as Array).duplicate(true)
+				break
+	else:
+		var fp := BlockDefs.find_parent(program, id)
+		if fp.is_empty():
+			return
+		blocks = [(fp[0][fp[1]] as Dictionary).duplicate(true)]
+	if blocks.is_empty():
+		return
+	_renew_ids(blocks)
+	var pos := _dup_pos()
+	program.append(BlockDefs.make_stack(blocks, pos.x, pos.y))
+	program_changed.emit()
+	_render()
+
+
+func _dup_rep(n: Dictionary) -> void:
+	var pos := _dup_pos()
+	program.append({"t": "rep", "id": BlockDefs.new_id(), "x": pos.x, "y": pos.y, "n": n.duplicate(true)})
+	program_changed.emit()
+	_render.call_deferred()
