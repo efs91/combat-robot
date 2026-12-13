@@ -293,6 +293,8 @@ func passable(c: Vector2i, domain: String) -> bool:
 	var d := RtsData.building(b.type)
 	if d.has("gate"):
 		return b.gate_open and b.built >= 1.0
+	if d.has("farm"):
+		return true   # une ferme est un champ : on marche dessus
 	# on peut marcher sur les cases du rectangle ou le dessin est vide
 	var sz := int(d["size"])
 	if sz <= 1:
@@ -1101,7 +1103,7 @@ func _tick_gather(u: Ent) -> void:
 	if src.kind == "building":
 		src.farmer = u.id
 		u.task["farm"] = src.id
-		if not _move_near(u, src):   # la ferme occupe ses cases : on travaille depuis le bord
+		if not _move_to(u, src.pos, [], 6.0):   # le paysan travaille sur sa ferme
 			return
 	elif not _move_near(u, src):
 		return
