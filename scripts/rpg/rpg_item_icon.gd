@@ -24,13 +24,14 @@ func _draw() -> void:
 	var d := RpgData.item(id)
 	var c := size / 2.0
 	var s := minf(size.x, size.y)
+
 	var a := 0.45 if dim else 1.0
 	var rar := RpgData.rarity(int(item.get("rar", 0)))
 	var rc := Color.html(str(rar.get("couleur", "#e0e0e0")))
 	if int(item.get("rar", 0)) > 0:
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(rc, 0.25 * a))
-	var path := "res://assets/rpg/objets/%s.png" % id
-	if ResourceLoader.exists(path):
+	var path := image_path(id)
+	if path != "":
 		draw_texture_rect(load(path), Rect2(Vector2(4, 4), size - Vector2(8, 8)), false, Color(1, 1, 1, a))
 	else:
 		match str(d.get("type", "")):
@@ -127,3 +128,25 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	if sell >= 0:
 		lines.append("Revente : %d or" % sell)
 	return "\n".join(lines)
+
+
+## Image d'un objet : objets/<id>.png, sinon objets/<famille>.png (meme image pour tous les degres :
+## epee_3 -> epee.png, torse_lourde_5 -> torse_lourde.png, potion_vie_2 -> potion_vie.png). "" si aucune.
+static func image_path(id: String) -> String:
+	if _paths.has(id):
+		return _paths[id]
+	var out := ""
+	var p := "res://assets/rpg/objets/%s.png" % id
+	if ResourceLoader.exists(p):
+		out = p
+	else:
+		var parts := id.rsplit("_", true, 1)
+		if parts.size() == 2 and parts[1].is_valid_int():
+			p = "res://assets/rpg/objets/%s.png" % parts[0]
+			if ResourceLoader.exists(p):
+				out = p
+	_paths[id] = out
+	return out
+
+
+static var _paths := {}

@@ -685,7 +685,8 @@ func _draw_drop(r: Array) -> void:
 	var bob := sin(_t * 3.0 + float(r[0])) * 2.0
 	if int(r[0]) == hover_id:
 		_ring(sp, 14.0 * zoom, Color(1, 1, 1, 0.7))
-	var tex := _tex("res://assets/rpg/objets/%s.png" % id)
+	var ip := RpgItemIcon.image_path(id)
+	var tex := _tex(ip) if ip != "" else null
 	if tex != null:
 		var sz := 28.0 * zoom
 		draw_texture_rect(tex, Rect2(sp - Vector2(sz / 2, sz / 2 + bob), Vector2(sz, sz)), false, Color(1, 1, 1, a))

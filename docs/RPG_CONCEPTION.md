@@ -255,3 +255,98 @@ La liste complète des identifiants est dans `rpg/regles.json` (sections `monstr
 Dans les planches d'animation, les pieds sont alignés à environ 90 % de la hauteur de chaque case. Le jeu retourne le profil vers la gauche selon la direction. Le serveur transmet le moment du coup, du sort, du soin et du ramassage. Les PNJ restent en place, avec une respiration au repos et un geste d'accueil quand on leur parle.
 
 Sons (ComfyUI) à ajouter dans `assets/sfx/` : `rpg_coup.ogg`, `rpg_magie.ogg`, `rpg_niveau.ogg`, `rpg_potion.ogg`, `rpg_ramasse.ogg`, `rpg_achat.ogg`, `rpg_ko.ogg`, `music_rpg.ogg`. En attendant, le jeu réutilise les sons du RTS.
+
+### Liste complète des images d'objets (`assets/rpg/objets/`, 64 × 64)
+
+Une seule image par famille : elle sert pour les 10 degrés (ex. `epee.png` pour `epee_1` à `epee_10`). Une image au nom exact (`epee_7.png`) reste prioritaire si on veut un degré différent. Plus : `or.png` (tas de pièces au sol).
+
+**Armes (tous les degrés)** (8)
+
+- `epee.png` : Épée
+- `lame.png` : Lame
+- `lance.png` : Lance
+- `hallebarde.png` : Hallebarde
+- `arc.png` : Arc
+- `dagues.png` : Dagues
+- `baton.png` : Bâton magique
+- `sceptre.png` : Sceptre
+
+**Armures (tous les degrés)** (18)
+
+- `casque_lourde.png` : Bonnet lourde
+- `epaules_lourde.png` : Épaulières lourde
+- `torse_lourde.png` : Plastron lourde
+- `gants_lourde.png` : Gants lourde
+- `pantalon_lourde.png` : Jambières lourde
+- `bottes_lourde.png` : Bottes lourde
+- `casque_intermediaire.png` : Bonnet intermédiaire
+- `epaules_intermediaire.png` : Épaulières intermédiaire
+- `torse_intermediaire.png` : Plastron intermédiaire
+- `gants_intermediaire.png` : Gants intermédiaire
+- `pantalon_intermediaire.png` : Jambières intermédiaire
+- `bottes_intermediaire.png` : Bottes intermédiaire
+- `casque_legere.png` : Bonnet légère
+- `epaules_legere.png` : Épaulières légère
+- `torse_legere.png` : Plastron légère
+- `gants_legere.png` : Gants légère
+- `pantalon_legere.png` : Jambières légère
+- `bottes_legere.png` : Bottes légère
+
+**Boucliers et bijoux** (4)
+
+- `bouclier.png` : Bouclier
+- `collier.png` : Collier
+- `boucles.png` : Boucles d'oreilles
+- `anneau.png` : Anneau
+
+**Potions, élixirs, parchemins, sifflets** (9)
+
+- `elixir_arme.png` : Élixir d'arme
+- `elixir_armure.png` : Élixir d'armure
+- `elixir_bijou.png` : Élixir de bijou
+- `potion_vie.png` : Potion de vie
+- `potion_mana.png` : Potion de mana
+- `parchemin_retour.png` : Parchemin de retour
+- `sifflet_fouineur.png` : Sifflet du Fouineur
+- `sifflet_luciole.png` : Sifflet de la Luciole
+- `parchemin_resurrection.png` : Parchemin de résurrection
+
+**Butin à revendre** (35)
+
+- `gelee.png` : Gelée de gloubi
+- `piquant.png` : Piquant de piquerat
+- `chapeau_champi.png` : Chapeau de champi
+- `aile_bourdon.png` : Aile de bourdon
+- `croc_loupiot.png` : Croc de loupiot
+- `bave_crapouille.png` : Bave de crapouille
+- `ecorce.png` : Écorce vivante
+- `couronne_gloubi.png` : Couronne du Roi Gloubi
+- `grenouillard_trophee.png` : Patte de grenouillard
+- `moustiquet_trophee.png` : Dard de moustiquet
+- `vasard_trophee.png` : Boue magique
+- `serpenteau_trophee.png` : Écaille verte
+- `champimoisi_trophee.png` : Spore violette
+- `loup_brume_trophee.png` : Fourrure brumeuse
+- `feu_follet_trophee.png` : Lueur bleue
+- `vieille_souche_trophee.png` : Racine ancienne
+- `reine_grenouille_tresor.png` : Trésor de Reine Grenouille
+- `scorpinou_trophee.png` : Pince de scorpinou
+- `cactouille_trophee.png` : Épine de cactus
+- `vautouri_trophee.png` : Plume du désert
+- `serpent_sable_trophee.png` : Écaille dorée
+- `momiot_trophee.png` : Bandelette
+- `golem_sable_trophee.png` : Cœur de sable
+- `djinnou_trophee.png` : Fumée magique
+- `scarabouille_trophee.png` : Carapace brillante
+- `pharaon_scarabee_tresor.png` : Trésor de Pharaon Scarabée
+- `pingouinet_trophee.png` : Plume de pingouin
+- `bonhomme_neige_trophee.png` : Carotte gelée
+- `loup_givre_trophee.png` : Croc de glace
+- `cristallin_trophee.png` : Éclat de cristal
+- `yetiot_trophee.png` : Poil de yéti
+- `chouette_neige_trophee.png` : Plume givrée
+- `spectre_givre_trophee.png` : Souffle glacé
+- `golem_glace_trophee.png` : Cœur de glace
+- `roi_yeti_tresor.png` : Trésor de Roi Yéti
+
+Total : 75 images.
