@@ -68,6 +68,12 @@ const LEVEL_CATS := {
 	"auto": ["evenements", "auto", "recolte", "controle", "actions", "variables"],
 	"dev": ["evenements", "mouvement", "capteurs", "recolte", "controle", "actions", "variables"],
 }
+## Blocs propres a un mode de jeu (race, combat, harvest) : absents de la palette ailleurs.
+const CAT_MODES := {"actions": ["combat"], "recolte": ["harvest"]}
+const BLOCK_MODES := {"aim": ["combat"]}
+const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"], "arbre": ["harvest"], "base": ["harvest"]}
+const WHAT_MODES := {"ennemi": ["combat"], "arbre": ["harvest"]}
+
 ## Zone speciale (pilote auto) : visible dans n'importe quelle direction.
 const ZONE_VISIBLE := 12
 
@@ -223,6 +229,30 @@ static func block_text(b: Dictionary) -> String:
 		else:
 			txt = txt.replace("{" + k + "}", "(" + str(v) + ")")
 	return txt
+
+
+## Ce bloc (type + preset de la palette) a-t-il sa place dans ce mode ? ("" = tous)
+static func mode_ok(type: String, preset: Dictionary, mode: String) -> bool:
+	if mode == "" or not DEFS.has(type):
+		return true
+	var cat: String = DEFS[type]["cat"]
+	if CAT_MODES.has(cat) and not CAT_MODES[cat].has(mode):
+		return false
+	if BLOCK_MODES.has(type) and not BLOCK_MODES[type].has(mode):
+		return false
+	var d := str(preset.get("d", ""))
+	if CHOICE_MODES.has(d) and not CHOICE_MODES[d].has(mode):
+		return false
+	var c = preset.get("cond", {})
+	if c is Dictionary:
+		var w := str(c.get("w", ""))
+		if WHAT_MODES.has(w) and not WHAT_MODES[w].has(mode):
+			return false
+	return true
+
+
+static func value_ok(table: Dictionary, value: String, mode: String) -> bool:
+	return mode == "" or not table.has(value) or table[value].has(mode)
 
 
 static func choice_index(key: String, value: String) -> int:

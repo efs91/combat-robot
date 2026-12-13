@@ -13,6 +13,7 @@ const BODY_ARM := 14       # largeur du bras gauche des blocs en C
 var program: Array = []
 var read_only := false
 var level := "dev"            # "dev" ou "auto" (categories de la palette)
+var mode := ""                # mode de la carte (race, combat, harvest) : "" = tout montrer
 
 var palette_panel: PanelContainer
 var palette_scroll: ScrollContainer
@@ -109,6 +110,27 @@ func set_level(l: String, save: bool = false) -> void:
 	_fill_palette()
 
 
+## Mode de la carte choisie : la palette ne montre que les blocs utiles ici.
+func set_mode(m: String) -> void:
+	if m == mode:
+		return
+	mode = m
+	if palette_box != null:
+		_fill_palette()
+		_render()
+
+
+func _palette_entries(cid: String) -> Array:
+	var out: Array = []
+	for entry in BlockDefs.PALETTE[cid]:
+		if entry.size() > 2 and entry[2] != level:
+			continue
+		if not BlockDefs.mode_ok(entry[0], entry[1], mode):
+			continue
+		out.append(entry)
+	return out
+
+
 func _fill_palette() -> void:
 	for ch in palette_cats.get_children():
 		ch.queue_free()
@@ -118,14 +140,14 @@ func _fill_palette() -> void:
 	var cats_on: Array = BlockDefs.LEVEL_CATS[level]
 	for c in BlockDefs.CATEGORIES:
 		var cid: String = c["id"]
-		if not cats_on.has(cid):
+		if not cats_on.has(cid) or _palette_entries(cid).is_empty():
 			continue
 		var cb := UiTheme.button(c["name"], func() -> void: _scroll_palette_to(cid), Color.html(c["color"]))
 		cb.add_theme_font_size_override("font_size", 13)
 		palette_cats.add_child(cb)
 	for c in BlockDefs.CATEGORIES:
 		var cid: String = c["id"]
-		if not cats_on.has(cid):
+		if not cats_on.has(cid) or _palette_entries(cid).is_empty():
 			continue
 		var h := UiTheme.label(c["name"], 16, Color.html(c["color"]).lightened(0.2))
 		palette_box.add_child(h)
@@ -141,9 +163,7 @@ func _fill_palette() -> void:
 			vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vl.custom_minimum_size.x = 220
 			palette_box.add_child(vl)
-		for entry in BlockDefs.PALETTE[cid]:
-			if entry.size() > 2 and entry[2] != level:
-				continue
+		for entry in _palette_entries(cid):
 			var b := BlockDefs.make(entry[0], entry[1])
 			var w := _build_block(b, false, 0, [])
 			w.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -255,15 +275,22 @@ func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
 	if interactive and (key == "v" or key == "a"):
 		return _var_option(p, key, key == "a")
 	if BlockDefs.CHOICES.has(key):
-		var items: Array = BlockDefs.CHOICES[key]
+		var all: Array = BlockDefs.CHOICES[key]
 		var idx := maxi(0, BlockDefs.choice_index(key, str(p[key])))
 		if not interactive:
-			return _block_label(items[idx][1])
+			return _block_label(all[idx][1])
+		var items: Array = []   # seulement les choix utiles dans ce mode (+ la valeur actuelle)
+		for it in all:
+			if it[0] == str(p[key]) or BlockDefs.value_ok(BlockDefs.CHOICE_MODES, it[0], mode):
+				items.append(it)
 		var labels: Array = []
-		for it in items:
-			labels.append(it[1])
-		return _option(labels, idx, func(i: int) -> void:
-			p[key] = BlockDefs.CHOICES[key][i][0]
+		var sel := 0
+		for i in items.size():
+			labels.append(items[i][1])
+			if items[i][0] == str(p[key]):
+				sel = i
+		return _option(labels, sel, func(i: int) -> void:
+			p[key] = items[i][0]
 			program_changed.emit())
 	if not interactive:
 		var chip := PanelContainer.new()
@@ -384,18 +411,22 @@ func _build_cond(b: Dictionary, interactive: bool, col: Color) -> Control:
 		h.add_child(_block_label(BlockDefs.cond_text(c)))
 		return chip
 	var w := str(c.get("w", "mur"))
+	var what_opts: Array = []   # seulement ce qui existe dans ce mode (+ la valeur actuelle)
+	for wo in BlockDefs.WHAT_OPTIONS:
+		if wo[0] == w or BlockDefs.value_ok(BlockDefs.WHAT_MODES, wo[0], mode):
+			what_opts.append(wo)
 	var what_labels: Array = []
 	var what_idx := 0
-	for i in BlockDefs.WHAT_OPTIONS.size():
-		what_labels.append(BlockDefs.WHAT_OPTIONS[i][1])
-		if BlockDefs.WHAT_OPTIONS[i][0] == w:
+	for i in what_opts.size():
+		what_labels.append(what_opts[i][1])
+		if what_opts[i][0] == w:
 			what_idx = i
 	if w != "cmp":
 		h.add_child(_option(["un", "pas de"], 1 if c.get("n", false) else 0, func(i: int) -> void:
 			c["n"] = i == 1
 			program_changed.emit()))
 	h.add_child(_option(what_labels, what_idx, func(i: int) -> void:
-		var nw: String = BlockDefs.WHAT_OPTIONS[i][0]
+		var nw: String = what_opts[i][0]
 		var structural := (nw == "cmp") != (str(c.get("w", "")) == "cmp")
 		c["w"] = nw
 		program_changed.emit()

@@ -297,9 +297,11 @@ func _refresh() -> void:
 	arena.focus_id = key
 	if mid >= 0:
 		arena.set_sim(mid)
+		editor.set_mode(Maps.mode_of(str(Net.sims[mid]["info"]["map"])) if Net.sims.has(mid) else "")
 	else:
 		arena.set_sim(-1)
 		arena.set_map(Maps.IDS[map_select.selected])
+		editor.set_mode(Maps.mode_of(Maps.IDS[map_select.selected]))
 	var running_match := false
 	var live := false
 	var testing := false
