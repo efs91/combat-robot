@@ -64,6 +64,7 @@ var goal_label: Label
 var speed_btn: Button
 var pause_btn: Button
 var info: RichTextLabel
+var coord_lbl: Label
 var info_pic: TextureRect
 var queue_box: HFlowContainer
 var _queue_sig := ""
@@ -563,6 +564,17 @@ func _build_game() -> void:
 	view.rect_selected.connect(_on_rect)
 	view.right_clicked.connect(_on_right)
 	view.placed.connect(_on_placed)
+	coord_lbl = UiTheme.label("", 14)
+	coord_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coord_lbl.add_theme_color_override("font_outline_color", Color("101318"))
+	coord_lbl.add_theme_constant_override("outline_size", 5)
+	coord_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	coord_lbl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	coord_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	coord_lbl.offset_right = -10
+	coord_lbl.offset_bottom = -6
+	coord_lbl.tooltip_text = "Position de la souris, comme dans les blocs (x vers la droite, y vers le haut)"
+	mid.add_child(coord_lbl)
 	feed = RichTextLabel.new()
 	feed.bbcode_enabled = true
 	feed.fit_content = true
@@ -736,6 +748,7 @@ func _toast(msg: String, dur: float = 3.0) -> void:
 func _process(delta: float) -> void:
 	if not _on():
 		return
+	_update_coords()
 	if remote and Net.rts.is_empty():
 		_remote_over()
 		return
@@ -1652,6 +1665,22 @@ func _update_queue(d: Dictionary) -> void:
 			queue_box.add_child(cell)
 	for i in mini(items.size(), _queue_bars.size()):
 		(_queue_bars[i] as ProgressBar).value = maxf(0.0, float(items[i][2]))
+
+
+## x et y de la souris sur la carte, dans le repere des blocs (y vers le haut).
+func _update_coords() -> void:
+	if coord_lbl == null or view.n <= 0:
+		return
+	var m := view.get_local_mouse_position()
+	if not Rect2(Vector2.ZERO, view.size).has_point(m):
+		coord_lbl.text = ""
+		return
+	var w := view.to_world(m)
+	var ws := float(view.n * view.tile)
+	if w.x < 0.0 or w.y < 0.0 or w.x > ws or w.y > ws:
+		coord_lbl.text = ""
+		return
+	coord_lbl.text = "x %d   y %d" % [roundi(w.x), roundi(ws - w.y)]
 
 
 func _scope_label(s: String) -> String:
