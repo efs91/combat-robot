@@ -668,6 +668,29 @@ func set_task(u: Ent, task: Dictionary) -> int:
 	return u.task_seq
 
 
+## L'unite fait-elle cette tache ? (choix "tk" des blocs)
+func task_is(u: Ent, tk: String) -> bool:
+	var k := str(u.task.get("k", "idle"))
+	if tk.begins_with("recolte_"):
+		return k == "gather" and str(u.task.get("res", "")) == tk.substr(8)
+	match tk:
+		"inactif": return idle_long(u)
+		"deplace": return k == "move" or k == "formation"
+		"depose": return k == "deposit"
+		"construit": return k == "build"
+		"repare": return k == "repair"
+		"attaque": return k == "attack" or k == "attack_pos"
+		"patrouille": return k == "patrol"
+		"suit": return k == "follow"
+		"protege": return k == "guard"
+		"defend": return k == "defend"
+		"explore": return k == "explore"
+		"retraite": return k == "retreat"
+		"abri": return k == "garrison"
+		"debarque": return k == "unload"
+	return false
+
+
 ## Inactive depuis au moins IDLE_DELAY secondes (evite de la reprendre entre deux missions).
 const IDLE_DELAY := 2.0
 

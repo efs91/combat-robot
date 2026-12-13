@@ -166,6 +166,7 @@ const DEFS := {
 	"stance": {"cat": "r_combat", "text": "posture {st}", "p": {"st": "defensive"}},
 	# groupes et ordres
 	"fill_q": {"cat": "r_groupes", "text": "mettre dans {l} : {q}", "p": {"l": "liste", "q": "villageois_inactifs"}},
+	"fill_task": {"cat": "r_groupes", "text": "mettre dans {l} mes unités qui font : {tk}", "p": {"l": "liste", "tk": "recolte_bois"}},
 	"fill_u": {"cat": "r_groupes", "text": "mettre dans {l} mes {ut}", "p": {"l": "liste", "ut": "villageois"}},
 	"fill_b": {"cat": "r_groupes", "text": "mettre dans {l} mes {bt}", "p": {"l": "liste", "bt": "maison"}},
 	"fill_g": {"cat": "r_groupes", "text": "mettre dans {l} le groupe {g}", "p": {"l": "liste", "g": "armée"}},
@@ -253,6 +254,7 @@ const REPORTERS := {
 	"type_of": {"cat": "r_info", "shape": "value", "text": "type de n° {a}", "k": {"a": "num"}},
 	"owner_of": {"cat": "r_info", "shape": "value", "text": "joueur de n° {a}", "k": {"a": "num"}},
 	"task_of": {"cat": "r_info", "shape": "value", "text": "tâche de n° {a}", "k": {"a": "num"}},
+	"task_is": {"cat": "r_info", "shape": "bool", "text": "n° {a} fait : {tk} ?", "k": {"a": "num", "tk": "ch"}},
 	"count_u": {"cat": "r_info", "shape": "value", "text": "nombre de {ut}", "k": {"ut": "ch"}},
 	"count_b": {"cat": "r_info", "shape": "value", "text": "nombre de {bt}", "k": {"bt": "ch"}},
 	"pop_used": {"cat": "r_info", "shape": "value", "text": "population utilisée", "k": {}},
@@ -288,6 +290,12 @@ static func _make_choices() -> Dictionary:
 		["unites", "toutes mes unités"], ["batiments", "tous mes bâtiments"], ["chantiers", "mes bâtiments en construction"],
 		["ennemis", "les ennemis visibles"],
 		["batiments_ennemis", "les bâtiments ennemis connus"], ["ressources", "les ressources connues"]]
+	c["tk"] = [["inactif", "rien (inactif)"], ["deplace", "se déplacer"], ["recolte_bois", "récolter du bois"],
+		["recolte_nourriture", "récolter de la nourriture"], ["recolte_pierre", "récolter de la pierre"],
+		["recolte_metal", "récolter du métal"], ["depose", "déposer"], ["construit", "construire"], ["repare", "réparer"],
+		["attaque", "attaquer"], ["patrouille", "patrouiller"], ["suit", "suivre"], ["protege", "protéger"],
+		["defend", "défendre une zone"], ["explore", "explorer"], ["retraite", "battre en retraite"],
+		["abri", "aller se mettre à l'abri"], ["debarque", "débarquer"]]
 	c["q2"] = [["ennemis", "ennemis visibles"], ["unites", "mes unités"], ["ressources", "ressources"],
 		["batiments", "mes bâtiments"]]
 	c["st"] = [["agressive", "agressive"], ["defensive", "défensive"], ["tenir", "tenir la position"],
@@ -436,9 +444,9 @@ const PALETTE := {
 	"r_combat": [["attack", {}], ["attack_xy", {}], ["defend_zone", {}], ["guard", {}], ["retreat", {}],
 		["stance", {}], ["near_enemy", {}], ["enemy_seen", {}], ["in_range", {}]],
 	"r_info": [["my_id", {}], ["hp_of", {}], ["maxhp_of", {}], ["x_of", {}], ["y_of", {}], ["dist_ab", {}],
-		["type_of", {}], ["owner_of", {}], ["task_of", {}], ["count_u", {"ut": "villageois"}],
+		["type_of", {}], ["owner_of", {}], ["task_of", {}], ["task_is", {"tk": "recolte_bois"}], ["count_u", {"ut": "villageois"}],
 		["count_b", {"bt": "maison"}], ["pop_used", {}], ["pop_left", {}], ["game_time", {}], ["my_player", {}]],
-	"r_groupes": [["fill_q", {}], ["fill_u", {}], ["fill_b", {}], ["fill_g", {}], ["for_each", {}],
+	"r_groupes": [["fill_q", {}], ["fill_task", {}], ["fill_u", {}], ["fill_b", {}], ["fill_g", {}], ["for_each", {}],
 		["group_add", {}], ["group_del", {}], ["group_clear", {}], ["order", {}], ["order_g", {}], ["order_l", {}],
 		["order_prod", {}], ["order_research", {}], ["order_build", {}]],
 	"r_transport": [["embark", {}], ["unload", {}], ["cap_left", {}]],

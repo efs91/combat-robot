@@ -603,12 +603,17 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 		"retreat": return _act(c, t, {"k": "retreat"}, true)
 		"stance": return _act(c, t, {"k": "stance", "st": str(p.get("st", "defensive"))}, false)
 		# ---- groupes et ordres
-		"fill_q", "fill_u", "fill_b", "fill_g", "fill_zone":
+		"fill_q", "fill_u", "fill_b", "fill_g", "fill_zone", "fill_task":
 			var l := _list(c, str(p.get("l", "")))
 			l.clear()
 			var ids: Array = []
 			match str(b["t"]):
 				"fill_q": ids = query(c.pid, str(p.get("q", "")), me)
+				"fill_task":
+					var tk := str(p.get("tk", ""))
+					for e in sim.ents.values():
+						if e.owner == c.pid and e.kind == "unit" and e.inside == 0 and sim.task_is(e, tk):
+							ids.append(float(e.id))
 				"fill_u", "fill_b":
 					var ty := str(p.get("ut" if b["t"] == "fill_u" else "bt", ""))
 					for e in sim.ents.values():
@@ -1034,6 +1039,9 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 		"owner_of":
 			var o := _ent(c, n.get("a"))
 			return float(o.owner) if o != null else -1.0
+		"task_is":
+			var o := _ent(c, n.get("a"))
+			return o != null and o.owner == pid and o.kind == "unit" and sim.task_is(o, str(n.get("tk", "")))
 		"task_of":
 			var o := _ent(c, n.get("a"))
 			return sim.task_text(o) if o != null and o.owner == pid else "inconnue"
