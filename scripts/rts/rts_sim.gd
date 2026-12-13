@@ -1053,8 +1053,7 @@ func _tick_gather(u: Ent) -> void:
 	if src.kind == "building":
 		src.farmer = u.id
 		u.task["farm"] = src.id
-		if src.pos.distance_to(u.pos) > tile * 0.6:
-			_move_to(u, src.pos, [], tile * 0.5)
+		if not _move_near(u, src):   # la ferme occupe ses cases : on travaille depuis le bord
 			return
 	elif not _move_near(u, src):
 		return
