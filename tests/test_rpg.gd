@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_pet()
 	_test_teacher()
 	_test_regions()
+	_test_buttons_regen()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -431,3 +432,28 @@ func _test_regions() -> void:
 	var t1 := Time.get_ticks_msec()
 	run(w, 10.0)
 	check(Time.get_ticks_msec() - t1 < 3000, "10 s de jeu en %d ms" % (Time.get_ticks_msec() - t1))
+
+
+func _test_buttons_regen() -> void:
+	print("Boutons de programme, vie")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	var hat := B("ev_button", {"b": "Chasse"})
+	c["programmes"] = {"principal": [BlockDefs.make_stack([hat, B("g_stat", {"n": "1", "ca": "str"})], 0, 0),
+		BlockDefs.make_stack([B("start"), B("g_button_add", {"b": "Ville"})], 0, 200)]}
+	c["points"] = 3
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	run(w, 0.5)
+	var bl: Array = w.view("p1")["c"]["boutons"]
+	check(bl.has("Chasse") and bl.has("Ville"), "boutons dans la barre (%s)" % str(bl))
+	check(w.command("p1", {"k": "button", "b": "Chasse"}) == "", "clic sur le bouton")
+	run(w, 0.5)
+	check(int(c["str"]) == 11, "l'evenement du bouton s'execute")
+	w.command("p1", {"k": "button", "b": "chasse"})
+	run(w, 0.5)
+	check(int(c["str"]) == 12, "deux clics de suite : deux fois")
+	w.vm.set_running("p1", false)
+	check((w.view("p1")["c"]["boutons"] as Array).is_empty(), "programme arrete : plus de boutons")
+	e.hp = 20.0
+	run(w, 30.0)
+	check(e.hp == 20.0, "la vie ne remonte pas toute seule")

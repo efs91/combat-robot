@@ -217,6 +217,9 @@ const DEFS := {
 	"ev_worn": {"cat": "evenements", "text": "quand mon équipement s'abîme", "p": {}, "shape": "hat"},
 	"ev_quest": {"cat": "evenements", "text": "quand une quête est terminée", "p": {}, "shape": "hat"},
 	"ev_spotted": {"cat": "evenements", "text": "quand un monstre me repère", "p": {}, "shape": "hat"},
+	"ev_button": {"cat": "evenements", "text": "quand je clique sur le bouton {b}", "p": {"b": "chasse"}, "shape": "hat"},
+	"g_button_add": {"cat": "g_moi", "text": "ajouter le bouton {b} à ma barre", "p": {"b": "chasse"}},
+	"g_button_del": {"cat": "g_moi", "text": "retirer le bouton {b} de ma barre", "p": {"b": "chasse"}},
 	"g_go_xy": {"cat": "g_depl", "text": "aller à x {x} y {y}", "p": {"x": "3000", "y": "3000"}},
 	"g_go_ent": {"cat": "g_depl", "text": "aller vers le n° {id}", "p": {"id": "1"}},
 	"g_go_npc": {"cat": "g_depl", "text": "aller voir {pn}", "p": {"pn": "marchand_potions"}},
@@ -455,7 +458,7 @@ const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat
 	"ev_destroyed": ["rts"],
 	"ev_hp_low": ["rpg"], "ev_mp_low": ["rpg"], "ev_kill": ["rpg"], "ev_level": ["rpg"], "ev_dead": ["rpg"],
 	"ev_revive": ["rpg"], "ev_drop": ["rpg"], "ev_no_potion": ["rpg"], "ev_worn": ["rpg"], "ev_quest": ["rpg"],
-	"ev_spotted": ["rpg"]}
+	"ev_spotted": ["rpg"], "ev_button": ["rpg"]}
 ## Variables du robot par mode : course = x, y ; combat = + vie, energie ; recolte = tout.
 const VAR_MODES := {"vie": ["combat"], "énergie": ["combat"], "x": ROBOT, "y": ROBOT, "direction": ["none"]}
 const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"]}
@@ -508,7 +511,7 @@ const PALETTE := {
 		["ev_built", {}], ["ev_produced", {}], ["ev_research", {}], ["ev_failed", {}], ["ev_damaged", {}],
 		["ev_destroyed", {}], ["ev_low", {}], ["ev_zone_in", {}], ["ev_zone_out", {}], ["ev_manual", {}],
 		["ev_hp_low", {}], ["ev_mp_low", {}], ["ev_spotted", {}], ["ev_kill", {}], ["ev_level", {}], ["ev_drop", {}],
-		["ev_no_potion", {}], ["ev_worn", {}], ["ev_quest", {}], ["ev_dead", {}], ["ev_revive", {}],
+		["ev_no_potion", {}], ["ev_worn", {}], ["ev_quest", {}], ["ev_dead", {}], ["ev_revive", {}], ["ev_button", {}],
 	],
 	"auto": [
 		["goto", {"d": "hopital"}], ["goto", {"d": "ennemi"}], ["repair", {}], ["aim", {}],
@@ -582,7 +585,7 @@ const PALETTE := {
 	"g_depl": [["g_go_xy", {}], ["g_go_npc", {}], ["g_go_town", {}], ["g_travel", {}], ["g_go_ent", {}], ["g_stop", {}]],
 	"g_combat": [["g_target_near", {}], ["g_target_type", {}], ["g_target_lvl", {}], ["g_attack", {}], ["g_attack_id", {}],
 		["g_revive", {}], ["g_has_target", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_lvl_of", {}]],
-	"g_moi": [["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
+	"g_moi": [["g_button_add", {}], ["g_button_del", {}], ["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
 		["g_level", {}], ["g_xp_pct", {}], ["g_sp", {}], ["g_points", {}], ["g_gold", {}], ["g_x", {}], ["g_y", {}],
 		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}]],
 	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_repair", {}],

@@ -22,7 +22,8 @@ R["stats"] = {
     "mana_base": 40, "mana_niveau": 8, "mana_int": 10,
     "str_depart": 10, "int_depart": 10,
     "critique": 0.05, "esquive": 0.03, "blocage_bouclier": 0.15,
-    "regen_hors_combat": 0.03,               # part de la vie / du mana rendue chaque seconde hors combat
+    "regen_vie": 0.0,                        # la vie ne remonte pas toute seule (potions, soins)
+    "regen_mana": 0.03,                      # part du mana rendue chaque seconde hors combat
     "delai_hors_combat": 5.0,
     "vitesse": 110.0,                        # pixels / seconde a pied
 }

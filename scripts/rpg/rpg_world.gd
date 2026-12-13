@@ -710,9 +710,10 @@ func _tick_pc(e: Ent) -> void:
 	# regeneration hors combat
 	var st := RpgData.section("stats")
 	if time - e.fight_t > float(st.get("delai_hors_combat", 5.0)):
-		var rg := float(st.get("regen_hors_combat", 0.03)) * DT * (3.0 if in_town(e.pos) else 1.0)
-		e.hp = minf(e.hp_max, e.hp + e.hp_max * rg)
-		e.mp = minf(e.mp_max, e.mp + e.mp_max * rg)
+		# la vie ne remonte qu'avec les potions, les soins ou la mort ; le mana remonte doucement hors combat
+		var town := 3.0 if in_town(e.pos) else 1.0
+		e.hp = minf(e.hp_max, e.hp + e.hp_max * float(st.get("regen_vie", 0.0)) * DT * town)
+		e.mp = minf(e.mp_max, e.mp + e.mp_max * float(st.get("regen_mana", 0.03)) * DT * town)
 	match str(e.task.get("k", "idle")):
 		"move":
 			if _walk(e, e.task["p"], 4.0):
@@ -1529,6 +1530,10 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _enhance(e, int(cmd.get("i", -1)), int(cmd.get("x", -1)))
 		"travel":
 			return _travel(e, str(cmd.get("ville", "")))
+		"button":
+			if vm == null or not vm.is_running(cid):
+				return _err(e, "Mon programme est arrêté : le bouton ne fait rien.")
+			vm.fire(e, "ev_button", {"b": str(cmd.get("b", "")).left(16)})
 		"party_invite":
 			return _party_invite(e, ents.get(int(cmd.get("t", 0))))
 		"party_accept":
@@ -1584,6 +1589,15 @@ func command(cid: String, cmd: Dictionary) -> String:
 		_:
 			return _err(e, "Ordre inconnu : %s" % k)
 	return ""
+
+
+## Equipement visible d'un personnage : [arme, casque, torse, main gauche, bottes] (ids d'objets, "" si vide).
+func _look(e: Ent) -> Array:
+	var eq: Dictionary = chars.get(e.cid, {}).get("eq", {})
+	var out: Array = []
+	for s in ["arme", "casque", "torse", "secondaire", "bottes"]:
+		out.append(str(eq[s]["id"]) if eq.has(s) else "")
+	return out
 
 
 # ============================================================ voyages
@@ -2540,6 +2554,8 @@ func view(cid: String, since := 0) -> Dictionary:
 		if o.kind in ["pc", "mob", "pet"]:
 			rows.back().append_array([minf(time - o.action_at, ACTION_TIME), o.action, o.direction,
 				minf(time - o.hit_at, IMPACT_TIME), minf(time - o.fallen_at, ACTION_TIME)])
+		if o.kind == "pc":
+			rows.back().append(_look(o))
 	var fxs: Array = []
 	for f in fx:
 		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:
@@ -2553,7 +2569,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),
-			"buffs": _buff_view(e), "pause": paused, "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
+			"buffs": _buff_view(e), "pause": paused, "boutons": vm.buttons.get(cid, []) if vm != null else [], "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,

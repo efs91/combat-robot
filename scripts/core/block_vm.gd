@@ -123,12 +123,14 @@ func fire_ctx(c: Ctx, ev: String, args: Dictionary) -> void:
 	var hs: Array = c.hats.get(ev, [])
 	if hs.is_empty():
 		return
-	if ev != "ev_msg" and _now() - float(c.ev_t.get(ev, -99.0)) < EV_COOLDOWN:
+	if ev != "ev_msg" and ev != "ev_button" and _now() - float(c.ev_t.get(ev, -99.0)) < EV_COOLDOWN:
 		return
 	c.ev_t[ev] = _now()
 	for h in hs:
 		var hp: Dictionary = h["p"]
 		if ev == "ev_msg" and _name(_val(c, hp.get("m", ""))).to_lower() != _name(args.get("m", "")).to_lower():
+			continue
+		if ev == "ev_button" and _name(_val(c, hp.get("b", ""))).to_lower() != _name(args.get("b", "")).to_lower():
 			continue
 		var running := false
 		for t in c.threads:

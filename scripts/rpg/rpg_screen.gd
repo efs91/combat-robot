@@ -65,6 +65,11 @@ var ask_lbl: Label
 var ask_kind := ""
 var pc_menu: PopupMenu
 var pause_lbl: Label
+var tracker: VBoxContainer          # quetes en cours, toujours visibles
+var _drag_win: Control = null
+var _sk_cat := "armes"              # fenetre competences : onglet Armes / Magie
+var _sk_tree := ""                  # maitrise affichee
+var _drag_off := Vector2.ZERO
 var _menu_pc := 0
 var inv_grid: GridContainer
 var eq_grid: GridContainer
@@ -309,10 +314,8 @@ func _process(delta: float) -> void:
 		steps += 1
 	if steps >= 5:
 		_acc = 0.0
-	_ui_t -= delta
-	if _ui_t <= 0.0:
-		_ui_t = 0.1
-		_refresh()
+	if steps > 0:
+		_refresh()   # une vue par pas de simulation : mouvement regulier
 
 
 func _refresh() -> void:
@@ -359,7 +362,11 @@ func _load_sectors() -> void:
 			view.set_sector(q.x, q.y, world.sector_data(q.x, q.y))
 			changed = true
 	if changed or _mini_dirty:
-		mini.texture = ImageTexture.create_from_image(view.minimap_image())
+		# mise a jour de la texture existante (pas de recreation : evite les a-coups)
+		if mini.texture is ImageTexture and (mini.texture as ImageTexture).get_size() == Vector2(view.mini_img.get_size()):
+			(mini.texture as ImageTexture).update(view.mini_img)
+		else:
+			mini.texture = ImageTexture.create_from_image(view.mini_img)
 		_mini_dirty = false
 
 
@@ -467,18 +474,21 @@ func _build_game() -> void:
 	# --- haut droite : mini-carte et boutons
 	var tr := UiTheme.vbox(6)
 	tr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tr.offset_left = -200
+	tr.offset_left = -268
 	tr.offset_right = -8
 	tr.offset_top = 8
+	tr.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # s'agrandit vers la gauche, jamais hors de l'ecran
+	tr.custom_minimum_size.x = 260
 	game_root.add_child(tr)
 	var mp_panel := UiTheme.panel(Color(UiTheme.PANEL, 0.92), 4)
 	tr.add_child(mp_panel)
 	mini = TextureRect.new()
-	mini.custom_minimum_size = Vector2(184, 184)
+	mini.custom_minimum_size = Vector2(252, 252)
 	mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mini.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mini.mouse_filter = Control.MOUSE_FILTER_STOP
 	mini.gui_input.connect(_on_mini_input)
+	mini.clip_contents = true
 	mp_panel.add_child(mini)
 	mini_dot = Control.new()
 	mini_dot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -493,9 +503,16 @@ func _build_game() -> void:
 		var btn := UiTheme.button(str(b[0]), b[1], UiTheme.PANEL_LIGHT if str(b[0]) != "Quitter" else UiTheme.BAD.darkened(0.3))
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size.x = 0
+		btn.clip_text = true
 		bgrid.add_child(btn)
 		if str(b[0]).begins_with("Programme"):
 			prog_btn = btn
+	# quetes en cours (suivi permanent)
+	var tp := UiTheme.panel(Color(UiTheme.PANEL, 0.8), 6)
+	tr.add_child(tp)
+	tracker = UiTheme.vbox(2)
+	tp.add_child(tracker)
 	# --- bas gauche : console
 	console = RichTextLabel.new()
 	console.bbcode_enabled = true
@@ -514,8 +531,9 @@ func _build_game() -> void:
 	qp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	qp.offset_top = -78
 	qp.offset_bottom = -8
-	qp.offset_left = -330
-	qp.offset_right = 330
+	qp.offset_left = -100
+	qp.offset_right = 100
+	qp.grow_horizontal = Control.GROW_DIRECTION_BOTH   # s'elargit des deux cotes selon le nombre de boutons
 	game_root.add_child(qp)
 	quick = UiTheme.hbox(6)
 	quick.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -580,6 +598,10 @@ func _window(title: String, w_px: float) -> Array:
 	v.add_child(h)
 	var t := UiTheme.label(title, 18, UiTheme.WARN)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.mouse_filter = Control.MOUSE_FILTER_STOP
+	t.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	t.tooltip_text = "Glisse ici pour déplacer la fenêtre"
+	t.gui_input.connect(func(ev: InputEvent) -> void: _drag_input(p, ev))
 	h.add_child(t)
 	h.add_child(UiTheme.button("✕", func() -> void: p.visible = false, UiTheme.BAD.darkened(0.4)))
 	return [p, v, t]
@@ -628,16 +650,12 @@ func _build_windows() -> void:
 	sc.add_child(npc_box)
 	win_npc.set_meta("title", wn[2])
 	# --- competences
-	var wk := _window("Compétences et maîtrises", 560)
+	var wk := _window("Compétences", 560)
 	win_skills = wk[0]
 	win_skills.position = Vector2(270, 80)
-	var ks := ScrollContainer.new()
-	ks.custom_minimum_size = Vector2(540, 460)
-	ks.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	wk[1].add_child(ks)
-	skills_box = UiTheme.vbox(4)
+	skills_box = UiTheme.vbox(8)
 	skills_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ks.add_child(skills_box)
+	wk[1].add_child(skills_box)
 	# --- programme
 	win_prog = PanelContainer.new()
 	win_prog.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.BG, 0.98), 0, 8))
@@ -667,6 +685,23 @@ func _build_windows() -> void:
 	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(editor)
 	editor.set_mode("rpg")
+
+
+## Deplacement d'une fenetre en tirant sa barre de titre.
+func _drag_input(p: Control, ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		if ev.pressed:
+			_drag_win = p
+			_drag_off = p.global_position - get_global_mouse_position()
+			p.move_to_front()
+		else:
+			_drag_win = null
+	elif ev is InputEventMouseMotion and _drag_win == p:
+		var np := get_global_mouse_position() + _drag_off
+		var vs := get_viewport_rect().size
+		np.x = clampf(np.x, -p.size.x + 80.0, vs.x - 80.0)
+		np.y = clampf(np.y, 0.0, vs.y - 40.0)
+		p.global_position = np
 
 
 func _toggle(p: Control) -> void:
@@ -772,6 +807,7 @@ func _update_quick() -> void:
 	var cds: Dictionary = _me.get("recharges", {})
 	for sid in _active_skills():
 		sig += "%s:%d|" % [sid, ceili(float(cds.get(sid, 0.0)))]
+	sig += JSON.stringify(_me.get("boutons", []))
 	if quick.get_meta("sig", "") == sig:
 		return
 	quick.set_meta("sig", sig)
@@ -814,6 +850,17 @@ func _update_quick() -> void:
 		b.tooltip_text = "Touche %d : %s\n%s\nMana : %d · recharge %s s" % [i + 4, d["label"], d.get("desc", ""), int(d["mana"]), str(d["recharge"])]
 		b.pressed.connect(func() -> void: _use_skill(sid))
 		quick.add_child(b)
+	# boutons crees par le programme (evenement « quand je clique sur le bouton »)
+	for nm in _me.get("boutons", []):
+		var bn: String = str(nm)
+		var pb := UiTheme.button(bn, func() -> void:
+			if _send({"k": "button", "b": bn}) == "":
+				Sfx.play("ui_snap", -6.0), UiTheme.ACCENT)
+		pb.custom_minimum_size = Vector2(80, 58)
+		pb.focus_mode = Control.FOCUS_NONE
+		pb.add_theme_font_size_override("font_size", 13)
+		pb.tooltip_text = "Bouton de mon programme : lance « quand je clique sur le bouton %s »" % bn
+		quick.add_child(pb)
 
 
 func _update_party() -> void:
@@ -937,6 +984,7 @@ func _update_windows() -> void:
 		_fill_char()
 	if win_quests.visible:
 		_fill_quests()
+	_fill_tracker()
 	if win_npc.visible:
 		_fill_npc()
 	if win_skills.visible:
@@ -950,59 +998,156 @@ func _fill_skills() -> void:
 	var lvl := int(_me.get("niveau", 1))
 	var mast: Dictionary = _me.get("maitrises", {})
 	var known: Dictionary = _me.get("competences", {})
+	var arbres := RpgData.section("arbres")
+	# onglets : Armes / Magie
+	var tabs_h := UiTheme.hbox(4)
+	skills_box.add_child(tabs_h)
+	for cat in [["armes", "Armes"], ["magie", "Magie"]]:
+		var cc: String = cat[0]
+		var tb := UiTheme.button(cat[1], func() -> void:
+			_sk_cat = cc
+			_sk_tree = ""
+			_inv_sig = "", UiTheme.ACCENT if _sk_cat == cc else UiTheme.PANEL_LIGHT)
+		tb.custom_minimum_size.x = 120
+		tabs_h.add_child(tb)
+	var trees: Array = []
+	for a in arbres:
+		if bool(arbres[a].get("magie", false)) == (_sk_cat == "magie"):
+			trees.append(a)
+	if not trees.has(_sk_tree):
+		_sk_tree = str(trees[0])
+	# sous-onglets : une maitrise par onglet
+	var sub := HFlowContainer.new()
+	skills_box.add_child(sub)
+	for a in trees:
+		var aa: String = a
+		var col := Color(str(arbres[a]["couleur"]))
+		var sb := UiTheme.button("%s  %d" % [arbres[a]["label"], int(mast.get(a, 0))], func() -> void:
+			_sk_tree = aa
+			_inv_sig = "", col.darkened(0.25) if _sk_tree == aa else col.darkened(0.7))
+		sb.add_theme_font_size_override("font_size", 13)
+		sub.add_child(sb)
+	# en-tete de la maitrise
+	var tree: Dictionary = arbres[_sk_tree]
+	var n := int(mast.get(_sk_tree, 0))
+	var head := UiTheme.panel(Color(Color(str(tree["couleur"])), 0.22), 8)
+	skills_box.add_child(head)
+	var hh := UiTheme.hbox(10)
+	head.add_child(hh)
+	hh.add_child(_skill_icon("arbre:" + _sk_tree, 48, true, false))
+	var armes: Array = tree.get("armes", [])
+	var ht := UiTheme.label("Maîtrise %s\n%s" % [tree["label"], ("Arme : " + ", ".join(armes.map(func(x) -> String:
+		return str(RpgData.weapon_kind(str(x)).get("label", x))))) if not armes.is_empty() else "Magie : aucune arme nécessaire"], 15)
+	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hh.add_child(ht)
+	var lv := UiTheme.label("Niv. %d" % n, 22, UiTheme.WARN)
+	hh.add_child(lv)
+	var cost := RpgData.sp_mastery(n)
+	var tt: String = _sk_tree
+	var up := UiTheme.button("▲", func() -> void:
+		if _send({"k": "mastery_up", "a": tt}) == "":
+			Sfx.play("research", -8.0), UiTheme.GOOD.darkened(0.2))
+	up.custom_minimum_size = Vector2(44, 44)
+	up.disabled = sp < cost or n >= lvl
+	up.tooltip_text = "Monter la maîtrise au niveau %d : %d SP" % [n + 1, cost] + ("\n(une maîtrise ne dépasse pas mon niveau)" if n >= lvl else "")
+	hh.add_child(up)
+	# grille des competences : une ligne par palier de maitrise
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	var gp := UiTheme.panel(Color(0, 0, 0, 0.3), 10)
+	skills_box.add_child(gp)
+	gp.add_child(grid)
+	var detail := UiTheme.label("Clique sur une compétence pour l'apprendre. Passe la souris dessus pour la voir.", 13, UiTheme.TEXT_DIM)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.custom_minimum_size = Vector2(520, 60)
+	for sid in RpgData.section("competences"):
+		var d := RpgData.skill(sid)
+		if str(d["arbre"]) != _sk_tree:
+			continue
+		var has := known.has(sid)
+		var open := n >= int(d["maitrise"])
+		var ib := _skill_icon(sid, 60, has or open, has)
+		var info := "%s\n%s\n%s" % [d["label"], d.get("desc", ""), ("Toujours active" if str(d["type"]) == "passif" else
+			"Mana %d · recharge %s s" % [int(d["mana"]), str(d["recharge"])])]
+		if has:
+			info += "\n✓ Apprise" + ("" if str(d["type"]) == "passif" else " (barre du bas, touches 4 à 9)")
+		elif not open:
+			info += "\n🔒 Il faut la maîtrise au niveau %d" % int(d["maitrise"])
+		else:
+			info += "\nApprendre : %d SP (clic)" % int(d["sp"])
+		ib.tooltip_text = info
+		var ss: String = sid
+		var txt := info
+		ib.mouse_entered.connect(func() -> void: detail.text = txt.replace("\n", " — ", ))
+		ib.pressed.connect(func() -> void:
+			detail.text = txt.replace("\n", " — ")
+			if not has and open and _send({"k": "learn", "s": ss}) == "":
+				Sfx.play("victory", -10.0))
+		grid.add_child(ib)
+	skills_box.add_child(detail)
 	var total := 0
 	for a in mast:
 		total += int(mast[a])
-	skills_box.add_child(UiTheme.label("J'ai %d SP. Maîtrises : %d / %d (une maîtrise ne dépasse pas mon niveau)." % [sp, total,
-		int(RpgData.num("progression", "maitrise_totale", 300))], 14, UiTheme.WARN))
-	var arbres := RpgData.section("arbres")
-	for a in arbres:
-		var tree: Dictionary = arbres[a]
-		var n := int(mast.get(a, 0))
-		var p := UiTheme.panel(Color(Color(str(tree["couleur"])), 0.18), 6)
-		skills_box.add_child(p)
-		var v := UiTheme.vbox(3)
-		p.add_child(v)
-		var h := UiTheme.hbox(6)
-		v.add_child(h)
-		var armes: Array = tree.get("armes", [])
-		var l := UiTheme.label("%s — maîtrise %d%s" % [tree["label"], n, ("   (arme : %s)" % ", ".join(armes.map(func(x) -> String: return RpgData.weapon_kind(str(x)).get("label", x)))) if not armes.is_empty() else "   (magie)"], 15)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(l)
-		var cost := RpgData.sp_mastery(n)
-		var aa: String = a
-		var up := UiTheme.button("+1 (%d SP)" % cost, func() -> void:
-			if _send({"k": "mastery_up", "a": aa}) == "":
-				Sfx.play("ui_snap", -6.0), UiTheme.GOOD.darkened(0.3))
-		up.disabled = sp < cost or n >= lvl
-		h.add_child(up)
-		for sid in RpgData.section("competences"):
-			var d := RpgData.skill(sid)
-			if str(d["arbre"]) != a:
-				continue
-			var sh := UiTheme.hbox(6)
-			v.add_child(sh)
-			var has := known.has(sid)
-			var col := UiTheme.GOOD if has else (UiTheme.TEXT if n >= int(d["maitrise"]) else UiTheme.TEXT_DIM)
-			var info := "%s%s — %s" % ["✓ " if has else "", d["label"], d.get("desc", "")]
-			if str(d["type"]) != "passif":
-				info += "  (mana %d, %s s)" % [int(d["mana"]), str(d["recharge"])]
-			var sl := UiTheme.label(info, 13, col)
-			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			sh.add_child(sl)
-			if not has:
-				if n < int(d["maitrise"]):
-					sh.add_child(UiTheme.label("maîtrise %d" % int(d["maitrise"]), 12, UiTheme.TEXT_DIM))
-				else:
-					var ss: String = sid
-					var lb := UiTheme.button("Apprendre (%d SP)" % int(d["sp"]), func() -> void:
-						if _send({"k": "learn", "s": ss}) == "":
-							Sfx.play("victory", -10.0), UiTheme.ACCENT)
-					lb.disabled = sp < int(d["sp"])
-					sh.add_child(lb)
-	skills_box.add_child(UiTheme.label("Les compétences apprises apparaissent dans la barre du bas (touches 4 à 9).\nEn programme : bloc « utiliser la compétence ».", 13, UiTheme.TEXT_DIM))
+	var foot := UiTheme.hbox(10)
+	skills_box.add_child(foot)
+	var f1 := UiTheme.label("Points de compétence : %d SP" % sp, 15, Color("80deea"))
+	f1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(f1)
+	foot.add_child(UiTheme.label("Total des maîtrises : %d / %d" % [total, int(RpgData.num("progression", "maitrise_totale", 300))], 15, UiTheme.WARN))
 
+
+## Icone de competence (ou de maitrise si id commence par "arbre:") : image assets/rpg/competences/<id>.png
+## (ou assets/rpg/arbres/<id>.png), sinon carre de la couleur de l'arbre avec les initiales.
+func _skill_icon(id: String, px: int, lit: bool, learned: bool) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(px, px)
+	b.focus_mode = Control.FOCUS_NONE
+	var is_tree := id.begins_with("arbre:")
+	var key := id.trim_prefix("arbre:")
+	var d := {} if is_tree else RpgData.skill(key)
+	var tree_id := key if is_tree else str(d.get("arbre", ""))
+	var col := Color(str(RpgData.section("arbres").get(tree_id, {}).get("couleur", "#888888")))
+	var path := "res://assets/rpg/%s/%s.png" % ["arbres" if is_tree else "competences", key]
+	var dim := Color(1, 1, 1) if lit else Color(0.35, 0.35, 0.35)
+	b.add_theme_stylebox_override("normal", UiTheme.box(col.darkened(0.55) if lit else Color(0.1, 0.1, 0.12), 6, 2,
+		Color("ffd740") if learned else col.darkened(0.2)))
+	b.add_theme_stylebox_override("hover", UiTheme.box(col.darkened(0.3), 6, 2, Color.WHITE))
+	b.add_theme_stylebox_override("pressed", UiTheme.box(col.darkened(0.2), 6, 2, Color.WHITE))
+	if ResourceLoader.exists(path):
+		var tr := TextureRect.new()
+		tr.texture = load(path)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr.offset_left = 3
+		tr.offset_top = 3
+		tr.offset_right = -3
+		tr.offset_bottom = -3
+		tr.modulate = dim
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tr)
+	else:
+		var words := (str(RpgData.section("arbres")[tree_id]["label"]) if is_tree else str(d.get("label", "?"))).split(" ")
+		var ini := ""
+		for wd in words:
+			if wd.length() > 2 and ini.length() < 2:
+				ini += wd.left(1).to_upper()
+		var l := UiTheme.label(ini, int(px * 0.36), Color(col.lightened(0.5), 1.0) * dim)
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+	if not is_tree:
+		var badge := UiTheme.label("✓" if learned else ("M%d" % int(d.get("maitrise", 1))), 11, Color("ffd740") if learned else UiTheme.TEXT_DIM)
+		badge.position = Vector2(px - 22, px - 17)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_theme_color_override("font_outline_color", Color.BLACK)
+		badge.add_theme_constant_override("outline_size", 3)
+		b.add_child(badge)
+	return b
 
 func _slot_button(it, size_px := 54.0) -> Button:
 	var b := Button.new()
@@ -1099,6 +1244,42 @@ func _fill_char() -> void:
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
 						_send({"k": "stock_put", "i": idx}))
 		inv_grid.add_child(b)
+
+
+func _quest_progress_text(q: String, st: Dictionary) -> String:
+	var o: Dictionary = RpgData.quest(q).get("objectif", {})
+	var need := int(o.get("n", 1))
+	match str(o.get("k", "")):
+		"objet": return "%d / %d" % [mini(_count_prefix(m_inv(), str(o["objet"])), need), need]
+		"parler": return ""
+	return "%d / %d" % [int(st.get("n", 0)), need]
+
+
+func _fill_tracker() -> void:
+	for c in tracker.get_children():
+		c.queue_free()
+	var qs: Dictionary = _me.get("quetes", {})
+	var ready: Array = _me.get("pretes", [])
+	var n := 0
+	tracker.add_child(UiTheme.label("Quêtes en cours", 13, UiTheme.WARN))
+	for q in qs:
+		if str(qs[q].get("etat", "")) != "en_cours":
+			continue
+		n += 1
+		var done := ready.has(q)
+		var prog := _quest_progress_text(q, qs[q])
+		var d := RpgData.quest(q)
+		var l := UiTheme.label(("✓ " if done else "• ") + RpgData.label(q) + (("  " + prog) if prog != "" else ""), 12,
+			UiTheme.GOOD if done else UiTheme.TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 244
+		l.tooltip_text = str(d.get("texte", ""))
+		tracker.add_child(l)
+		if done:
+			var r := UiTheme.label("   → va voir %s" % RpgData.label(str(d.get("pnj", ""))), 11, UiTheme.TEXT_DIM)
+			tracker.add_child(r)
+	if n == 0:
+		tracker.add_child(UiTheme.label("Aucune : va voir le maître des quêtes !", 11, UiTheme.TEXT_DIM))
 
 
 func _fill_quests() -> void:

@@ -1886,7 +1886,7 @@ func _leave_room(pid: int) -> void:
 const RPG_CMDS := ["move", "attack", "pickup", "talk", "stop", "use", "equip", "unequip", "stat", "buy", "sell", "repair",
 	"stock_put", "stock_take", "quest_accept", "quest_done", "quest_drop", "respawn", "say", "prog_set", "prog_run", "debug",
 	"mastery_up", "learn", "skill", "enhance", "party_invite", "party_accept", "party_refuse", "party_leave",
-	"duel_ask", "duel_accept", "duel_refuse", "revive", "travel"]
+	"duel_ask", "duel_accept", "duel_refuse", "revive", "travel", "button"]
 const RPG_MAX_CHARS := 5
 
 
@@ -2111,7 +2111,7 @@ func _rpg_process(delta: float) -> void:
 			r["acc"] = 0.0
 		r["push"] = float(r["push"]) - delta
 		if float(r["push"]) <= 0.0:
-			r["push"] = 0.2
+			r["push"] = 0.1
 			for peer in _rpg_peers:
 				var rp: Dictionary = _rpg_peers[peer]
 				if str(rp["wid"]) != wid:

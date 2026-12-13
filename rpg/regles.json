@@ -25,7 +25,8 @@
   "critique": 0.05,
   "esquive": 0.03,
   "blocage_bouclier": 0.15,
-  "regen_hors_combat": 0.03,
+  "regen_vie": 0.0,
+  "regen_mana": 0.03,
   "delai_hors_combat": 5.0,
   "vitesse": 110.0
  },

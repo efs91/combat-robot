@@ -17,6 +17,7 @@ const ACTION_KIND := 16
 const DIRECTION := 17
 const HIT_AGE := 18
 const FALL_AGE := 19
+const LOOK := 20                   # equipement visible (personnages)
 const TCOL := {0: Color("7cc35a"), 1: Color("3f8f3a"), 2: Color("3d8fd6"), 3: Color("d8b679"), 4: Color("c9c2b3"),
 	5: Color("8a7a6a"), 6: Color("86c95f"), 7: Color("ecd9a0"), 8: Color("eef3f7"), 9: Color("6f7f4c"), 10: Color("9e9384")}
 const ROW_KIND := 1
@@ -36,6 +37,11 @@ var hover_id := 0
 var fx_seen := {}
 var floating: Array = []           # [pos, texte, couleur, age]
 var _disp := {}                    # id -> position affichee (lissage)
+var _from := {}                    # id -> position affichee au moment du dernier instantane
+var _to := {}                      # id -> position du dernier instantane
+var _snap_at := 0.0                # heure (_t) du dernier instantane
+var _snap_dt := 0.1                # intervalle moyen entre deux instantanes
+var mini_img: Image                # mini-carte, mise a jour secteur par secteur
 var _t := 0.0
 var _motion_time := 0.0
 var _snapshot_time := -1.0
@@ -60,6 +66,8 @@ func setup(p_w: int, p_h: int, p_tile: int, p_sector: int) -> void:
 	sector = p_sector
 	terr.resize(w * h)
 	terr.fill(255)
+	mini_img = Image.create(w, h, false, Image.FORMAT_RGB8)
+	mini_img.fill(Color("0f141b"))
 
 
 ## Recoit le terrain d'un secteur (sx, sy) : sector * sector octets.
@@ -70,6 +78,8 @@ func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
 			var gy := sy * sector + y
 			if gx < w and gy < h and y * sector + x < data.size():
 				terr[gy * w + gx] = data[y * sector + x]
+				if mini_img != null:
+					mini_img.set_pixel(gx, gy, TCOL.get(int(data[y * sector + x]), Color("0f141b")))
 
 
 func has_sector(sx: int, sy: int) -> bool:
@@ -99,6 +109,21 @@ func set_view(v: Dictionary) -> void:
 	if stamp != _snapshot_time:
 		_snapshot_received = _motion_time
 		_snapshot_time = stamp
+		# interpolation : on part de la position affichee et on rejoint la nouvelle en un intervalle
+		var gap := _t - _snap_at
+		if gap > 0.02 and gap < 1.0:
+			_snap_dt = lerpf(_snap_dt, gap, 0.25)
+		_snap_at = _t
+		var nf := {}
+		var nt := {}
+		for r in rows:
+			var id := int(r[0])
+			var p := Vector2(float(r[3]), float(r[4]))
+			var cur: Vector2 = _disp.get(id, p)
+			nf[id] = p if cur.distance_to(p) > 200.0 else cur
+			nt[id] = p
+		_from = nf
+		_to = nt
 	_paused = bool(v.get("c", {}).get("pause", false))
 	me_id = int(v.get("me", 0))
 	by_id = {}
@@ -159,17 +184,18 @@ func _process(delta: float) -> void:
 	_t += delta
 	if not _paused:
 		_motion_time += delta
+	var f := clampf((_t - _snap_at) / maxf(0.03, _snap_dt), 0.0, 1.0)
+	var nd := {}
 	for r in rows:
 		var id := int(r[0])
 		var p := Vector2(float(r[3]), float(r[4]))
-		var d: Vector2 = _disp.get(id, p)
-		_disp[id] = p if d.distance_to(p) > 200.0 else d.lerp(p, minf(1.0, delta * 12.0))
-	if _disp.size() > rows.size() * 2 + 50:
-		var keep := {}
-		for r in rows:
-			keep[int(r[0])] = _disp[int(r[0])]
-		_disp = keep
-	cam = cam.lerp(_disp.get(me_id, me_pos()), minf(1.0, delta * 8.0)) if me_id != 0 else cam
+		var a: Vector2 = _from.get(id, p)
+		var b: Vector2 = _to.get(id, p)
+		nd[id] = a.lerp(b, f)
+	_disp = nd
+	if me_id != 0:
+		var target: Vector2 = _disp.get(me_id, me_pos())
+		cam = target if cam.distance_to(target) > 400.0 else cam.lerp(target, minf(1.0, delta * 10.0))
 	var i := 0
 	while i < floating.size():
 		floating[i][3] = float(floating[i][3]) + delta
@@ -419,11 +445,40 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 	draw_ellipse_shadow(sp, sz * 0.32)
 	var lift := sin(phase * PI) * sz * 0.10 if attacking and spell else 0.0
 	var step := heading * sin(phase * PI) * sz * 0.11 if attacking and not spell else Vector2.ZERO
-	_sprite_pose(tex, sp + step + Vector2.UP * lift, sz, Rect2(col * CELL, row_i * CELL, CELL, CELL),
+	var back := tex == GLOUPON_DIRECTIONS and col == 1   # vu de dos
+	var look: Array = r[LOOK] if r.size() > LOOK and r[LOOK] is Array else []
+	var body := sp + step + Vector2.UP * lift
+	if not dead and look.size() >= 5 and not back:
+		_draw_worn(str(look[3]), body + Vector2(-facing * sz * 0.24, -sz * 0.34), sz * 0.32, 0.0, mod)   # bouclier derriere
+	_sprite_pose(tex, body, sz, Rect2(col * CELL, row_i * CELL, CELL, CELL),
 		facing, mod, Vector2.ONE, fall * PI * 0.5)
+	if not dead and look.size() >= 5:
+		_draw_worn(str(look[4]), body + Vector2(0, -sz * 0.06), sz * 0.26, 0.0, mod)          # bottes
+		_draw_worn(str(look[2]), body + Vector2(0, -sz * 0.34), sz * 0.36, 0.0, mod)          # torse
+		_draw_worn(str(look[1]), body + Vector2(0, -sz * 0.72), sz * 0.36, 0.0, mod)          # casque
+		if back:
+			_draw_worn(str(look[3]), body + Vector2(0, -sz * 0.36), sz * 0.34, 0.0, mod)
+		var swing := (-0.9 + phase * 1.8) if attacking and not spell else 0.0
+		_draw_worn(str(look[0]), body + Vector2(facing * sz * 0.28, -sz * 0.36), sz * 0.46,
+			facing * (0.35 + swing), mod, facing)                                                # arme en main
 	if attacking:
 		var ink := Color("a6ffc9") if action == RpgWorld.Action.HEAL else (Color("a6e3ff") if spell else Color("fff3bf"))
 		_action_effect(sp, heading, sz, phase, action, ink)
+
+
+## Dessine un objet porte (image de sa planche) centre en c.
+func _draw_worn(id: String, c: Vector2, side: float, rot: float, mod: Color, flip := 1.0) -> void:
+	if id == "":
+		return
+	var path := RpgItemIcon.image_path(id)
+	if path == "":
+		return
+	var t := _tex(path)
+	if t == null:
+		return
+	draw_set_transform(c, rot, Vector2(flip, 1.0))
+	draw_texture_rect_region(t, Rect2(-side * 0.5, -side * 0.5, side, side), RpgItemIcon.image_region(id, t), mod)
+	draw_set_transform(Vector2.ZERO)
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:
@@ -780,9 +835,4 @@ func _bubble(p: Vector2, txt: String) -> void:
 
 ## Petite carte du monde (pour la mini-carte) : une couleur par case.
 func minimap_image() -> Image:
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	for y in h:
-		for x in w:
-			var t := terr[y * w + x]
-			img.set_pixel(x, y, Color("0f141b") if t == 255 else TCOL.get(int(t), Color.MAGENTA))
-	return img
+	return mini_img

@@ -5,6 +5,8 @@ extends BlockVM
 ## Coordonnees des blocs : x vers la droite, y vers le HAUT (0 en bas), comme les autres modes.
 
 var _w: WeakRef
+var buttons := {}                  # id de personnage -> noms des boutons de la barre (evenement ev_button)
+const MAX_BUTTONS := 6
 
 
 func _init(world: RpgWorld) -> void:
@@ -47,6 +49,13 @@ func load_program(cid: String) -> void:
 		return
 	var c := make_ctx(cid, cid, e.id, prog)
 	ctxs[cid] = c
+	# chaque bloc « quand je clique sur le bouton » cree son bouton dans la barre
+	var names: Array = []
+	for h in c.hats.get("ev_button", []):
+		var nm := _name(_val(c, h["p"].get("b", ""))).left(16)
+		if nm != "" and not names.has(nm) and names.size() < MAX_BUTTONS:
+			names.append(nm)
+	buttons[cid] = names
 	start(c)
 
 
@@ -56,6 +65,7 @@ func on_join(e: RpgWorld.Ent) -> void:
 
 
 func on_leave(e: RpgWorld.Ent) -> void:
+	buttons.erase(e.cid)
 	ctxs.erase(e.cid)   # deconnexion : le programme s'arrete (pas de jeu hors connexion)
 
 
@@ -68,6 +78,7 @@ func set_running(cid: String, on: bool) -> void:
 		load_program(cid)
 	else:
 		ctxs.erase(cid)
+		buttons.erase(cid)
 		var e := w.pc(cid)
 		if e != null and not e.dead:
 			w.command(cid, {"k": "stop"})
@@ -256,6 +267,15 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 						return _do(c, t, {"k": "move", "x": o.pos.x, "y": o.pos.y}, true)
 					w.command(c.owner, {"k": "revive", "t": o.id, "src": "prog"})
 					break
+		"g_button_add":
+			var nm := _name(_val(c, p.get("b", ""))).left(16)
+			var bl: Array = buttons.get(c.owner, [])
+			if nm != "" and not bl.has(nm) and bl.size() < MAX_BUTTONS:
+				bl.append(nm)
+				buttons[c.owner] = bl
+		"g_button_del":
+			var bl: Array = buttons.get(c.owner, [])
+			bl.erase(_name(_val(c, p.get("b", ""))).left(16))
 		"g_learn":
 			w.command(c.owner, {"k": "learn", "s": str(p.get("sk", "")), "src": "prog"})
 		"g_mastery_up":
