@@ -751,11 +751,11 @@ func query(pid: int, q: String, me: RtsSim.Ent) -> Array:
 	for e in sim.ents.values():
 		var ok := false
 		match q:
-			"villageois_inactifs": ok = e.owner == pid and e.type == "villageois" and str(e.task.get("k", "")) == "idle" and e.inside == 0
+			"villageois_inactifs": ok = e.owner == pid and e.type == "villageois" and sim.idle_long(e) and e.inside == 0
 			"villageois": ok = e.owner == pid and e.type == "villageois"
 			"militaires": ok = e.owner == pid and e.kind == "unit" and e.type != "villageois" and not sim.weapons(e).is_empty()
 			"militaires_libres": ok = e.owner == pid and e.kind == "unit" and e.type != "villageois" and not sim.weapons(e).is_empty() \
-				and str(e.task.get("k", "")) == "idle"
+				and sim.idle_long(e)
 			"unites": ok = e.owner == pid and e.kind == "unit"
 			"batiments": ok = e.owner == pid and e.kind == "building"
 			"chantiers": ok = e.owner == pid and e.kind == "building" and e.built < 1.0

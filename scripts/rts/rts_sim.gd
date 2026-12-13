@@ -61,6 +61,7 @@ class Ent:
 	var attack_since := -100.0
 	var stance := ""
 	var home := Vector2.ZERO
+	var idle_since := 0.0       # heure ou l'unite est devenue inactive
 	var attacked_by := 0
 	var attacked_t := -100.0
 	var inside := 0             # dans un batiment / un bateau
@@ -663,7 +664,16 @@ func set_task(u: Ent, task: Dictionary) -> int:
 	u.path_i = 0
 	if task.get("k", "") == "idle":
 		u.home = u.pos
+		u.idle_since = time
 	return u.task_seq
+
+
+## Inactive depuis au moins IDLE_DELAY secondes (evite de la reprendre entre deux missions).
+const IDLE_DELAY := 2.0
+
+
+func idle_long(u: Ent) -> bool:
+	return str(u.task.get("k", "")) == "idle" and time - u.idle_since >= IDLE_DELAY
 
 
 func _end_task(u: Ent, ok: bool, msg: String = "") -> void:
