@@ -25,6 +25,9 @@ var btn_stop: Button
 var btn_live: Button
 var btn_quit: Button
 var btn_next: Button
+var _end_menu: Control
+var _end_title: Label
+var _end_next: Button
 var _campaign: SoloCampaign
 var _campaign_map := ""
 var _map_ids := Maps.ids()
@@ -83,7 +86,51 @@ func _on_sim_ended(mid: int) -> void:
 					_campaign.record_time(sim["info"]["map"], float(entry["time"]))
 					_refresh_campaign()
 					break
+	if Net.sims.has(mid) and Net.sims[mid]["info"]["kind"] == "test" and mirror_key == "":
+		_show_end_menu(mid)
 	_refresh()
+
+
+func _show_end_menu(mid: int) -> void:
+	var sim: Dictionary = Net.sims[mid]
+	var time := -1.0
+	for entry in sim["res"].get("ranking", []):
+		if entry["id"] == key and entry.has("time"):
+			time = float(entry["time"])
+	if Maps.mode_of(sim["info"]["map"]) != "race":
+		_end_title.text = "Partie terminée !"
+	elif time >= 0.0:
+		_end_title.text = "Bravo ! Arrivé en %.2f s" % time
+	else:
+		_end_title.text = "Pas encore arrivé... Essaie encore !"
+	var index := -1 if _campaign == null else _campaign.courses.find(_campaign_map)
+	_end_next.visible = index >= 0 and index + 1 < _campaign.courses.size() and _campaign.best_time(_campaign_map) >= 0.0
+	_end_menu.visible = true
+
+
+func _build_end_menu() -> void:
+	_end_menu = CenterContainer.new()
+	_end_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_menu.visible = false
+	var p := UiTheme.panel(UiTheme.PANEL, 16)
+	var v := UiTheme.vbox(10)
+	_end_title = UiTheme.label("", 18)
+	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_end_title)
+	var h := UiTheme.hbox(8)
+	h.add_child(UiTheme.button("Recommencer", func() -> void:
+		_end_menu.visible = false
+		_on_test(), UiTheme.GOOD))
+	_end_next = UiTheme.button("Course suivante", func() -> void:
+		_end_menu.visible = false
+		_advance_campaign(), UiTheme.ACCENT)
+	h.add_child(_end_next)
+	h.add_child(UiTheme.button("Fermer", func() -> void: _end_menu.visible = false))
+	v.add_child(h)
+	p.add_child(v)
+	_end_menu.add_child(p)
+	arena.add_child(_end_menu)
 
 
 func _build() -> void:
@@ -177,6 +224,7 @@ func _build() -> void:
 	arena_tools.add_child(btn_next)
 	right.add_child(arena_tools)
 	right.add_child(arena)
+	_build_end_menu()
 	var ip := UiTheme.panel(UiTheme.PANEL, 8)
 	ip.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	ip.custom_minimum_size.y = 90
@@ -259,6 +307,7 @@ func _update_speed() -> void:
 
 
 func _on_test() -> void:
+	_end_menu.visible = false
 	var map_id := _map_ids[map_select.selected]
 	if _campaign != null:
 		if not _campaign.unlocked(map_id):
@@ -288,6 +337,7 @@ func _legacy_course_program() -> Array:
 
 
 func _select_map(index: int) -> void:
+	_end_menu.visible = false
 	if _campaign != null:
 		var id := _map_ids[index]
 		if not _campaign.unlocked(id):
