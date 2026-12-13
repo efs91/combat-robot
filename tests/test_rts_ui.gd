@@ -28,6 +28,7 @@ func _run() -> void:
 	print("Preparation et lancement")
 	check(scr.setup_root.visible, "l'ecran de preparation s'affiche")
 	scr.o_size.select(0)
+	scr.o_seed.value = 11
 	scr.o_type.select(0)
 	scr._update_setup()
 	scr._start_new()
