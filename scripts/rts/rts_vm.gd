@@ -757,6 +757,7 @@ func query(pid: int, q: String, me: RtsSim.Ent) -> Array:
 				and str(e.task.get("k", "")) == "idle"
 			"unites": ok = e.owner == pid and e.kind == "unit"
 			"batiments": ok = e.owner == pid and e.kind == "building"
+			"chantiers": ok = e.owner == pid and e.kind == "building" and e.built < 1.0
 			"ennemis": ok = e.kind != "node" and sim.enemies(pid, e.owner) and sim.visible_ent(pid, e.id)
 			"ressources": ok = e.kind == "node" and sim.visible_ent(pid, e.id)
 		if ok:
@@ -929,6 +930,13 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 			return pos.x if n["t"] == "spot_x" else sim.world_size() - pos.y
 		"can_build": return sim.can_build(pid, str(n.get("bt", ""))) == ""
 		"queue_len": return float(me.queue.size()) if me != null else 0.0
+		"queue_bt":
+			var qn := 0
+			var qbt := str(n.get("bt", ""))
+			for e in sim.ents.values():
+				if e.owner == pid and e.kind == "building" and e.type == qbt:
+					qn += e.queue.size()
+			return float(qn)
 		"tech_done": return sim.has_tech(pid, str(n.get("tc", "")))
 		"tech_ok":
 			var tc := str(n.get("tc", ""))
@@ -959,12 +967,17 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 		"maxhp_of":
 			var o := _ent(c, n.get("a"))
 			return float(sim.max_hp(o)) if o != null else 0.0
-		"x_of":
+		"x_of", "y_of":
 			var o := _ent(c, n.get("a"))
-			return snappedf(o.pos.x, 0.1) if o != null else -1.0
-		"y_of":
-			var o := _ent(c, n.get("a"))
-			return snappedf(sim.world_size() - o.pos.y, 0.1) if o != null else -1.0
+			var pos := Vector2(-1, -1)
+			if o != null:
+				pos = o.pos
+			else:   # batiment ennemi deja decouvert : on se souvient de sa position
+				var kn: Array = sim.pl(pid)["known"].get(int(_num(c, n.get("a"))), [])
+				if kn.is_empty():
+					return -1.0
+				pos = Vector2(float(kn[1]), float(kn[2]))
+			return snappedf(pos.x, 0.1) if n["t"] == "x_of" else snappedf(sim.world_size() - pos.y, 0.1)
 		"dist_ab":
 			var a := _ent(c, n.get("a"))
 			var b := _ent(c, n.get("b"))

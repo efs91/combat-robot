@@ -202,6 +202,7 @@ const REPORTERS := {
 	"spot_y": {"cat": "r_constr", "shape": "value", "text": "y d'un emplacement pour {bt}", "k": {"bt": "ch"}},
 	"can_build": {"cat": "r_constr", "shape": "bool", "text": "je peux construire {bt} ?", "k": {"bt": "ch"}},
 	"queue_len": {"cat": "r_prod", "shape": "value", "text": "taille de ma file de production", "k": {}},
+	"queue_bt": {"cat": "r_prod", "shape": "value", "text": "taille des files de {bt}", "k": {"bt": "ch"}},
 	"tech_done": {"cat": "r_tech", "shape": "bool", "text": "{tc} est découverte ?", "k": {"tc": "ch"}},
 	"tech_ok": {"cat": "r_tech", "shape": "bool", "text": "{tc} peut être recherchée ?", "k": {"tc": "ch"}},
 	"tech_cost": {"cat": "r_tech", "shape": "value", "text": "coût de {tc} en {rs}", "k": {"tc": "ch", "rs": "ch"}},
@@ -250,7 +251,8 @@ static func _make_choices() -> Dictionary:
 		c[k] = RtsData.choices(k)
 	c["q"] = [["villageois_inactifs", "mes villageois inactifs"], ["villageois", "mes villageois"],
 		["militaires", "mes unités militaires"], ["militaires_libres", "mes unités militaires disponibles"],
-		["unites", "toutes mes unités"], ["batiments", "tous mes bâtiments"], ["ennemis", "les ennemis visibles"],
+		["unites", "toutes mes unités"], ["batiments", "tous mes bâtiments"], ["chantiers", "mes bâtiments en construction"],
+		["ennemis", "les ennemis visibles"],
 		["batiments_ennemis", "les bâtiments ennemis connus"], ["ressources", "les ressources connues"]]
 	c["q2"] = [["ennemis", "ennemis visibles"], ["unites", "mes unités"], ["ressources", "ressources"],
 		["batiments", "mes bâtiments"]]
@@ -394,7 +396,7 @@ const PALETTE := {
 		["gate_open", {}], ["gate_close", {}], ["spot_x", {"bt": "maison"}], ["spot_y", {"bt": "maison"}],
 		["can_build", {"bt": "maison"}]],
 	"r_prod": [["produce", {"ut": "villageois"}], ["produce_n", {}], ["cancel_prod", {}], ["rally", {}],
-		["queue_len", {}]],
+		["queue_len", {}], ["queue_bt", {"bt": "caserne"}]],
 	"r_tech": [["research", {}], ["tech_done", {"tc": "archerie"}], ["tech_ok", {"tc": "archerie"}],
 		["tech_cost", {"tc": "archerie", "rs": "bois"}], ["tech_req", {"tc": "aviation"}]],
 	"r_combat": [["attack", {}], ["attack_xy", {}], ["defend_zone", {}], ["guard", {}], ["retreat", {}],

@@ -31,7 +31,7 @@ var projs: Array = []           # projectiles
 var vm: RtsVM
 var _paths_left := 0
 var _buckets: Dictionary = {}   # recherche spatiale : cellule -> [ids]
-var _stat_cache: Dictionary = {}
+var _stat_ver := 0
 
 
 class Ent:
@@ -73,6 +73,8 @@ class Ent:
 	var say_t := 0.0
 	var say_lvl := "info"
 	var said: Dictionary = {}   # texte -> temps (evite les repetitions)
+	var sc: Dictionary = {}     # cache des caracteristiques
+	var sc_ver := -1
 	var ev_t: Dictionary = {}   # evenement -> temps du dernier
 	var zones_in: Dictionary = {}
 	var seen_enemy := false
@@ -137,6 +139,9 @@ func setup(cfg: Dictionary) -> void:
 		match RtsData.kind_of(t):
 			"building": _place_building(owner, t, Vector2i(int(pos.x / tile), int(pos.y / tile)), true)
 			"unit": _spawn_unit(owner, t, pos)
+	for p in players:
+		if str(p["ai"]) != "":
+			p["programs"]["global"] = RtsAI.program(str(p["ai"]))
 	_update_fog(true)
 	for p in players:
 		vm.reload_player(int(p["id"]))
@@ -351,10 +356,15 @@ func _smooth(from: Vector2, pts: Array, domain: String) -> Array:
 
 
 func _line_free(a: Vector2, b: Vector2, domain: String) -> bool:
-	var steps := int(a.distance_to(b) / (tile * 0.4)) + 1
+	# on teste un couloir (centre + deux bords) pour ne pas couper les coins
+	var dir := (b - a).normalized()
+	var side := Vector2(-dir.y, dir.x) * tile * 0.35
+	var steps := int(a.distance_to(b) / (tile * 0.2)) + 1
 	for k in range(1, steps + 1):
-		if not passable(_tile_of(a.lerp(b, float(k) / steps)), domain):
-			return false
+		var p := a.lerp(b, float(k) / steps)
+		for o in [Vector2.ZERO, side, -side]:
+			if not passable(_tile_of(p + o), domain):
+				return false
 	return true
 
 
@@ -468,10 +478,13 @@ func _bstat(e: Ent, stat: String) -> Variant:
 func stat(e: Ent, s: String) -> float:
 	if e.kind == "building":
 		return float(_bstat(e, s))
+	if e.sc_ver != _stat_ver:
+		e.sc.clear()
+		e.sc_ver = _stat_ver
+	var cached: Variant = e.sc.get(s)
+	if cached != null:
+		return cached
 	var d := _def(e)
-	var key := "%d/%s/%s" % [e.owner, e.type, s]
-	if _stat_cache.has(key):
-		return _stat_cache[key]
 	var v := float(d.get(s, 0.0))
 	var mul := 1.0
 	var add := 0.0
@@ -483,7 +496,7 @@ func stat(e: Ent, s: String) -> float:
 					mul *= float(ef.get("mul", 1.0))
 					add += float(ef.get("add", 0.0))
 	v = v * mul + add
-	_stat_cache[key] = v
+	e.sc[s] = v
 	return v
 
 
@@ -618,7 +631,10 @@ func near(p: Vector2, r: float) -> Array:
 	var b := Vector2i(int((p.x + r) / 128.0), int((p.y + r) / 128.0))
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
-			for id in _buckets.get(Vector2i(x, y), []):
+			var bk: Variant = _buckets.get(Vector2i(x, y))
+			if bk == null:
+				continue
+			for id in bk:
 				var e: Ent = ents.get(id)
 				if e != null and e.pos.distance_to(p) <= r + radius(e):
 					out.append(e)
@@ -683,7 +699,12 @@ func _move_to(u: Ent, dest: Vector2, goal_tiles: Array = [], arrive := 6.0) -> b
 			continue
 		var nxt := u.pos + (wp - u.pos) / d * spd
 		if not passable(_tile_of(nxt), domain_of(u)) and passable(_tile_of(u.pos), domain_of(u)):
-			u.path = []   # une construction bloque le chemin : on recalcule
+			# coin ou construction : on revient au centre de la case puis on recalcule
+			var cc := _center(_tile_of(u.pos))
+			if u.pos.distance_to(cc) > 1.0:
+				u.pos = u.pos.move_toward(cc, spd)
+			else:
+				u.path = []
 			return false
 		u.pos = nxt
 		return false
@@ -698,6 +719,9 @@ func _move_near(u: Ent, t: Ent) -> bool:
 		return true
 	if domain_of(u) == "air":
 		return _move_to(u, t.pos, [], radius(t) + 4.0)
+	if not u.path.is_empty() and u.task.get("_dest", Vector2.INF) == t.pos and t.kind != "unit":
+		_move_to(u, t.pos, [])   # chemin deja calcule : on avance
+		return _touch(u, t)
 	var around := _around(t, domain_of(u))
 	if around.is_empty():
 		u.task["_fail"] = 99
@@ -710,12 +734,14 @@ func _move_near(u: Ent, t: Ent) -> bool:
 
 
 func _touch(u: Ent, t: Ent) -> bool:
-	if t.kind == "building":
-		var fp := _footprint(t)
-		var r := Rect2(Vector2(fp[0]) * tile, Vector2.ONE * tile * sqrt(float(fp.size())))
-		var cp := Vector2(clampf(u.pos.x, r.position.x, r.end.x), clampf(u.pos.y, r.position.y, r.end.y))
-		return u.pos.distance_to(cp) <= radius(u) + tile * 0.75
-	return u.pos.distance_to(t.pos) <= radius(u) + radius(t) + NEAR
+	if t.kind == "unit":
+		return u.pos.distance_to(t.pos) <= radius(u) + radius(t) + NEAR
+	# batiment ou ressource : sur une case voisine (diagonales comprises)
+	var uc := _tile_of(u.pos)
+	for c in _footprint(t):
+		if absi(c.x - uc.x) <= 1 and absi(c.y - uc.y) <= 1:
+			return u.pos.distance_to(_center(uc)) <= tile * 0.6 or domain_of(u) == "air"
+	return false
 
 
 func _tick_unit(u: Ent) -> void:
@@ -934,13 +960,17 @@ func _tick_gather(u: Ent) -> void:
 	if u.carry_res != "" and u.carry_res != res and u.carry >= 1.0:
 		u.task["phase"] = "drop"
 	if str(u.task.get("phase", "go")) == "drop":
-		var dp := _find_drop(u, u.carry_res)
+		var dp: Ent = ents.get(int(u.task.get("dp", 0)))
+		if dp == null or dp.owner != u.owner:
+			dp = _find_drop(u, u.carry_res)
+			u.task["dp"] = dp.id if dp != null else 0
 		if dp == null:
 			_end_task(u, false, "Il n'y a pas de bâtiment pour déposer.")
 			return
 		if _move_near(u, dp):
 			_deposit(u)
 			u.task["phase"] = "go"
+			u.task["dp"] = 0
 			u.path = []
 		return
 	var src: Ent = ents.get(int(u.task.get("node", 0)))
@@ -1040,7 +1070,7 @@ func _on_built(b: Ent) -> void:
 		b.cool.append(0.0)
 	vm.on_new_entity(b)
 	vm.fire_player(b.owner, "ev_built", {"id": b.id})
-	_stat_cache.clear()
+	_stat_ver += 1
 
 
 func _tick_garrison(u: Ent) -> void:
@@ -1158,7 +1188,7 @@ func _tick_building(b: Ent) -> void:
 				tell(b, "Amélioration terminée : %s !" % str(_level_def(b)["label"]), "ok")
 			else:
 				pl(b.owner)["techs"][tid] = true
-				_stat_cache.clear()
+				_stat_ver += 1
 				tell(b, "Recherche terminée : %s !" % RtsData.label(tid), "ok")
 				vm.fire(b, "ev_research", {"tc": tid})
 				vm.fire_player(b.owner, "ev_research", {"tc": tid}, b.id)
@@ -1292,31 +1322,33 @@ func _nearest_enemy_of(u: Ent, r: float) -> Ent:
 
 func _update_fog(force: bool) -> void:
 	var by_team := {}
+	var exp_team := {}
 	for p in players:
 		var tm := int(p["team"])
 		if not by_team.has(tm):
 			var v := PackedByteArray()
 			v.resize(n * n)
 			by_team[tm] = v
+			exp_team[tm] = p["fog_exp"]
 	for e in ents.values():
 		if e.owner < 0 or e.inside != 0:
 			continue
-		var v: PackedByteArray = by_team[team_of(e.owner)]
-		var r := vision(e)
+		var tm := team_of(e.owner)
+		var v: PackedByteArray = by_team[tm]
+		var ex: PackedByteArray = exp_team[tm]
 		var c := _tile_of(e.pos)
-		var rt := int(r / tile) + 1
-		for y in range(maxi(0, c.y - rt), mini(n, c.y + rt + 1)):
-			for x in range(maxi(0, c.x - rt), mini(n, c.x + rt + 1)):
-				if _center(Vector2i(x, y)).distance_to(e.pos) <= r:
-					v[y * n + x] = 1
+		for o: Vector2i in _disk(vision(e)):
+			var x := c.x + o.x
+			var y := c.y + o.y
+			if x >= 0 and y >= 0 and x < n and y < n:
+				v[y * n + x] = 1
+				ex[y * n + x] = 1
+		by_team[tm] = v
+		exp_team[tm] = ex
 	for p in players:
 		var v: PackedByteArray = by_team[int(p["team"])]
 		p["fog_vis"] = v
-		var exp: PackedByteArray = p["fog_exp"]
-		for i in v.size():
-			if v[i] == 1:
-				exp[i] = 1
-		p["fog_exp"] = exp
+		p["fog_exp"] = exp_team[int(p["team"])]   # equipe = carte exploree commune
 		# batiments ennemis connus (memoire)
 		var known: Dictionary = p["known"]
 		for id in known.keys():
@@ -1326,6 +1358,22 @@ func _update_fog(force: bool) -> void:
 		for e in ents.values():
 			if e.kind == "building" and enemies(int(p["id"]), e.owner) and v[_ti(_tile_of(e.pos))] == 1:
 				known[e.id] = [e.type, e.pos.x, e.pos.y, e.owner]
+
+
+var _disks := {}
+## Decalages (en cases) des cases vues dans un rayon r (en pixels), mis en cache.
+func _disk(r: float) -> Array:
+	var k := int(r)
+	if _disks.has(k):
+		return _disks[k]
+	var out: Array = []
+	var rt := int(r / tile) + 1
+	for y in range(-rt, rt + 1):
+		for x in range(-rt, rt + 1):
+			if Vector2(x, y).length() * tile <= r:
+				out.append(Vector2i(x, y))
+	_disks[k] = out
+	return out
 
 
 ## Cette entite est-elle visible maintenant pour ce joueur ?
@@ -1348,11 +1396,30 @@ func _check_sightings() -> void:
 	for e in ents.values():
 		if e.owner < 0 or e.kind == "node" or e.inside != 0:
 			continue
-		var seen := _nearest_enemy_any(e, vision(e)) != null
+		var seen := _enemy_in(e, vision(e))
 		if seen and not e.seen_enemy:
 			vm.fire(e, "ev_enemy", {})
 			vm.fire_player(e.owner, "ev_enemy", {"id": e.id}, e.id)
 		e.seen_enemy = seen
+
+
+## Un ennemi dans ce rayon ? (rapide : les entites dans les cases voisines)
+func _enemy_in(u: Ent, r: float) -> bool:
+	var tu := team_of(u.owner)
+	var a := Vector2i(int((u.pos.x - r) / 128.0), int((u.pos.y - r) / 128.0))
+	var b := Vector2i(int((u.pos.x + r) / 128.0), int((u.pos.y + r) / 128.0))
+	var r2 := (r + 16.0) * (r + 16.0)
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			var bk: Variant = _buckets.get(Vector2i(x, y))
+			if bk == null:
+				continue
+			for id in bk:
+				var o: Ent = ents.get(id)
+				if o != null and o.owner >= 0 and o.owner != u.owner and team_of(o.owner) != tu \
+						and o.pos.distance_squared_to(u.pos) <= r2:
+					return true
+	return false
 
 
 func _nearest_enemy_any(u: Ent, r: float) -> Ent:
@@ -2010,7 +2077,7 @@ func load_state(d: Dictionary) -> void:
 		for k in ed:
 			e.set(k, ed[k])
 		ents[e.id] = e
-	_stat_cache.clear()
+	_stat_ver += 1
 	vm.load_state(d.get("vm", {}))
 
 
@@ -2018,7 +2085,7 @@ func _ent_dict(e: Ent) -> Dictionary:
 	var out := {}
 	for prop in e.get_property_list():
 		var nm: String = prop["name"]
-		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and nm != "sc" and nm != "sc_ver":
 			out[nm] = e.get(nm)
 	return out
 

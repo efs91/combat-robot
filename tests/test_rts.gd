@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_tech()
 	_test_fog()
 	_test_save()
+	_test_ai()
 	print("TESTS RTS: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -225,3 +226,32 @@ func _test_save() -> void:
 	var b := int(sim2.pl(0)["stock"]["bois"])
 	run(sim2, 40.0)
 	check(int(sim2.pl(0)["stock"]["bois"]) > b, "la partie continue apres chargement")
+
+
+func _test_ai() -> void:
+	print("IA (programmes par blocs)")
+	for lvl in ["moyen", "difficile"]:
+		var m := RtsMapGen.generate(11, "petite", "plaine", 2)
+		var solo := RtsSim.new()
+		solo.setup({"map": m, "players": [{"name": "Passif", "team": 0}, {"name": "IA", "team": 1, "ai": lvl}]})
+		run(solo, 300.0)
+		print("    IA %s seule : %d villageois, %d maisons, casernes %d" % [lvl, solo.count_of(1, "villageois"),
+			solo.count_of(1, "maison"), solo.count_of(1, "caserne")])
+		check(solo.count_of(1, "villageois") >= 8, "l'IA %s developpe son economie" % lvl)
+		check(solo.count_of(1, "caserne") >= 1, "l'IA %s construit une caserne" % lvl)
+	var m2 := RtsMapGen.generate(11, "petite", "plaine", 2)
+	var sim := RtsSim.new()
+	sim.setup({"map": m2, "players": [{"name": "IA 1", "team": 0, "ai": "difficile"}, {"name": "IA 2", "team": 1, "ai": "moyen"}]})
+	var t0 := Time.get_ticks_msec()
+	run(sim, 420.0)
+	var ms := Time.get_ticks_msec() - t0
+	var soldiers := 0
+	for pid in 2:
+		soldiers += sim.count_of(pid, "soldat_epee") + sim.count_of(pid, "soldat_arc")
+		print("    IA %d : %d villageois, %d soldats, %d maisons, casernes %d, stock %s" % [pid,
+			sim.count_of(pid, "villageois"), sim.count_of(pid, "soldat_epee") + sim.count_of(pid, "soldat_arc"),
+			sim.count_of(pid, "maison"), sim.count_of(pid, "caserne"), sim.pl(pid)["stock"]])
+	check(soldiers > 0, "les IA forment des soldats")
+	check(ms < 30000, "7 minutes de jeu IA contre IA simulees en %d ms" % ms)
+	for line in sim.pl(0)["log"].slice(-5):
+		print("    log : ", line[2])
