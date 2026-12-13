@@ -642,6 +642,8 @@ func _cond(r: Robot, c) -> bool:
 		"and": return _cond(r, c.get("a")) and _cond(r, c.get("b"))
 		"or": return _cond(r, c.get("a")) or _cond(r, c.get("b"))
 		"not": return not _cond(r, c.get("a"))
+		"enemy_fires": return _shooter_index(r, false) > 0
+		"ally_fires": return _shooter_index(r, true) > 0
 		"sense":
 			var w := str(c.get("w", "mur"))
 			var z := clampi(int(c.get("z", 0)), 0, BlockDefs.ZONE_ON)

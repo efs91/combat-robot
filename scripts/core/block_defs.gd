@@ -85,6 +85,8 @@ const REPORTERS := {
 	"mul": {"cat": "operateurs", "shape": "value", "text": "{a} × {b}", "k": {"a": "num", "b": "num"}},
 	"div": {"cat": "operateurs", "shape": "value", "text": "{a} ÷ {b}", "k": {"a": "num", "b": "num"}},
 	"var": {"cat": "variables", "shape": "value", "text": "{v}", "k": {"v": "v"}},
+	"enemy_fires": {"cat": "capteurs", "shape": "bool", "text": "un ennemi tire ?", "k": {}},
+	"ally_fires": {"cat": "capteurs", "shape": "bool", "text": "un allié tire ?", "k": {}},
 	"enemy_shot": {"cat": "capteurs", "shape": "value", "text": "n° de l'ennemi qui tire", "k": {}},
 	"ally_shot": {"cat": "capteurs", "shape": "value", "text": "n° de l'allié qui tire", "k": {}},
 	"list": {"cat": "variables", "shape": "value", "text": "{l}", "k": {"l": "l"}},
@@ -156,7 +158,7 @@ const BUILTIN_LISTS := ["ennemis", "vie des ennemis", "énergie des ennemis",
 const LIST_MODES := {"ennemis": ["combat"], "vie des ennemis": ["combat"], "énergie des ennemis": ["combat"],
 	"alliés": ["combat"], "vie des alliés": ["combat"], "énergie des alliés": ["combat"]}
 const MAX_LIST := 200
-const REP_MODES := {"enemy_shot": ["combat"], "ally_shot": ["combat"]}
+const REP_MODES := {"enemy_shot": ["combat"], "ally_shot": ["combat"], "enemy_fires": ["combat"], "ally_fires": ["combat"]}
 
 
 ## Contenu de la palette, par categorie. Chaque entree : [type, preset de parametres]
@@ -184,7 +186,7 @@ const PALETTE := {
 		["sense", {"w": "ennemi", "z": 12}, "auto"],
 		["sense", {"w": "allie", "z": 1}],
 		["sense", {"w": "hopital", "z": 13}],
-		["enemy_shot", {}], ["ally_shot", {}],
+		["enemy_fires", {}], ["enemy_shot", {}], ["ally_fires", {}], ["ally_shot", {}],
 		["sense", {"w": "arbre", "z": 0}],
 		["sense", {"w": "arbre", "z": 12}, "auto"],
 	],
