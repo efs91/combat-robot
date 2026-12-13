@@ -112,6 +112,59 @@ for oid, lab, prix in [("gelee", "Gelée de gloubi", 2), ("piquant", "Piquant de
     OBJ[oid] = {"label": lab, "type": "butin", "prix": prix, "pile": 200}
 R["objets"] = OBJ
 
+# ---------------------------------------------------------------- arbres de competences et competences
+# type : attaque (degats x mult), zone (degats x mult autour de la cible), multi (n coups), soin, buff (moi),
+#        debuff (cible), elan (bond vers la cible + coup), passif (bonus permanent)
+R["arbres"] = {
+    "epee":     {"label": "Épée et lame",         "armes": ["epee", "lame"], "magie": False, "couleur": "#ef5350"},
+    "lance":    {"label": "Lance et hallebarde",  "armes": ["lance", "hallebarde"], "magie": False, "couleur": "#ff7043"},
+    "archerie": {"label": "Archerie",             "armes": ["arc"], "magie": False, "couleur": "#8d6e63"},
+    "dagues":   {"label": "Dagues",               "armes": ["dagues"], "magie": False, "couleur": "#78909c"},
+    "feu":      {"label": "Feu",                  "armes": [], "magie": True, "couleur": "#ff5722"},
+    "glace":    {"label": "Glace",                "armes": [], "magie": True, "couleur": "#4fc3f7"},
+    "foudre":   {"label": "Foudre",               "armes": [], "magie": True, "couleur": "#ffee58"},
+    "terre":    {"label": "Terre",                "armes": [], "magie": True, "couleur": "#a1887f"},
+    "soins":    {"label": "Soins",                "armes": [], "magie": True, "couleur": "#66bb6a"},
+    "soutien":  {"label": "Soutien",              "armes": [], "magie": True, "couleur": "#ab47bc"},
+}
+def sk(label, arbre, typ, maitrise, sp, mana, recharge, portee=0, mult=1.0, desc="", **kw):
+    d = {"label": label, "arbre": arbre, "type": typ, "maitrise": maitrise, "niveau": max(1, maitrise), "sp": sp,
+         "mana": mana, "recharge": recharge, "portee": portee, "mult": mult, "desc": desc}
+    d.update(kw)
+    return d
+R["competences"] = {
+    "coup_puissant": sk("Coup puissant", "epee", "attaque", 1, 50, 8, 4, mult=1.8, desc="Un grand coup d'épée."),
+    "tourbillon": sk("Tourbillon", "epee", "zone", 5, 200, 20, 10, mult=1.2, rayon=90, desc="Frappe tous les monstres autour."),
+    "garde": sk("Garde de fer", "epee", "buff", 8, 300, 15, 30, duree=15, stat="def_phys", bonus=0.4, desc="+40 % de protection physique."),
+    "perce": sk("Coup perçant", "lance", "attaque", 1, 50, 8, 4, mult=1.9, desc="La lance traverse la défense."),
+    "balayage": sk("Balayage", "lance", "zone", 5, 200, 20, 10, mult=1.3, rayon=100, desc="Un grand cercle avec la lance."),
+    "charge": sk("Charge", "lance", "elan", 8, 300, 15, 12, portee=260, mult=1.5, desc="Bondit sur la cible."),
+    "fleche_double": sk("Flèche double", "archerie", "multi", 1, 50, 8, 5, mult=0.9, coups=2, desc="Deux flèches d'un coup."),
+    "pluie_fleches": sk("Pluie de flèches", "archerie", "zone", 5, 200, 22, 12, portee=260, mult=1.0, rayon=110, desc="Des flèches tombent autour de la cible."),
+    "oeil_aigle": sk("Œil d'aigle", "archerie", "passif", 8, 300, 0, 0, stat="critique", bonus=0.05, desc="+5 % de coups critiques (toujours actif)."),
+    "pique": sk("Piqûre rapide", "dagues", "multi", 1, 50, 6, 4, mult=0.7, coups=3, desc="Trois coups très rapides."),
+    "poison": sk("Lame empoisonnée", "dagues", "debuff", 5, 200, 12, 12, duree=8, stat="poison", bonus=0.06, desc="La cible perd 6 % de sa vie chaque seconde."),
+    "ombre": sk("Pas de l'ombre", "dagues", "elan", 8, 300, 15, 10, portee=240, mult=1.4, desc="Apparaît derrière la cible."),
+    "boule_feu": sk("Boule de feu", "feu", "attaque", 1, 50, 10, 3, portee=220, mult=1.9, magique=True, desc="Une boule de feu brûlante."),
+    "brasier": sk("Brasier", "feu", "zone", 5, 200, 25, 10, portee=200, mult=1.4, rayon=90, magique=True, desc="Le sol prend feu autour de la cible."),
+    "meteore": sk("Météore", "feu", "attaque", 10, 400, 40, 20, portee=240, mult=4.0, magique=True, desc="Un énorme rocher en feu."),
+    "eclat_glace": sk("Éclat de glace", "glace", "attaque", 1, 50, 10, 3, portee=220, mult=1.6, magique=True, ralenti=0.4, desc="Ralentit la cible."),
+    "blizzard": sk("Blizzard", "glace", "zone", 5, 200, 25, 12, portee=200, mult=1.2, rayon=100, magique=True, ralenti=0.5, desc="Gèle tout autour de la cible."),
+    "armure_givre": sk("Armure de givre", "glace", "buff", 8, 300, 20, 30, duree=20, stat="def_mag", bonus=0.5, desc="+50 % de protection magique."),
+    "eclair": sk("Éclair", "foudre", "attaque", 1, 50, 10, 2.5, portee=230, mult=1.7, magique=True, desc="Rapide comme l'éclair."),
+    "chaine": sk("Chaîne d'éclairs", "foudre", "multi", 5, 200, 22, 8, portee=230, mult=1.0, coups=3, magique=True, desc="L'éclair rebondit 3 fois."),
+    "orage": sk("Orage", "foudre", "zone", 10, 400, 40, 18, portee=230, mult=2.2, rayon=120, magique=True, desc="Un orage sur toute la zone."),
+    "rocher": sk("Lancer de rocher", "terre", "attaque", 1, 50, 10, 3.5, portee=200, mult=2.0, magique=True, desc="Un rocher bien lourd."),
+    "seisme": sk("Séisme", "terre", "zone", 5, 200, 28, 12, portee=0, mult=1.3, rayon=130, magique=True, desc="La terre tremble autour de moi."),
+    "peau_pierre": sk("Peau de pierre", "terre", "buff", 8, 300, 20, 40, duree=20, stat="def_phys", bonus=0.6, desc="+60 % de protection physique."),
+    "soin": sk("Soin", "soins", "soin", 1, 50, 12, 4, portee=220, valeur=60, desc="Rend de la vie (à moi ou à un allié)."),
+    "soin_zone": sk("Pluie de soin", "soins", "soin", 5, 200, 30, 12, portee=0, valeur=80, rayon=200, desc="Soigne tous les Gloupons autour."),
+    "regeneration": sk("Régénération", "soins", "buff", 8, 300, 20, 30, duree=20, stat="regen", bonus=0.02, desc="Rend 2 % de vie chaque seconde."),
+    "force": sk("Force du Gloupon", "soutien", "buff", 1, 50, 12, 30, duree=30, stat="phys", bonus=0.25, desc="+25 % de dégâts physiques."),
+    "sagesse": sk("Sagesse", "soutien", "buff", 5, 200, 15, 30, duree=30, stat="mag", bonus=0.25, desc="+25 % de dégâts magiques."),
+    "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, duree=30, stat="vitesse", bonus=0.3, desc="+30 % de vitesse."),
+}
+
 # ---------------------------------------------------------------- monstres (region 1 pour commencer)
 def mob(label, niveau, comp, couleur, forme, vie_mult=1.0, deg_mult=1.0, portee=40, vitesse=70, detection=0,
         butin=None, magie=False, desc=""):
@@ -159,6 +212,8 @@ R["pnj"] = {
         "vend": ["collier_1", "boucles_1", "anneau_1", "elixir_arme_1", "elixir_armure_1", "elixir_bijou_1"]},
     "forgeron": {"label": "Marteau", "role": "Forgeron (réparations)", "ville": "ville_1", "dx": 0, "dy": -6, "repare": True},
     "stockage": {"label": "Coffrin", "role": "Gardien du coffre", "ville": "ville_1", "dx": 0, "dy": 6, "stockage": True},
+    "entraineur": {"label": "Maître Hop", "role": "Maître d'armes (compétences)", "ville": "ville_1", "dx": 2, "dy": 0,
+        "entraineur": True, "quetes": True, "prix_reset": 100},
     "maitre_quetes": {"label": "Sage Plouf", "role": "Maître des quêtes", "ville": "ville_1", "dx": -2, "dy": 0, "quetes": True},
 }
 # zones d'apparition : centre en tuiles, rayon en tuiles, nombre de monstres
@@ -191,6 +246,15 @@ R["quetes"] = {
     "q_potion_auto": {"label": "La potion magique", "type": "programmation", "pnj": "maitre_quetes", "niveau": 3,
         "apres": "q_premier_programme", "texte": "Programme ton Gloupon pour boire une potion tout seul quand sa vie descend sous 40 %.",
         "objectif": {"k": "potion_programme", "n": 1}, "recompense": {"xp": 400, "sp": 120, "or": 150}},
+    "q_competence": {"label": "Ma première compétence", "type": "principale", "pnj": "entraineur", "niveau": 2,
+        "apres": "q_gloubis", "texte": "Monte une maîtrise (fenêtre Compétences, touche K) et apprends une compétence.",
+        "objectif": {"k": "apprendre", "n": 1}, "recompense": {"xp": 250, "sp": 60, "or": 60, "objets": [["potion_mana_1", 10]]}},
+    "q_combo": {"label": "Le combo programmé", "type": "programmation", "pnj": "entraineur", "niveau": 3,
+        "apres": "q_competence", "texte": "Programme ton Gloupon pour utiliser une compétence tout seul 10 fois.",
+        "objectif": {"k": "competence_programme", "n": 10}, "recompense": {"xp": 500, "sp": 150, "or": 150}},
+    "q_alchimie": {"label": "L'apprenti alchimiste", "type": "secondaire", "pnj": "maitre_quetes", "niveau": 3,
+        "apres": "q_gloubis", "texte": "Améliore un équipement avec un élixir (clic droit sur l'élixir, puis sur l'objet).",
+        "objectif": {"k": "alchimie", "n": 1}, "recompense": {"xp": 300, "or": 100, "objets": [["elixir_arme_1", 3]]}},
 }
 
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")

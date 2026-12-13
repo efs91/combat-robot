@@ -48,8 +48,9 @@ const CATEGORIES := [
 	{"id": "g_moi", "name": "Mon Gloupon", "color": "2bb673"},
 	{"id": "g_sac", "name": "Sac et marchands", "color": "a0682d"},
 	{"id": "g_quetes", "name": "Quêtes", "color": "5c6bc0"},
+	{"id": "g_comp", "name": "Compétences", "color": "9c4dcc"},
 ]
-const RPG_CATS := ["g_depl", "g_combat", "g_moi", "g_sac", "g_quetes"]
+const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_moi", "g_sac", "g_quetes"]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
 ## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
 ## worker (sait construire), building (un batiment).
@@ -228,6 +229,9 @@ const DEFS := {
 	"g_attack_id": {"cat": "g_combat", "text": "attaquer le n° {id}", "p": {"id": "1"}},
 	"g_revive": {"cat": "g_combat", "text": "revenir en ville après un K.O.", "p": {}},
 	"g_use": {"cat": "g_sac", "text": "utiliser {ob}", "p": {"ob": "potion_vie_1"}},
+	"g_skill": {"cat": "g_comp", "text": "utiliser la compétence {sk}", "p": {"sk": "coup_puissant"}},
+	"g_learn": {"cat": "g_comp", "text": "apprendre la compétence {sk}", "p": {"sk": "coup_puissant"}},
+	"g_mastery_up": {"cat": "g_comp", "text": "monter la maîtrise {ar}", "p": {"ar": "epee"}},
 	"g_pickup": {"cat": "g_sac", "text": "ramasser : {fi}", "p": {"fi": "tout"}},
 	"g_buy": {"cat": "g_sac", "text": "acheter {n} {ob}", "p": {"n": "5", "ob": "potion_vie_1"}},
 	"g_sell_loot": {"cat": "g_sac", "text": "vendre tout mon butin", "p": {}},
@@ -335,6 +339,10 @@ const REPORTERS := {
 	"g_drops": {"cat": "g_sac", "shape": "value", "text": "objets au sol près de moi", "k": {}},
 	"g_worn": {"cat": "g_sac", "shape": "bool", "text": "mon équipement est abîmé ?", "k": {}},
 	"g_quest_ready": {"cat": "g_quetes", "shape": "bool", "text": "une quête est terminée ?", "k": {}},
+	"g_skill_ready": {"cat": "g_comp", "shape": "bool", "text": "{sk} est prête ?", "k": {"sk": "ch"}},
+	"g_knows": {"cat": "g_comp", "shape": "bool", "text": "je connais {sk} ?", "k": {"sk": "ch"}},
+	"g_mastery": {"cat": "g_comp", "shape": "value", "text": "niveau de maîtrise {ar}", "k": {"ar": "ch"}},
+	"g_has_buff": {"cat": "g_comp", "shape": "bool", "text": "j'ai l'effet {bf} ?", "k": {"bf": "ch"}},
 }
 const REP_DEFAULTS := {"ch": "", "num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
 
@@ -396,6 +404,18 @@ static func _make_choices() -> Dictionary:
 				ob.append([id, RpgData.label(id)])
 	c["ob"] = ob
 	c["ca"] = [["str", "STR (force)"], ["int", "INT (intelligence)"]]
+	var sk: Array = []
+	for id in RpgData.section("competences"):
+		var d := RpgData.skill(id)
+		if str(d.get("type", "")) != "passif":
+			sk.append([id, "%s (%s)" % [d["label"], RpgData.section("arbres")[str(d["arbre"])]["label"]]])
+	c["sk"] = sk
+	var ar: Array = []
+	for id in RpgData.section("arbres"):
+		ar.append([id, str(RpgData.section("arbres")[id]["label"])])
+	c["ar"] = ar
+	c["bf"] = [["phys", "force"], ["mag", "sagesse"], ["def_phys", "protection"], ["def_mag", "protection magique"],
+		["vitesse", "vitesse"], ["regen", "régénération"]]
 	c["fi"] = [["tout", "tout"], ["or", "l'or"], ["potions", "les potions"], ["equipement", "les équipements"],
 		["rare", "les objets rares"], ["butin", "le butin à revendre"]]
 	return c
@@ -417,7 +437,7 @@ const ROBOT := ["race", "combat"]
 const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT, "auto": ROBOT,
 	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
 	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
-	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"]}
+	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"]}
 const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"],
 	"ev_msg": ["rts"], "ev_created": ["rts"], "ev_enemy": ["rts"], "ev_attacked": ["rts", "rpg"], "ev_depleted": ["rts"],
@@ -559,6 +579,8 @@ const PALETTE := {
 	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_repair", {}],
 		["g_count", {"ob": "potion_vie_1"}], ["g_free", {}], ["g_drops", {}], ["g_worn", {}]],
 	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
+	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],
+		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_has_buff", {"bf": "force"}]],
 }
 
 const MAX_BLOCKS := 400

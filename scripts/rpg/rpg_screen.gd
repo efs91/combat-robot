@@ -55,6 +55,10 @@ var win_char: PanelContainer
 var win_quests: PanelContainer
 var win_npc: PanelContainer
 var win_prog: Control
+var win_skills: PanelContainer
+var skills_box: VBoxContainer
+var _sel_target := 0               # dernier monstre clique (cible des competences)
+var _elixir := -1                  # elixir choisi pour l'alchimie (case du sac)
 var inv_grid: GridContainer
 var eq_grid: GridContainer
 var stats_box: VBoxContainer
@@ -435,7 +439,7 @@ func _build_game() -> void:
 	bgrid.columns = 2
 	tr.add_child(bgrid)
 	for b in [["Personnage (C)", func() -> void: _toggle(win_char)], ["Quêtes (J)", func() -> void: _toggle(win_quests)],
-			["Programme (P)", _toggle_prog], ["Quitter", _quit]]:
+			["Compétences (K)", func() -> void: _toggle(win_skills)], ["Programme (P)", _toggle_prog], ["Quitter", _quit]]:
 		var btn := UiTheme.button(str(b[0]), b[1], UiTheme.PANEL_LIGHT if str(b[0]) != "Quitter" else UiTheme.BAD.darkened(0.3))
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -460,8 +464,8 @@ func _build_game() -> void:
 	qp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	qp.offset_top = -78
 	qp.offset_bottom = -8
-	qp.offset_left = -150
-	qp.offset_right = 150
+	qp.offset_left = -330
+	qp.offset_right = 330
 	game_root.add_child(qp)
 	quick = UiTheme.hbox(6)
 	quick.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -573,6 +577,17 @@ func _build_windows() -> void:
 	npc_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(npc_box)
 	win_npc.set_meta("title", wn[2])
+	# --- competences
+	var wk := _window("Compétences et maîtrises", 560)
+	win_skills = wk[0]
+	win_skills.position = Vector2(270, 80)
+	var ks := ScrollContainer.new()
+	ks.custom_minimum_size = Vector2(540, 460)
+	ks.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	wk[1].add_child(ks)
+	skills_box = UiTheme.vbox(4)
+	skills_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ks.add_child(skills_box)
 	# --- programme
 	win_prog = PanelContainer.new()
 	win_prog.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.BG, 0.98), 0, 8))
@@ -687,12 +702,24 @@ func _update_hud() -> void:
 	_update_windows()
 
 
+func _active_skills() -> Array:
+	var out: Array = []
+	var known: Dictionary = _me.get("competences", {})
+	for sid in RpgData.section("competences"):
+		if known.has(sid) and str(RpgData.skill(sid).get("type", "")) != "passif":
+			out.append(sid)
+	return out.slice(0, 6)
+
+
 func _update_quick() -> void:
 	var inv: Array = m_inv()
 	var keys := ["potion_vie", "potion_mana", "parchemin_retour"]
 	var sig := ""
 	for k in keys:
 		sig += "%s:%d|" % [k, _count_prefix(inv, k)]
+	var cds: Dictionary = _me.get("recharges", {})
+	for sid in _active_skills():
+		sig += "%s:%d|" % [sid, ceili(float(cds.get(sid, 0.0)))]
 	if quick.get_meta("sig", "") == sig:
 		return
 	quick.set_meta("sig", sig)
@@ -714,6 +741,41 @@ func _update_quick() -> void:
 		b.tooltip_text = "Touche %d : %s (%d)" % [i + 1, RpgData.label(k + ("_1" if k != "parchemin_retour" else "")), _count_prefix(inv, k)]
 		b.pressed.connect(func() -> void: _quick_use(k))
 		quick.add_child(b)
+	var sk := _active_skills()
+	for i in sk.size():
+		var sid: String = sk[i]
+		var d := RpgData.skill(sid)
+		var tree: Dictionary = RpgData.section("arbres").get(str(d["arbre"]), {})
+		var cd := float(cds.get(sid, 0.0))
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(80, 58)
+		b.focus_mode = Control.FOCUS_NONE
+		var col := Color(str(tree.get("couleur", "#888888")))
+		b.add_theme_stylebox_override("normal", UiTheme.box(col.darkened(0.55 if cd > 0.0 else 0.25), 6, 2, col))
+		b.add_theme_stylebox_override("hover", UiTheme.box(col.darkened(0.1), 6, 2, Color.WHITE))
+		b.text = ("%d s" % ceili(cd)) if cd > 0.0 else str(d["label"])
+		b.add_theme_font_size_override("font_size", 11)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var kl := UiTheme.label(str(i + 4), 11, UiTheme.TEXT_DIM)
+		kl.position = Vector2(4, 2)
+		b.add_child(kl)
+		b.tooltip_text = "Touche %d : %s\n%s\nMana : %d · recharge %s s" % [i + 4, d["label"], d.get("desc", ""), int(d["mana"]), str(d["recharge"])]
+		b.pressed.connect(func() -> void: _use_skill(sid))
+		quick.add_child(b)
+
+
+func _use_skill(sid: String) -> void:
+	var t := _sel_target
+	var r := view.row(t)
+	if r.is_empty() or int(r[8]) & 1 != 0:
+		t = int(_me.get("target", 0))
+	_order({"k": "skill", "s": sid, "t": t})
+
+
+func _use_skill_n(n: int) -> void:
+	var sk := _active_skills()
+	if n < sk.size():
+		_use_skill(str(sk[n]))
 
 
 func m_inv() -> Array:
@@ -746,7 +808,8 @@ func _quick_use(k: String) -> void:
 
 func _update_windows() -> void:
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
-		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible])
+		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible,
+		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _elixir])
 	if sig == _inv_sig:
 		return
 	_inv_sig = sig
@@ -756,6 +819,69 @@ func _update_windows() -> void:
 		_fill_quests()
 	if win_npc.visible:
 		_fill_npc()
+	if win_skills.visible:
+		_fill_skills()
+
+
+func _fill_skills() -> void:
+	for c in skills_box.get_children():
+		c.queue_free()
+	var sp := int(_me.get("sp", 0))
+	var lvl := int(_me.get("niveau", 1))
+	var mast: Dictionary = _me.get("maitrises", {})
+	var known: Dictionary = _me.get("competences", {})
+	var total := 0
+	for a in mast:
+		total += int(mast[a])
+	skills_box.add_child(UiTheme.label("J'ai %d SP. Maîtrises : %d / %d (une maîtrise ne dépasse pas mon niveau)." % [sp, total,
+		int(RpgData.num("progression", "maitrise_totale", 300))], 14, UiTheme.WARN))
+	var arbres := RpgData.section("arbres")
+	for a in arbres:
+		var tree: Dictionary = arbres[a]
+		var n := int(mast.get(a, 0))
+		var p := UiTheme.panel(Color(Color(str(tree["couleur"])), 0.18), 6)
+		skills_box.add_child(p)
+		var v := UiTheme.vbox(3)
+		p.add_child(v)
+		var h := UiTheme.hbox(6)
+		v.add_child(h)
+		var armes: Array = tree.get("armes", [])
+		var l := UiTheme.label("%s — maîtrise %d%s" % [tree["label"], n, ("   (arme : %s)" % ", ".join(armes.map(func(x) -> String: return RpgData.weapon_kind(str(x)).get("label", x)))) if not armes.is_empty() else "   (magie)"], 15)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var cost := RpgData.sp_mastery(n)
+		var aa: String = a
+		var up := UiTheme.button("+1 (%d SP)" % cost, func() -> void:
+			if _send({"k": "mastery_up", "a": aa}) == "":
+				Sfx.play("ui_snap", -6.0), UiTheme.GOOD.darkened(0.3))
+		up.disabled = sp < cost or n >= lvl
+		h.add_child(up)
+		for sid in RpgData.section("competences"):
+			var d := RpgData.skill(sid)
+			if str(d["arbre"]) != a:
+				continue
+			var sh := UiTheme.hbox(6)
+			v.add_child(sh)
+			var has := known.has(sid)
+			var col := UiTheme.GOOD if has else (UiTheme.TEXT if n >= int(d["maitrise"]) else UiTheme.TEXT_DIM)
+			var info := "%s%s — %s" % ["✓ " if has else "", d["label"], d.get("desc", "")]
+			if str(d["type"]) != "passif":
+				info += "  (mana %d, %s s)" % [int(d["mana"]), str(d["recharge"])]
+			var sl := UiTheme.label(info, 13, col)
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sh.add_child(sl)
+			if not has:
+				if n < int(d["maitrise"]):
+					sh.add_child(UiTheme.label("maîtrise %d" % int(d["maitrise"]), 12, UiTheme.TEXT_DIM))
+				else:
+					var ss: String = sid
+					var lb := UiTheme.button("Apprendre (%d SP)" % int(d["sp"]), func() -> void:
+						if _send({"k": "learn", "s": ss}) == "":
+							Sfx.play("victory", -10.0), UiTheme.ACCENT)
+					lb.disabled = sp < int(d["sp"])
+					sh.add_child(lb)
+	skills_box.add_child(UiTheme.label("Les compétences apprises apparaissent dans la barre du bas (touches 4 à 9).\nEn programme : bloc « utiliser la compétence ».", 13, UiTheme.TEXT_DIM))
 
 
 func _slot_button(it, size_px := 54.0) -> Button:
@@ -817,16 +943,38 @@ func _fill_char() -> void:
 		var b := _slot_button(it)
 		if it != null:
 			var price := RpgWorld.sell_price(it)
+			var is_elixir := str(RpgData.item(str(it["id"])).get("type", "")) == "elixir"
 			b.tooltip_text = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
-				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else ""))
+				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else \
+				("\nClic droit : choisir cet élixir, puis clic sur l'objet à améliorer" if is_elixir else "")))
+			if _elixir >= 0 and i == _elixir:
+				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.6, 0.3, 0.9, 0.5), 6, 2, Color.WHITE))
+			elif _elixir >= 0 and _elixir < inv.size() and inv[_elixir] != null and \
+					str(RpgData.item(str(it["id"])).get("type", "")) == str(RpgData.item(str(inv[_elixir]["id"])).get("pour", "?")):
+				var ch := RpgWorld.enhance_chance(int(it.get("plus", 0)))
+				b.tooltip_text += "\nClic : améliorer (+%d, %d %% de chances)" % [int(it.get("plus", 0)) + 1, int(ch * 100)]
+				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.3, 0.6, 0.2, 0.45), 6, 2, Color(0.6, 1, 0.5)))
 		var idx := i
 		b.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and ev.pressed and inv[idx] != null:
 				if ev.button_index == MOUSE_BUTTON_LEFT:
-					if _send({"k": "use", "i": idx}) == "":
+					if _elixir >= 0 and _elixir != idx:
+						var ex := _elixir
+						_elixir = -1
+						var r := _send({"k": "enhance", "i": idx, "x": ex})
+						Sfx.play("victory" if r == "" else "hammer", -8.0)
+						_inv_sig = ""
+					elif _elixir == idx:
+						_elixir = -1
+						_inv_sig = ""
+					elif _send({"k": "use", "i": idx}) == "":
 						Sfx.play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
-					if win_npc.visible and RpgData.npc(_npc).has("vend"):
+					if str(RpgData.item(str(inv[idx]["id"])).get("type", "")) == "elixir" and not (win_npc.visible and RpgData.npc(_npc).has("vend")):
+						_elixir = idx
+						_inv_sig = ""
+						_print("Élixir choisi : clique sur l'objet à améliorer (dans le sac).", "info")
+					elif win_npc.visible and RpgData.npc(_npc).has("vend"):
 						_send({"k": "sell", "i": idx, "n": 0})
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
 						_send({"k": "stock_put", "i": idx}))
@@ -916,8 +1064,15 @@ func _fill_npc() -> void:
 			g.add_child(b)
 		if st.is_empty():
 			npc_box.add_child(UiTheme.label("Le coffre est vide.", 13, UiTheme.TEXT_DIM))
+	if d.get("entraineur", false):
+		npc_box.add_child(UiTheme.label("Je t'apprends à te battre ! Monte tes maîtrises avec tes SP, puis apprends des compétences.", 14))
+		npc_box.add_child(UiTheme.button("Ouvrir mes compétences (K)", func() -> void:
+			win_skills.visible = true
+			_inv_sig = "", UiTheme.ACCENT))
 	if d.get("quetes", false):
 		for q in _me.get("pretes", []):
+			if str(RpgData.quest(str(q)).get("pnj", "")) != _npc:
+				continue
 			var h := UiTheme.hbox(6)
 			npc_box.add_child(h)
 			var l := UiTheme.label("✓ " + RpgData.label(str(q)), 15, UiTheme.GOOD)
@@ -929,6 +1084,8 @@ func _fill_npc() -> void:
 					Sfx.play("victory", -8.0), UiTheme.GOOD))
 		for q in _me.get("dispo", []):
 			var qd := RpgData.quest(str(q))
+			if str(qd.get("pnj", "")) != _npc:
+				continue
 			var r := RpgData.section("quetes")[str(q)].get("recompense", {}) as Dictionary
 			var v := UiTheme.vbox(2)
 			npc_box.add_child(v)
@@ -938,7 +1095,7 @@ func _fill_npc() -> void:
 			v.add_child(tl)
 			var qq := str(q)
 			v.add_child(UiTheme.button("Accepter", func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
-		if (_me.get("pretes", []) as Array).is_empty() and (_me.get("dispo", []) as Array).is_empty():
+		if not ((_me.get("pretes", []) + _me.get("dispo", [])) as Array).any(func(q) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == _npc):
 			npc_box.add_child(UiTheme.label("Pas de nouvelle quête pour l'instant.", 14, UiTheme.TEXT_DIM))
 
 
@@ -959,6 +1116,7 @@ func _on_click_ent(id: int, kind: String) -> void:
 	match kind:
 		"mob":
 			var r := view.row(id)
+			_sel_target = id
 			if int(r[8]) & 1 == 0:
 				_order({"k": "attack", "t": id})
 		"drop": _order({"k": "pickup", "t": id})
@@ -976,6 +1134,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	match ev.keycode:
 		KEY_C, KEY_I: _toggle(win_char)
 		KEY_J: _toggle(win_quests)
+		KEY_K: _toggle(win_skills)
+		KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: _use_skill_n(ev.keycode - KEY_4)
 		KEY_P: _toggle_prog()
 		KEY_1: _quick_use("potion_vie")
 		KEY_2: _quick_use("potion_mana")
@@ -987,6 +1147,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 				win_char.visible = false
 				win_quests.visible = false
 				win_npc.visible = false
+				win_skills.visible = false
+				_elixir = -1
 		_: return
 	get_viewport().set_input_as_handled()
 

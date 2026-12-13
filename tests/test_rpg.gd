@@ -16,6 +16,8 @@ func _init() -> void:
 	_test_program()
 	_test_save()
 	_test_shop_quest()
+	_test_skills()
+	_test_alchemy()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -168,3 +170,102 @@ func _test_shop_quest() -> void:
 	check(w.command("p1", {"k": "quest_done", "q": "q_bienvenue"}) == "", "quete rendue")
 	check(int(c["xp"]) > xp or int(c["niveau"]) > 1, "recompense recue")
 	check(w.command("p1", {"k": "quest_done", "q": "q_bienvenue"}) != "", "pas deux fois la recompense")
+
+
+func _nearest_mob(w: RpgWorld, e: RpgWorld.Ent, type: String) -> RpgWorld.Ent:
+	var best: RpgWorld.Ent = null
+	for o in w.ents.values():
+		if o.kind == "mob" and not o.dead and o.type == type and (best == null or o.pos.distance_to(e.pos) < best.pos.distance_to(e.pos)):
+			best = o
+	return best
+
+
+func _test_skills() -> void:
+	print("Maitrises et competences")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	_equip_first(w, c)
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	check(w.command("p1", {"k": "learn", "s": "coup_puissant"}) != "", "sans maitrise : refuse")
+	check(w.command("p1", {"k": "mastery_up", "a": "epee"}) != "", "sans SP : refuse")
+	c["sp"] = 1000
+	check(w.command("p1", {"k": "mastery_up", "a": "epee"}) == "", "maitrise epee 1")
+	check(w.command("p1", {"k": "mastery_up", "a": "epee"}) != "", "pas au-dessus du niveau")
+	check(w.command("p1", {"k": "learn", "s": "coup_puissant"}) == "", "coup puissant appris")
+	check(int(c["sp"]) == 1000 - 40 - 50, "SP payes (%d)" % int(c["sp"]))
+	check(w.command("p1", {"k": "mastery_up", "a": "feu"}) == "", "maitrise feu 1")
+	check(w.command("p1", {"k": "learn", "s": "boule_feu"}) == "", "boule de feu apprise")
+	c["niveau"] = 10
+	for i in 7:
+		w.command("p1", {"k": "mastery_up", "a": "soutien"})
+		w.command("p1", {"k": "mastery_up", "a": "soins"})
+	c["sp"] = 5000
+	check(w.command("p1", {"k": "learn", "s": "force"}) == "", "force apprise")
+	check(w.command("p1", {"k": "learn", "s": "soin"}) == "", "soin appris")
+	# buff
+	var phys := float(w.stats_of(e)["phys"])
+	check(w.command("p1", {"k": "skill", "s": "force"}) == "", "force lancee")
+	check(float(w.stats_of(e)["phys"]) > phys * 1.2, "degats augmentes")
+	check(w.command("p1", {"k": "skill", "s": "force"}) != "", "recharge")
+	# soin
+	e.hp = 10.0
+	check(w.command("p1", {"k": "skill", "s": "soin"}) == "", "soin lance")
+	check(e.hp > 50.0, "vie rendue (%d)" % int(e.hp))
+	# attaque : il marche jusqu'a la cible et frappe
+	var m := _nearest_mob(w, e, "gloubi")
+	m.hp_max = 5000.0
+	m.hp = 5000.0
+	check(w.command("p1", {"k": "skill", "s": "coup_puissant", "t": m.id}) == "", "coup puissant ordonne")
+	run(w, 30.0)
+	check(m.hp < 5000.0, "le monstre a pris des degats")
+	check(w.ents[w.pc_of["p1"]].skill_cd.has("coup_puissant"), "competence utilisee")
+	# sans arme d'arc : refuse
+	c["competences"]["fleche_double"] = 1
+	check(w.command("p1", {"k": "skill", "s": "fleche_double", "t": m.id}) != "", "mauvaise arme : refuse")
+	# bloc programme
+	var w2 := new_world()
+	var c2 := RpgWorld.new_character("p2", "a", "Prog", "#00ff00", {})
+	_equip_first(w2, c2)
+	c2["maitrises"] = {"epee": 1}
+	c2["competences"] = {"coup_puissant": 1}
+	c2["quetes"] = {"q_combo": {"etat": "en_cours", "n": 0}}
+	var loop := B("forever")
+	var iff := B("if", {"cond": {"t": "not", "a": {"t": "g_has_target"}}})
+	iff["c"] = [B("g_target_type", {"mo": "gloubi"})]
+	var ifs := B("if_else", {"cond": {"t": "g_skill_ready", "sk": "coup_puissant"}})
+	ifs["c"] = [B("g_skill", {"sk": "coup_puissant"})]
+	ifs["e"] = [B("g_attack")]
+	loop["c"] = [iff, ifs]
+	c2["programmes"] = {"principal": [BlockDefs.make_stack([B("start"), B("g_go_xy", {"x": "3080", "y": str(192 * 32 - 3700)}), loop], 0, 0),
+		BlockDefs.make_stack([B("ev_mp_low", {"n": "20"}), B("g_use", {"ob": "potion_mana_1"})], 0, 300)]}
+	w2.join(c2)
+	run(w2, 200.0)
+	print("   competence utilisee : quete %d, monstres %d" % [int(c2["quetes"]["q_combo"]["n"]), int(c2["stats"]["monstres"])])
+	check(int(c2["quetes"]["q_combo"]["n"]) >= 3, "le programme utilise la competence")
+
+
+func _test_alchemy() -> void:
+	print("Alchimie")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	w._add_item("p1", {"id": "elixir_arme_1", "q": 30})
+	w._add_item("p1", {"id": "elixir_armure_1", "q": 1})
+	var wi := w.find_item("p1", "epee_1")
+	check(w.command("p1", {"k": "enhance", "i": wi, "x": w.find_item("p1", "elixir_armure_1")}) != "", "mauvais elixir : refuse")
+	check(w.command("p1", {"k": "enhance", "i": wi, "x": w.find_item("p1", "elixir_arme_1")}) == "", "+1 toujours reussi")
+	check(int(c["inv"][wi]["plus"]) == 1, "epee +1")
+	var best := 1
+	for i in 25:
+		var x := w.find_item("p1", "elixir_arme_1")
+		if x < 0:
+			break
+		w.command("p1", {"k": "enhance", "i": wi, "x": x})
+		best = maxi(best, int(c["inv"][wi]["plus"]))
+	print("   meilleur : +%d, final +%d" % [best, int(c["inv"][wi]["plus"])])
+	check(best >= 3, "l'objet progresse")
+	check(w.count_item("p1", "elixir_arme_1") < 29, "elixirs consommes")
+	w.command("p1", {"k": "equip", "i": wi})
+	var plus := int(c["eq"]["arme"]["plus"])
+	var base := float(RpgData.item("epee_1")["degats"])
+	check(float(e.st["phys"]) > base * (1.0 + 0.07 * plus), "bonus de degats applique")

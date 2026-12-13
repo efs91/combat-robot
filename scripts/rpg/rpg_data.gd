@@ -32,6 +32,10 @@ static func monster(id: String) -> Dictionary:
 	return section("monstres").get(id, {})
 
 
+static func skill(id: String) -> Dictionary:
+	return section("competences").get(id, {})
+
+
 static func npc(id: String) -> Dictionary:
 	return section("pnj").get(id, {})
 

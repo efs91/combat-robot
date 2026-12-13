@@ -222,6 +222,22 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				fire(me, "ev_no_potion", {})
 				return "yield"
 			w.command(c.owner, {"k": "use", "i": i, "src": "prog"})
+		"g_skill":
+			var sid := str(p.get("sk", ""))
+			var d := RpgData.skill(sid)
+			var tid := int(to_num(c.vars.get("__cible", 0.0)))
+			var o: RpgWorld.Ent = w.ents.get(tid)
+			if (o == null or o.dead) and str(d.get("type", "")) in ["attaque", "multi", "debuff", "elan"]:
+				w.tell(me, "Je n'ai pas de cible : utilise d'abord « cibler ».", "warn")
+				return "yield"
+			var r := _do(c, t, {"k": "skill", "s": sid, "t": tid if o != null and not o.dead else 0}, false)
+			if r == "" and str(me.task.get("k", "")) == "skill":
+				t["wait"] = {"k": "task"}
+			return r
+		"g_learn":
+			w.command(c.owner, {"k": "learn", "s": str(p.get("sk", "")), "src": "prog"})
+		"g_mastery_up":
+			w.command(c.owner, {"k": "mastery_up", "a": str(p.get("ar", "")), "src": "prog"})
 		"g_stat":
 			w.command(c.owner, {"k": "stat", "s": str(p.get("ca", "str")), "n": int(_num(c, p.get("n", "1"))), "src": "prog"})
 		"g_buy":
@@ -353,4 +369,8 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_y": return roundf(w.h * w.tile - me.pos.y)
 		"g_quest_ready": return not w.quests_ready(c.owner).is_empty()
 		"g_dead": return me.dead
+		"g_skill_ready": return w.skill_ready(me, str(n.get("sk", ""))) == ""
+		"g_knows": return ch.get("competences", {}).has(str(n.get("sk", "")))
+		"g_mastery": return float(ch.get("maitrises", {}).get(str(n.get("ar", "")), 0))
+		"g_has_buff": return me.buffs.has(str(n.get("bf", "")))
 	return null

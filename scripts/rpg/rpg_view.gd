@@ -109,6 +109,7 @@ func _fx_color(k: String) -> Color:
 		"mana": return Color("40c4ff")
 		"xp": return Color("e1bee7")
 		"level": return Color("ffeb3b")
+		"skill": return Color("ce93d8")
 		"gold": return Color("ffd54f")
 		"miss": return Color("cfd8dc")
 		"item": return Color("ffffff")

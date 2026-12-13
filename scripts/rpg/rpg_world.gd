@@ -19,6 +19,8 @@ const PICK_DIST := 40.0
 const LEASH := 520.0             # un monstre abandonne au-dela de cette distance de sa zone
 const ACTIVE_RANGE := 2          # secteurs autour d'un joueur ou les monstres bougent
 const AUTOSAVE := 60.0
+const BUFF_LABELS := {"phys": "force", "mag": "sagesse", "def_phys": "protection", "def_mag": "protection magique",
+	"vitesse": "vitesse", "regen": "régénération", "poison": "poison", "critique": "coups critiques"}
 
 var tile := 32
 var sector := 32
@@ -44,6 +46,8 @@ var vm: RpgVM = null               # programmes des personnages
 var _save_t := AUTOSAVE
 var _active := {}                  # secteurs actifs ce tour
 var _paths_left := 0
+var _tick_n := 0
+var _cast_src := ""
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
 var control := "libre"             # libre (souris + programmes) ou programmes (programmation exclusive)
 
@@ -86,6 +90,8 @@ class Ent:
 	var wander_t := 0.0
 	var repath_t := 0.0
 	var sector := -1
+	var buffs := {}                # stat -> [bonus, fin] (bonus positifs ou negatifs, poison, regen)
+	var skill_cd := {}             # competence -> instant ou elle est de nouveau prete
 
 
 # ============================================================ creation du monde
@@ -489,10 +495,17 @@ func _derive(e: Ent) -> void:
 	e.hp_max = float(st["vie_base"]) + float(st["vie_niveau"]) * lvl + float(st["vie_str"]) * s
 	e.mp_max = float(st["mana_base"]) + float(st["mana_niveau"]) * lvl + float(st["mana_int"]) * it
 	e.speed = spd
+	var mast: Dictionary = c.get("maitrises", {})
+	var wtree := str(wd.get("arbre", ""))
+	atk *= 1.0 + 0.01 * int(mast.get(wtree, 0))
 	e.st = {"arme": w_id, "phys": atk * (1.0 + s / 50.0), "mag": mag * (1.0 + it / 50.0),
 		"def_phys": defp + s * 0.3, "def_mag": defm + it * 0.3,
 		"portee": float(wd.get("portee", 40)), "cadence": float(wd.get("cadence", 1.2)),
 		"critique": float(st.get("critique", 0.05)), "esquive": float(st.get("esquive", 0.03)), "blocage": block}
+	for sid in c.get("competences", {}):
+		var sd := RpgData.skill(str(sid))
+		if str(sd.get("type", "")) == "passif" and e.st.has(str(sd.get("stat", ""))):
+			e.st[str(sd["stat"])] = float(e.st[str(sd["stat"])]) + float(sd.get("bonus", 0.0))
 	e.hp = minf(e.hp, e.hp_max)
 	e.mp = minf(e.mp, e.mp_max)
 
@@ -508,13 +521,50 @@ func _mob_stats(e: Ent) -> Dictionary:
 
 
 func stats_of(e: Ent) -> Dictionary:
-	return e.st if e.kind == "pc" else _mob_stats(e)
+	var st: Dictionary = e.st if e.kind == "pc" else _mob_stats(e)
+	if e.buffs.is_empty():
+		return st
+	st = st.duplicate()
+	for k in e.buffs:
+		if st.has(k) and k != "portee" and k != "cadence":
+			st[k] = float(st[k]) * (1.0 + float(e.buffs[k][0]))
+	return st
+
+
+## Vitesse effective (bonus et ralentissements).
+func speed_of(e: Ent) -> float:
+	if e.buffs.has("vitesse"):
+		return e.speed * maxf(0.2, 1.0 + float(e.buffs["vitesse"][0]))
+	return e.speed
+
+
+## Effets temporaires : fin, poison, regeneration.
+func _tick_buffs(e: Ent) -> void:
+	for k in e.buffs.keys():
+		if time >= float(e.buffs[k][1]) or e.dead:
+			e.buffs.erase(k)
+			if e.kind == "pc" and not e.dead:
+				tell(e, "Effet terminé : %s." % BUFF_LABELS.get(k, k), "info")
+			continue
+		if k == "poison" and _tick_n % 10 == 0:
+			var dmg := maxf(1.0, round(e.hp_max * float(e.buffs[k][0])))
+			e.hp -= dmg
+			_fx(e.pos, str(int(dmg)), "hit")
+			if e.hp <= 0.0:
+				var src: Ent = ents.get(int(e.buffs[k][2])) if (e.buffs[k] as Array).size() > 2 else null
+				if src != null:
+					e.dmg_by[src.id] = float(e.dmg_by.get(src.id, 0.0)) + dmg
+				_die(e, src)
+				return
+		if k == "regen" and _tick_n % 10 == 0:
+			e.hp = minf(e.hp_max, e.hp + e.hp_max * float(e.buffs[k][0]))
 
 
 # ============================================================ simulation
 
 func step() -> void:
 	time += DT
+	_tick_n += 1
 	_paths_left = 60
 	_active = {}
 	for cid in pc_of:
@@ -528,6 +578,8 @@ func step() -> void:
 	if vm != null:
 		vm.tick()
 	for e: Ent in ents.values():
+		if not e.buffs.is_empty():
+			_tick_buffs(e)
 		match e.kind:
 			"pc": _tick_pc(e)
 			"mob":
@@ -579,6 +631,21 @@ func _tick_pc(e: Ent) -> void:
 			if _walk(e, t.pos, PICK_DIST - 8.0):
 				var err := _pickup(e, t)
 				_end_task(e, err == "", err)
+		"skill":
+			var sid := str(e.task["s"])
+			var t: Ent = ents.get(int(e.task.get("t", 0)))
+			if t == null or t.dead:
+				_end_task(e, false, "Ma cible a disparu.")
+				return
+			var reach := skill_range(e, sid)
+			if e.pos.distance_to(t.pos) > reach + 10.0:
+				_walk(e, t.pos, reach - 4.0)
+				return
+			e.path = []
+			if e.cool > 0.0:
+				return
+			var err := _cast(e, sid, t)
+			_end_task(e, err == "", err)
 		"talk":
 			var t: Ent = ents.get(int(e.task["t"]))
 			if t == null:
@@ -624,7 +691,7 @@ func _walk(e: Ent, p: Vector2, arrive: float) -> bool:
 			return false
 	var nxt: Vector2 = e.path[0]
 	var d := e.pos.distance_to(nxt)
-	var stepd := e.speed * DT
+	var stepd := speed_of(e) * DT
 	if d <= stepd:
 		e.pos = nxt
 		e.path.pop_front()
@@ -1254,7 +1321,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 	if e.dead and k != "respawn":
 		return "Je suis K.O. : il faut revenir en ville."
 	var src := str(cmd.get("src", "mouse"))
-	if src != "prog" and k in ["move", "attack", "pickup", "talk"] and vm != null and vm.is_running(cid):
+	if src != "prog" and k in ["move", "attack", "pickup", "talk", "skill"] and vm != null and vm.is_running(cid):
 		if control == "programmes":
 			return _err(e, "Dans ce monde, mon Gloupon n'obéit qu'à ses programmes.")
 		vm.pause_for_manual(cid)   # le programme attend la fin de l'action manuelle
@@ -1305,6 +1372,14 @@ func command(cid: String, cmd: Dictionary) -> String:
 			c["points"] = int(c["points"]) - n
 			c[s] = int(c[s]) + n
 			_derive(e)
+		"mastery_up":
+			return _mastery_up(e, str(cmd.get("a", "")))
+		"learn":
+			return _learn(e, str(cmd.get("s", "")))
+		"skill":
+			return _skill(e, str(cmd.get("s", "")), int(cmd.get("t", 0)), src)
+		"enhance":
+			return _enhance(e, int(cmd.get("i", -1)), int(cmd.get("x", -1)))
 		"buy":
 			return _buy(e, str(cmd.get("it", "")), clampi(int(cmd.get("n", 1)), 1, 999))
 		"sell":
@@ -1338,6 +1413,277 @@ func command(cid: String, cmd: Dictionary) -> String:
 		_:
 			return _err(e, "Ordre inconnu : %s" % k)
 	return ""
+
+
+# ============================================================ maitrises, competences, alchimie
+
+func mastery_total(c: Dictionary) -> int:
+	var n := 0
+	for a in c.get("maitrises", {}):
+		n += int(c["maitrises"][a])
+	return n
+
+
+func _mastery_up(e: Ent, a: String) -> String:
+	var c: Dictionary = chars[e.cid]
+	if not RpgData.section("arbres").has(a):
+		return _err(e, "Je ne connais pas cette maîtrise.")
+	if not c.has("maitrises"):
+		c["maitrises"] = {}
+	var n := int(c["maitrises"].get(a, 0))
+	if n >= int(c["niveau"]):
+		return _err(e, "Une maîtrise ne peut pas dépasser mon niveau (%d)." % int(c["niveau"]))
+	if mastery_total(c) >= int(RpgData.num("progression", "maitrise_totale", 300)):
+		return _err(e, "J'ai atteint le total maximum de maîtrises.")
+	var cost := RpgData.sp_mastery(n)
+	if int(c["sp"]) < cost:
+		return _err(e, "Il me faut %d SP pour monter cette maîtrise." % cost)
+	c["sp"] = int(c["sp"]) - cost
+	c["maitrises"][a] = n + 1
+	_derive(e)
+	tell(e, "Maîtrise %s : niveau %d !" % [str(RpgData.section("arbres")[a]["label"]), n + 1], "ok")
+	return ""
+
+
+func can_learn(c: Dictionary, sid: String) -> String:
+	var d := RpgData.skill(sid)
+	if d.is_empty():
+		return "Je ne connais pas cette compétence."
+	if c.get("competences", {}).has(sid):
+		return "Je connais déjà cette compétence."
+	if int(c.get("maitrises", {}).get(str(d["arbre"]), 0)) < int(d["maitrise"]):
+		return "Il faut la maîtrise %s au niveau %d." % [str(RpgData.section("arbres")[str(d["arbre"])]["label"]), int(d["maitrise"])]
+	if int(c["sp"]) < int(d["sp"]):
+		return "Il me faut %d SP." % int(d["sp"])
+	return ""
+
+
+func _learn(e: Ent, sid: String) -> String:
+	var c: Dictionary = chars[e.cid]
+	var why := can_learn(c, sid)
+	if why != "":
+		return _err(e, why)
+	var d := RpgData.skill(sid)
+	c["sp"] = int(c["sp"]) - int(d["sp"])
+	if not c.has("competences"):
+		c["competences"] = {}
+	c["competences"][sid] = 1
+	_derive(e)
+	_quest_progress(e, "apprendre", sid)
+	tell(e, "Nouvelle compétence : %s !" % str(d["label"]), "ok")
+	return ""
+
+
+## Portee d'une competence (pixels) : sa portee propre, sinon celle de l'arme.
+func skill_range(e: Ent, sid: String) -> float:
+	var d := RpgData.skill(sid)
+	var r := float(d.get("portee", 0))
+	if str(d.get("type", "")) == "elan":
+		return r
+	return r if r > 0.0 else float(e.st.get("portee", 40)) + 14.0
+
+
+## Une competence peut-elle etre lancee maintenant ? "" si oui, sinon la raison.
+func skill_ready(e: Ent, sid: String) -> String:
+	var c: Dictionary = chars[e.cid]
+	var d := RpgData.skill(sid)
+	if d.is_empty():
+		return "Je ne connais pas cette compétence."
+	if not c.get("competences", {}).has(sid):
+		return "Je n'ai pas appris « %s »." % str(d["label"])
+	if str(d["type"]) == "passif":
+		return "« %s » est toujours active." % str(d["label"])
+	var tree: Dictionary = RpgData.section("arbres").get(str(d["arbre"]), {})
+	var armes: Array = tree.get("armes", [])
+	if not armes.is_empty() and not armes.has(str(e.st.get("arme", ""))):
+		return "Il faut une arme du type %s." % str(tree["label"]).to_lower()
+	if time < float(e.skill_cd.get(sid, 0.0)):
+		return "« %s » se recharge." % str(d["label"])
+	if e.mp < float(d["mana"]):
+		return "Pas assez de mana."
+	return ""
+
+
+func _needs_target(d: Dictionary) -> bool:
+	match str(d["type"]):
+		"buff", "passif":
+			return false
+		"soin":
+			return false
+		"zone":
+			return float(d.get("portee", 0)) > 0.0
+	return true
+
+
+func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
+	var why := skill_ready(e, sid)
+	if why != "":
+		return _err(e, why)
+	var d := RpgData.skill(sid)
+	var t: Ent = ents.get(tid)
+	if _needs_target(d):
+		if t == null or t.kind != "mob" or t.dead:
+			t = ents.get(e.target)
+		if t == null or t.kind != "mob" or t.dead:
+			return _err(e, "Il me faut une cible pour « %s »." % str(d["label"]))
+		if in_town(e.pos) and in_town(t.pos):
+			return _err(e, "On ne se bat pas en ville.")
+		e.target = t.id
+		e.task = {"k": "skill", "s": sid, "t": t.id, "src": src}
+		e.path = []
+		return ""
+	if t != null and t.kind != "pc":
+		t = null
+	_cast_src = src
+	var r := _cast(e, sid, t if t != null else e)
+	_cast_src = ""
+	return r
+
+
+## Lance la competence (a portee). Renvoie "" ou la raison d'un echec.
+func _cast(e: Ent, sid: String, t: Ent) -> String:
+	var why := skill_ready(e, sid)
+	if why != "":
+		return why
+	var d := RpgData.skill(sid)
+	var c: Dictionary = chars[e.cid]
+	e.mp -= float(d["mana"])
+	e.skill_cd[sid] = time + float(d["recharge"])
+	e.cool = maxf(e.cool, 0.6)
+	e.anim = 0.35
+	if absf(t.pos.x - e.pos.x) > 2.0:
+		e.facing = signf(t.pos.x - e.pos.x)
+	var mast := 1.0 + 0.02 * int(c.get("maitrises", {}).get(str(d["arbre"]), 0))
+	var mult := float(d.get("mult", 1.0)) * mast
+	var magic: bool = d.get("magique", false)
+	var phys := 0.0 if magic else float(e.st["phys"]) * mult
+	var mag := 0.0
+	if magic:
+		mag = (float(e.st["mag"]) + float(c["int"]) * 0.8 + e.level * 3.0) * mult
+	var slow := float(d.get("ralenti", 0.0))
+	_fx(e.pos + Vector2(0, -40), str(d["label"]), "skill")
+	if str(e.task.get("src", "")) == "prog" or _cast_src == "prog":
+		_quest_progress(e, "competence_programme", sid)
+	match str(d["type"]):
+		"attaque":
+			_skill_hit(e, t, phys, mag, slow)
+		"elan":
+			var dir := (t.pos - e.pos).normalized()
+			var dest := t.pos - dir * 28.0
+			if passable(tile_of(dest)):
+				e.pos = dest
+				_regrid(e)
+			_skill_hit(e, t, phys, mag, slow)
+		"multi":
+			var n := int(d.get("coups", 2))
+			var victims: Array = [t]
+			if magic:
+				for o: Ent in near_ents(t.pos, 1):
+					if victims.size() >= n:
+						break
+					if o.kind == "mob" and not o.dead and o != t and o.pos.distance_to(t.pos) < 160.0:
+						victims.append(o)
+			for i in n:
+				var v: Ent = victims[i % victims.size()]
+				if not v.dead:
+					_skill_hit(e, v, phys, mag, slow)
+		"zone":
+			var center := t.pos if _needs_target(d) else e.pos
+			var r := float(d.get("rayon", 90))
+			for o: Ent in near_ents(center, 1):
+				if o.kind == "mob" and not o.dead and o.pos.distance_to(center) <= r and not (in_town(o.pos)):
+					_skill_hit(e, o, phys, mag, slow)
+			_fx(center, "✸", "skill")
+		"debuff":
+			_skill_hit(e, t, phys, mag, 0.0)
+			if not t.dead:
+				t.buffs[str(d["stat"])] = [float(d["bonus"]), time + float(d["duree"]), e.id]
+		"soin":
+			var heal := float(d.get("valeur", 50)) * (1.0 + float(c["int"]) / 50.0) * mast
+			var targets: Array = []
+			if d.has("rayon"):
+				for o: Ent in near_ents(e.pos, 1):
+					if o.kind == "pc" and not o.dead and o.pos.distance_to(e.pos) <= float(d["rayon"]):
+						targets.append(o)
+			else:
+				targets.append(t if t.kind == "pc" and not t.dead else e)
+			for o: Ent in targets:
+				o.hp = minf(o.hp_max, o.hp + heal)
+				_fx(o.pos + Vector2(0, -20), "+%d" % int(heal), "heal")
+		"buff":
+			e.buffs[str(d["stat"])] = [float(d["bonus"]), time + float(d["duree"])]
+			tell(e, "%s : %s pendant %d s." % [str(d["label"]), str(d.get("desc", "")), int(d["duree"])], "ok")
+	return ""
+
+
+func _skill_hit(e: Ent, t: Ent, phys: float, mag: float, slow: float) -> void:
+	if t.dead:
+		return
+	_hit(e, t, phys, mag)
+	if slow > 0.0 and not t.dead:
+		t.buffs["vitesse"] = [-slow, time + 4.0]
+
+
+func _cooldowns(e: Ent) -> Dictionary:
+	var out := {}
+	for sid in e.skill_cd:
+		var left := float(e.skill_cd[sid]) - time
+		if left > 0.0:
+			out[sid] = snappedf(left, 0.1)
+	return out
+
+
+func _buff_view(e: Ent) -> Dictionary:
+	var out := {}
+	for k in e.buffs:
+		out[k] = [snappedf(float(e.buffs[k][0]), 0.01), snappedf(float(e.buffs[k][1]) - time, 0.1)]
+	return out
+
+
+## Chance de reussite pour passer un objet de +n a +n+1.
+static func enhance_chance(plus: int) -> float:
+	var r: Array = RpgData.section("alchimie").get("reussite", [1.0])
+	return float(r[clampi(plus, 0, r.size() - 1)])
+
+
+## Alchimie : ameliore l'objet du sac i avec l'elixir du sac x.
+func _enhance(e: Ent, i: int, x: int) -> String:
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null or x < 0 or x >= inv.size() or inv[x] == null:
+		return _err(e, "Il faut un équipement et un élixir dans mon sac.")
+	var it: Dictionary = inv[i]
+	var el: Dictionary = inv[x]
+	var d := RpgData.item(str(it["id"]))
+	var de := RpgData.item(str(el["id"]))
+	if str(de.get("type", "")) != "elixir":
+		return _err(e, "Ce n'est pas un élixir.")
+	if str(de["pour"]) != str(d.get("type", "")):
+		return _err(e, "Cet élixir sert pour : %s." % str(de["pour"]))
+	if int(de["degre"]) < int(d.get("degre", 1)):
+		return _err(e, "Il faut un élixir de degré %d ou plus." % int(d.get("degre", 1)))
+	var plus := int(it.get("plus", 0))
+	if plus >= 10:
+		return _err(e, "Cet objet est déjà au maximum (+10).")
+	_take(e.cid, x, 1)
+	if rng.randf() < enhance_chance(plus):
+		it["plus"] = plus + 1
+		_quest_progress(e, "alchimie", "")
+		_fx(e.pos + Vector2(0, -30), "+%d !" % (plus + 1), "level")
+		tell(e, "Réussi ! %s" % RpgData.item_name(it), "ok")
+		if store != null:
+			store.journal(e.cid, "alchimie", {"id": str(it["id"]), "plus": plus + 1, "ok": true})
+		return ""
+	var back := int(RpgData.section("alchimie").get("recul_a_partir_de", 4))
+	if plus >= back:
+		it["plus"] = plus - 1
+		tell(e, "Raté… l'objet redescend à +%d." % (plus - 1), "bad")
+	else:
+		tell(e, "Raté… l'élixir est perdu, l'objet ne change pas.", "warn")
+	if store != null:
+		store.journal(e.cid, "alchimie", {"id": str(it["id"]), "plus": plus + 1, "ok": false})
+	if vm != null:
+		vm.fire(e, "ev_failed", {})
+	return "rate"
 
 
 func _err(e: Ent, msg: String) -> String:
@@ -1662,6 +2008,8 @@ func view(cid: String, since := 0) -> Dictionary:
 		"c": {"nom": c["nom"], "couleur": c["couleur"], "niveau": c["niveau"], "xp": c["xp"], "xp_need": RpgData.xp_need(int(c["niveau"])),
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
+			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),
+			"buffs": _buff_view(e),
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
 			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid),

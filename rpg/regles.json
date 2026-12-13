@@ -4086,6 +4086,521 @@
    "pile": 200
   }
  },
+ "arbres": {
+  "epee": {
+   "label": "Épée et lame",
+   "armes": [
+    "epee",
+    "lame"
+   ],
+   "magie": false,
+   "couleur": "#ef5350"
+  },
+  "lance": {
+   "label": "Lance et hallebarde",
+   "armes": [
+    "lance",
+    "hallebarde"
+   ],
+   "magie": false,
+   "couleur": "#ff7043"
+  },
+  "archerie": {
+   "label": "Archerie",
+   "armes": [
+    "arc"
+   ],
+   "magie": false,
+   "couleur": "#8d6e63"
+  },
+  "dagues": {
+   "label": "Dagues",
+   "armes": [
+    "dagues"
+   ],
+   "magie": false,
+   "couleur": "#78909c"
+  },
+  "feu": {
+   "label": "Feu",
+   "armes": [],
+   "magie": true,
+   "couleur": "#ff5722"
+  },
+  "glace": {
+   "label": "Glace",
+   "armes": [],
+   "magie": true,
+   "couleur": "#4fc3f7"
+  },
+  "foudre": {
+   "label": "Foudre",
+   "armes": [],
+   "magie": true,
+   "couleur": "#ffee58"
+  },
+  "terre": {
+   "label": "Terre",
+   "armes": [],
+   "magie": true,
+   "couleur": "#a1887f"
+  },
+  "soins": {
+   "label": "Soins",
+   "armes": [],
+   "magie": true,
+   "couleur": "#66bb6a"
+  },
+  "soutien": {
+   "label": "Soutien",
+   "armes": [],
+   "magie": true,
+   "couleur": "#ab47bc"
+  }
+ },
+ "competences": {
+  "coup_puissant": {
+   "label": "Coup puissant",
+   "arbre": "epee",
+   "type": "attaque",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 8,
+   "recharge": 4,
+   "portee": 0,
+   "mult": 1.8,
+   "desc": "Un grand coup d'épée."
+  },
+  "tourbillon": {
+   "label": "Tourbillon",
+   "arbre": "epee",
+   "type": "zone",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 20,
+   "recharge": 10,
+   "portee": 0,
+   "mult": 1.2,
+   "desc": "Frappe tous les monstres autour.",
+   "rayon": 90
+  },
+  "garde": {
+   "label": "Garde de fer",
+   "arbre": "epee",
+   "type": "buff",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 15,
+   "recharge": 30,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+40 % de protection physique.",
+   "duree": 15,
+   "stat": "def_phys",
+   "bonus": 0.4
+  },
+  "perce": {
+   "label": "Coup perçant",
+   "arbre": "lance",
+   "type": "attaque",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 8,
+   "recharge": 4,
+   "portee": 0,
+   "mult": 1.9,
+   "desc": "La lance traverse la défense."
+  },
+  "balayage": {
+   "label": "Balayage",
+   "arbre": "lance",
+   "type": "zone",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 20,
+   "recharge": 10,
+   "portee": 0,
+   "mult": 1.3,
+   "desc": "Un grand cercle avec la lance.",
+   "rayon": 100
+  },
+  "charge": {
+   "label": "Charge",
+   "arbre": "lance",
+   "type": "elan",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 15,
+   "recharge": 12,
+   "portee": 260,
+   "mult": 1.5,
+   "desc": "Bondit sur la cible."
+  },
+  "fleche_double": {
+   "label": "Flèche double",
+   "arbre": "archerie",
+   "type": "multi",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 8,
+   "recharge": 5,
+   "portee": 0,
+   "mult": 0.9,
+   "desc": "Deux flèches d'un coup.",
+   "coups": 2
+  },
+  "pluie_fleches": {
+   "label": "Pluie de flèches",
+   "arbre": "archerie",
+   "type": "zone",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 22,
+   "recharge": 12,
+   "portee": 260,
+   "mult": 1.0,
+   "desc": "Des flèches tombent autour de la cible.",
+   "rayon": 110
+  },
+  "oeil_aigle": {
+   "label": "Œil d'aigle",
+   "arbre": "archerie",
+   "type": "passif",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 0,
+   "recharge": 0,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+5 % de coups critiques (toujours actif).",
+   "stat": "critique",
+   "bonus": 0.05
+  },
+  "pique": {
+   "label": "Piqûre rapide",
+   "arbre": "dagues",
+   "type": "multi",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 6,
+   "recharge": 4,
+   "portee": 0,
+   "mult": 0.7,
+   "desc": "Trois coups très rapides.",
+   "coups": 3
+  },
+  "poison": {
+   "label": "Lame empoisonnée",
+   "arbre": "dagues",
+   "type": "debuff",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 12,
+   "recharge": 12,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "La cible perd 6 % de sa vie chaque seconde.",
+   "duree": 8,
+   "stat": "poison",
+   "bonus": 0.06
+  },
+  "ombre": {
+   "label": "Pas de l'ombre",
+   "arbre": "dagues",
+   "type": "elan",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 15,
+   "recharge": 10,
+   "portee": 240,
+   "mult": 1.4,
+   "desc": "Apparaît derrière la cible."
+  },
+  "boule_feu": {
+   "label": "Boule de feu",
+   "arbre": "feu",
+   "type": "attaque",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 10,
+   "recharge": 3,
+   "portee": 220,
+   "mult": 1.9,
+   "desc": "Une boule de feu brûlante.",
+   "magique": true
+  },
+  "brasier": {
+   "label": "Brasier",
+   "arbre": "feu",
+   "type": "zone",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 25,
+   "recharge": 10,
+   "portee": 200,
+   "mult": 1.4,
+   "desc": "Le sol prend feu autour de la cible.",
+   "rayon": 90,
+   "magique": true
+  },
+  "meteore": {
+   "label": "Météore",
+   "arbre": "feu",
+   "type": "attaque",
+   "maitrise": 10,
+   "niveau": 10,
+   "sp": 400,
+   "mana": 40,
+   "recharge": 20,
+   "portee": 240,
+   "mult": 4.0,
+   "desc": "Un énorme rocher en feu.",
+   "magique": true
+  },
+  "eclat_glace": {
+   "label": "Éclat de glace",
+   "arbre": "glace",
+   "type": "attaque",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 10,
+   "recharge": 3,
+   "portee": 220,
+   "mult": 1.6,
+   "desc": "Ralentit la cible.",
+   "magique": true,
+   "ralenti": 0.4
+  },
+  "blizzard": {
+   "label": "Blizzard",
+   "arbre": "glace",
+   "type": "zone",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 25,
+   "recharge": 12,
+   "portee": 200,
+   "mult": 1.2,
+   "desc": "Gèle tout autour de la cible.",
+   "rayon": 100,
+   "magique": true,
+   "ralenti": 0.5
+  },
+  "armure_givre": {
+   "label": "Armure de givre",
+   "arbre": "glace",
+   "type": "buff",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 20,
+   "recharge": 30,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+50 % de protection magique.",
+   "duree": 20,
+   "stat": "def_mag",
+   "bonus": 0.5
+  },
+  "eclair": {
+   "label": "Éclair",
+   "arbre": "foudre",
+   "type": "attaque",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 10,
+   "recharge": 2.5,
+   "portee": 230,
+   "mult": 1.7,
+   "desc": "Rapide comme l'éclair.",
+   "magique": true
+  },
+  "chaine": {
+   "label": "Chaîne d'éclairs",
+   "arbre": "foudre",
+   "type": "multi",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 22,
+   "recharge": 8,
+   "portee": 230,
+   "mult": 1.0,
+   "desc": "L'éclair rebondit 3 fois.",
+   "coups": 3,
+   "magique": true
+  },
+  "orage": {
+   "label": "Orage",
+   "arbre": "foudre",
+   "type": "zone",
+   "maitrise": 10,
+   "niveau": 10,
+   "sp": 400,
+   "mana": 40,
+   "recharge": 18,
+   "portee": 230,
+   "mult": 2.2,
+   "desc": "Un orage sur toute la zone.",
+   "rayon": 120,
+   "magique": true
+  },
+  "rocher": {
+   "label": "Lancer de rocher",
+   "arbre": "terre",
+   "type": "attaque",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 10,
+   "recharge": 3.5,
+   "portee": 200,
+   "mult": 2.0,
+   "desc": "Un rocher bien lourd.",
+   "magique": true
+  },
+  "seisme": {
+   "label": "Séisme",
+   "arbre": "terre",
+   "type": "zone",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 28,
+   "recharge": 12,
+   "portee": 0,
+   "mult": 1.3,
+   "desc": "La terre tremble autour de moi.",
+   "rayon": 130,
+   "magique": true
+  },
+  "peau_pierre": {
+   "label": "Peau de pierre",
+   "arbre": "terre",
+   "type": "buff",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 20,
+   "recharge": 40,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+60 % de protection physique.",
+   "duree": 20,
+   "stat": "def_phys",
+   "bonus": 0.6
+  },
+  "soin": {
+   "label": "Soin",
+   "arbre": "soins",
+   "type": "soin",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 12,
+   "recharge": 4,
+   "portee": 220,
+   "mult": 1.0,
+   "desc": "Rend de la vie (à moi ou à un allié).",
+   "valeur": 60
+  },
+  "soin_zone": {
+   "label": "Pluie de soin",
+   "arbre": "soins",
+   "type": "soin",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 30,
+   "recharge": 12,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "Soigne tous les Gloupons autour.",
+   "valeur": 80,
+   "rayon": 200
+  },
+  "regeneration": {
+   "label": "Régénération",
+   "arbre": "soins",
+   "type": "buff",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 20,
+   "recharge": 30,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "Rend 2 % de vie chaque seconde.",
+   "duree": 20,
+   "stat": "regen",
+   "bonus": 0.02
+  },
+  "force": {
+   "label": "Force du Gloupon",
+   "arbre": "soutien",
+   "type": "buff",
+   "maitrise": 1,
+   "niveau": 1,
+   "sp": 50,
+   "mana": 12,
+   "recharge": 30,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+25 % de dégâts physiques.",
+   "duree": 30,
+   "stat": "phys",
+   "bonus": 0.25
+  },
+  "sagesse": {
+   "label": "Sagesse",
+   "arbre": "soutien",
+   "type": "buff",
+   "maitrise": 5,
+   "niveau": 5,
+   "sp": 200,
+   "mana": 15,
+   "recharge": 30,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+25 % de dégâts magiques.",
+   "duree": 30,
+   "stat": "mag",
+   "bonus": 0.25
+  },
+  "vitesse": {
+   "label": "Vent rapide",
+   "arbre": "soutien",
+   "type": "buff",
+   "maitrise": 8,
+   "niveau": 8,
+   "sp": 300,
+   "mana": 15,
+   "recharge": 30,
+   "portee": 0,
+   "mult": 1.0,
+   "desc": "+30 % de vitesse.",
+   "duree": 30,
+   "stat": "vitesse",
+   "bonus": 0.3
+  }
+ },
  "monstres": {
   "gloubi": {
    "label": "Gloubi",
@@ -4450,6 +4965,16 @@
    "dy": 6,
    "stockage": true
   },
+  "entraineur": {
+   "label": "Maître Hop",
+   "role": "Maître d'armes (compétences)",
+   "ville": "ville_1",
+   "dx": 2,
+   "dy": 0,
+   "entraineur": true,
+   "quetes": true,
+   "prix_reset": 100
+  },
   "maitre_quetes": {
    "label": "Sage Plouf",
    "role": "Maître des quêtes",
@@ -4620,6 +5145,68 @@
     "xp": 400,
     "sp": 120,
     "or": 150
+   }
+  },
+  "q_competence": {
+   "label": "Ma première compétence",
+   "type": "principale",
+   "pnj": "entraineur",
+   "niveau": 2,
+   "apres": "q_gloubis",
+   "texte": "Monte une maîtrise (fenêtre Compétences, touche K) et apprends une compétence.",
+   "objectif": {
+    "k": "apprendre",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 250,
+    "sp": 60,
+    "or": 60,
+    "objets": [
+     [
+      "potion_mana_1",
+      10
+     ]
+    ]
+   }
+  },
+  "q_combo": {
+   "label": "Le combo programmé",
+   "type": "programmation",
+   "pnj": "entraineur",
+   "niveau": 3,
+   "apres": "q_competence",
+   "texte": "Programme ton Gloupon pour utiliser une compétence tout seul 10 fois.",
+   "objectif": {
+    "k": "competence_programme",
+    "n": 10
+   },
+   "recompense": {
+    "xp": 500,
+    "sp": 150,
+    "or": 150
+   }
+  },
+  "q_alchimie": {
+   "label": "L'apprenti alchimiste",
+   "type": "secondaire",
+   "pnj": "maitre_quetes",
+   "niveau": 3,
+   "apres": "q_gloubis",
+   "texte": "Améliore un équipement avec un élixir (clic droit sur l'élixir, puis sur l'objet).",
+   "objectif": {
+    "k": "alchimie",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 300,
+    "or": 100,
+    "objets": [
+     [
+      "elixir_arme_1",
+      3
+     ]
+    ]
    }
   }
  }

@@ -1881,7 +1881,8 @@ func _leave_room(pid: int) -> void:
 # Un Gloupon appartient a un compte (ou, sans comptes, au prenom de l'eleve dans la classe).
 
 const RPG_CMDS := ["move", "attack", "pickup", "talk", "stop", "use", "equip", "unequip", "stat", "buy", "sell", "repair",
-	"stock_put", "stock_take", "quest_accept", "quest_done", "quest_drop", "respawn", "say", "prog_set", "prog_run", "debug"]
+	"stock_put", "stock_take", "quest_accept", "quest_done", "quest_drop", "respawn", "say", "prog_set", "prog_run", "debug",
+	"mastery_up", "learn", "skill", "enhance"]
 const RPG_MAX_CHARS := 5
 
 

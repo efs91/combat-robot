@@ -213,7 +213,9 @@ Chaque étape se termine par une version jouable, des tests logiques sans affich
 
 **Phase 3, programmation** : extraction de `BlockVM`, `RpgVM`, blocs en gras du §9, événements prioritaires (vie basse → potion → reprise), farming automatique, arbitrage manuel/programme, débogage.
 
-**Phases 4 à 9** : dans l'ordre du cahier des charges. Chacune se termine par ses scénarios du §42.
+**Phase 4, compétences et alchimie (faite)** : 10 arbres (épée, lance, archerie, dagues, feu, glace, foudre, terre, soins, soutien), maîtrises payées en SP (≤ niveau du personnage, total ≤ 300, +1 % de dégâts d'arme ou +2 % de compétence par niveau), 30 compétences (attaque, zone, coups multiples, élan, poison, ralentissement, soins, effets temporaires, passifs), PNJ Maître Hop, fenêtre Compétences (K), barre des touches 4 à 9, alchimie par élixirs (+1 à +10, chances décroissantes, recul à partir de +4), catégorie de blocs « Compétences », 3 quêtes (apprendre, combo programmé, alchimie).
+
+**Phases 5 à 9** : dans l'ordre du cahier des charges. Chacune se termine par ses scénarios du §42.
 
 ## 14. Critères de validation
 
