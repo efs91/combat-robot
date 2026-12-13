@@ -156,6 +156,17 @@ func _game_wait(c: Ctx, w: Dictionary) -> bool:
 	if str(w["k"]) == "task":
 		var e: RpgWorld.Ent = world().ents.get(c.eid)
 		return e == null or e.dead or str(e.task.get("k", "idle")) == "idle"
+	if str(w["k"]) == "potion":
+		# potion en recharge : on attend, puis on la boit
+		var e: RpgWorld.Ent = world().ents.get(c.eid)
+		if e == null or e.dead:
+			return true
+		if e.potion_cd > 0.0:
+			return false
+		var i := world().find_item(c.owner, str(w["ob"]))
+		if i >= 0:
+			world().command(c.owner, {"k": "use", "i": i, "src": "prog"})
+		return true
 	return true
 
 
@@ -244,6 +255,9 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				w.tell(me, "Je n'ai pas de %s." % RpgData.label(str(p.get("ob", ""))), "warn")
 				fire(me, "ev_no_potion", {})
 				return "yield"
+			if str(RpgData.item(str(p.get("ob", ""))).get("type", "")) == "potion" and me.potion_cd > 0.0:
+				t["wait"] = {"k": "potion", "ob": str(p.get("ob", ""))}
+				return ""
 			w.command(c.owner, {"k": "use", "i": i, "src": "prog"})
 		"g_skill":
 			var sid := str(p.get("sk", ""))

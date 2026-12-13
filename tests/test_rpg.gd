@@ -27,6 +27,7 @@ func _init() -> void:
 	_test_jewels()
 	_test_drop_options()
 	_test_skill_ranks()
+	_test_two_potions()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -573,3 +574,19 @@ func _test_skill_ranks() -> void:
 	w._cast(e, "boule_feu", m)
 	var d1 := 1e6 - m.hp
 	check(d3 > d1 * 1.2, "rang 3 plus fort (%d contre %d)" % [int(d3), int(d1)])
+
+
+func _test_two_potions() -> void:
+	print("Deux potions de suite")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	c["programmes"] = {"principal": [BlockDefs.make_stack([B("start"), B("g_use", {"ob": "potion_vie_1"}), B("g_use", {"ob": "potion_vie_1"}),
+		B("g_stat", {"n": "1", "ca": "str"})], 0, 0)]}
+	c["points"] = 1
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	w._add_item("p1", {"id": "potion_vie_1", "q": 10})
+	var n0 := w.count_item("p1", "potion_vie_1")
+	e.hp = 5.0
+	run(w, 3.0)
+	check(n0 - w.count_item("p1", "potion_vie_1") == 2, "les deux potions bues (%d)" % (n0 - w.count_item("p1", "potion_vie_1")))
+	check(int(c["points"]) == 0, "le programme continue apres")
