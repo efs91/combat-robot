@@ -510,7 +510,7 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 				sim.log_msg(c.pid, "Trop d'appels de fonctions les uns dans les autres (%s)." % fname, "error", c.eid)
 				return "yield"
 			t["stack"].append({"l": c.fns[fname], "i": 0, "k": "call",
-				"args": [_val(c, p.get("a1", "0")), _val(c, p.get("a2", "0"))]})
+				"args": [_val(c, p.get("a1", "0")), _val(c, p.get("a2", "0")), _val(c, p.get("a3", "0")), _val(c, p.get("a4", "0"))]})
 		"ret":
 			c.result = _val(c, p.get("n", "0"))
 			var st: Array = t["stack"]
@@ -1062,11 +1062,13 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 			var o := _ent(c, n.get("a"))
 			return o != null and sim.in_zone(pid, _name(_val(c, n.get("b"))), o.pos)
 		"count_zone": return float(zone_query(pid, str(n.get("q2", "")), _name(_val(c, n.get("b")))).size())
-		"arg1", "arg2":
+		"arg1", "arg2", "arg3", "arg4":
 			var st: Array = c.cur_thread.get("stack", [])
+			var ai := int(str(n["t"]).substr(3)) - 1
 			for i in range(st.size() - 1, -1, -1):
 				if st[i]["k"] == "call":
-					return st[i]["args"][0 if n["t"] == "arg1" else 1]
+					var args: Array = st[i]["args"]
+					return args[ai] if ai < args.size() else 0.0
 			return 0.0
 		"fn_result": return c.result
 	return 0.0

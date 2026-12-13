@@ -5,6 +5,7 @@ extends RefCounted
 ## Pas de temps fixe (DT), donc le meme programme donne toujours le meme resultat.
 
 const DT := 1.0 / 30.0
+const MAX_CALLS := 20          # fonctions appelees les unes dans les autres
 const R := 16.0                # rayon d'un robot
 const SPEED := 120.0           # pas par seconde
 const TURN_SPEED := 360.0      # degres par seconde
@@ -77,6 +78,8 @@ class Robot:
 	var say := ""              # bulle ("dire")
 	var say_t := -1.0          # duree restante de la bulle (-1 : sans fin)
 	var log: Array = []        # console : [[numero, texte], ...] (les dernieres)
+	var fns: Dictionary = {}   # fonctions : nom -> blocs
+	var result: Variant = 0.0  # valeur renvoyee par « retourner »
 	var log_seq := 0
 
 
@@ -123,12 +126,15 @@ func add_robot(id: String, p_name: String, team: int, program: Array, dummy: boo
 
 
 func _set_program_data(r: Robot, program: Array) -> void:
+	r.fns = BlockDefs.function_defs(program)
 	r.thread_src = BlockDefs.runnable_threads(program)
 	r.set_meta("habitant_src", BlockDefs.runnable_threads(program, "on_habitant"))
 	r.set_meta("soldat_src", BlockDefs.runnable_threads(program, "on_soldat"))
 	program = BlockDefs.runnable(program)
 	r.program = program
 	r.block_count = BlockDefs.count_blocks(program)
+	for fname in r.fns:   # les blocs des fonctions comptent aussi
+		r.block_count += 1 + BlockDefs.count_blocks(r.fns[fname])
 	r.speed_factor = BlockDefs.speed_factor(r.block_count) if speed_bonus else 1.0
 
 
@@ -358,6 +364,28 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 	var p: Dictionary = b.get("p", {})
 	var fwd := Vector2.from_angle(deg_to_rad(r.ang))
 	match str(b.get("t", "")):
+		"call":
+			var fname := _text(r, p.get("fn", "")).strip_edges().substr(0, 30)
+			if not r.fns.has(fname):
+				_log(r, "La fonction « %s » n'existe pas." % fname)
+				return false
+			var depth := 0
+			for f in r.stack:
+				if f["k"] == "call":
+					depth += 1
+			if depth >= MAX_CALLS:
+				_log(r, "Trop d'appels de fonctions les uns dans les autres.")
+				return true
+			r.stack.append({"l": r.fns[fname], "i": 0, "k": "call",
+				"args": [_val(r, p.get("a1", "0")), _val(r, p.get("a2", "0")), _val(r, p.get("a3", "0")), _val(r, p.get("a4", "0"))]})
+			return false
+		"ret":
+			r.result = _val(r, p.get("n", "0"))
+			while not r.stack.is_empty():
+				var f: Dictionary = r.stack.pop_back()
+				if f["k"] == "call":
+					break
+			return false
 		"move":
 			return _start_move(r, fwd, _num(r, p.get("n", "0")))
 		"back":
@@ -470,6 +498,14 @@ func _exec(r: Robot, b: Dictionary) -> bool:
 	return false
 
 
+## Message d'erreur dans la console du robot.
+func _log(r: Robot, txt: String) -> void:
+	r.log_seq += 1
+	r.log.append([r.log_seq, "⚠ " + txt])
+	if r.log.size() > LOG_SENT:
+		r.log.pop_front()
+
+
 func _start_move(r: Robot, dir: Vector2, dist: float) -> bool:
 	if absf(dist) < 0.01:
 		return false
@@ -494,6 +530,7 @@ func _num(r: Robot, s) -> float:
 			"item", "len", "list", "join": return _to_num(_val(r, s))
 			"enemy_shot", "ally_shot": return float(_shooter_index(r, s["t"] == "ally_shot"))
 			"var": return _num(r, s.get("v", ""))
+			"arg1", "arg2", "arg3", "arg4", "fn_result": return _to_num(_val(r, s))
 			"add": return _num(r, s.get("a", "")) + _num(r, s.get("b", ""))
 			"sub": return _num(r, s.get("a", "")) - _num(r, s.get("b", ""))
 			"mul": return _num(r, s.get("a", "")) * _num(r, s.get("b", ""))
@@ -517,6 +554,15 @@ func _num(r: Robot, s) -> float:
 func _val(r: Robot, v) -> Variant:
 	if v is Dictionary:
 		match str(v.get("t", "")):
+			"arg1", "arg2", "arg3", "arg4":
+				var ai := int(str(v["t"]).substr(3)) - 1
+				for i in range(r.stack.size() - 1, -1, -1):
+					if r.stack[i]["k"] == "call":
+						var args: Array = r.stack[i]["args"]
+						return args[ai] if ai < args.size() else 0.0
+				return 0.0
+			"fn_result":
+				return r.result
 			"item":
 				var arr := _list(r, str(v.get("l", "")))
 				var i := int(_num(r, v.get("a", "1"))) - 1

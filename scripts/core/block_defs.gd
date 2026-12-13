@@ -195,7 +195,7 @@ const DEFS := {
 	"fill_zone": {"cat": "r_zones", "text": "mettre dans {l} : {q2} de la zone {zn}", "p": {"l": "liste", "q2": "ennemis", "zn": "base"}},
 	# fonctions
 	"fn_def": {"cat": "fonctions", "text": "définir la fonction {fn}", "p": {"fn": "ma fonction"}, "shape": "hat"},
-	"call": {"cat": "fonctions", "text": "appeler {fn} avec {a1} et {a2}", "p": {"fn": "ma fonction", "a1": "0", "a2": "0"}},
+	"call": {"cat": "fonctions", "text": "appeler {fn} avec {a1} , {a2} , {a3} et {a4}", "p": {"fn": "ma fonction", "a1": "0", "a2": "0", "a3": "0", "a4": "0"}},
 	"ret": {"cat": "fonctions", "text": "retourner {n}", "p": {"n": "0"}},
 	"list_set": {"cat": "variables", "text": "remplacer l'élément {n} de {l} par {s}", "p": {"n": "1", "l": "liste", "s": "truc"}},
 }
@@ -268,6 +268,8 @@ const REPORTERS := {
 	"count_zone": {"cat": "r_zones", "shape": "value", "text": "nombre de {q2} dans la zone {b}", "k": {"q2": "ch", "b": "num"}},
 	"arg1": {"cat": "fonctions", "shape": "value", "text": "paramètre 1", "k": {}},
 	"arg2": {"cat": "fonctions", "shape": "value", "text": "paramètre 2", "k": {}},
+	"arg3": {"cat": "fonctions", "shape": "value", "text": "paramètre 3", "k": {}},
+	"arg4": {"cat": "fonctions", "shape": "value", "text": "paramètre 4", "k": {}},
 	"fn_result": {"cat": "fonctions", "shape": "value", "text": "résultat", "k": {}},
 }
 const REP_DEFAULTS := {"ch": "", "num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
@@ -326,7 +328,7 @@ const ROBOT := ["race", "combat"]
 const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT, "auto": ROBOT,
 	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
 	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
-	"r_zones": ["rts"], "fonctions": ["rts"]}
+	"r_zones": ["rts"]}
 const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"],
 	"ev_msg": ["rts"], "ev_created": ["rts"], "ev_enemy": ["rts"], "ev_attacked": ["rts"], "ev_depleted": ["rts"],
@@ -453,7 +455,7 @@ const PALETTE := {
 	"r_msg": [["send_all", {}], ["send_id", {}], ["send_g", {}], ["send_f", {}], ["msg_val", {}], ["msg_from", {}]],
 	"r_zones": [["zone_new", {}], ["zone_on", {}], ["zone_del", {}], ["fill_zone", {}],
 		["in_zone", {"a": "1", "b": "base"}], ["count_zone", {"q2": "ennemis", "b": "base"}]],
-	"fonctions": [["fn_def", {}], ["call", {}], ["ret", {}], ["arg1", {}], ["arg2", {}], ["fn_result", {}]],
+	"fonctions": [["fn_def", {}], ["call", {}], ["ret", {}], ["arg1", {}], ["arg2", {}], ["arg3", {}], ["arg4", {}], ["fn_result", {}]],
 }
 
 const MAX_BLOCKS := 400
@@ -642,6 +644,21 @@ static func choice_index(key: String, value: String) -> int:
 		if l[i][0] == value:
 			return i
 	return -1
+
+
+## Fonctions du programme : nom -> blocs (piles qui commencent par « définir la fonction »).
+static func function_defs(prog: Array) -> Dictionary:
+	var out := {}
+	if not is_stacks(prog):
+		return out
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "stack":
+			var c: Array = st.get("c", [])
+			if not c.is_empty() and c[0] is Dictionary and str(c[0].get("t", "")) == "fn_def":
+				var nm := str(c[0].get("p", {}).get("fn", "")).strip_edges().substr(0, 30)
+				if nm != "" and not out.has(nm):
+					out[nm] = c.slice(1)
+	return out
 
 
 static func count_blocks(prog: Array) -> int:
