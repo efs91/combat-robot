@@ -58,6 +58,7 @@ const PARTY_MAX := 6
 const PARTY_RANGE := 700.0         # distance pour partager l'XP
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
 var control := "libre"             # libre (souris + programmes) ou programmes (programmation exclusive)
+var paused := false                # monde mis en pause par le professeur
 
 
 class Ent:
@@ -583,6 +584,8 @@ func _tick_buffs(e: Ent) -> void:
 # ============================================================ simulation
 
 func step() -> void:
+	if paused:
+		return
 	time += DT
 	_tick_n += 1
 	_paths_left = 60
@@ -1356,6 +1359,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 					"resume": vm.debug[cid] = {"paused": false, "step": 0}
 					"step": vm.debug[cid]["step"] = int(vm.debug[cid].get("step", 0)) + 1
 			return ""
+	if paused and k != "say":
+		return _err(e, "Le professeur a mis le monde en pause.")
 	if e.dead and k != "respawn":
 		return "Je suis K.O. : il faut revenir en ville."
 	var src := str(cmd.get("src", "mouse"))
@@ -1476,6 +1481,77 @@ func command(cid: String, cmd: Dictionary) -> String:
 		_:
 			return _err(e, "Ordre inconnu : %s" % k)
 	return ""
+
+
+# ============================================================ outils du professeur
+
+func settings() -> Dictionary:
+	return {"mult": rules_mult.duplicate(), "control": control, "paused": paused}
+
+
+func apply_settings(d: Dictionary) -> void:
+	var m: Dictionary = d.get("mult", {})
+	for k in rules_mult:
+		if m.has(k):
+			rules_mult[k] = clampf(float(m[k]), 0.1, 20.0)
+	if str(d.get("control", "")) in ["libre", "programmes"]:
+		control = str(d["control"])
+	if d.has("paused"):
+		paused = bool(d["paused"])
+	if store != null:
+		store.index["reglages"] = settings()
+		store._save_index()
+
+
+## Ramene un personnage en ville (bloque, perdu, ou pour un rassemblement).
+func send_home(cid: String) -> void:
+	var e := pc(cid)
+	if e == null:
+		return
+	if e.dead:
+		e.dead = false
+		_derive(e)
+		e.hp = e.hp_max * 0.5
+	e.pos = _town_spawn(str(chars[cid].get("ville_retour", "ville_1")))
+	e.task = {"k": "idle"}
+	e.path = []
+	_regrid(e)
+	if ents.has(e.pet):
+		ents[e.pet].pos = e.pos
+		_regrid(ents[e.pet])
+	tell(e, "Le professeur m'a ramené en ville.", "info")
+
+
+func teacher_say(txt: String) -> void:
+	for cid in logs:
+		log_to(cid, "Professeur : " + txt.left(200), "warn")
+	for cid in pc_of:
+		push_event(cid, {"k": "prof", "txt": txt.left(200)})
+
+
+## Liste des personnages connectes pour le tableau de bord du professeur.
+func admin_rows() -> Array:
+	var out: Array = []
+	for cid in pc_of:
+		var e := pc(cid)
+		var c: Dictionary = chars[cid]
+		if e == null:
+			continue
+		var zone := town_at(e.pos)
+		if zone != "":
+			zone = str(RpgData.town(zone).get("label", zone))
+		else:
+			var best := 1e9
+			for z in zones:
+				var zc := _center(Vector2i(int(z["x"]), int(z["y"])))
+				if zc.distance_to(e.pos) < best:
+					best = zc.distance_to(e.pos)
+					zone = "près des " + str(RpgData.monster(str(z["monstre"])).get("label", "monstres")).to_lower() + "s"
+		out.append({"cid": cid, "nom": c["nom"], "compte": c["compte"], "niveau": c["niveau"], "vie": roundf(e.hp / e.hp_max * 100.0),
+			"mort": e.dead, "lieu": zone, "tache": str(e.task.get("k", "idle")), "prog": vm != null and vm.is_running(cid),
+			"or": c["or"], "monstres": int(c["stats"].get("monstres", 0)), "x": roundf(e.pos.x), "y": roundf(e.pos.y),
+			"blocs": BlockDefs.count_blocks((c.get("programmes", {}) as Dictionary).get(str(c.get("prog_actif", "principal")), []))})
+	return out
 
 
 # ============================================================ familiers
@@ -2315,7 +2391,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),
-			"buffs": _buff_view(e), "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
+			"buffs": _buff_view(e), "pause": paused, "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,

@@ -217,7 +217,9 @@ Chaque étape se termine par une version jouable, des tests logiques sans affich
 
 **Phase 5, jeu ensemble (faite en partie)** : groupes de 6 (invitation, XP partagée à moins de 700 px avec +10 % par membre, quêtes de chasse partagées, cadres du groupe), duel amical consenti hors des villes (personne n'est K.O.), soin d'un allié, résurrection par parchemin, familiers (Fouineur qui ramasse le butin, Luciole qui soigne), blocs d'entraide. Restent : donjons instanciés, compagnons PNJ.
 
-**Phases 6 à 9** : dans l'ordre du cahier des charges. Chacune se termine par ses scénarios du §42.
+**Phase 8, outils du professeur (faite)** : onglet « Jeu de rôle » de l'écran professeur : multiplicateurs XP / SP / or / butin, commandes libres ou programmes seulement, pause du monde, tout le monde en ville, arrêt des programmes, message à la classe, liste des Gloupons connectés (lieu, vie, tâche, programme) avec lecture du programme de chaque élève. Réglages sauvegardés avec le monde.
+
+**Phases 6, 7 et 9** : commerce, contenu (villes et monstres), finitions. Chacune se termine par ses scénarios du §42.
 
 ## 14. Critères de validation
 

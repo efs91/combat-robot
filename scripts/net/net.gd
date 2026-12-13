@@ -29,6 +29,8 @@ signal rts_updated
 signal rts_ended
 signal rpg_chars(list: Array)             # mode Jeu de role : mes Gloupons dans ce monde
 signal rpg_joined                         # entre dans le monde
+signal rpg_status_changed                 # professeur : etat du monde de la classe
+signal rpg_prog_received(cid: String, nom: String, prog: Array)
 
 const WS_PORT := 9080
 const HTTP_PORT := 8080
@@ -50,6 +52,7 @@ var ui_states := {}            # (maitre) etat d'ecran de chaque eleve
 var sims := {}                 # mid -> {"info": {...}, "snap": {}, "res": null}
 var rts := {}                  # partie RTS de la classe (cote client) : info, view, nodes, fog, log, detail, ctx, progs
 var rpg := {}                  # mode Jeu de role (cote client) : info, view, sectors, chars
+var rpg_status := {}           # professeur : {"rows": [...], "settings": {...}, "open": bool}
 var _rpg := {}                 # (serveur) mondes persistants : id -> {w, peers, acc, push}
 var _rpg_peers := {}           # (serveur) connexion -> {wid, cid, since}
 var _data_dir := "user://"
@@ -1917,7 +1920,10 @@ func _rpg_world(wid: String) -> RpgWorld:
 		w.vm = RpgVM.new(w)
 		w.store = RpgStore.new(_data_dir.path_join("rpg").path_join(wid))
 		w.setup()
-		_rpg[wid] = {"w": w, "acc": 0.0, "push": 0.0}
+		var st = w.store.index.get("reglages", {})
+		if st is Dictionary:
+			w.apply_settings(st)
+		_rpg[wid] = {"w": w, "acc": 0.0, "push": 0.0, "status": 0.0}
 		print("Jeu de rôle : monde %s ouvert" % wid)
 	return _rpg[wid]["w"]
 
@@ -1999,6 +2005,51 @@ func c_rpg_join(kind: String, cid: String) -> void:
 		"prog": progs.get(str(c.get("prog_actif", "principal")), [])}])
 
 
+## Professeur : commandes sur le monde de sa classe.
+@rpc("any_peer", "call_remote", "reliable")
+func m_rpg_ctl(op: String, arg: Dictionary) -> void:
+	var pid := _sender()
+	if not _is_master(pid):
+		return
+	var w := _rpg_world(_rpg_wid(pid, "classe"))
+	match op:
+		"open": pass
+		"settings": w.apply_settings(arg)
+		"home": w.send_home(str(arg.get("cid", "")))
+		"home_all":
+			for cid in w.pc_of.keys():
+				w.send_home(str(cid))
+		"say": w.teacher_say(str(arg.get("txt", "")))
+		"stop_prog":
+			if w.vm != null:
+				w.vm.set_running(str(arg.get("cid", "")), false)
+		"stop_all":
+			if w.vm != null:
+				for cid in w.pc_of.keys():
+					w.vm.set_running(str(cid), false)
+		"prog":
+			var cid := str(arg.get("cid", ""))
+			if w.chars.has(cid):
+				var c: Dictionary = w.chars[cid]
+				_send(pid, "s_rpg_prog", [cid, str(c["nom"]), (c.get("programmes", {}) as Dictionary).get(str(c.get("prog_actif", "principal")), [])])
+	_send(pid, "s_rpg_status", [w.admin_rows(), w.settings()])
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_status(rows: Array, settings: Dictionary) -> void:
+	if not _from_server():
+		return
+	rpg_status = {"rows": rows, "settings": settings, "open": true}
+	rpg_status_changed.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_prog(cid: String, nom: String, prog: Array) -> void:
+	if not _from_server():
+		return
+	rpg_prog_received.emit(cid, nom, prog)
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func c_rpg_leave() -> void:
 	_rpg_drop(_sender())
@@ -2042,6 +2093,12 @@ func _rpg_process(delta: float) -> void:
 	for wid in _rpg:
 		var r: Dictionary = _rpg[wid]
 		var w: RpgWorld = r["w"]
+		r["status"] = float(r.get("status", 0.0)) - delta
+		if float(r["status"]) <= 0.0:
+			r["status"] = 1.0
+			for pid in _peers:
+				if _peers[pid]["role"] == "master" and _rpg_wid(pid, "classe") == wid:
+					_send(pid, "s_rpg_status", [w.admin_rows(), w.settings()])
 		if w.pc_of.is_empty():
 			continue   # personne : le monde attend (pas de progression hors connexion)
 		r["acc"] = float(r["acc"]) + delta

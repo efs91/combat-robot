@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_alchemy()
 	_test_party()
 	_test_pet()
+	_test_teacher()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -341,3 +342,32 @@ func _test_pet() -> void:
 	w.leave("p1")
 	check(w.ents.values().filter(func(x): return x.kind == "pet").is_empty(), "il part avec son maitre")
 	check(str(c.get("familier", "")) == "fouineur", "familier memorise")
+
+
+func _test_teacher() -> void:
+	print("Outils du professeur")
+	var dir := "user://test_rpg_prof_%d" % Time.get_ticks_msec()
+	var w := new_world()
+	w.store = RpgStore.new(dir)
+	var c := RpgWorld.new_character("p1", "eleve_x", "Bidule", "#ff0000", {})
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	w.apply_settings({"mult": {"xp": 3.0}, "control": "programmes", "paused": true})
+	check(float(w.rules_mult["xp"]) == 3.0 and w.control == "programmes", "reglages appliques")
+	check(w.command("p1", {"k": "move", "x": 10, "y": 10}) != "", "pause : ordres refuses")
+	var t0 := w.time
+	run(w, 1.0)
+	check(w.time == t0, "pause : le monde est fige")
+	w.apply_settings({"paused": false})
+	check(RpgStore.new(dir).index.get("reglages", {}).get("mult", {}).get("xp", 0) == 3.0, "reglages sauvegardes")
+	e.pos = Vector2(3000, 3700)
+	w._regrid(e)
+	w.send_home("p1")
+	check(w.in_town(e.pos), "ramene en ville")
+	var rows := w.admin_rows()
+	check(rows.size() == 1 and str(rows[0]["nom"]) == "Bidule" and str(rows[0]["lieu"]) != "", "tableau de bord (%s)" % str(rows[0]["lieu"]))
+	w.teacher_say("Bravo !")
+	var found := false
+	for m in w.logs["p1"]:
+		if str(m[1]).contains("Bravo"):
+			found = true
+	check(found, "message du professeur recu")

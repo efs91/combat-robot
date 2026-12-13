@@ -64,6 +64,7 @@ var ask_box: PanelContainer
 var ask_lbl: Label
 var ask_kind := ""
 var pc_menu: PopupMenu
+var pause_lbl: Label
 var _menu_pc := 0
 var inv_grid: GridContainer
 var eq_grid: GridContainer
@@ -413,6 +414,17 @@ func _build_game() -> void:
 	ah.add_child(UiTheme.button("Refuser", func() -> void:
 		_send({"k": ask_kind + "_refuse"})
 		ask_box.visible = false, UiTheme.BAD.darkened(0.3)))
+	pause_lbl = UiTheme.label("⏸  Le professeur a mis le monde en pause", 26, UiTheme.WARN)
+	pause_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	pause_lbl.offset_left = -300
+	pause_lbl.offset_right = 300
+	pause_lbl.offset_top = -100
+	pause_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	pause_lbl.add_theme_constant_override("outline_size", 6)
+	pause_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_lbl.visible = false
+	game_root.add_child(pause_lbl)
 	pc_menu = PopupMenu.new()
 	pc_menu.add_item("Inviter dans mon groupe", 0)
 	pc_menu.add_item("Proposer un duel amical", 1)
@@ -737,6 +749,7 @@ func _update_hud() -> void:
 		target_bar.value = float(tr[5])
 	_update_quick()
 	_update_party()
+	pause_lbl.visible = bool(m.get("pause", false))
 	mini_dot.queue_redraw()
 	_update_windows()
 
@@ -1205,6 +1218,9 @@ func _fill_npc() -> void:
 # ================================================================ evenements
 
 func _on_event(ev: Dictionary) -> void:
+	if str(ev.get("k", "")) == "prof":
+		_toast("Message du professeur :\n" + str(ev.get("txt", "")))
+		return
 	if str(ev.get("k", "")) == "npc":
 		_npc = str(ev["npc"])
 		_npc_id = int(ev.get("id", 0))

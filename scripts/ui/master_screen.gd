@@ -64,6 +64,12 @@ var rts_students: GridContainer
 var rts_checks := {}
 var rts_opts := {}
 var rts_status: Label
+# jeu de role
+var rpg_list: VBoxContainer
+var rpg_opts := {}
+var rpg_state: Label
+var rpg_msg: LineEdit
+var _rpg_sig := ""
 
 
 func _ready() -> void:
@@ -103,6 +109,12 @@ func _ready() -> void:
 	_build_matches_tab()
 	_build_arena_tab()
 	_build_rts_tab()
+	_build_rpg_tab()
+	Net.rpg_status_changed.connect(_refresh_rpg)
+	Net.rpg_prog_received.connect(_show_rpg_prog)
+	tabs.tab_changed.connect(func(i: int) -> void:
+		if tabs.get_tab_title(i) == "Jeu de rôle":
+			Net.master_cmd("m_rpg_ctl", ["open", {}]))
 	Net.lobby_changed.connect(_on_lobby)
 	Net.sim_started.connect(_on_sim_event)
 	Net.sim_ended.connect(_on_sim_event)
@@ -801,6 +813,137 @@ func _build_rts_tab() -> void:
 	rb.add_child(UiTheme.button("Reprendre", func() -> void: Net.master_cmd("m_rts_ctl", ["resume", 0.0])))
 	rb.add_child(UiTheme.button("Arrêter la partie", func() -> void: Net.master_cmd("m_rts_ctl", ["stop", 0.0]), UiTheme.BAD.darkened(0.2)))
 	right.add_child(UiTheme.label("« Regarder » : tu vois toute la carte, ou une civilisation au choix\n(avec ses programmes et sa console).", 13, UiTheme.TEXT_DIM))
+
+
+func _build_rpg_tab() -> void:
+	var page := UiTheme.hbox(12)
+	page.name = "Jeu de rôle"
+	tabs.add_child(page)
+	var form := UiTheme.vbox(8)
+	form.custom_minimum_size.x = 380
+	page.add_child(form)
+	form.add_child(UiTheme.label("Monde de la classe", 17, UiTheme.WARN))
+	rpg_state = UiTheme.label("", 14, UiTheme.TEXT_DIM)
+	rpg_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	form.add_child(rpg_state)
+	var mults := [[0.5, "×0,5"], [1.0, "×1"], [2.0, "×2"], [3.0, "×3"], [5.0, "×5"]]
+	var titles := {"xp": "XP gagnée", "sp": "SP gagnés", "or": "Or gagné", "butin": "Butin"}
+	for k in ["xp", "sp", "or", "butin"]:
+		var o := _opt(mults)
+		o.set_meta("vals", mults)
+		o.select(1)
+		o.item_selected.connect(func(_i: int) -> void: _rpg_send_settings())
+		rpg_opts[k] = o
+		_row(form, titles[k], o)
+	var ctl := [["libre", "Souris et programmes"], ["programmes", "Programmes seulement"]]
+	var oc := _opt(ctl)
+	oc.set_meta("vals", ctl)
+	oc.item_selected.connect(func(_i: int) -> void: _rpg_send_settings())
+	rpg_opts["control"] = oc
+	_row(form, "Commandes", oc)
+	var b1 := UiTheme.hbox(6)
+	form.add_child(b1)
+	b1.add_child(UiTheme.button("Pause", func() -> void: Net.master_cmd("m_rpg_ctl", ["settings", {"paused": true}])))
+	b1.add_child(UiTheme.button("Reprendre", func() -> void: Net.master_cmd("m_rpg_ctl", ["settings", {"paused": false}]), UiTheme.GOOD.darkened(0.2)))
+	var b2 := UiTheme.hbox(6)
+	form.add_child(b2)
+	b2.add_child(UiTheme.button("Tout le monde en ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home_all", {}])))
+	b2.add_child(UiTheme.button("Arrêter tous les programmes", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_all", {}]), UiTheme.BAD.darkened(0.3)))
+	var mh := UiTheme.hbox(6)
+	form.add_child(mh)
+	rpg_msg = LineEdit.new()
+	rpg_msg.placeholder_text = "Message à toute la classe"
+	rpg_msg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rpg_msg.text_submitted.connect(func(_t: String) -> void: _rpg_say())
+	mh.add_child(rpg_msg)
+	mh.add_child(UiTheme.button("Envoyer", _rpg_say, UiTheme.ACCENT))
+	form.add_child(UiTheme.label("Les élèves entrent dans ce monde avec la carte « Jeu de rôle ».\nLeurs Gloupons sont sauvegardés sur le serveur.", 13, UiTheme.TEXT_DIM))
+	var right := UiTheme.vbox(6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(right)
+	right.add_child(UiTheme.label("Gloupons connectés", 17, UiTheme.WARN))
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(sc)
+	rpg_list = UiTheme.vbox(4)
+	rpg_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(rpg_list)
+
+
+func _rpg_send_settings() -> void:
+	var m := {}
+	for k in ["xp", "sp", "or", "butin"]:
+		var o: OptionButton = rpg_opts[k]
+		m[k] = float((o.get_meta("vals") as Array)[o.selected][0])
+	var oc: OptionButton = rpg_opts["control"]
+	Net.master_cmd("m_rpg_ctl", ["settings", {"mult": m, "control": (oc.get_meta("vals") as Array)[oc.selected][0]}])
+
+
+func _rpg_say() -> void:
+	var t := rpg_msg.text.strip_edges()
+	if t != "":
+		Net.master_cmd("m_rpg_ctl", ["say", {"txt": t}])
+		rpg_msg.text = ""
+
+
+func _refresh_rpg() -> void:
+	if rpg_list == null:
+		return
+	var st: Dictionary = Net.rpg_status.get("settings", {})
+	var rows: Array = Net.rpg_status.get("rows", [])
+	rpg_state.text = ("⏸ Monde en PAUSE" if st.get("paused", false) else "▶ Le monde tourne") + " · %d Gloupon(s) connecté(s)" % rows.size()
+	# reglages actuels dans les listes
+	var m: Dictionary = st.get("mult", {})
+	for k in ["xp", "sp", "or", "butin"]:
+		var o: OptionButton = rpg_opts[k]
+		var vals: Array = o.get_meta("vals")
+		for i in vals.size():
+			if is_equal_approx(float(vals[i][0]), float(m.get(k, 1.0))):
+				o.select(i)
+	var oc: OptionButton = rpg_opts["control"]
+	oc.select(1 if str(st.get("control", "libre")) == "programmes" else 0)
+	var sig := JSON.stringify(rows)
+	if sig == _rpg_sig:
+		return
+	_rpg_sig = sig
+	for c in rpg_list.get_children():
+		c.queue_free()
+	if rows.is_empty():
+		rpg_list.add_child(UiTheme.label("Personne dans le monde pour l'instant.", 14, UiTheme.TEXT_DIM))
+	for r in rows:
+		var p := UiTheme.panel(UiTheme.PANEL_LIGHT, 6)
+		rpg_list.add_child(p)
+		var h := UiTheme.hbox(8)
+		p.add_child(h)
+		var who := str(r["compte"]).trim_prefix("eleve_").trim_prefix("compte_")
+		var l := UiTheme.label("%s (%s) — niv. %d · %s\nvie %d %% · %s · %d monstres · %d or · %s" % [r["nom"], who, int(r["niveau"]),
+			r["lieu"], int(r["vie"]), "K.O." if bool(r["mort"]) else str(r["tache"]), int(r["monstres"]), int(r["or"]),
+			("programme ● (%d blocs)" % int(r["blocs"])) if bool(r["prog"]) else ("programme arrêté (%d blocs)" % int(r["blocs"]))], 13)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var cid := str(r["cid"])
+		h.add_child(UiTheme.button("Programme", func() -> void: Net.master_cmd("m_rpg_ctl", ["prog", {"cid": cid}]), UiTheme.ACCENT))
+		if bool(r["prog"]):
+			h.add_child(UiTheme.button("Arrêter", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_prog", {"cid": cid}]), UiTheme.BAD.darkened(0.3)))
+		h.add_child(UiTheme.button("En ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home", {"cid": cid}])))
+
+
+func _show_rpg_prog(_cid: String, nom: String, prog: Array) -> void:
+	var win := AcceptDialog.new()
+	win.title = "Programme de %s" % nom
+	win.ok_button_text = "Fermer"
+	win.size = Vector2i(1000, 640)
+	var ed := BlockEditor.new()
+	ed.read_only = true
+	ed.custom_minimum_size = Vector2(960, 560)
+	win.add_child(ed)
+	add_child(win)
+	ed.set_mode("rpg")
+	ed.set_program(prog if not prog.is_empty() else BlockDefs.sanitize([]))
+	win.confirmed.connect(win.queue_free)
+	win.canceled.connect(win.queue_free)
+	win.popup_centered()
 
 
 func _refresh_rts() -> void:
