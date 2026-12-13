@@ -67,12 +67,37 @@ Si l'élève recharge la page ou se reconnecte avec le même prénom, il retrouv
 - **Arène** : regarder n'importe quelle partie, avec les scores.
 - **Verrouiller les programmes** : bloque l'édition chez tous les élèves.
 
+## Campagne solo et courses de classe
+
+**Jouer seul (hors ligne)** ouvre dix courses progressives et une arène de combat.
+Atteins l'arrivée pour ouvrir le niveau suivant. Tu peux reprendre chaque carte
+avec son programme Dev / Auto et son meilleur temps sauvegardés sur l'appareil.
+Le combat est accessible dès le début, avec un mannequin pour les essais.
+
+Dans **Matchs**, le professeur choisit la carte et le format **Course de classe**.
+Le compte à rebours est commun. Chaque élève voit son robot sur la même piste,
+avec un classement commun par temps d'arrivée.
+
+### Créer une carte dans Godot
+
+1. Ouvre une scène de `levels/` dans la vue 2D et duplique-la sous un nouveau nom.
+2. Déplace les objets existants ou utilise **Ajouter à la carte** dans la barre
+   de la vue 2D. La propriété **Extent** règle la taille des zones et la rotation
+   du **Départ** règle l'orientation initiale.
+3. Fais se chevaucher les **sections de piste** pour relier les couloirs. Elles
+   s'alignent sur une grille de 25 pas. Le contour devient un mur automatique.
+   Pour imposer des passages, dispose les **balises** dans l'ordre souhaité dans
+   l'arbre de la scène.
+4. Ajoute la scène à **Courses** ou **Arenas** dans `levels/catalogue.tres`.
+   L'ordre de **Courses** détermine la progression solo. Garde des noms de
+   fichiers distincts et stables pour retrouver les programmes et les records.
+
 ## Les modes de jeu
 
 | Mode | But | Règles |
 |---|---|---|
-| Course | Toucher la ligne d'arrivée rouge | **Moins le programme a de blocs, plus le robot va vite** : x1.9 avec 3 blocs, x1.0 avec 12, x0.4 à partir de 20. Le programme est figé au départ. |
-| Course avec obstacles | Pareil, avec des rochers (bloquent) et des trous (on tombe) | Il faut **sauter**. Un saut est un peu plus lent que la marche : sauter tout le temps n'est donc pas la bonne solution. Après une chute, le robot repart du départ. |
+| Course | Atteindre la ligne à damier après les éventuelles balises | **Moins le programme a de blocs, plus le robot va vite** : x1.9 avec 3 blocs, x1.0 avec 12, x0.4 à partir de 20. Le programme est figé au départ en compétition. |
+| Course avec obstacles | Franchir les rochers et les trous | Le robot peut **sauter** au-dessus des rochers et des trous. Après une chute, il repart du départ. Les parois des couloirs restent infranchissables. |
 | Combat | Détruire les robots adverses | Tir : 25 dégâts. Le bouclier bloque les tirs mais consomme de l'énergie. Les hôpitaux soignent. Un robot détruit réapparaît 3 s plus tard, et son programme recommence. **Pendant le match, l'élève peut modifier son programme puis cliquer sur « Envoyer au robot ».** |
 
 En test individuel de combat, un mannequin sert de cible.
@@ -84,8 +109,6 @@ Comme dans Scratch : les blocs s'emboîtent comme des pièces de puzzle et se po
 Deux niveaux (liste en haut de la palette), chacun avec **son propre programme** (changer de niveau range le code de l'autre ; variables et listes communes) :
 - **Niveau Dev** : on programme chaque pas (Mouvement, Capteurs...).
 - **Niveau Auto** : le robot trouve son chemin tout seul (catégorie **Pilote auto**) : aller à l'hôpital / à l'ennemi le plus proche / au centre (en contournant murs et obstacles), aller à l'hôpital et se réparer (attend d'avoir 100 % de vie puis le programme reprend), tirer sur l'ennemi le plus proche (vise tout seul), et le capteur « ennemi visible » (dans n'importe quelle direction).
-
-**Récolte** (carte « Récolte : premiers pas ») : rapporter 10 bois à la base. Catégorie **Récolte** : `récolter` (près d'un arbre, 1 bois par seconde, 5 max dans le sac), `déposer à la base`, et en niveau Auto `aller à l'arbre le plus proche / la base`. Capteur `arbre` (niveau Dev) ; variables `sac` et `bois`. Un arbre vide repousse en 15 s.
 
 À l'hôpital, quel que soit le niveau, le robot regagne 10 % de sa vie par seconde (plein en 10 s).
 

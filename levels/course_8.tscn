@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/level_layout.gd" id="1"]
+[ext_resource type="PackedScene" path="res://levels/objet.tscn" id="2"]
+
+[node name="Carte" type="Node2D"]
+script = ExtResource("1")
+title = "8. Cap au nord"
+objective = "Le robot regarde vers le haut au départ. Traverse la fosse puis tourne à gauche."
+
+[node name="Piste1" parent="." instance=ExtResource("2")]
+position = Vector2(700, 250)
+extent = Vector2(150, 650)
+
+[node name="Piste2" parent="." instance=ExtResource("2")]
+position = Vector2(100, 250)
+extent = Vector2(750, 150)
+
+[node name="Départ" parent="." instance=ExtResource("2")]
+position = Vector2(775, 850)
+kind = 2
+rotation = -1.57079633
+
+[node name="Arrivée" parent="." instance=ExtResource("2")]
+position = Vector2(145, 250)
+kind = 3
+extent = Vector2(35, 150)
+
+[node name="Rocher1" parent="." instance=ExtResource("2")]
+position = Vector2(425, 325)
+kind = 4
+
+[node name="Fosse1" parent="." instance=ExtResource("2")]
+position = Vector2(700, 580)
+kind = 5
+extent = Vector2(150, 45)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LevelCatalog" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/level_catalog.gd" id="1"]
+[ext_resource type="PackedScene" path="res://levels/course_1.tscn" id="race1"]
+[ext_resource type="PackedScene" path="res://levels/course_2.tscn" id="race2"]
+[ext_resource type="PackedScene" path="res://levels/course_3.tscn" id="race3"]
+[ext_resource type="PackedScene" path="res://levels/course_4.tscn" id="race4"]
+[ext_resource type="PackedScene" path="res://levels/course_5.tscn" id="race5"]
+[ext_resource type="PackedScene" path="res://levels/course_6.tscn" id="race6"]
+[ext_resource type="PackedScene" path="res://levels/course_7.tscn" id="race7"]
+[ext_resource type="PackedScene" path="res://levels/course_8.tscn" id="race8"]
+[ext_resource type="PackedScene" path="res://levels/course_9.tscn" id="race9"]
+[ext_resource type="PackedScene" path="res://levels/course_10.tscn" id="race10"]
+[ext_resource type="PackedScene" path="res://levels/combat_1.tscn" id="fight"]
+
+[resource]
+script = ExtResource("1")
+courses = Array[PackedScene]([ExtResource("race1"), ExtResource("race2"), ExtResource("race3"), ExtResource("race4"), ExtResource("race5"), ExtResource("race6"), ExtResource("race7"), ExtResource("race8"), ExtResource("race9"), ExtResource("race10")])
+arenas = Array[PackedScene]([ExtResource("fight")])

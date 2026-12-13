@@ -569,7 +569,7 @@ func c_ui(state: Dictionary) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func c_test(map_id: String) -> void:
 	var st := _student_of(_sender())
-	if st.is_empty() or not Maps.IDS.has(map_id):
+	if st.is_empty() or not Maps.has_level(map_id):
 		return
 	var key := _key_of(st)
 	var cur := _active_match_of(key)
@@ -599,6 +599,8 @@ func c_live() -> void:
 	var key := _key_of(st)
 	for mid in _matches:
 		var m: Dictionary = _matches[mid]
+		if offline and Maps.mode_of(m["map"]) == "race":
+			continue
 		if m["phase"] == "run" and m["sim"] != null and m["parts"].has(key) and (m["live"] or m["kind"] == "test"):
 			m["sim"].set_program(key, st["program"].duplicate(true))
 
@@ -716,7 +718,7 @@ func m_create_matches(cfg: Dictionary) -> void:
 	if not _is_master(pid):
 		return
 	var map_id := str(cfg.get("map", "course_1"))
-	if not Maps.IDS.has(map_id):
+	if not Maps.has_level(map_id):
 		return
 	var fmt := str(cfg.get("format", "solo"))
 	var duration := clampf(float(cfg.get("duration", 120)), 20.0, 900.0)
@@ -786,7 +788,10 @@ func m_create_matches(cfg: Dictionary) -> void:
 				_matches.erase(old)
 		var m := _new_match_record("match", map_id, teams, mm[1], duration, prep)
 		var title := Maps.display_name(map_id) + " : "
-		title += (str(mm[1][0]) + " (seul)") if teams.size() == 1 else " vs ".join(PackedStringArray(mm[1]))
+		if fmt == "ffa" and Maps.mode_of(map_id) == "race":
+			title += "course de classe"
+		else:
+			title += (str(mm[1][0]) + " (seul)") if teams.size() == 1 else " vs ".join(PackedStringArray(mm[1]))
 		m["title"] = title
 		m["fmt"] = fmt
 	_room["dirty"] = true

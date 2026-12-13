@@ -1,0 +1,67 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/level_layout.gd" id="1"]
+[ext_resource type="PackedScene" path="res://levels/objet.tscn" id="2"]
+
+[node name="Carte" type="Node2D"]
+script = ExtResource("1")
+title = "10. Le grand circuit"
+objective = "Franchis les trois portiques dans l'ordre avant de rejoindre l'arrivée."
+
+[node name="Piste1" parent="." instance=ExtResource("2")]
+position = Vector2(100, 125)
+extent = Vector2(800, 150)
+
+[node name="Piste2" parent="." instance=ExtResource("2")]
+position = Vector2(750, 125)
+extent = Vector2(150, 750)
+
+[node name="Piste3" parent="." instance=ExtResource("2")]
+position = Vector2(100, 725)
+extent = Vector2(800, 150)
+
+[node name="Piste4" parent="." instance=ExtResource("2")]
+position = Vector2(100, 125)
+extent = Vector2(150, 750)
+
+[node name="Piste5" parent="." instance=ExtResource("2")]
+position = Vector2(100, 425)
+extent = Vector2(800, 125)
+
+[node name="Départ" parent="." instance=ExtResource("2")]
+position = Vector2(150, 200)
+kind = 2
+
+[node name="Arrivée" parent="." instance=ExtResource("2")]
+position = Vector2(100, 575)
+kind = 3
+extent = Vector2(150, 35)
+
+[node name="Rocher1" parent="." instance=ExtResource("2")]
+position = Vector2(400, 800)
+kind = 4
+
+[node name="Fosse1" parent="." instance=ExtResource("2")]
+position = Vector2(450, 125)
+kind = 5
+extent = Vector2(42, 150)
+
+[node name="Fosse2" parent="." instance=ExtResource("2")]
+position = Vector2(750, 635)
+kind = 5
+extent = Vector2(150, 45)
+
+[node name="Balise1" parent="." instance=ExtResource("2")]
+position = Vector2(620, 125)
+kind = 6
+extent = Vector2(34, 150)
+
+[node name="Balise2" parent="." instance=ExtResource("2")]
+position = Vector2(750, 568)
+kind = 6
+extent = Vector2(150, 34)
+
+[node name="Balise3" parent="." instance=ExtResource("2")]
+position = Vector2(480, 725)
+kind = 6
+extent = Vector2(34, 150)

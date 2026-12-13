@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/level_layout.gd" id="1"]
+[ext_resource type="PackedScene" path="res://levels/objet.tscn" id="2"]
+
+[node name="Carte" type="Node2D"]
+script = ExtResource("1")
+title = "6. Le rythme"
+objective = "Les trois fosses sont espacées régulièrement. Essaie un bloc « répéter »."
+
+[node name="Piste1" parent="." instance=ExtResource("2")]
+position = Vector2(100, 400)
+extent = Vector2(800, 200)
+
+[node name="Départ" parent="." instance=ExtResource("2")]
+position = Vector2(150, 500)
+kind = 2
+
+[node name="Arrivée" parent="." instance=ExtResource("2")]
+position = Vector2(835, 400)
+kind = 3
+extent = Vector2(35, 200)
+
+[node name="Fosse1" parent="." instance=ExtResource("2")]
+position = Vector2(340, 400)
+kind = 5
+extent = Vector2(40, 200)
+
+[node name="Fosse2" parent="." instance=ExtResource("2")]
+position = Vector2(540, 400)
+kind = 5
+extent = Vector2(40, 200)
+
+[node name="Fosse3" parent="." instance=ExtResource("2")]
+position = Vector2(740, 400)
+kind = 5
+extent = Vector2(40, 200)

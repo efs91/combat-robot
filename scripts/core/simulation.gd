@@ -69,6 +69,7 @@ class Robot:
 	var cur_block := 0
 	var finished := false
 	var finish_time := 0.0
+	var checkpoint := 0
 	var kills := 0
 	var deaths := 0
 	var falls := 0
@@ -171,13 +172,10 @@ func set_program(id: String, program: Array) -> void:
 
 func _place_all() -> void:
 	if mode == "race":
-		var lanes: Array = map["lanes"]
-		var x: float = map["start"].end.x + R + 10.0
-		var i := 0
+		var start: Array = map["starts"][0]
 		for r in robots:
-			r.spawn_pos = Vector2(x, lanes[i % lanes.size()])
-			r.spawn_ang = 0.0
-			i += 1
+			r.spawn_pos = start[0]
+			r.spawn_ang = start[1]
 		return
 	if mode == "harvest":
 		var k := 0
@@ -227,6 +225,7 @@ func _reset_robot(r: Robot) -> void:
 	r.action = {}
 	r.vars = {}
 	r.jump_h = 0.0
+	r.checkpoint = 0
 	r.shoot_t = 0.0
 	r.falling = false
 	_start_threads(r)
@@ -741,6 +740,8 @@ func _sense(r: Robot, what: String, angle_deg: float, max_gap: float) -> bool:
 
 
 func _is_kind(r: Robot, o: Robot, what: String) -> bool:
+	if mode == "race":
+		return false
 	if what == "ennemi":
 		return _is_enemy(r, o)
 	return not o.dummy and not r.dummy and o.team == r.team
@@ -785,7 +786,7 @@ func _line_clear(a: Vector2, b: Vector2) -> bool:
 
 
 func _is_enemy(a: Robot, b: Robot) -> bool:
-	return a.team != b.team or a.dummy or b.dummy
+	return mode != "race" and (a.team != b.team or a.dummy or b.dummy)
 
 
 ## Un robot (cercle de rayon R) qui avance depuis o dans la direction d
@@ -963,7 +964,13 @@ func _check_hole(r: Robot) -> bool:
 func _check_finish(r: Robot) -> bool:
 	if mode != "race" or r.finished:
 		return false
-	if _rect_dist(r.pos, map["finish"]) <= R + JUST_GAP + 1.0:
+	var checkpoints: Array = map["checkpoints"]
+	if r.checkpoint < checkpoints.size():
+		var next: Rect2 = checkpoints[r.checkpoint]
+		if next.has_point(r.pos):
+			r.checkpoint += 1
+	var finish: Rect2 = map["finish"]
+	if r.checkpoint == checkpoints.size() and finish.has_area() and _rect_dist(r.pos, finish) <= R:
 		r.finished = true
 		r.finish_time = time
 		r.action = {}
@@ -1033,6 +1040,7 @@ func meta() -> Array:
 ## Etat courant, envoye ~15 fois par seconde.
 func snapshot() -> Dictionary:
 	var rs: Array = []
+	var has_checkpoints: bool = not map.get("checkpoints", []).is_empty()
 	for r in robots:
 		var fl := 0
 		if r.alive: fl |= 1
@@ -1055,6 +1063,8 @@ func snapshot() -> Dictionary:
 			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01),
 			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), r.bag, r.wood,
 			r.say, _vars_out(r), r.log, _lists_out(r)])
+		if has_checkpoints:
+			rs.back().append(r.checkpoint)
 	var ss: Array = []
 	var shot_angles: Array = []
 	for s in shots:
@@ -1079,12 +1089,19 @@ func results() -> Dictionary:
 				return a.finished
 			if a.finished:
 				return a.finish_time < b.finish_time
-			return a.pos.x > b.pos.x)
+			if a.checkpoint != b.checkpoint:
+				return a.checkpoint > b.checkpoint
+			var checkpoints: Array = map["checkpoints"]
+			var target: Rect2 = checkpoints[a.checkpoint] if a.checkpoint < checkpoints.size() else map["finish"]
+			return _rect_dist(a.pos, target) < _rect_dist(b.pos, target))
 		var n := list.size()
 		for i in n:
 			var r: Robot = list[i]
-			var txt := ("%.2f s" % r.finish_time) if r.finished else "pas arrivé (%d pas)" % int(r.pos.x)
-			ranking.append({"id": r.id, "name": r.name, "team": r.team, "txt": txt})
+			var entry := {"id": r.id, "name": r.name, "team": r.team, "txt": "pas arrivé"}
+			if r.finished:
+				entry["txt"] = "%.2f s" % r.finish_time
+				entry["time"] = r.finish_time
+			ranking.append(entry)
 			team_scores[r.team] = team_scores.get(r.team, 0) + (n - i)
 	elif mode == "harvest":
 		list.sort_custom(func(a: Robot, b: Robot) -> bool:

@@ -53,10 +53,11 @@ func _ready() -> void:
 	main._offline()
 	await wait(0.5)
 	var scr: StudentScreen = main.screen
+	scr.map_select.select(0)
+	scr._select_map(0)
 	scr.editor.set_program(_prog_race())
 	scr._on_program_edited()
 	scr._flush_program()
-	scr.map_select.select(1)
 	scr._on_test()
 	await wait(1.6)
 	Input.warp_mouse(Vector2(1060, 330))
@@ -65,10 +66,12 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--eleve"):
 		get_tree().quit()   # seulement l'ecran eleve (verifier un affichage)
 		return
+	var combat_index := Maps.ids().find("combat_1")
+	scr.map_select.select(combat_index)
+	scr._select_map(combat_index)
 	scr.editor.set_program(_prog_combat())
 	scr._on_program_edited()
 	scr._flush_program()
-	scr.map_select.select(2)
 	scr._on_test()
 	await wait(6.0)
 	await shot("3_eleve_combat")

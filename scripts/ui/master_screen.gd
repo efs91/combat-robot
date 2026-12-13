@@ -405,11 +405,14 @@ func _build_matches_tab() -> void:
 	lsc.add_child(form)
 	form.add_child(UiTheme.label("Nouveau match", 17, UiTheme.WARN))
 	var maps: Array = []
-	for id in Maps.IDS:
+	for id in Maps.ids():
 		maps.append(Maps.display_name(id))
 	map_opt = _opt(maps)
+	map_opt.item_selected.connect(_match_map_selected)
 	_row(form, "Jeu", map_opt)
 	fmt_opt = _opt(FORMATS)
+	fmt_opt.select(1)
+	fmt_opt.set_item_text(1, "Course de classe")
 	fmt_opt.item_selected.connect(func(_i: int) -> void: _update_form())
 	_row(form, "Format", fmt_opt)
 	size_opt = _opt(["1 contre 1", "2 contre 2", "3 contre 3", "4 contre 4", "5 contre 5"])
@@ -474,6 +477,12 @@ func _update_form() -> void:
 	pair_check.visible = fmt == "groups"
 	students_section.visible = fmt != "groups"
 	groups_section.visible = fmt == "groups"
+
+
+func _match_map_selected(index: int) -> void:
+	var race := Maps.mode_of(Maps.ids()[index]) == "race"
+	fmt_opt.set_item_text(1, "Course de classe" if race else FORMATS[1][1])
+	_update_form()
 
 
 func _select_all(on: bool) -> void:
@@ -544,7 +553,7 @@ func _create_matches() -> void:
 		if sel_groups[g] and Net.lobby["groups"].has(g):
 			grps.append(g)
 	var cfg := {
-		"map": Maps.IDS[map_opt.selected],
+		"map": Maps.ids()[map_opt.selected],
 		"format": FORMATS[fmt_opt.selected][0],
 		"students": studs,
 		"groups": grps,
@@ -685,7 +694,7 @@ func _refresh_scores() -> void:
 				if int(r[4]) & 8:
 					line += " - arrivé en %.2f s" % float(r[10])
 				else:
-					line += " - %d pas" % int(r[0])
+					line += " - x %d, y %d" % [int(r[0]), int(Maps.SIZE - float(r[1]))]
 				if int(r[11]) > 0:
 					line += " - %d chute(s)" % int(r[11])
 			elif r.size() > 17 and Maps.mode_of(sim["info"]["map"]) == "harvest":

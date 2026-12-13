@@ -5,6 +5,7 @@ extends Control
 
 var mid := -1
 var map_id := "course_1"
+var show_grid := true
 var focus_id := ""            # robot de l'eleve (mis en valeur)
 var _map: Dictionary = {}
 var _disp: Array = []         # positions affichees (lissees)
@@ -17,6 +18,7 @@ const GLOUPON_DIRECTIONS := preload("res://assets/sprites/gloupon_directions.png
 const MECHA_DIRECTIONS := preload("res://assets/sprites/mecha_directions.png")
 const CELL := 192.0
 const RULER_LEFT := 32.0       # place des graduations (pixels ecran)
+const RULER_RIGHT := 18.0
 const RULER_BOTTOM := 18.0
 const SPRITE := 170.0             # taille du personnage dans le monde (en pas)
 # Colonnes de l'atlas : est, sud, nord, sud-est, nord-est.
@@ -32,6 +34,8 @@ func _ready() -> void:
 
 
 func set_map(id: String) -> void:
+	if not _map.is_empty() and map_id == id:
+		return
 	map_id = id
 	_map = Maps.get_map(id)
 	queue_redraw()
@@ -80,7 +84,7 @@ func _xf() -> Array:
 	# marge au-dessus : un personnage tout en haut de la carte n'est pas coupe
 	# + graduations a l'exterieur : a gauche (y) et en bas (x)
 	var top := SPRITE * 0.9
-	var room := size - Vector2(RULER_LEFT, RULER_BOTTOM)
+	var room := size - Vector2(RULER_LEFT + RULER_RIGHT, RULER_BOTTOM)
 	var s := minf(room.x / Maps.SIZE, room.y / (Maps.SIZE + top))
 	var off := (room - Vector2(Maps.SIZE, Maps.SIZE + top) * s) * 0.5 + Vector2(RULER_LEFT, top * s)
 	return [off, s]
@@ -92,57 +96,15 @@ func _draw() -> void:
 	var s: float = xf[1]
 	draw_rect(Rect2(Vector2.ZERO, size), Color("15171c"))
 	draw_set_transform(off, 0.0, Vector2(s, s))
-	var race: bool = _map["mode"] == "race"
-	draw_rect(Rect2(0, 0, Maps.SIZE, Maps.SIZE), Color("eef1f4") if race else Color("e4ead9"))
-	# quadrillage : une ligne tous les 50 pas, plus foncee tous les 100 pas
-	for i in range(1, 20):
-		var major := i % 2 == 0
-		var c := Color(0.15, 0.25, 0.45, 0.4 if major else 0.2)
-		var w := (2.0 if major else 1.0) / maxf(s, 0.01)   # epaisseur fixe a l'ecran
-		draw_line(Vector2(i * 50, 0), Vector2(i * 50, Maps.SIZE), c, w)
-		draw_line(Vector2(0, i * 50), Vector2(Maps.SIZE, i * 50), c, w)
-	for h in _map["hospitals"]:
-		draw_rect(h, Color("ffffff"))
-		draw_rect(h, Color("d62828"), false, 4.0)
-		var cc: Vector2 = h.get_center() + Vector2(0, -12)
-		draw_rect(Rect2(cc - Vector2(6, 18), Vector2(12, 36)), Color("d62828"))
-		draw_rect(Rect2(cc - Vector2(18, 6), Vector2(36, 12)), Color("d62828"))
-	if race:
-		for y in _map["lanes"]:
-			for dy in [-39.0, 39.0]:
-				draw_dashed_line(Vector2(88, y + dy), Vector2(894, y + dy), Color("222222"), 3.0, 18.0)
-		draw_rect(_map["start"], Color("2bb673"))
-		draw_rect(_map["finish"], Color("e63946"))
-		var f: Rect2 = _map["finish"]
-		var cell := 9.5
-		for yy in int(f.size.y / cell):
-			for xx in 4:
-				if (xx + yy) % 2 == 0:
-					draw_rect(Rect2(f.position + Vector2(xx * cell, yy * cell), Vector2(cell, cell)), Color(1, 1, 1, 0.35))
-	for w in _map["walls"]:
-		if race and (w == _map["start"] or w == _map["finish"]):
-			continue
-		draw_rect(w, Color("3d4451"))
-		draw_rect(w.grow(-3), Color("4b5363"))
-	for h in _map["holes"]:
-		_draw_ellipse(h.get_center(), h.size * 0.5 + Vector2(2, 2), Color("8b1e1e"))
-		_draw_ellipse(h.get_center(), h.size * 0.5 - Vector2(1, 1), Color("e02828"))
-	for rk in _map["rocks"]:
-		var pts := PackedVector2Array()
-		for i in 5:
-			pts.append(rk + Vector2.from_angle(-PI / 2 + i * TAU / 5) * 22.0)
-		draw_colored_polygon(pts, Color("b5774f"))
-		pts.append(pts[0])
-		draw_polyline(pts, Color("7a4a2c"), 2.0)
+	LevelArt.draw_map(self, _map, s, show_grid, _next_checkpoint())
 	if _map["mode"] == "harvest":
 		_draw_harvest_map()
-	if race:
-		_hide_other_lanes()
 	var base := Transform2D(0.0, Vector2(s, s), 0.0, off)
 	_draw_sim(base)
 	_draw_preview(base)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_draw_rulers(off, s)
+	if show_grid:
+		_draw_rulers(off, s)
 	_draw_texts(off, s)
 	_draw_hover(off, s)
 
@@ -201,8 +163,8 @@ func _focus_pos() -> Vector2:
 		for i in meta.size():
 			if meta[i]["id"] == focus_id and i < _disp.size():
 				return _disp[i][0]
-	elif _map["mode"] == "race":
-		return Vector2(_map["start"].end.x + Simulation.R + 10.0, _map["lanes"][0])
+	elif _map["mode"] == "race" and not _map["starts"].is_empty():
+		return _map["starts"][0][0]
 	elif not _map["spawns"].is_empty():
 		return _map["spawns"][0]
 	return Vector2(-1, -1)
@@ -223,19 +185,13 @@ func _draw_preview(base: Transform2D) -> void:
 	draw_arc(pos, Simulation.R, 0, TAU, 28, col.darkened(0.2), 3.0)
 	var mod := col.lightened(0.35) if race else Color.WHITE
 	var aim := 0.0
-	if not race:
+	if race:
+		aim = _map["starts"][0][1]
+	else:
 		aim = rad_to_deg((Vector2.ONE * Maps.SIZE / 2.0 - pos).angle())
 	_draw_character(base, pos, race, aim, aim, 1, [], t, mod)
 	if race:
 		queue_redraw()   # animation de repos
-
-
-func _draw_ellipse(c: Vector2, r: Vector2, col: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 20:
-		var a := i * TAU / 20
-		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
-	draw_colored_polygon(pts, col)
 
 
 func _draw_sim(base: Transform2D) -> void:
@@ -262,6 +218,8 @@ func _draw_sim(base: Transform2D) -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return _pos_of(a, rs).y < _pos_of(b, rs).y)
 	var now := Time.get_ticks_msec() / 1000.0
 	for i in order:
+		if not _show_robot(meta[i]):
+			continue
 		var r: Array = rs[i]
 		var pos := _pos_of(i, rs)
 		var ang: float = _disp[i][1] if i < _disp.size() else float(r[2])
@@ -390,7 +348,7 @@ func _draw_hospital_labels(off: Vector2, s: float) -> void:
 	for h in _map["hospitals"]:
 		var c: Vector2 = off + (h.get_center() + Vector2(0, 40)) * s
 		var tw := _font.get_string_size("Hôpital", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(_font, c - Vector2(tw / 2.0, 0), "Hôpital", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("d62828"))
+		draw_string(_font, c - Vector2(tw / 2.0, 0), "Hôpital", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, LevelArt.MINT)
 
 
 func _draw_texts(off: Vector2, s: float) -> void:
@@ -406,6 +364,8 @@ func _draw_texts(off: Vector2, s: float) -> void:
 	var combat: bool = _map["mode"] == "combat"
 	_draw_hospital_labels(off, s)
 	for i in mini(rs.size(), meta.size()):
+		if not _show_robot(meta[i]):
+			continue
 		var r: Array = rs[i]
 		var pos: Vector2 = _disp[i][0] if i < _disp.size() else Vector2(r[0], r[1])
 		var sp := off + pos * s
@@ -455,27 +415,21 @@ func _draw_texts(off: Vector2, s: float) -> void:
 	draw_string(_font, tpos, tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 
 
-## Course hors partie (apercu, test) : on ne voit que son couloir, pas ceux des adversaires.
-func _hide_other_lanes() -> void:
-	var lanes: Array = _map["lanes"]
-	var y: float = lanes[0]
+func _show_robot(meta: Dictionary) -> bool:
+	return _map["mode"] != "race" or focus_id.is_empty() or meta["id"] == focus_id
+
+
+func _next_checkpoint() -> int:
+	if _map["checkpoints"].is_empty():
+		return -1
 	if mid >= 0 and Net.sims.has(mid):
 		var sim: Dictionary = Net.sims[mid]
-		var players := 0
-		for m in sim["info"]["meta"]:
-			if not m.get("dummy", false):
-				players += 1
-		if players > 1:
-			return   # vraie partie : tout le monde est visible
-		var rs: Array = sim["snap"].get("r", [])
-		if not rs.is_empty():
-			var ry := float(rs[0][1])
-			for l in lanes:
-				if absf(float(l) - ry) < absf(y - ry):
-					y = l
-	var col := Color("e4e7eb")
-	draw_rect(Rect2(0, 0, Maps.SIZE, y - 40.0), col)
-	draw_rect(Rect2(0, y + 40.0, Maps.SIZE, Maps.SIZE - y - 40.0), col)
+		var robots: Array = sim["snap"].get("r", [])
+		var meta: Array = sim["info"]["meta"]
+		for i in mini(robots.size(), meta.size()):
+			if meta[i]["id"] == focus_id and robots[i].size() > 22:
+				return int(robots[i][22])
+	return 0
 
 
 ## Recolte : la base (depot) et les arbres (souche quand l'arbre est vide).

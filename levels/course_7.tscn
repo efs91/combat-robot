@@ -1,0 +1,39 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/level_layout.gd" id="1"]
+[ext_resource type="PackedScene" path="res://levels/objet.tscn" id="2"]
+
+[node name="Carte" type="Node2D"]
+script = ExtResource("1")
+title = "7. Le raccourci"
+objective = "Saute la fosse ou contourne-la par le couloir du haut."
+
+[node name="Piste1" parent="." instance=ExtResource("2")]
+position = Vector2(100, 425)
+extent = Vector2(800, 150)
+
+[node name="Piste2" parent="." instance=ExtResource("2")]
+position = Vector2(200, 225)
+extent = Vector2(600, 125)
+
+[node name="Piste3" parent="." instance=ExtResource("2")]
+position = Vector2(200, 225)
+extent = Vector2(125, 350)
+
+[node name="Piste4" parent="." instance=ExtResource("2")]
+position = Vector2(675, 225)
+extent = Vector2(125, 350)
+
+[node name="Départ" parent="." instance=ExtResource("2")]
+position = Vector2(150, 500)
+kind = 2
+
+[node name="Arrivée" parent="." instance=ExtResource("2")]
+position = Vector2(825, 425)
+kind = 3
+extent = Vector2(35, 150)
+
+[node name="Fosse1" parent="." instance=ExtResource("2")]
+position = Vector2(450, 425)
+kind = 5
+extent = Vector2(45, 150)

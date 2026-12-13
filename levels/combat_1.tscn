@@ -1,0 +1,129 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/level_layout.gd" id="1"]
+[ext_resource type="PackedScene" path="res://levels/objet.tscn" id="2"]
+
+[node name="Carte" type="Node2D"]
+script = ExtResource("1")
+title = "Combat : le centre d'essai"
+objective = "Programme le méca pour viser et toucher sa cible."
+mode = 1
+
+[node name="Mur1" parent="." instance=ExtResource("2")]
+position = Vector2(102, 193)
+kind = 1
+extent = Vector2(139, 53)
+
+[node name="Mur2" parent="." instance=ExtResource("2")]
+position = Vector2(241, 81)
+kind = 1
+extent = Vector2(56, 166)
+
+[node name="Mur3" parent="." instance=ExtResource("2")]
+position = Vector2(398, 312)
+kind = 1
+extent = Vector2(225, 161)
+
+[node name="Mur4" parent="." instance=ExtResource("2")]
+position = Vector2(669, 556)
+kind = 1
+extent = Vector2(55, 166)
+
+[node name="Mur5" parent="." instance=ExtResource("2")]
+position = Vector2(724, 557)
+kind = 1
+extent = Vector2(140, 53)
+
+[node name="Soin1" parent="." instance=ExtResource("2")]
+position = Vector2(8, 12)
+kind = 7
+extent = Vector2(137, 116)
+
+[node name="Soin2" parent="." instance=ExtResource("2")]
+position = Vector2(838, 684)
+kind = 7
+extent = Vector2(137, 116)
+
+[node name="Base1" parent="." instance=ExtResource("2")]
+position = Vector2(76, 70)
+kind = 8
+rotation = 0.78539816
+
+[node name="Base2" parent="." instance=ExtResource("2")]
+position = Vector2(906, 742)
+kind = 8
+rotation = -2.35619449
+
+[node name="Base3" parent="." instance=ExtResource("2")]
+position = Vector2(910, 90)
+kind = 8
+rotation = 2.35619449
+
+[node name="Base4" parent="." instance=ExtResource("2")]
+position = Vector2(90, 910)
+kind = 8
+rotation = -0.78539816
+
+[node name="Apparition1" parent="." instance=ExtResource("2")]
+position = Vector2(76, 70)
+kind = 9
+
+[node name="Apparition2" parent="." instance=ExtResource("2")]
+position = Vector2(906, 742)
+kind = 9
+
+[node name="Apparition3" parent="." instance=ExtResource("2")]
+position = Vector2(500, 120)
+kind = 9
+
+[node name="Apparition4" parent="." instance=ExtResource("2")]
+position = Vector2(500, 650)
+kind = 9
+
+[node name="Apparition5" parent="." instance=ExtResource("2")]
+position = Vector2(150, 450)
+kind = 9
+
+[node name="Apparition6" parent="." instance=ExtResource("2")]
+position = Vector2(850, 300)
+kind = 9
+
+[node name="Apparition7" parent="." instance=ExtResource("2")]
+position = Vector2(910, 90)
+kind = 9
+
+[node name="Apparition8" parent="." instance=ExtResource("2")]
+position = Vector2(90, 910)
+kind = 9
+
+[node name="Apparition9" parent="." instance=ExtResource("2")]
+position = Vector2(300, 560)
+kind = 9
+
+[node name="Apparition10" parent="." instance=ExtResource("2")]
+position = Vector2(700, 200)
+kind = 9
+
+[node name="Apparition11" parent="." instance=ExtResource("2")]
+position = Vector2(500, 900)
+kind = 9
+
+[node name="Apparition12" parent="." instance=ExtResource("2")]
+position = Vector2(250, 760)
+kind = 9
+
+[node name="Apparition13" parent="." instance=ExtResource("2")]
+position = Vector2(800, 900)
+kind = 9
+
+[node name="Apparition14" parent="." instance=ExtResource("2")]
+position = Vector2(370, 110)
+kind = 9
+
+[node name="Apparition15" parent="." instance=ExtResource("2")]
+position = Vector2(640, 860)
+kind = 9
+
+[node name="Apparition16" parent="." instance=ExtResource("2")]
+position = Vector2(960, 480)
+kind = 9

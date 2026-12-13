@@ -132,6 +132,14 @@ func _run() -> void:
 	check(mid >= 0 and net.sims[mid]["res"] != null, "le test se termine avec un resultat")
 	if mid >= 0 and net.sims[mid]["res"] != null:
 		print("     ", net.sims[mid]["res"]["ranking"])
+		var saved := SoloCampaign.new(net.my_name)
+		check(saved.best_time("course_1") > 0.0 and saved.unlocked("course_2"), "victoire et niveau suivant sauvegardes")
+		check(BlockDefs.count_blocks(BlockDefs.runnable(saved.program("course_1"))) > 0, "programme du niveau 1 sauvegarde")
+		scr._advance_campaign()
+		check(scr.map_select.selected == 1 and scr.arena.map_id == "course_2", "niveau suivant ouvert")
+		scr.map_select.select(0)
+		scr._select_map(0)
+		check(BlockDefs.count_blocks(BlockDefs.runnable(ed.program)) > 0, "programme du niveau 1 retrouve")
 	main._quit_to_menu()
 	await frames(3)
 

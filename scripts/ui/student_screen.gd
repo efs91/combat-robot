@@ -24,6 +24,10 @@ var btn_test: Button
 var btn_stop: Button
 var btn_live: Button
 var btn_quit: Button
+var btn_next: Button
+var _campaign: SoloCampaign
+var _campaign_map := ""
+var _map_ids := Maps.ids()
 
 var _send_t := 0.0
 var _ui_t := 0.0
@@ -48,18 +52,37 @@ func _ready() -> void:
 		if Net.ui_states.has(key):
 			_on_mirror_ui(key)
 	else:
-		editor.set_program(_load_local())
+		if Net.offline:
+			_campaign = SoloCampaign.new(Net.my_name)
+			_campaign_map = _campaign.selected_map()
+			map_select.select(_map_ids.find(_campaign_map))
+			editor.set_program(_campaign.program(_campaign_map, _legacy_course_program()))
+			_refresh_campaign()
+		else:
+			editor.set_program(_load_local())
 		editor.program_changed.connect(_on_program_edited)
 		Net.my_program_received.connect(_on_my_program)
 		Net.error_msg.connect(_flash)
 	Net.lobby_changed.connect(_refresh)
 	Net.sim_started.connect(_on_sim_event)
-	Net.sim_ended.connect(_on_sim_event)
+	Net.sim_ended.connect(_on_sim_ended)
 	_update_speed()
 	_refresh()
 
 
 func _on_sim_event(_mid: int) -> void:
+	_refresh()
+
+
+func _on_sim_ended(mid: int) -> void:
+	if _campaign != null and Net.sims.has(mid):
+		var sim: Dictionary = Net.sims[mid]
+		if sim["info"]["kind"] == "test":
+			for entry in sim["res"]["ranking"]:
+				if entry["id"] == key and entry.has("time"):
+					_campaign.record_time(sim["info"]["map"], float(entry["time"]))
+					_refresh_campaign()
+					break
 	_refresh()
 
 
@@ -97,9 +120,9 @@ func _build() -> void:
 		br.tooltip_text = "Rétablir (Ctrl+Y)"
 		h.add_child(br)
 	map_select.focus_mode = Control.FOCUS_NONE
-	for id in Maps.IDS:
+	for id in _map_ids:
 		map_select.add_item(Maps.display_name(id))
-	map_select.item_selected.connect(func(_i: int) -> void: _refresh())
+	map_select.item_selected.connect(_select_map)
 	h.add_child(map_select)
 	btn_test = UiTheme.button("Tester", _on_test, UiTheme.GOOD)
 	h.add_child(btn_test)
@@ -108,7 +131,10 @@ func _build() -> void:
 	btn_live = UiTheme.button("Envoyer au robot", _on_live, UiTheme.WARN.darkened(0.15))
 	btn_live.tooltip_text = "Combat : ton robot recommence avec ton nouveau programme"
 	h.add_child(btn_live)
-	btn_quit = UiTheme.button("Quitter", func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3))
+	btn_quit = UiTheme.button("Quitter", func() -> void:
+		if mirror_key == "":
+			_flush_program()
+		quit_requested.emit(), UiTheme.BAD.darkened(0.3))
 	h.add_child(btn_quit)
 	# corps
 	# corps : code | arene, separation a faire glisser (position retenue)
@@ -136,6 +162,20 @@ func _build() -> void:
 	arena.custom_minimum_size = Vector2(320, 320)
 	arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arena.size_flags_stretch_ratio = 4.0
+	var arena_tools := UiTheme.hbox(6)
+	var grid_toggle := CheckButton.new()
+	grid_toggle.text = "Repères"
+	grid_toggle.button_pressed = true
+	grid_toggle.focus_mode = Control.FOCUS_NONE
+	grid_toggle.toggled.connect(func(on: bool) -> void:
+		arena.show_grid = on
+		arena.queue_redraw())
+	grid_toggle.disabled = mirror_key != ""
+	arena_tools.add_child(grid_toggle)
+	btn_next = UiTheme.button("Niveau suivant", _advance_campaign, UiTheme.ACCENT.darkened(0.3))
+	btn_next.visible = false
+	arena_tools.add_child(btn_next)
+	right.add_child(arena_tools)
 	right.add_child(arena)
 	var ip := UiTheme.panel(UiTheme.PANEL, 8)
 	ip.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -190,6 +230,9 @@ func _save_path() -> String:
 
 
 func _save_local() -> void:
+	if _campaign != null:
+		_campaign.save_program(_campaign_map, editor.program)
+		return
 	var path := _save_path()
 	if path == "":
 		return
@@ -205,7 +248,7 @@ func _on_program_edited() -> void:
 
 
 func _on_my_program(program: Array) -> void:
-	if not program.is_empty():
+	if _campaign == null and not program.is_empty():
 		editor.set_program(program.duplicate(true))
 		_update_speed()
 
@@ -216,8 +259,14 @@ func _update_speed() -> void:
 
 
 func _on_test() -> void:
-	_flush_program()
-	Net.request_test(Maps.IDS[map_select.selected])
+	var map_id := _map_ids[map_select.selected]
+	if _campaign != null:
+		if not _campaign.unlocked(map_id):
+			return
+		if map_id != _campaign_map:
+			_select_map(map_select.selected)
+	_flush_program(_campaign != null)
+	Net.request_test(map_id)
 
 
 func _on_live() -> void:
@@ -226,11 +275,55 @@ func _on_live() -> void:
 	_flash("Nouveau programme envoyé à ton robot !")
 
 
-func _flush_program() -> void:
+func _flush_program(force_send: bool = false) -> void:
+	if _dirty_program or force_send:
+		Net.send_program(editor.program)
 	if _dirty_program:
 		_dirty_program = false
-		Net.send_program(editor.program)
 		_save_local()
+
+
+func _legacy_course_program() -> Array:
+	return _load_local() if _campaign_map == _campaign.courses[0] else []
+
+
+func _select_map(index: int) -> void:
+	if _campaign != null:
+		var id := _map_ids[index]
+		if not _campaign.unlocked(id):
+			map_select.select(_map_ids.find(_campaign_map))
+			return
+		if id != _campaign_map:
+			_flush_program()
+			Net.stop_test()
+			_campaign_map = id
+			_campaign.select(id)
+			editor.set_program(_campaign.program(id, _legacy_course_program()))
+			_update_speed()
+	_refresh_campaign()
+	_refresh()
+
+
+func _refresh_campaign() -> void:
+	if _campaign == null:
+		return
+	for i in _map_ids.size():
+		var id := _map_ids[i]
+		var unlocked := _campaign.unlocked(id)
+		var done := _campaign.best_time(id) >= 0.0
+		var suffix := " [verrouillé]" if not unlocked else (" ✓" if done else "")
+		map_select.set_item_text(i, Maps.display_name(id) + suffix)
+		map_select.set_item_disabled(i, not unlocked)
+	var index := _campaign.courses.find(_campaign_map)
+	btn_next.visible = index >= 0 and index + 1 < _campaign.courses.size() and _campaign.best_time(_campaign_map) >= 0.0
+
+
+func _advance_campaign() -> void:
+	var index := _campaign.courses.find(_campaign_map) + 1
+	if index > 0 and index < _campaign.courses.size() and _campaign.best_time(_campaign_map) >= 0.0:
+		var next := _map_ids.find(_campaign.courses[index])
+		map_select.select(next)
+		_select_map(next)
 
 
 var _flash_t := 0.0
@@ -402,14 +495,16 @@ func _refresh() -> void:
 	var display_name: String = st.get("name", Net.my_name if mirror_key == "" else key)
 	name_label.text = display_name + gname
 	var mid := Net.active_sim_for(key)
+	if _campaign != null and mid >= 0 and Net.sims[mid]["info"]["map"] != _campaign_map:
+		mid = -1
 	arena.focus_id = key
 	if mid >= 0:
 		arena.set_sim(mid)
 		editor.set_mode(Maps.mode_of(str(Net.sims[mid]["info"]["map"])) if Net.sims.has(mid) else "")
 	else:
 		arena.set_sim(-1)
-		arena.set_map(Maps.IDS[map_select.selected])
-		editor.set_mode(Maps.mode_of(Maps.IDS[map_select.selected]))
+		arena.set_map(_map_ids[map_select.selected])
+		editor.set_mode(Maps.mode_of(_map_ids[map_select.selected]))
 	var running_match := false
 	var live := false
 	var testing := false
@@ -418,6 +513,8 @@ func _refresh() -> void:
 		running_match = m["kind"] == "match" and m["phase"] == "run"
 		live = m["phase"] == "run" and (m["live"] or m["kind"] == "test")
 		testing = m["kind"] == "test" and m["phase"] == "run"
+		if _campaign != null and Maps.mode_of(m["map"]) == "race":
+			live = false
 	if mirror_key == "":
 		editor.set_read_only(Net.lobby["locked"])
 		btn_test.disabled = running_match
@@ -438,7 +535,7 @@ func _refresh_status() -> void:
 	var txt := "Entraînement libre : programme ton robot puis clique sur Tester."
 	var col := UiTheme.TEXT_DIM
 	if Net.offline:
-		txt = "Hors ligne : entraîne-toi tout seul !"
+		txt = "Campagne solo · hors ligne"
 	var mm := Net.match_for(key)
 	if mm >= 0:
 		var m: Dictionary = Net.lobby["matches"][mm]
@@ -465,6 +562,11 @@ func _refresh_info() -> void:
 	var mid := arena.mid
 	var t := ""
 	if mid < 0 or not Net.sims.has(mid):
+		var map_id := _map_ids[map_select.selected]
+		t += "[b]%s[/b]\n%s\n" % [Maps.display_name(map_id), Maps.objective(map_id)]
+		if _campaign != null and _campaign.best_time(map_id) >= 0.0:
+			t += "Meilleur temps : %.2f s\n" % _campaign.best_time(map_id)
+		t += "\n"
 		t += "[b]Aide[/b]\n"
 		t += "- Glisse les blocs de la palette vers la zone blanche.\n"
 		t += "- Mets des blocs [b]dans[/b] « répéter » ou « si » pour les imbriquer.\n"
@@ -472,7 +574,6 @@ func _refresh_info() -> void:
 		t += "- [b]Course[/b] : moins tu utilises de blocs, plus ton robot est rapide !\n"
 		t += "- Capteurs : « juste devant » = au contact (30 pas), « devant » = plus loin.\n"
 		t += "- « au-dessus » / « en dessous » = le haut / le bas de l'écran.\n"
-		t += "- [b]Récolte[/b] : va près d'un arbre, « récolter » (5 bois max dans le sac), puis « déposer à la base ».\n"
 		info.text = t
 		return
 	var sim: Dictionary = Net.sims[mid]

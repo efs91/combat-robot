@@ -8,6 +8,7 @@ var failures := 0
 func _init() -> void:
 	_test_race_naive_vs_loop()
 	_test_race_obstacles()
+	_test_campaign_tracks()
 	_test_combat()
 	_test_auto()
 	_test_harvest()
@@ -113,6 +114,73 @@ func _test_combat() -> void:
 	sim.set_program("a", [BlockDefs.make("shield_on")])
 	run(sim, 1.0)
 	check(sim.robots[0].shield, "programme change en cours de partie")
+
+
+func _test_campaign_tracks() -> void:
+	print("Campagne")
+	# Distances dans l'axe du robot, D/G = pivot de 90°, S = saut.
+	var routes := [
+		[700],
+		[270, "S", 320],
+		[525, "D", 500],
+		[190, "S", 215, "D", 225, "S", 20, "S"],
+		[325, "D", 400, "G", 400],
+		[150, "S", 80, "S", 80, "S", 80],
+		[260, "S", 320],
+		[180, "S", 225, "G", 300, "S", 200],
+		[650, "D", 85, "S", 70, "D", 250, "S", 230, "G", 275, "G", 310, "S", 240],
+		[260, "S", 295, "D", 410, "S", 70, "D", 375, "S", 155, "D", 210],
+	]
+	var courses := Maps.course_ids()
+	check(courses.size() == routes.size() and Maps.ids().size() == 11, "10 courses et 1 arene au catalogue")
+	for i in mini(courses.size(), routes.size()):
+		var sim := Simulation.new()
+		sim.setup(courses[i], 120.0)
+		var program: Array = []
+		for action in routes[i]:
+			match action:
+				"S": program.append(BlockDefs.make("jump"))
+				"D": program.append(BlockDefs.make("turn_r", {"n": "90"}))
+				"G": program.append(BlockDefs.make("turn_l", {"n": "90"}))
+				_: program.append(BlockDefs.make("move", {"n": str(action)}))
+		sim.add_robot("a", "Solo", 0, program)
+		sim.start(true)
+		run(sim, 60.0)
+		var robot: Simulation.Robot = sim.robots[0]
+		check(robot.finished and robot.falls == 0,
+			"niveau %d jouable jusqu'a l'arrivee (%s, chutes=%d)" % [i + 1, robot.pos, robot.falls])
+	var detour := Simulation.new()
+	detour.setup("course_7", 60.0)
+	detour.add_robot("a", "Contournement", 0, [
+		BlockDefs.make("move", {"n": "110"}), BlockDefs.make("turn_l", {"n": "90"}),
+		BlockDefs.make("move", {"n": "215"}), BlockDefs.make("turn_r", {"n": "90"}),
+		BlockDefs.make("move", {"n": "475"}), BlockDefs.make("turn_r", {"n": "90"}),
+		BlockDefs.make("move", {"n": "215"}), BlockDefs.make("turn_l", {"n": "90"}),
+		BlockDefs.make("move", {"n": "115"}),
+	])
+	detour.start(true)
+	run(detour, 60.0)
+	check(detour.robots[0].finished, "le raccourci peut aussi etre contourne sans saut")
+	var race := Simulation.new()
+	race.setup("course_3", 60.0)
+	race.add_robot("a", "Alice", 0, [BlockDefs.make("move", {"n": "525"})])
+	race.add_robot("b", "Bob", 1, [BlockDefs.make("move", {"n": "525"})])
+	race.start(true)
+	run(race, 10.0)
+	check(race.robots[0].pos.is_equal_approx(race.robots[1].pos), "course de classe : meme piste sans collision")
+	var closed := Simulation.new()
+	closed.setup("course_3", 60.0)
+	closed.add_robot("a", "Alice", 0, [BlockDefs.make("turn_l", {"n": "90"}), BlockDefs.make("jump")])
+	closed.start(true)
+	run(closed, 5.0)
+	check(closed.robots[0].pos.y >= 250.0 + LevelLayout.WALL_WIDTH / 2.0 + Simulation.R - 0.1,
+		"les murs restent infranchissables en sautant")
+	var circuit := Simulation.new()
+	circuit.setup("course_10", 60.0)
+	circuit.add_robot("a", "Alice", 0, [BlockDefs.make("turn_r", {"n": "90"}), BlockDefs.make("move", {"n": "400"})])
+	circuit.start(true)
+	run(circuit, 10.0)
+	check(not circuit.robots[0].finished, "l'arrivee du circuit exige les balises")
 
 
 func _test_auto() -> void:
