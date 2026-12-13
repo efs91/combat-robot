@@ -471,6 +471,11 @@ static func is_hat(type: String) -> bool:
 	return shape_of(type) == "hat"
 
 
+## Bloc « fin » : rien ne peut s'accrocher dessous (dessous lisse), ex. répéter indéfiniment.
+static func is_cap(type: String) -> bool:
+	return type == "forever"
+
+
 static func shape_of(type: String) -> String:
 	if not DEFS.has(type):
 		return "stack"

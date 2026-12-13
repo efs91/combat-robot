@@ -446,6 +446,7 @@ func _build_block(b: Dictionary, interactive: bool, depth: int, anc: Array) -> P
 		empty.content_margin_bottom = PuzzleStyle.TH + 12.0
 		panel.add_theme_stylebox_override("panel", empty)
 		panel.set_meta("mouths", mouths)
+		panel.set_meta("cap", BlockDefs.is_cap(type))
 		panel.set_meta("col", col)
 		panel.set_meta("hl", false)
 		panel.draw.connect(_draw_c.bind(panel))
@@ -1094,7 +1095,7 @@ func _draw_c(panel: PanelContainer) -> void:
 		mouths.append([r.position.x + BODY_ARM, r.position.y, r.end.y])
 	var col: Color = panel.get_meta("col")
 	var hl: bool = panel.get_meta("hl")
-	var pts := PuzzleStyle.c_shape(panel.size, mouths)
+	var pts := PuzzleStyle.c_shape(panel.size, mouths, bool(panel.get_meta("cap", false)))
 	panel.draw_colored_polygon(pts, col)
 	var ol := pts.duplicate()
 	ol.append(pts[0])
@@ -1471,6 +1472,21 @@ func _compute_drop(mp: Vector2) -> Dictionary:
 	if idx == 0 and not arr.is_empty() and BlockDefs.is_hat(arr[0]["t"]):
 		idx = 1   # rien au-dessus d'un evenement
 		y = kids[0].get_global_rect().end.y + 1.0 if kids.size() > 0 else y
+	# rien sous un « répéter indéfiniment », et lui ne se glisse pas au-dessus d'autres blocs
+	var rest: Array = []   # blocs qui seront sous les blocs deposes
+	for k in range(idx, arr.size()):
+		if _drag["new"] or not (is_same(arr, _drag.get("src_arr")) and k >= int(_drag["src_i"]) and k < int(_drag["src_i"]) + _drag["blocks"].size()):
+			rest.append(arr[k])
+	var before_i := idx - 1
+	if not _drag["new"] and is_same(arr, _drag.get("src_arr")) and before_i >= int(_drag["src_i"]) and before_i < int(_drag["src_i"]) + _drag["blocks"].size():
+		before_i = int(_drag["src_i"]) - 1
+	if before_i >= 0 and BlockDefs.is_cap(str(arr[before_i]["t"])):
+		return {"new": new_pos}
+	for k in _drag["blocks"].size() - 1:
+		if BlockDefs.is_cap(str(_drag["blocks"][k]["t"])):
+			return {"new": new_pos}
+	if BlockDefs.is_cap(str(_drag["blocks"].back()["t"])) and not rest.is_empty():
+		return {"new": new_pos}
 	return {"L": best, "index": idx, "line": Rect2(node.global_position.x, y - 1.0, maxf(node.get_global_rect().size.x, 160.0), 4.0)}
 
 
