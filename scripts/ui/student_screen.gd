@@ -78,6 +78,8 @@ func _ready() -> void:
 		else:
 			editor.set_program(_load_local())
 		editor.program_changed.connect(_on_program_edited)
+		if not (Net.offline and Net.offline_mode != ""):
+			_show_modes.call_deferred()   # en classe : on choisit d'abord son mode de jeu
 		Net.my_program_received.connect(_on_my_program)
 		Net.error_msg.connect(_flash)
 	Net.lobby_changed.connect(_refresh)
@@ -192,9 +194,9 @@ func _build() -> void:
 	btn_live.tooltip_text = "Combat : ton robot recommence avec ton nouveau programme"
 	h.add_child(btn_live)
 	if mirror_key == "":
-		var brts := UiTheme.button("Stratégie", _open_rts, UiTheme.ACCENT.darkened(0.15))
-		brts.tooltip_text = "Mode stratégie : bâtis ta civilisation et programme tes habitants"
-		h.add_child(brts)
+		var bmode := UiTheme.button("Modes de jeu", _show_modes, UiTheme.ACCENT.darkened(0.15))
+		bmode.tooltip_text = "Changer de mode : Simple, Combat ou Stratégie"
+		h.add_child(bmode)
 	btn_quit = UiTheme.button("Quitter", func() -> void:
 		if mirror_key == "":
 			_flush_program()
@@ -693,6 +695,47 @@ func _refresh_info() -> void:
 
 
 ## Mode strategie (RTS) par-dessus l'ecran de l'eleve.
+## Ecran de choix du mode (Simple / Combat / Strategie), par-dessus l'ecran eleve.
+func _show_modes() -> void:
+	for c in get_children():
+		if c is ModeMenu or c is RtsScreen:
+			return   # deja ouvert, ou partie de strategie lancee par le professeur
+	var mm := ModeMenu.new()
+	mm.back_text = "Quitter"
+	add_child(mm)
+	mm.chosen.connect(func(m: String) -> void:
+		mm.queue_free()
+		if m == "rts":
+			_open_rts()
+		else:
+			_apply_mode_filter(m))
+	mm.back.connect(func() -> void:
+		mm.queue_free()
+		_flush_program()
+		quit_requested.emit())
+
+
+## Ne garde dans la liste des cartes que celles du mode choisi ("race" ou "combat").
+func _apply_mode_filter(m: String) -> void:
+	var keep: Array[String] = []
+	for id in Maps.ids():
+		if (Maps.mode_of(id) == "race") == (m == "race"):
+			keep.append(id)
+	if keep.is_empty():
+		return
+	var cur := _campaign_map if _campaign != null else _map_ids[map_select.selected]
+	_map_ids = keep
+	map_select.clear()
+	for id in _map_ids:
+		map_select.add_item(Maps.display_name(id))
+	var idx := _map_ids.find(cur)
+	if idx < 0 and _campaign != null:
+		idx = maxi(0, _map_ids.find(_campaign.selected_map()))
+	idx = maxi(idx, 0)
+	map_select.select(idx)
+	_select_map(idx)
+
+
 func _open_rts() -> RtsScreen:
 	var rts := RtsScreen.new()
 	rts.quit_requested.connect(rts.queue_free)
