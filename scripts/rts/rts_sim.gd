@@ -72,6 +72,7 @@ class Ent:
 	var queue: Array = []       # [{u, t, total, pop}]
 	var research: Dictionary = {}
 	var rally := Vector2.INF
+	var rally_node := 0         # ressource (ou ferme) sous le point de ralliement
 	var gate_open := false
 	var farmer := 0
 	# ressource
@@ -1239,7 +1240,11 @@ func _produce_done(b: Ent, ut: String) -> void:
 	var c := _nearest_free(_tile_of(b.pos), dom, int(RtsData.building(b.type)["size"]) + 4)
 	var pos := _center(c) if c.x >= 0 else b.pos
 	var u := _spawn_unit(b.owner, ut, pos)
-	if b.rally != Vector2.INF:
+	var rn: Ent = ents.get(b.rally_node)
+	if rn != null and int(RtsData.unit(ut).get("carry", 0)) > 0:
+		var res := "nourriture" if rn.kind == "building" else str(RtsData.node(rn.type)["res"])
+		set_task(u, {"k": "gather", "res": res, "node": rn.id, "phase": "go"})
+	elif b.rally != Vector2.INF:
 		set_task(u, {"k": "move", "p": b.rally})
 	vm.fire(b, "ev_produced", {"id": u.id})
 	vm.fire_player(b.owner, "ev_produced", {"id": u.id}, b.id)
@@ -1823,6 +1828,16 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 			b.gate_open = bool(cmd.get("open", true))
 		"rally":
 			b.rally = Vector2(float(cmd.get("x", 0)), float(cmd.get("y", 0)))
+			b.rally_node = 0
+			var best := tile * 0.75
+			for e in ents.values():   # une ressource (ou une de mes fermes) sous le point ?
+				var ok: bool = e.kind == "node" or (e.kind == "building" and e.owner == b.owner
+					and RtsData.building(e.type).has("farm"))
+				if ok:
+					var dd: float = e.pos.distance_to(b.rally) - radius(e)
+					if dd < best:
+						best = dd
+						b.rally_node = e.id
 	return ""
 
 

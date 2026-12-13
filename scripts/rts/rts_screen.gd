@@ -1261,15 +1261,17 @@ func _rebuild_actions() -> void:
 		var techs: Array = _vd.get("me", {}).get("techs", [])
 		var listed := {}
 		for tc in d.get("research", []):
-			if techs.has(tc) or listed.has(tc):
+			if techs.has(tc):
 				continue
-			listed[tc] = true
 			var id := str(tc)
 			var td := RtsData.tech(id)
 			var separator := id.rfind("_")
 			var suffix := id.substr(separator + 1)
 			var level := suffix.to_int() if suffix.is_valid_int() else 0
 			var family := id.left(separator) if level > 0 else id
+			if listed.has(family):
+				continue   # une seule amelioration a la fois par famille : la suivante apparait ensuite
+			listed[family] = true
 			var button := _act(RtsData.label(id), func() -> void: _send({"k": "research", "ids": [_my_sel()[0]], "tc": id}),
 				"%s\n%s\nCoût : %s" % [RtsData.label(id), str(td.get("desc", "")), RtsData.cost_text(td["cost"])],
 				_check_tech.bind(id), Color("7e57c2").darkened(0.3), RtsArt.technology_icon(family), level)
