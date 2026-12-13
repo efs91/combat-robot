@@ -12,9 +12,30 @@ func _init(it: Dictionary = {}) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+func _ready() -> void:
+	_warm()
+
+
 func set_item(it) -> void:
 	item = it if it is Dictionary else {}
+	_warm()
 	queue_redraw()
+
+
+## Charge l'image avant de dessiner, puis redessine aux images suivantes : dans le navigateur,
+## une texture chargee pendant le dessin s'affiche blanche tant qu'elle n'est pas envoyee a la carte graphique.
+func _warm() -> void:
+	var path := image_path(str(item.get("id", "")))
+	if path != "" and not _tex_cache.has(path):
+		_tex_cache[path] = load(path)
+	if is_inside_tree():
+		get_tree().process_frame.connect(queue_redraw, CONNECT_ONE_SHOT)
+		get_tree().create_timer(0.3).timeout.connect(func() -> void:
+			if is_instance_valid(self):
+				queue_redraw())
+
+
+static var _tex_cache := {}
 
 
 func _draw() -> void:
@@ -32,7 +53,9 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(rc, 0.25 * a))
 	var path := image_path(id)
 	if path != "":
-		var tex: Texture2D = load(path)
+		var tex: Texture2D = _tex_cache.get(path) if _tex_cache.has(path) else load(path)
+		if tex == null:
+			return
 		draw_texture_rect_region(tex, Rect2(Vector2(4, 4), size - Vector2(8, 8)), image_region(id, tex), Color(1, 1, 1, a))
 	else:
 		match str(d.get("type", "")):
