@@ -33,6 +33,10 @@ var _paths_left := 0
 var _buckets: Dictionary = {}   # recherche spatiale : cellule -> [ids]
 var _stat_ver := 0
 
+enum Pose { IDLE, WALK, CHOP, FORAGE, MINE, BUILD, ATTACK }
+enum Facing { EAST, SOUTH, WEST, NORTH }
+const ATTACK_POSE_TIME := 0.34
+
 
 class Ent:
 	var id := 0
@@ -51,6 +55,10 @@ class Ent:
 	var carry_res := ""
 	var carry := 0.0
 	var cool: Array = []
+	var facing := Facing.EAST
+	var pose := Pose.IDLE
+	var pose_since := 0.0
+	var attack_since := -100.0
 	var stance := ""
 	var home := Vector2.ZERO
 	var attacked_by := 0
@@ -596,7 +604,7 @@ func step() -> void:
 		match e.kind:
 			"unit":
 				if e.inside == 0:
-					_tick_unit(e)
+					_tick_unit_pose(e)
 			"building":
 				_tick_building(e)
 		if e.say_t > 0.0:
@@ -742,6 +750,28 @@ func _touch(u: Ent, t: Ent) -> bool:
 		if absi(c.x - uc.x) <= 1 and absi(c.y - uc.y) <= 1:
 			return u.pos.distance_to(_center(uc)) <= tile * 0.6 or domain_of(u) == "air"
 	return false
+
+
+func _tick_unit_pose(u: Ent) -> void:
+	var before := u.pos
+	var previous := u.pose
+	u.pose = Pose.IDLE
+	_tick_unit(u)
+	var displacement := u.pos - before
+	if displacement.length_squared() > 0.0001:
+		u.pose = Pose.WALK
+		_face(u, displacement)
+	elif time - u.attack_since < ATTACK_POSE_TIME:
+		u.pose = Pose.ATTACK
+	if u.pose != previous:
+		u.pose_since = time
+
+
+func _face(u: Ent, direction: Vector2) -> void:
+	if absf(direction.x) > absf(direction.y):
+		u.facing = Facing.EAST if direction.x > 0 else Facing.WEST
+	elif not is_zero_approx(direction.y):
+		u.facing = Facing.SOUTH if direction.y > 0 else Facing.NORTH
 
 
 func _tick_unit(u: Ent) -> void:
@@ -994,6 +1024,12 @@ func _tick_gather(u: Ent) -> void:
 			return
 	elif not _move_near(u, src):
 		return
+	if u.type == "villageois":
+		match res:
+			"bois": u.pose = Pose.CHOP
+			"nourriture": u.pose = Pose.FORAGE
+			"pierre", "metal": u.pose = Pose.MINE
+		_face(u, src.pos - u.pos)
 	if u.carry_res != res:
 		u.carry_res = res
 		u.carry = 0.0
@@ -1051,6 +1087,8 @@ func _tick_build(u: Ent) -> void:
 		return
 	if not _move_near(u, b):
 		return
+	u.pose = Pose.BUILD
+	_face(u, b.pos - u.pos)
 	if repair:
 		b.hp = minf(max_hp(b), b.hp + 15.0 * stat(u, "build") * DT)
 		return
@@ -1210,6 +1248,9 @@ func _produce_done(b: Ent, ut: String) -> void:
 # ============================================================ combat
 
 func _fire(s: Ent, w: Dictionary, t: Ent) -> void:
+	if s.kind == "unit":
+		s.attack_since = time
+		_face(s, t.pos - s.pos)
 	var proj := str(w["proj"])
 	if proj == "":
 		_damage(t, float(w["dmg"]), s, true)
@@ -1972,6 +2013,9 @@ func view(pid: int) -> Dictionary:
 		es.append([e.id, e.type, e.owner, snappedf(e.pos.x, 0.1), snappedf(e.pos.y, 0.1), ceili(e.hp),
 			ceili(max_hp(e)) if e.kind != "node" else int(RtsData.node(e.type)["amount"]), fl, e.level, extra,
 			e.say, e.say_lvl, e.cargo.size()])
+		if e.kind == "unit":
+			var start: float = e.attack_since if e.pose == Pose.ATTACK else e.pose_since
+			es.back().append_array([e.facing, e.pose, snappedf(time - start, 0.01)])
 	var pr: Array = []
 	for p in projs:
 		if pid < 0 or pl(pid)["fog_vis"][_ti(_tile_of(p["p"]))] == 1:

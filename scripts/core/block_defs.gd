@@ -720,7 +720,17 @@ static func sanitize(prog) -> Array:
 					var t := clean_list_name(n)
 					if t != "" and not ls.has(t) and ls.size() < MAX_VARS:
 						ls.append(t)
-			out.push_front({"t": "vars", "l": clean_var_list(st.get("l", [])), "w": clean_watch_list(st.get("w", [])), "ls": ls})
+			var sh: Array = []
+			var src_sh = st.get("sh", [])
+			if src_sh is Array:
+				for n in src_sh:
+					var t := str(n).strip_edges().substr(0, 20)
+					if t != "" and not sh.has(t) and sh.size() < MAX_VARS * 2:
+						sh.append(t)
+			var entry := {"t": "vars", "l": clean_var_list(st.get("l", [])), "w": clean_watch_list(st.get("w", [])), "ls": ls}
+			if not sh.is_empty():
+				entry["sh"] = sh
+			out.push_front(entry)
 			break
 	# niveau en cours + programme de l'autre niveau, mis de cote
 	for st in prog:
@@ -953,6 +963,107 @@ static func add_list(prog: Array, name: String) -> String:
 			return t
 	prog.push_front({"t": "vars", "l": [], "w": [], "ls": [t]})
 	return t
+
+
+## Mode strategie : variable / liste commune a tous les programmes du joueur (sinon une par unite).
+static func set_shared(prog: Array, name: String, on: bool) -> void:
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			if not st.has("sh"):
+				st["sh"] = []
+			if on and not st["sh"].has(name):
+				st["sh"].append(name)
+			elif not on:
+				st["sh"].erase(name)
+			return
+
+
+## Renomme une variable (is_list = false) ou une liste partout dans le programme.
+## Renvoie le nouveau nom ("" si refuse).
+static func rename_name(prog: Array, old: String, new_name: String, is_list: bool) -> String:
+	var t := clean_list_name(new_name) if is_list else clean_var_name(new_name)
+	if t == "" or t == old:
+		return ""
+	var taken: Array = user_lists(prog) if is_list else user_vars(prog)
+	if taken.has(t):
+		return ""
+	_rename_in(prog, old, t, "l" if is_list else "v")
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			for k in ["l", "ls", "w", "sh"]:
+				if st.get(k) is Array:
+					var arr: Array = st[k]
+					var i := arr.find(old)
+					if i >= 0 and (k != "l" or not is_list) and (k != "ls" or is_list):
+						arr[i] = t
+	return t
+
+
+static func _rename_in(node: Variant, old: String, nn: String, key: String) -> void:
+	if node is Array:
+		for x in node:
+			_rename_in(x, old, nn, key)
+	elif node is Dictionary:
+		var d: Dictionary = node
+		if str(d.get("t", "")) == "vars":
+			return
+		if d.get(key) is String and d[key] == old:
+			d[key] = nn
+		for k in d:
+			if d[k] is Array or d[k] is Dictionary:
+				_rename_in(d[k], old, nn, key)
+
+
+## Supprime une variable ou une liste : ses blocs « mettre / ajouter... » disparaissent,
+## les blocs ronds qui la lisent sont retires de leur case.
+static func delete_name(prog: Array, name: String, is_list: bool) -> void:
+	var key := "l" if is_list else "v"
+	var setters: Array = ["list_add", "list_del", "list_clear", "list_set"] if is_list else ["set_var", "change_var"]
+	var reps: Array = ["list", "item", "len", "has"] if is_list else ["var"]
+	for st in prog:
+		if not (st is Dictionary):
+			continue
+		if str(st.get("t", "")) == "vars":
+			for k in ["l", "ls", "w", "sh"]:
+				if st.get(k) is Array and ((k == "l" and not is_list) or (k == "ls" and is_list) or k == "w" or k == "sh"):
+					(st[k] as Array).erase(name)
+		elif st.has("c"):
+			_delete_in(st["c"], name, key, setters, reps)
+
+
+static func _delete_in(arr: Array, name: String, key: String, setters: Array, reps: Array) -> void:
+	var i := 0
+	while i < arr.size():
+		var b = arr[i]
+		if b is Dictionary and setters.has(str(b.get("t", ""))) and str(b.get("p", {}).get(key, "")) == name:
+			arr.remove_at(i)
+			continue
+		if b is Dictionary:
+			_clean_reps(b, name, key, reps)
+			var p: Dictionary = b.get("p", {})
+			if p.get(key) is String and p[key] == name:
+				p[key] = "compteur" if key == "v" else "liste"
+			for k in ["c", "e"]:
+				if b.get(k) is Array:
+					_delete_in(b[k], name, key, setters, reps)
+		i += 1
+
+
+static func _clean_reps(d: Dictionary, name: String, key: String, reps: Array) -> void:
+	for k in d.keys():
+		var x = d[k]
+		if x is Dictionary:
+			if x.has("t") and reps.has(str(x["t"])) and str(x.get(key, "")) == name:
+				d[k] = "" if str(x["t"]) != "has" else null
+			else:
+				_clean_reps(x, name, key, reps)
+
+
+static func shared_names(prog: Array) -> Array:
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "vars":
+			return st.get("sh", [])
+	return []
 
 
 static func add_var(prog: Array, name: String) -> String:

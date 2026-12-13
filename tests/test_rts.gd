@@ -14,6 +14,7 @@ func _init() -> void:
 	_test_data()
 	_test_economy()
 	_test_build()
+	_test_unit_poses()
 	_test_programs()
 	_test_interrupt()
 	_test_combat()
@@ -96,6 +97,41 @@ func _test_build() -> void:
 	check(err.contains("chevalerie"), "prerequis manquant explique : %s" % err)
 
 
+func _test_unit_poses() -> void:
+	print("Animations")
+	var sim := new_game()
+	var v := first(sim, 0, "villageois")
+	var destination := v.pos + Vector2.UP * 12.0
+	sim.set_task(v, {"k": "move", "p": destination})
+	v.task["_dest"] = destination
+	v.path = [destination]
+	sim.step()
+	check(v.pose == RtsSim.Pose.WALK and v.facing == RtsSim.Facing.NORTH, "marche vers le nord")
+	var targets := [
+		["arbre", "bois", RtsSim.Pose.CHOP],
+		["buisson", "nourriture", RtsSim.Pose.FORAGE],
+		["carriere", "pierre", RtsSim.Pose.MINE],
+		["mine", "metal", RtsSim.Pose.MINE],
+	]
+	for target in targets:
+		v.pos = sim._center(Vector2i(12, 12))
+		var node := sim._spawn_node(target[0], sim._center(Vector2i(12, 13)))
+		sim.set_task(v, {"k": "gather", "res": target[1], "node": node.id, "phase": "go"})
+		sim.step()
+		check(v.pose == target[2] and v.facing == RtsSim.Facing.SOUTH, "récolte : " + target[1])
+		sim._remove(node)
+	var site := sim._place_building(0, "maison", Vector2i(10, 10), false)
+	v.pos = sim._center(Vector2i(12, 10))
+	sim.set_task(v, {"k": "build", "id": site.id})
+	sim.step()
+	check(v.pose == RtsSim.Pose.BUILD and v.facing == RtsSim.Facing.WEST, "travail au chantier")
+	for row in sim.view(-1)["e"]:
+		if row[0] == v.id:
+			check(row[13] == RtsSim.Facing.WEST and row[14] == RtsSim.Pose.BUILD,
+				"orientation et animation transmises à l'affichage")
+			break
+
+
 func _test_programs() -> void:
 	print("Programmes (famille, global, individuel)")
 	var sim := new_game()
@@ -163,6 +199,8 @@ func _test_combat() -> void:
 	var b := sim._spawn_unit(1, "soldat_epee", Vector2(330, 300))
 	sim._update_fog(true)
 	var hp := b.hp
+	sim.step()
+	check(a.pose == RtsSim.Pose.ATTACK and a.facing == RtsSim.Facing.EAST, "pose d'attaque orientée vers la cible")
 	run(sim, 3.0)
 	check(b.hp < hp or not sim.ents.has(b.id), "les soldats se defendent tout seuls")
 	var tower := sim._place_building(1, "tour", Vector2i(12, 12), true)

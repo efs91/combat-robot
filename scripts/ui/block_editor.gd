@@ -318,7 +318,9 @@ func _fill_palette() -> void:
 					BlockDefs.set_watch(program, vn, on)
 					program_changed.emit())
 				row.add_child(cb)
-				row.add_child(_palette_rep("var", {"v": n}))
+				var vw := _palette_rep("var", {"v": n})
+				row.add_child(vw)
+				_var_row_extras(row, vw, vn, false)
 				palette_box.add_child(row)
 			# listes
 			var lb := UiTheme.button("Créer une liste", _ask_new_list, Color.html(c["color"]).darkened(0.25))
@@ -343,7 +345,9 @@ func _fill_palette() -> void:
 					BlockDefs.set_watch(program, ln, on)
 					program_changed.emit())
 				row.add_child(cb)
-				row.add_child(_palette_rep("list", {"l": n}))
+				var lw := _palette_rep("list", {"l": n})
+				row.add_child(lw)
+				_var_row_extras(row, lw, ln, true)
 				palette_box.add_child(row)
 		for entry in _palette_entries(cid):
 			if BlockDefs.REPORTERS.has(entry[0]):
@@ -604,6 +608,11 @@ func _ask_new_var(is_list: bool = false) -> void:
 	le.max_length = 20
 	le.custom_minimum_size.x = 260
 	v.add_child(le)
+	var shared := CheckBox.new()
+	shared.text = "Commune à toute la civilisation (tous les programmes)"
+	shared.tooltip_text = "Cochée : une seule valeur partagée par tous.\nDécochée : chaque unité a sa propre valeur."
+	shared.visible = mode == "rts"
+	v.add_child(shared)
 	var err := UiTheme.label("", 13, UiTheme.BAD.lightened(0.3))
 	v.add_child(err)
 	dlg.add_child(v)
@@ -611,6 +620,8 @@ func _ask_new_var(is_list: bool = false) -> void:
 	add_child(dlg)
 	dlg.confirmed.connect(func() -> void:
 		var n := BlockDefs.add_list(program, le.text) if is_list else BlockDefs.add_var(program, le.text)
+		if n != "" and mode == "rts":
+			BlockDefs.set_shared(program, n, shared.button_pressed)
 		if n != "":
 			program_changed.emit()
 			_render()
@@ -764,6 +775,88 @@ func _zone_option(n: Dictionary, interactive: bool, dirs_only: bool = false) -> 
 
 
 ## Bloc rond / hexagonal de la palette : on le glisse pour en poser un nouveau.
+## Variable / liste de l'eleve dans la palette : marque « commune » et menu du clic droit.
+func _var_row_extras(row: Control, w: Control, n: String, is_list: bool) -> void:
+	var mine: Array = BlockDefs.user_lists(program) if is_list else BlockDefs.user_vars(program)
+	if not mine.has(n):
+		return   # variable du jeu (vie, x...) : ni renommer ni supprimer
+	var shared := mode == "rts" and BlockDefs.shared_names(program).has(n)
+	if shared:
+		var tag := UiTheme.label("commune", 11, Color("8be9a8"))
+		tag.tooltip_text = "Une seule valeur pour toute la civilisation"
+		row.add_child(tag)
+	w.tooltip_text = "Clic droit : renommer, supprimer" + (", commune ou pas" if mode == "rts" else "")
+	w.gui_input.connect(func(ev: InputEvent) -> void:
+		if read_only or not (ev is InputEventMouseButton):
+			return
+		var mb := ev as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_RIGHT or not mb.pressed:
+			return
+		var items: Array = [
+			["Renommer…", func() -> void: _ask_rename(n, is_list)],
+			["Supprimer", func() -> void: _ask_delete(n, is_list)],
+		]
+		if mode == "rts":
+			if shared:
+				items.append(["Rendre propre à chaque unité", func() -> void: _set_shared(n, false)])
+			else:
+				items.append(["Rendre commune à toute la civilisation", func() -> void: _set_shared(n, true)])
+		_context_menu(items))
+
+
+func _set_shared(n: String, on: bool) -> void:
+	BlockDefs.set_shared(program, n, on)
+	_hist_push()
+	program_changed.emit()
+	_fill_palette()
+
+
+func _ask_rename(n: String, is_list: bool) -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Renommer la liste" if is_list else "Renommer la variable"
+	dlg.ok_button_text = "Renommer"
+	dlg.cancel_button_text = "Annuler"
+	var v := VBoxContainer.new()
+	v.add_child(UiTheme.label("Nouveau nom de « %s » :" % n, 15))
+	var le := LineEdit.new()
+	le.text = n
+	le.max_length = 20
+	le.custom_minimum_size.x = 260
+	v.add_child(le)
+	dlg.add_child(v)
+	dlg.register_text_enter(le)
+	add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		if BlockDefs.rename_name(program, n, le.text, is_list) != "":
+			_hist_push()
+			program_changed.emit()
+			_render()
+			_fill_palette()
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+	le.select_all.call_deferred()
+	le.grab_focus.call_deferred()
+
+
+func _ask_delete(n: String, is_list: bool) -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Supprimer"
+	dlg.dialog_text = "Supprimer la %s « %s » ?\nLes blocs qui la modifient seront supprimés aussi." % ["liste" if is_list else "variable", n]
+	dlg.ok_button_text = "Supprimer"
+	dlg.cancel_button_text = "Annuler"
+	add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		BlockDefs.delete_name(program, n, is_list)
+		_hist_push()
+		program_changed.emit()
+		_render()
+		_fill_palette()
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+
+
 func _palette_rep(type: String, preset: Dictionary) -> Control:
 	var n := BlockDefs.make_rep(type, preset)
 	var w := _build_rep(n, {}, "", false)

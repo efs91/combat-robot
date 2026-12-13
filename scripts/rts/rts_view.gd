@@ -17,6 +17,12 @@ const SAY_COL := {"info": Color("ffffff"), "ok": Color("b9f6ca"), "warn": Color(
 const PROJ_COL := {"fleche": Color("5d4037"), "balle": Color("212121"), "missile": Color("ff5722"), "bombe": Color("000000")}
 const TERRAIN_PIXELS := 32
 const SHORE_LAND := [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT]
+const ANIM_CELL := 64
+const DIRECTION_COLUMNS := [0, 1, 0, 2]
+const FACING_VECTORS := [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
+const WALK_FRAMES := [1, 0, 2, 0]
+const WORK_ATLASES := {RtsSim.Pose.CHOP: "coupe", RtsSim.Pose.FORAGE: "cueillette",
+	RtsSim.Pose.MINE: "mine", RtsSim.Pose.BUILD: "construction"}
 
 var n := 0
 var tile := 32
@@ -608,11 +614,52 @@ func _stars(c: Vector2, level: int) -> void:
 		draw_circle(c + Vector2((i - (level - 1) / 2.0) * 7.0 * zoom, 0), 2.5 * zoom, Color("ffeb3b"))
 
 
+func _draw_unit_animation(e: Array, id: String, center: Vector2, team: Color) -> bool:
+	if e.size() < 16:
+		return false
+	var facing := clampi(int(e[13]), 0, DIRECTION_COLUMNS.size() - 1)
+	var pose := int(e[14])
+	var elapsed := maxf(float(e[15]), 0.0)
+	var row := 0
+	var atlas := id
+	match pose:
+		RtsSim.Pose.WALK:
+			row = WALK_FRAMES[int(elapsed * 8.0) % WALK_FRAMES.size()]
+		RtsSim.Pose.ATTACK:
+			row = 4 if elapsed < 0.16 else 3
+		_:
+			if id == "villageois" and WORK_ATLASES.has(pose):
+				atlas = WORK_ATLASES[pose]
+				row = int(elapsed * 5.0) % 2
+	var tex := RtsArt.texture("animations", atlas, team)
+	if tex == null:
+		return false
+	var column: int = DIRECTION_COLUMNS[facing]
+	var source := Rect2(column * ANIM_CELL, row * ANIM_CELL, ANIM_CELL, ANIM_CELL)
+	var side := float(tile) * zoom
+	var flip := -1.0 if facing == RtsSim.Facing.WEST else 1.0
+	if pose == RtsSim.Pose.WALK and row != 0:
+		center.y -= side * 0.025
+	elif pose == RtsSim.Pose.ATTACK and row == 4:
+		center += FACING_VECTORS[facing] * side * 0.10 * (1.0 - elapsed / 0.16)
+	draw_set_transform(center, 0.0, Vector2(flip, 1.0))
+	draw_texture_rect_region(tex, Rect2(Vector2.ONE * -side * 0.5, Vector2.ONE * side), source)
+	draw_set_transform(Vector2.ZERO)
+	if id == "villageois" and atlas == id and (int(e[7]) & 4) != 0:
+		var horizontal := facing == RtsSim.Facing.EAST or facing == RtsSim.Facing.WEST
+		var carried := center + Vector2(side * 0.25 * flip if horizontal else 0.0, side * 0.13)
+		_draw_sprite("icons", str(e[9]), carried, side * 0.43)
+	return true
+
+
 func _draw_unit(e: Array, t: String, p: Vector2) -> void:
 	var d := RtsData.unit(t)
 	var c := to_screen(p)
 	var pc: Color = colors.get(int(e[2]), Color.GRAY)
 	var r := _radius("unit", t) * zoom
+	if _draw_unit_animation(e, t, c, pc):
+		_cargo(e, c, r)
+		return
 	var art := t
 	if t == "villageois" and (int(e[7]) & 4) != 0 and not str(e[9]).is_empty():
 		art += "_" + str(e[9])

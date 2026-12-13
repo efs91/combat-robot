@@ -115,6 +115,7 @@ func apply_pending() -> void:
 	if _pending.is_empty():
 		return
 	for pid in _pending.keys():
+		_update_shared(pid)
 		var g := _make_ctx(pid, 0, "global", sim.pl(pid)["programs"]["global"])
 		var old: Ctx = ctxs.get("g%d" % pid)
 		if old == null or _sig(old) != _sig(g):
@@ -358,7 +359,7 @@ func _run_thread(c: Ctx, t: Dictionary, ops: int) -> int:
 					f["idx"] = int(f["idx"]) + 1
 					var items: Array = f["items"]
 					if int(f["idx"]) < items.size():
-						c.vars[f["v"]] = items[int(f["idx"])]
+						_setv(c, str(f["v"]), items[int(f["idx"])])
 						f["i"] = 0
 						return used + 1
 					stack.pop_back()
@@ -460,7 +461,7 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 		"for_each":
 			var items: Array = _list(c, str(p.get("l", ""))).duplicate()
 			if not items.is_empty():
-				c.vars[str(p.get("v", "compteur"))] = items[0]
+				_setv(c, str(p.get("v", "compteur")), items[0])
 				t["stack"].append({"l": b.get("c", []), "i": 0, "k": "foreach", "items": items, "idx": 0,
 					"v": str(p.get("v", "compteur"))})
 		# ---- console
@@ -475,10 +476,10 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 					t["wait"] = {"k": "time", "t": me.say_t}
 		# ---- variables et listes
 		"set_var":
-			c.vars[str(p.get("v", "compteur"))] = _val(c, p.get("n", "0"))
+			_setv(c, str(p.get("v", "compteur")), _val(c, p.get("n", "0")))
 		"change_var":
 			var v := str(p.get("v", "compteur"))
-			c.vars[v] = _to_num(c.vars.get(v, 0.0)) + _num(c, p.get("n", "1"))
+			_setv(c, v, _to_num(_getv(c, v)) + _num(c, p.get("n", "1")))
 		"list_add":
 			var l := _list(c, str(p.get("l", "")))
 			if l.size() < BlockDefs.MAX_LIST:
@@ -825,7 +826,50 @@ func _text(c: Ctx, v) -> String:
 	return RtsSim.fmt(x) if x is float else str(x).substr(0, 120)
 
 
+## Variables et listes communes a tous les programmes du joueur.
+func _shared(pid: int) -> Dictionary:
+	var p: Dictionary = sim.pl(pid)
+	if not p.has("shared"):
+		p["shared"] = {"names": {}, "vars": {}, "lists": {}}
+	return p["shared"]
+
+
+func _is_shared(c: Ctx, name: String) -> bool:
+	return (_shared(c.pid)["names"] as Dictionary).has(name)
+
+
+func _getv(c: Ctx, name: String) -> Variant:
+	if _is_shared(c, name):
+		return _shared(c.pid)["vars"].get(name, 0.0)
+	return c.vars.get(name, 0.0)
+
+
+func _setv(c: Ctx, name: String, val: Variant) -> void:
+	if _is_shared(c, name):
+		_shared(c.pid)["vars"][name] = val
+	else:
+		c.vars[name] = val
+
+
+## Noms communs : ceux declares « communs » dans n'importe quel programme du joueur.
+func _update_shared(pid: int) -> void:
+	var names := {}
+	var progs: Dictionary = sim.pl(pid)["programs"]
+	var all: Array = [progs["global"]]
+	for k in ["family", "group", "ent"]:
+		all.append_array((progs[k] as Dictionary).values())
+	for prog in all:
+		for n in BlockDefs.shared_names(prog):
+			names[n] = true
+	_shared(pid)["names"] = names
+
+
 func _list(c: Ctx, name: String) -> Array:
+	if _is_shared(c, name):
+		var sl: Dictionary = _shared(c.pid)["lists"]
+		if not sl.has(name):
+			sl[name] = []
+		return sl[name]
 	if not c.lists.has(name):
 		if c.lists.size() >= 30:
 			return []
@@ -856,6 +900,8 @@ func _val(c: Ctx, v) -> Variant:
 	var sn := s.replace(",", ".")
 	if sn.is_valid_float():
 		return sn.to_float()
+	if _is_shared(c, s):
+		return _getv(c, s)
 	if c.vars.has(s):
 		return c.vars[s]
 	return s
@@ -885,7 +931,7 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 			var d := _num(c, n.get("b"))
 			return 0.0 if absf(d) < 1e-9 else _num(c, n.get("a")) / d
 		"join": return (_text(c, n.get("a")) + _text(c, n.get("b"))).substr(0, 200)
-		"var": return c.vars.get(str(n.get("v", "")), 0.0)
+		"var": return _getv(c, str(n.get("v", "")))
 		"list":
 			var parts: PackedStringArray = []
 			for x in _list(c, str(n.get("l", ""))):
@@ -1056,7 +1102,14 @@ func _info(c: Ctx) -> Dictionary:
 	for t in c.threads:
 		if int(t["cur"]) != 0 and not t["stack"].is_empty():
 			cur.append(int(t["cur"]))
-	return {"scope": c.scope, "vars": c.vars.duplicate(), "lists": c.lists.duplicate(true), "cur": cur,
+	var vars := c.vars.duplicate()
+	var lists := c.lists.duplicate(true)
+	var sh := _shared(c.pid)
+	for n in sh["vars"]:
+		vars[str(n) + " (commune)"] = sh["vars"][n]
+	for n in sh["lists"]:
+		lists[str(n) + " (commune)"] = (sh["lists"][n] as Array).duplicate()
+	return {"scope": c.scope, "vars": vars, "lists": lists, "cur": cur,
 		"threads": c.threads.size(), "key": c.key}
 
 
