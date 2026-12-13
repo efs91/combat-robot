@@ -224,13 +224,13 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
 				w.tell(me, "Je ne trouve pas de monstre comme ça près d'ici.", "warn")
-		"g_attack":
+		"g_attack", "g_attack_go":
 			var tid := int(to_num(c.vars.get("__cible", 0.0)))
 			var o: RpgWorld.Ent = w.ents.get(tid)
 			if o == null or o.dead:
 				w.tell(me, "Je n'ai pas de cible : utilise d'abord « cibler ».", "warn")
 				return "yield"
-			return _do(c, t, {"k": "attack", "t": tid}, true)
+			return _do(c, t, {"k": "attack", "t": tid}, str(b["t"]) == "g_attack")
 		"g_attack_id":
 			return _do(c, t, {"k": "attack", "t": int(_num(c, p.get("id")))}, true)
 		"g_pickup":
@@ -395,6 +395,9 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_has_target":
 			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
 			return o != null and not o.dead
+		"g_target_dead":
+			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
+			return o == null or o.dead
 		"g_near_mob":
 			var o := _find_mob(c, me, "g_target_near", {})
 			return float(o.id) if o != null else 0.0

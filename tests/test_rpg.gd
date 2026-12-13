@@ -268,6 +268,24 @@ func _test_skills() -> void:
 	run(w2, 200.0)
 	print("   competence utilisee : quete %d, monstres %d" % [int(c2["quetes"]["q_combo"]["n"]), int(c2["stats"]["monstres"])])
 	check(int(c2["quetes"]["q_combo"]["n"]) >= 3, "le programme utilise la competence")
+	# attaque sans attendre + competence quand elle est prete
+	var w3 := new_world()
+	var c3 := RpgWorld.new_character("p3", "a", "Combo", "#0000ff", {})
+	_equip_first(w3, c3)
+	c3["maitrises"] = {"epee": 1}
+	c3["competences"] = {"coup_puissant": 1}
+	var rep := B("repeat", {"n": "6"})
+	var unt := B("until", {"cond": {"t": "g_target_dead"}})
+	var sk := B("if", {"cond": {"t": "g_skill_ready", "sk": "coup_puissant"}})
+	sk["c"] = [B("g_skill", {"sk": "coup_puissant"}), B("g_attack_go")]
+	unt["c"] = [sk]
+	rep["c"] = [B("g_target_type", {"mo": "gloubi"}), B("g_attack_go"), unt, B("g_pickup", {"fi": "tout"})]
+	c3["programmes"] = {"principal": [BlockDefs.make_stack([B("start"), B("g_go_xy", {"x": "3080", "y": str(192 * 32 - 3700)}), rep], 0, 0)]}
+	w3.join(c3)
+	run(w3, 200.0)
+	print("   attaque sans attendre : monstres %d" % int(c3["stats"]["monstres"]))
+	check(int(c3["stats"]["monstres"]) >= 3, "commencer a attaquer + competence prete")
+	check(w3.ents[w3.pc_of["p3"]].skill_cd.has("coup_puissant"), "competence utilisee pendant l'attaque")
 
 
 func _test_alchemy() -> void:
