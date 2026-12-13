@@ -1112,13 +1112,15 @@ func _enter(u: Ent, b: Ent) -> void:
 
 
 func _exit_all(b: Ent, at: Vector2) -> void:
+	var i := 0
 	for id in b.cargo:
 		var u: Ent = ents.get(id)
 		if u == null:
 			continue
 		u.inside = 0
 		var c := _nearest_free(_tile_of(at), "terre", 6)
-		u.pos = _center(c) if c.x >= 0 else at
+		u.pos = (_center(c) + Vector2((i % 3) - 1, (i / 3 % 3) - 1) * 9.0) if c.x >= 0 else at
+		i += 1
 		u.home = u.pos
 		set_task(u, {"k": "idle"})
 	b.cargo.clear()
@@ -1708,6 +1710,12 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 	if b.kind != "building":
 		if k == "unload_here":
 			set_task(b, {"k": "unload", "p": b.pos})
+		return ""
+	if k == "unload_here":
+		# faire sortir les unites abritees
+		if b.cargo.is_empty():
+			return _refuse(b, "Il n'y a personne à l'intérieur.")
+		_exit_all(b, b.pos)
 		return ""
 	if b.built < 1.0:
 		return "Ce bâtiment n'est pas encore construit."

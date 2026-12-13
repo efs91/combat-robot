@@ -482,15 +482,22 @@ func _draw_node(t: String, p: Vector2, hov: bool) -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.4, 0), c + Vector2(r * 0.7, -r * 0.2),
 				c + Vector2(r * 0.7, r * 0.2)]), Color("1565c0"))
 		"carriere":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.5), c + Vector2(-r * 0.6, -r * 0.4),
-				c + Vector2(0, -r * 0.8), c + Vector2(r * 0.7, -r * 0.3), c + Vector2(r, r * 0.5)]), Color("9e9e9e"))
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.4, r * 0.5), c + Vector2(-r * 0.1, -r * 0.2),
-				c + Vector2(r * 0.4, r * 0.5)]), Color("bdbdbd"))
+			# gros rochers gris clair cernes de noir + petit cube de pierre
+			var rock := PackedVector2Array([c + Vector2(-r, r * 0.6), c + Vector2(-r * 0.7, -r * 0.4),
+				c + Vector2(-r * 0.1, -r * 0.9), c + Vector2(r * 0.7, -r * 0.5), c + Vector2(r, r * 0.6)])
+			draw_colored_polygon(rock, Color("cfd8dc"))
+			draw_polyline(rock + PackedVector2Array([rock[0]]), Color("263238"), 2.0)
+			draw_rect(Rect2(c + Vector2(-r * 0.3, -r * 0.1), Vector2(r * 0.6, r * 0.55)), Color("90a4ae"))
+			draw_rect(Rect2(c + Vector2(-r * 0.3, -r * 0.1), Vector2(r * 0.6, r * 0.55)), Color("263238"), false, 1.5)
 		"mine":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-r, r * 0.5), c + Vector2(-r * 0.5, -r * 0.6),
-				c + Vector2(r * 0.3, -r * 0.8), c + Vector2(r, r * 0.5)]), Color("6d4c41"))
-			for o in [Vector2(-0.4, 0.1), Vector2(0.1, -0.3), Vector2(0.4, 0.2)]:
-				draw_circle(c + o * r, r * 0.14, Color("ffd54f"))
+			# rocher sombre avec pepites jaunes brillantes
+			var rock := PackedVector2Array([c + Vector2(-r, r * 0.6), c + Vector2(-r * 0.6, -r * 0.6),
+				c + Vector2(r * 0.2, -r * 0.9), c + Vector2(r, r * 0.6)])
+			draw_colored_polygon(rock, Color("5d4037"))
+			draw_polyline(rock + PackedVector2Array([rock[0]]), Color("1b0f0a"), 2.0)
+			for o in [Vector2(-0.45, 0.2), Vector2(0.05, -0.35), Vector2(0.45, 0.3), Vector2(0.0, 0.25)]:
+				draw_circle(c + o * r, r * 0.17, Color("ffeb3b"))
+				draw_arc(c + o * r, r * 0.17, 0, TAU, 10, Color("f57f17"), 1.0)
 		_:
 			draw_circle(c, r, Color.GRAY)
 	if hov:

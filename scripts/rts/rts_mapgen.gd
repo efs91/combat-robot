@@ -72,8 +72,8 @@ static func generate(seed_value: int, size_name: String, biome: String, players:
 					nodes.append([type, (t.x + 0.5) * tile, (t.y + 0.5) * tile])
 		put.call("buisson", 5.0, 0.9, 6, 1.5)
 		put.call("arbre", 9.0, -0.6, 14, 2.6)
-		put.call("carriere", 7.0, 2.2, 2, 0.8)
-		put.call("mine", 7.5, -2.2, 2, 0.8)
+		put.call("carriere", 5.5, 1.9, 3, 0.9)
+		put.call("mine", 5.5, -1.9, 3, 0.9)
 	# forets et ressources dispersees
 	for y in n:
 		for x in n:
@@ -91,7 +91,7 @@ static func generate(seed_value: int, size_name: String, biome: String, players:
 			elif rng.randf() < 0.004 * float(bio.get("bushes", 1.0)):
 				used[y * n + x] = true
 				nodes.append(["buisson", (x + 0.5) * tile, (y + 0.5) * tile])
-			elif rng.randf() < 0.002:
+			elif rng.randf() < 0.004:
 				used[y * n + x] = true
 				nodes.append(["carriere" if rng.randf() < 0.5 else "mine", (x + 0.5) * tile, (y + 0.5) * tile])
 	for y in n:
