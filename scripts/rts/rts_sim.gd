@@ -72,6 +72,7 @@ class Ent:
 	var built := 1.0            # 0..1 (fondations en cours de construction)
 	var queue: Array = []       # [{u, t, total, pop}]
 	var research: Dictionary = {}
+	var rqueue: Array = []      # recherches en attente (deja payees)
 	var rally := Vector2.INF
 	var rally_node := 0         # ressource (ou ferme) sous le point de ralliement
 	var gate_open := false
@@ -465,6 +466,17 @@ func enemies(a: int, b: int) -> bool:
 
 func has_tech(pid: int, t: String) -> bool:
 	return pid >= 0 and pl(pid)["techs"].has(t)
+
+
+## Recherches en cours ou en attente de ce joueur.
+func planned_techs(pid: int) -> Array:
+	var out: Array = []
+	for e in ents.values():
+		if e.owner == pid and e.kind == "building":
+			if not e.research.is_empty() and str(e.research["id"]) != "__niveau":
+				out.append(str(e.research["id"]))
+			out.append_array(e.rqueue)
+	return out
 
 
 func _def(e: Ent) -> Dictionary:
@@ -1251,6 +1263,10 @@ func _tick_building(b: Ent) -> void:
 		if float(b.research["t"]) <= 0.0:
 			var tid := str(b.research["id"])
 			b.research = {}
+			if not b.rqueue.is_empty():   # recherche suivante de la file
+				var nx := str(b.rqueue.pop_front())
+				var nt := float(RtsData.tech(nx).get("time", 30))
+				b.research = {"id": nx, "t": nt, "total": nt}
 			if tid == "__niveau":
 				b.level += 1
 				var hp_before := b.hp
@@ -1694,6 +1710,9 @@ func command(pid: int, cmd: Dictionary) -> String:
 				for q in e.queue:
 					_refund(pid, RtsData.unit(str(q["u"]))["cost"])
 				e.queue.clear()
+				for t in e.rqueue:
+					_refund(pid, RtsData.tech(str(t))["cost"])
+				e.rqueue.clear()
 				log_msg(pid, "%s n°%d %s." % [RtsData.label(e.type), e.id,
 					"annulé (ressources rendues)" if e.built < 1.0 else "démoli"], "info", e.id)
 				_exit_all(e, e.pos)
@@ -1835,6 +1854,8 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 				b.queue.append({"u": ut, "t": float(ud["time"]), "total": float(ud["time"]), "pop": int(ud["pop"])})
 		"cancel":
 			if b.queue.is_empty():
+				if not b.rqueue.is_empty():   # sinon : la derniere recherche en attente
+					_refund(pid, RtsData.tech(str(b.rqueue.pop_back()))["cost"])
 				return ""
 			var q: Dictionary = b.queue.pop_back()
 			_refund(pid, RtsData.unit(str(q["u"]))["cost"])
@@ -1845,18 +1866,21 @@ func _building_cmd(pid: int, b: Ent, k: String, cmd: Dictionary) -> String:
 				return _refuse(b, "On ne peut pas rechercher ça ici.")
 			if has_tech(pid, tc):
 				return _refuse(b, "C'est déjà découvert.")
-			if not b.research.is_empty():
-				return _refuse(b, "Je suis déjà occupé.")
-			var miss := missing_for(pid, tc)
+			if b.rqueue.size() >= 5:
+				return _refuse(b, "Ma file de recherches est pleine.")
+			var planned := planned_techs(pid)
+			if planned.has(tc):
+				return _refuse(b, "Cette recherche est déjà prévue.")
+			var miss := missing_for(pid, tc, planned)
 			if miss != "":
 				return _refuse(b, "Il faut d'abord découvrir : %s." % miss)
-			for other in ents.values():
-				if other.owner == pid and other.research.get("id", "") == tc:
-					return _refuse(b, "Cette recherche est déjà en cours.")
 			var e := _pay(pid, td["cost"])
 			if e != "":
 				return _refuse(b, e)
-			b.research = {"id": tc, "t": float(td["time"]), "total": float(td["time"])}
+			if b.research.is_empty():
+				b.research = {"id": tc, "t": float(td["time"]), "total": float(td["time"])}
+			else:
+				b.rqueue.append(tc)   # occupe : la recherche attend son tour
 		"upgrade":
 			if not d.has("levels") or b.level + 1 >= (d["levels"] as Array).size():
 				return _refuse(b, "Je ne peux pas être amélioré.")
@@ -1895,10 +1919,10 @@ func _refuse(e: Ent, msg: String) -> String:
 
 
 ## Ce qu'il manque pour rechercher une technologie ("" = rien).
-func missing_for(pid: int, tc: String) -> String:
+func missing_for(pid: int, tc: String, planned: Array = []) -> String:
 	var miss: PackedStringArray = []
 	for t in RtsData.tech(tc).get("req", []):
-		if not has_tech(pid, t):
+		if not has_tech(pid, t) and not planned.has(t):
 			miss.append(RtsData.label(t))
 	return ", ".join(miss)
 
@@ -2108,7 +2132,7 @@ func view(pid: int) -> Dictionary:
 	if pid >= 0:
 		var p: Dictionary = pl(pid)
 		me = {"stock": p["stock"].duplicate(), "pop": pop_used(pid), "cap": pop_cap(pid),
-			"pop_max": int(settings.get("pop_max", 200)), "techs": p["techs"].keys(), "control": p["control"],
+			"pop_max": int(settings.get("pop_max", 200)), "techs": p["techs"].keys(), "planned": planned_techs(pid), "control": p["control"],
 			"alive": p["alive"], "zones": p["zones"].duplicate(true), "groups": p["groups"].duplicate(true),
 			"known": p["known"].duplicate(), "debug": p["debug"].duplicate()}
 	var pls: Array = []
@@ -2158,6 +2182,7 @@ func detail(pid: int, id: int) -> Dictionary:
 	d["level"] = e.level
 	d["queue"] = e.queue.duplicate(true)
 	d["research"] = e.research.duplicate()
+	d["rqueue"] = e.rqueue.duplicate()
 	d["cargo"] = e.cargo.size()
 	d["gate"] = e.gate_open
 	d["manual"] = e.manual

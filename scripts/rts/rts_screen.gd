@@ -529,9 +529,10 @@ func _can_build(bt: String) -> String:
 
 func _missing_for(tc: String) -> String:
 	var techs: Array = _vd.get("me", {}).get("techs", [])
+	var planned: Array = _vd.get("me", {}).get("planned", [])
 	var miss: PackedStringArray = []
 	for t in RtsData.tech(tc).get("req", []):
-		if not techs.has(t):
+		if not techs.has(t) and not planned.has(t):
 			miss.append(RtsData.label(str(t)))
 	return ", ".join(miss)
 
@@ -1229,6 +1230,7 @@ func _sel_signature() -> String:
 		var r := view.row(id)
 		parts.append("%d:%s:%d:%d:%d" % [id, str(r[1]), int(r[7]) & (1 | 2 | 32 | 64), int(r[8]), int(r[12])])
 	parts.append(str((_vd.get("me", {}).get("techs", []) as Array).size()))
+	parts.append(str((_vd.get("me", {}).get("planned", []) as Array).size()))
 	return ",".join(parts)
 
 
@@ -1304,10 +1306,11 @@ func _rebuild_actions() -> void:
 				"Produire : %s\nCoût : %s\nTemps : %d s" % [RtsData.label(str(ut)), RtsData.cost_text(ud["cost"]), int(ud["time"])],
 				_check_unit.bind(str(ut)), UiTheme.ACCENT.darkened(0.35), RtsArt.texture("units", str(ut), team))
 		var techs: Array = _vd.get("me", {}).get("techs", [])
+		var planned: Array = _vd.get("me", {}).get("planned", [])
 		var listed := {}
 		for tc in d.get("research", []):
-			if techs.has(tc):
-				continue
+			if techs.has(tc) or planned.has(tc):
+				continue   # deja decouverte, en cours ou dans la file : on propose la suivante
 			var id := str(tc)
 			var td := RtsData.tech(id)
 			var separator := id.rfind("_")
@@ -1347,6 +1350,10 @@ func _rebuild_actions() -> void:
 				_send({"k": "gate", "ids": _my_sel(), "open": (int(r[7]) & 2) == 0}),
 				"", Callable(), UiTheme.PANEL_LIGHT,
 				RtsArt.texture("buildings", RtsArt.building_id(t0, int(first[8]), 1.0, closed), team))
+		if d.get("produces", []).is_empty() and not d.get("research", []).is_empty():
+			_act("Annuler la dernière recherche en attente", func() -> void: _send({"k": "cancel", "ids": [_my_sel()[0]]}),
+				"Annuler la dernière recherche en attente\nRend les ressources.", Callable(), UiTheme.PANEL_LIGHT,
+				RtsArt.texture("commands", "annuler"))
 		if not d.get("produces", []).is_empty():
 			_act("Annuler la dernière production", func() -> void: _send({"k": "cancel", "ids": [_my_sel()[0]]}),
 				"Annuler la dernière production\nRend les ressources.", Callable(), UiTheme.PANEL_LIGHT,
@@ -1684,6 +1691,11 @@ func _update_queue(d: Dictionary) -> void:
 		var fam := tid.left(sep) if suf.is_valid_int() else tid
 		items.append([RtsArt.technology_icon(fam), "Recherche : " + RtsData.label(tid),
 			1.0 - float(rs["t"]) / maxf(0.01, float(rs["total"]))])
+	for rid in d.get("rqueue", []):
+		var t2 := str(rid)
+		var sep2 := t2.rfind("_")
+		var fam2 := t2.left(sep2) if t2.substr(sep2 + 1).is_valid_int() else t2
+		items.append([RtsArt.technology_icon(fam2), "En attente : " + RtsData.label(t2), -1.0])
 	var q: Array = d.get("queue", [])
 	for i in q.size():
 		var it: Dictionary = q[i]
