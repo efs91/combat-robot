@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_lists()
 	_test_shooter()
 	_test_levels()
+	_test_parallel()
 	_test_animation_snapshot()
 	_test_sanitize()
 	print("TESTS: %s" % ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
@@ -308,6 +309,26 @@ func _test_levels() -> void:
 	BlockDefs.switch_level(prog, "auto")
 	var run_auto := BlockDefs.runnable(prog)
 	check(run_auto.size() == 1 and run_auto[0]["t"] == "aim", "retour en auto : son code")
+
+
+func _test_parallel() -> void:
+	print("Piles en parallele")
+	var sim := Simulation.new()
+	sim.setup("combat_1", 60.0)
+	var f1 := BlockDefs.make("forever")
+	f1["c"].append(BlockDefs.make("turn_r", {"n": "10"}))
+	var f2 := BlockDefs.make("forever")
+	f2["c"].append(BlockDefs.make("change_var", {"v": "compteur", "n": "1"}))
+	f2["c"].append(BlockDefs.make("wait", {"n": "0.5"}))
+	var prog := [BlockDefs.make_stack([BlockDefs.make("start"), f1], 0, 0),
+		BlockDefs.make_stack([BlockDefs.make("start"), f2], 300, 0)]
+	sim.add_robot("a", "A", 0, BlockDefs.sanitize(prog))
+	sim.start(true)
+	var ang0: float = sim.robots[0].ang
+	run(sim, 2.0)
+	var r: Simulation.Robot = sim.robots[0]
+	check(float(r.vars.get("compteur", 0)) >= 4.0 and absf(r.ang - ang0) > 1.0, "les 2 piles tournent en meme temps (compteur %s)" % r.vars.get("compteur", 0))
+	check((sim.snapshot()["r"][0][6] as Array).size() == 2, "2 blocs surlignes")
 
 
 func _test_animation_snapshot() -> void:

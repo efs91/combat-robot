@@ -75,6 +75,9 @@ class Robot:
 	var jump_h := 0.0
 	var falling := false
 	var shoot_t := 0.0
+	var thread_src: Array = [] # une liste de blocs par pile "quand le programme est lance"
+	var threads: Array = []    # fils en cours : {stack, action, cur} (tournent en meme temps)
+	var cur_blocks: Array = [] # bloc en cours de chaque fil (pour le surligner)
 	var lists: Dictionary = {} # listes de l'eleve : nom -> Array (textes ou nombres)
 	var say := ""              # bulle ("dire")
 	var say_t := -1.0          # duree restante de la bulle (-1 : sans fin)
@@ -131,6 +134,7 @@ func add_robot(id: String, p_name: String, team: int, program: Array, dummy: boo
 
 
 func _set_program_data(r: Robot, program: Array) -> void:
+	r.thread_src = BlockDefs.runnable_threads(program)
 	program = BlockDefs.runnable(program)
 	r.program = program
 	r.block_count = BlockDefs.count_blocks(program)
@@ -162,7 +166,7 @@ func set_program(id: String, program: Array) -> void:
 	r.action = {}
 	r.jump_h = 0.0
 	r.vars = {}
-	r.stack = [{"l": r.program, "i": 0, "k": "seq"}]
+	_start_threads(r)
 
 
 func _place_all() -> void:
@@ -225,7 +229,16 @@ func _reset_robot(r: Robot) -> void:
 	r.jump_h = 0.0
 	r.shoot_t = 0.0
 	r.falling = false
-	r.stack = [{"l": r.program, "i": 0, "k": "seq"}]
+	_start_threads(r)
+
+
+## Un fil par pile "quand le programme est lance".
+func _start_threads(r: Robot) -> void:
+	r.threads = []
+	for src in r.thread_src:
+		r.threads.append({"stack": [{"l": src, "i": 0, "k": "seq"}], "action": {}, "cur": 0})
+	r.stack = []
+	r.action = {}
 
 
 # ---------------------------------------------------------------- boucle
@@ -279,10 +292,40 @@ func _tick_robot(r: Robot) -> void:
 			r.say_t = -1.0
 	if r.dummy:
 		return
-	if not r.action.is_empty():
-		_progress(r, DT)
-	if r.action.is_empty() and not r.finished and r.alive:
-		_run(r)
+	# chaque fil tourne a son tour (r.stack / r.action = ceux du fil en cours)
+	var gen: Array = r.threads
+	r.cur_blocks = []
+	for th in gen:
+		r.stack = th["stack"]
+		r.action = th["action"]
+		r.cur_block = th["cur"]
+		if not r.action.is_empty():
+			_progress(r, DT)
+		if not is_same(r.threads, gen):
+			break   # le robot est reparti de zero (chute)
+		if r.action.is_empty() and not r.finished and r.alive and not r.falling:
+			_run(r)
+		th["stack"] = r.stack
+		th["action"] = r.action
+		th["cur"] = r.cur_block
+		if r.cur_block != 0 and not r.stack.is_empty():
+			r.cur_blocks.append(r.cur_block)
+		if r.falling:
+			r.threads = [th]   # il tombe : tout s'arrete
+			break
+		if r.finished or not r.alive:
+			break
+	if r.falling or not is_same(r.threads, gen):
+		return
+	# action montree (animation) : un deplacement de preference
+	r.action = {}
+	for th in r.threads:
+		var k := str(th["action"].get("k", ""))
+		if ["move", "goto", "jump", "turn"].has(k):
+			r.action = th["action"]
+			break
+		if r.action.is_empty():
+			r.action = th["action"]
 
 
 func _check_end() -> bool:
@@ -1008,7 +1051,7 @@ func snapshot() -> Dictionary:
 		if ak == "jump":
 			jp = clampf(r.action["t"] / r.action["dur"], 0.0, 1.0)
 		rs.append([snappedf(r.pos.x, 0.1), snappedf(r.pos.y, 0.1), snappedf(r.ang, 0.1), int(ceil(r.hp)), fl,
-			int(r.energy), r.cur_block, r.kills, snappedf(r.jump_h, 0.01), r.deaths,
+			int(r.energy), r.cur_blocks, r.kills, snappedf(r.jump_h, 0.01), r.deaths,
 			snappedf(r.finish_time, 0.01), r.falls, r.speed_factor, snappedf(jp, 0.01),
 			snappedf(move_ang, 0.1), snappedf(r.shoot_t, 0.001), r.bag, r.wood,
 			r.say, _vars_out(r), r.log, _lists_out(r)])

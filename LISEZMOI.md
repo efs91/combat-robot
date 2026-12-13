@@ -79,7 +79,7 @@ En test individuel de combat, un mannequin sert de cible.
 
 ## Les blocs
 
-Comme dans Scratch : les blocs s'emboîtent comme des pièces de puzzle et se posent librement sur le plan de travail. **Seules les piles collées sous l'événement « quand le programme est lancé »** (catégorie Événements) s'exécutent. Attraper un bloc emporte ceux du dessous ; on peut ainsi séparer et recoller des morceaux de programme.
+Comme dans Scratch : les blocs s'emboîtent comme des pièces de puzzle et se posent librement sur le plan de travail. **Seules les piles collées sous l'événement « quand le programme est lancé »** (catégorie Événements) s'exécutent, et elles tournent **en même temps** (comme Scratch). Attraper un bloc emporte ceux du dessous ; on peut ainsi séparer et recoller des morceaux de programme.
 
 Deux niveaux (liste en haut de la palette), chacun avec **son propre programme** (changer de niveau range le code de l'autre ; variables et listes communes) :
 - **Niveau Dev** : on programme chaque pas (Mouvement, Capteurs...).

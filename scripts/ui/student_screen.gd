@@ -285,12 +285,12 @@ func _process(delta: float) -> void:
 	_update_console()
 	# bloc en cours d'execution
 	var mid := arena.mid
-	var hl := 0
+	var hl: Variant = 0
 	if mid >= 0 and Net.sims.has(mid):
 		var idx := _my_index(mid)
 		var snap: Dictionary = Net.sims[mid]["snap"]
 		if idx >= 0 and not snap.is_empty() and snap["ph"] == "running" and idx < snap["r"].size():
-			hl = int(snap["r"][idx][6])
+			hl = snap["r"][idx][6]
 	editor.set_highlight(hl)
 
 

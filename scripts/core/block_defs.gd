@@ -437,6 +437,24 @@ static func runnable(prog: Array) -> Array:
 	return out
 
 
+## Comme Scratch : chaque pile "quand le programme est lance" tourne en meme temps que les autres.
+## Renvoie une liste de blocs par pile (ancien format : une seule).
+static func runnable_threads(prog: Array) -> Array:
+	if not is_stacks(prog):
+		return [prog]
+	var stacks: Array = []
+	for st in prog:
+		if st is Dictionary and str(st.get("t", "")) == "stack":
+			var c: Array = st.get("c", [])
+			if not c.is_empty() and c[0] is Dictionary and str(c[0].get("t", "")) == "start":
+				stacks.append(st)
+	stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("y", 0)) < float(b.get("y", 0)))
+	var out: Array = []
+	for st in stacks:
+		out.append((st["c"] as Array).slice(1))
+	return out
+
+
 ## Nettoie un programme recu (reseau, fichier) : types connus, ids entiers, taille limitee.
 ## Renvoie toujours le format "piles" (un programme vide = juste l'evenement de depart).
 static func sanitize(prog) -> Array:

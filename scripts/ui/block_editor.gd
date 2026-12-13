@@ -36,7 +36,7 @@ var _pan := {}                # deplacement du plan de travail en cours : {m, s}
 var _hl_target: Control = null   # case eclairee pendant qu'on glisse un bloc rond / hexagonal
 var _rep_drag := {}           # bloc rond / hexagonal en cours de deplacement : {node, holder, key}
 var _cat_headers := {}        # categorie -> Label (palette)
-var _highlight := 0
+var _highlight: Array = []
 var _press := {}
 var _drag := {}
 var _drop := {}
@@ -888,10 +888,12 @@ func _remove_empty_stacks() -> void:
 			program.remove_at(i)
 
 
-func set_highlight(id: int) -> void:
-	if id == _highlight:
+## Blocs en cours d'execution (un par fil) : surlignes en jaune.
+func set_highlight(ids) -> void:
+	var arr: Array = ids if ids is Array else ([ids] if int(ids) != 0 else [])
+	if arr == _highlight:
 		return
-	_highlight = id
+	_highlight = arr.duplicate()
 	_apply_highlight()
 
 
@@ -899,11 +901,11 @@ func _apply_highlight() -> void:
 	for id in _widgets:
 		var w: PanelContainer = _widgets[id]
 		if is_instance_valid(w) and w.has_meta("mouths"):
-			w.set_meta("hl", id == _highlight)
+			w.set_meta("hl", _highlight.has(id))
 			w.queue_redraw()
 		elif is_instance_valid(w):
 			var type := str(_find_type(id))
-			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), id == _highlight, type == "start"))
+			w.add_theme_stylebox_override("panel", _block_style(BlockDefs.color_of(type), _highlight.has(id), type == "start"))
 
 
 func _find_type(id: int) -> String:
