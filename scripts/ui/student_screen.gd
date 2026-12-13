@@ -44,6 +44,10 @@ func _ready() -> void:
 	theme = UiTheme.get_theme()
 	key = mirror_key if mirror_key != "" else Net.my_key
 	_build()
+	if mirror_key == "":
+		Net.rts_started.connect(_on_rts_started)
+		if not Net.rts.is_empty():
+			_on_rts_started.call_deferred()
 	if mirror_key != "":
 		editor.set_read_only(true)
 		for b in [btn_test, btn_stop, btn_live, btn_quit]:
@@ -679,7 +683,19 @@ func _refresh_info() -> void:
 
 
 ## Mode strategie (RTS) par-dessus l'ecran de l'eleve.
-func _open_rts() -> void:
+func _open_rts() -> RtsScreen:
 	var rts := RtsScreen.new()
 	rts.quit_requested.connect(rts.queue_free)
 	add_child(rts)
+	return rts
+
+
+## Le professeur lance une partie de strategie pour la classe : elle s'ouvre.
+func _on_rts_started() -> void:
+	if mirror_key != "":
+		return
+	for c in get_children():
+		if c is RtsScreen:
+			c.queue_free()
+	var rts := _open_rts()
+	rts.start_remote.call_deferred()

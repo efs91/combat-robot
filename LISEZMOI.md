@@ -99,22 +99,23 @@ avec un classement commun par temps d'arrivée.
 | Course | Atteindre la ligne à damier après les éventuelles balises | **Moins le programme a de blocs, plus le robot va vite** : x1.9 avec 3 blocs, x1.0 avec 12, x0.4 à partir de 20. Le programme est figé au départ en compétition. |
 | Course avec obstacles | Franchir les rochers et les trous | Le robot peut **sauter** au-dessus des rochers et des trous. Après une chute, il repart du départ. Les parois des couloirs restent infranchissables. |
 | Combat | Détruire les robots adverses | Tir : 25 dégâts. Le bouclier bloque les tirs mais consomme de l'énergie. Les hôpitaux soignent. Un robot détruit réapparaît 3 s plus tard, et son programme recommence. **Pendant le match, l'élève peut modifier son programme puis cliquer sur « Envoyer au robot ».** |
-| Récolte | Rapporter des ressources à la base | 5 ressources : **bois** (arbres), **pierre** (rochers), **nourriture** (buissons), **métal** (mines), **eau** (lac, sans fin). « récolter » prend 1 ressource par seconde sur la source à portée ; le sac contient 5 ressources ; « déposer à la base » vide le sac. Variables : sac, bois, pierre, nourriture, métal, eau. Les sources vides repoussent. |
-
-**Récolte : bâtiments et habitants** (à la base, payés avec les ressources de la base) :
-
-| Bloc | Prix | Effet |
-|---|---|---|
-| construire une maison | 5 bois, 3 pierres | +1 habitant possible |
-| construire une ferme | 4 bois, 2 eau | +1 nourriture toutes les 5 s |
-| construire une caserne | 5 pierres, 3 métal | jusqu'à 5 soldats |
-| construire une université | 5 pierres, 3 métal, 3 eau | récolte 50 % plus rapide (par université) |
-| créer un habitant | 2 nourriture | un nouveau robot apparaît à la base |
-| entraîner un soldat | 3 nourriture, 2 métal | idem (il faut une caserne) |
-
-Un habitant exécute les piles « quand un habitant est créé », un soldat les piles « quand un soldat est créé » (comme les clones de Scratch). Les listes **habitants** et **soldats** donnent leurs numéros ; la variable **mon numéro** permet de donner un travail différent à chacun (`si mon numéro = 1 alors ...`). Tout le monde partage les ressources de la base. S'il manque quelque chose, le robot le dit dans une bulle.
 
 En test individuel de combat, un mannequin sert de cible.
+
+## Mode stratégie (RTS)
+
+Bouton **« Stratégie : bâtis ta civilisation »** dans le menu (hors ligne), ou bouton **« Stratégie »** dans l'écran de l'élève. Le professeur peut aussi lancer une partie pour toute la classe (onglet **Stratégie**) : le serveur la fait tourner et chaque élève ne voit que ce que ses unités voient.
+
+- **Départ** : un hôtel de ville, un villageois, du bois. 4 ressources : nourriture (buissons, poissons, fermes), bois (arbres), pierre (carrières), métal (mines).
+- **Bâtiments** : maison (+5 habitants), ferme, caserne, écurie, garage, université, forge, armurerie, tour (5 niveaux), murs et portes (bois, pierre, métal), scierie, grenier, camp minier, entrepôt, port, aéroport.
+- **Technologies** avec prérequis ; les améliorations s'appliquent aussi aux unités déjà créées.
+- **Combat** sur terre, sur mer et dans les airs ; brouillard de guerre (jamais vu / déjà vu / visible).
+- **Souris** : clic ou rectangle pour choisir, clic droit pour donner un ordre (récolter, attaquer, construire, réparer…), Maj + clic droit : attaquer en route, Ctrl + 1…9 : groupes, H : hôtel de ville, P : programmes, molette : zoom, flèches ou ZQSD : caméra.
+- **Programmes** (bouton « Programmes ») : global (toute la civilisation), par famille (villageois, soldats…), par groupe, ou pour une seule unité. Priorité : ordre à la main > individuel > groupe > famille. Un ordre à la main sur une unité programmée demande confirmation ; le programme reprend ensuite.
+- **Déboguer** : pause des programmes, pas à pas, points d'arrêt (clic droit sur un bloc), blocs en cours éclairés, variables et listes, console avec filtres, bulles au-dessus des unités.
+- **Bibliothèque** de programmes (enregistrer, charger, dupliquer, copier / coller pour partager). « Exemple de l'IA » charge le programme de l'ordinateur : les ordinateurs utilisent exactement les mêmes blocs.
+- **Préparation** : contre l'ordinateur (facile, moyen, difficile), bac à sable, 5 missions, taille et paysage de la carte, ressources de départ, population maximum, victoire, « programmes seulement ». Sauvegarde et chargement des parties. **Éditeur de cartes** : terrain, ressources, départs.
+- Les règles (unités, bâtiments, technologies) sont dans `rts/regles.json`, produit par `python tools/gen_regles_rts.py`.
 
 ## Les blocs
 
@@ -132,7 +133,7 @@ Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas 
 - **Actions** : tirer, sortir le bouclier, ranger le bouclier.
 - **Contrôle** : répéter X fois, répéter indéfiniment, répéter jusqu'à, si... alors, si... alors... sinon, attendre X secondes, attendre jusqu'à.
 - **Conditions, comme Scratch** : les blocs `si … alors`, `si … alors … sinon`, `répéter jusqu'à …`, `attendre jusqu'à …` ont une case hexagonale. On y glisse :
-  - un **capteur** (hexagonal) : `[mur ▾] [juste devant ▾] ?` (obstacle, trou en course ; ennemi en combat ; arbre, rocher, buisson, mine, lac en récolte). « juste devant » = au contact (30 pas), « devant » = sans limite ; aussi derrière, à gauche, à droite (par rapport au robot), au-dessus, en dessous (haut / bas de l'écran). Niveau Auto : en plus « visible » (n'importe quelle direction). Les murs cachent les ennemis.
+  - un **capteur** (hexagonal) : `[mur ▾] [juste devant ▾] ?` (obstacle, trou en course ; ennemi en combat). « juste devant » = au contact (30 pas), « devant » = sans limite ; aussi derrière, à gauche, à droite (par rapport au robot), au-dessus, en dessous (haut / bas de l'écran). Niveau Auto : en plus « visible » (n'importe quelle direction). Les murs cachent les ennemis.
   - un **capteur avec distance** : `[mur ▾] [devant ▾] à moins de (100) pas ?` : on choisit jusqu'où le robot regarde (nombre ou variable).
   - un **opérateur** : `… < …`, `… > …`, `… = …`, `… et …`, `… ou …`, `non …`.
   - Les cases de nombre acceptent des blocs ronds : variables, calculs `+ - × ÷`, et `regrouper … et …` (texte bout à bout).
@@ -170,6 +171,7 @@ scripts/core/simulation.gd   règles, interpréteur de blocs, capteurs (sans Nod
 scripts/net/net.gd           réseau : serveur, élèves, maître, groupes, matchs
 scripts/net/web_server.gd    petit serveur HTTP intégré
 scripts/ui/                  menu, éditeur de blocs, arène, écrans élève / maître / miroir
+scripts/rts/                 mode stratégie : données, simulation, machine à blocs, IA, cartes, écran, éditeur de cartes
 assets/sprites/              planches préparées par tools/prepare_sprites.py
 ```
 
@@ -180,6 +182,9 @@ Tests :
 ```
 godot --headless --path . --script res://tests/test_sim.gd      # règles
 godot --headless --path . res://tests/test_ui.tscn             # interface, hors ligne + maître
+godot --headless --path . --script res://tests/test_rts.gd      # stratégie : règles, programmes, IA
+godot --headless --path . res://tests/test_rts_ui.tscn         # stratégie : écran, éditeur de cartes
+godot --headless --path . res://tests/test_rts_net.tscn        # stratégie : partie de la classe
 godot --headless --path . -- --server   puis   godot --headless --path . res://tests/test_net.tscn
 ```
 

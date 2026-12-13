@@ -24,6 +24,9 @@ signal link_ready                          # connecte au serveur (mode comptes),
 signal auth_step(step: String, msg: String) # confirm | reset | error | info | logged_out
 signal account_changed
 signal left_class(msg: String)
+signal rts_started                         # partie de strategie de la classe (RTS)
+signal rts_updated
+signal rts_ended
 
 const WS_PORT := 9080
 const HTTP_PORT := 8080
@@ -42,6 +45,7 @@ var lobby_time := 0            # Time.get_ticks_msec() a la reception du lobby
 var programs := {}             # (maitre) programme de chaque eleve
 var ui_states := {}            # (maitre) etat d'ecran de chaque eleve
 var sims := {}                 # mid -> {"info": {...}, "snap": {}, "res": null}
+var rts := {}                  # partie RTS de la classe (cote client) : info, view, nodes, fog, log, detail, ctx, progs
 var _pending_hello: Array = []
 var _link_mode := false
 var account := {}              # (mode comptes) mon compte : name, email, admin, classes, messages
@@ -215,6 +219,7 @@ func _clear_class_view() -> void:
 	programs = {}
 	ui_states = {}
 	sims = {}
+	rts = {}
 
 
 ## Salle (classe) sur laquelle travaillent les fonctions du serveur.
@@ -520,6 +525,9 @@ func _student_enter(pid: int, key: String, nm: String, prog: Array, acc: String)
 	_send(pid, "s_welcome", [key, "student"])
 	_send(pid, "s_your_program", [_students[key]["program"].duplicate(true)])
 	_to_masters("s_program", [key, _students[key]["program"]])
+	var rg: Dictionary = _room.get("rts", {})
+	if not rg.is_empty() and (rg["keys"] as Dictionary).has(key):
+		_rts_send_start(pid, int(rg["keys"][key]))
 	# si un match est deja en cours pour cet eleve, il le recoit
 	for mid in _matches:
 		var m: Dictionary = _matches[mid]
@@ -535,6 +543,8 @@ func _send_full_state(pid: int) -> void:
 		_send(pid, "s_program", [key, _students[key]["program"]])
 		if not _students[key]["ui"].is_empty():
 			_send(pid, "s_ui", [key, _students[key]["ui"]])
+	if not _room.get("rts", {}).is_empty():
+		_rts_send_start(pid, -1)
 	for mid in _matches:
 		var m: Dictionary = _matches[mid]
 		if m["sim"] != null:
@@ -969,12 +979,329 @@ func _process_room(delta: float, steps: int) -> void:
 					var snap: Dictionary = m["sim"].snapshot()
 					for pid in _audience(m):
 						_send(pid, "s_snap", [id, snap])
+	_rts_process(steps)
 	# lobby
 	_room["cool"] -= delta
 	if _room["dirty"] and _room["cool"] <= 0.0:
 		_room["dirty"] = false
 		_room["cool"] = 0.15
 		_broadcast_lobby()
+
+
+# ================================================================ RTS en classe
+# Le serveur fait tourner la partie (RtsSim). Chaque eleve est un joueur : il envoie ses ordres
+# et ses programmes ; il recoit seulement ce que son joueur voit (brouillard de guerre).
+
+const RTS_CMDS := ["move", "formation", "attack", "attack_pos", "patrol", "follow", "guard", "defend", "explore",
+	"retreat", "stop", "stance", "gather", "deposit", "help_build", "repair", "garrison", "unload", "build", "wall",
+	"produce", "cancel", "research", "upgrade", "gate", "rally", "unload_here", "prog_pause", "release", "group", "resign"]
+
+
+## (maitre) Cree la partie RTS de la classe. cfg : students, teams (solo | groups), size, biome, seed,
+## ais, ai_level, start (0..2), pop_max, time_limit, control.
+@rpc("any_peer", "call_remote", "reliable")
+func m_rts_create(cfg: Dictionary) -> void:
+	var pid := _sender()
+	if not _is_master(pid):
+		return
+	var keys: Array = []
+	for k in cfg.get("students", []):
+		if _students.has(k) and _students[k]["online"]:
+			keys.append(k)
+	if keys.is_empty():
+		_send(pid, "s_error", ["Choisis au moins un élève connecté."])
+		return
+	var players: Array = []
+	var kmap := {}
+	var team_of_group := {}
+	var ctrl := "libre" if str(cfg.get("control", "libre")) == "libre" else "programmes"
+	for k in keys:
+		var team := players.size()
+		if str(cfg.get("teams", "solo")) == "groups" and _students[k]["group"] != "":
+			var g: String = _students[k]["group"]
+			if not team_of_group.has(g):
+				team_of_group[g] = 100 + team_of_group.size()
+			team = team_of_group[g]
+		kmap[k] = players.size()
+		players.append({"name": _students[k]["name"], "team": team, "control": ctrl})
+	var lvl := str(cfg.get("ai_level", "moyen"))
+	for i in clampi(int(cfg.get("ais", 0)), 0, 4):
+		players.append({"name": "Ordinateur %d" % (i + 1), "team": 200 + i, "ai": lvl})
+	if players.size() > 8:
+		_send(pid, "s_error", ["8 joueurs au maximum dans une partie de stratégie (fais des équipes)."])
+		return
+	var seed_v := int(cfg.get("seed", 0))
+	if seed_v <= 0:
+		seed_v = randi_range(1, 99999)
+	var size_name := str(cfg.get("size", "moyenne"))
+	if players.size() > 4 and size_name == "petite":
+		size_name = "moyenne"
+	var m := RtsMapGen.generate(seed_v, size_name, str(cfg.get("biome", "plaine")), players.size())
+	var start: Dictionary = [{"bois": 100, "nourriture": 0, "pierre": 0, "metal": 0},
+		{"bois": 200, "nourriture": 100, "pierre": 50, "metal": 0},
+		{"bois": 500, "nourriture": 500, "pierre": 300, "metal": 300}][clampi(int(cfg.get("start", 1)), 0, 2)]
+	var sim := RtsSim.new()
+	sim.setup({"map": m, "players": players, "start": start, "pop_max": clampi(int(cfg.get("pop_max", 200)), 10, 300),
+		"victory": "batiments", "time_limit": clampf(float(cfg.get("time_limit", 0)), 0.0, 7200.0)})
+	_room["rts"] = {"sim": sim, "keys": kmap, "acc": 0.0, "tick": 0, "watch": {}, "log_sent": {}, "prog_ver": {},
+		"prog_sent": {}, "fog_t": {}, "follow": {}, "ended_sent": false}
+	for p in _rts_audience():
+		_rts_send_start(p, _rts_pid_of_peer(p))
+	_room["dirty"] = true
+
+
+## (maitre) pause | resume | speed (arg) | stop | follow (arg = joueur, -1 = tout voir)
+@rpc("any_peer", "call_remote", "reliable")
+func m_rts_ctl(op: String, arg: float) -> void:
+	var pid := _sender()
+	if not _is_master(pid):
+		return
+	var rg: Dictionary = _room.get("rts", {})
+	if rg.is_empty():
+		return
+	var sim: RtsSim = rg["sim"]
+	match op:
+		"pause": sim.paused = true
+		"resume": sim.paused = false
+		"speed": sim.speed = clampf(arg, 0.25, 4.0)
+		"follow":
+			rg["follow"][pid] = int(arg)
+			rg["prog_sent"].erase(pid)
+			rg["log_sent"].erase(pid)
+			rg["fog_t"][pid] = 0
+		"stop":
+			for p in _rts_audience():
+				_send(p, "s_rts_end", [])
+			_room["rts"] = {}
+			_room["dirty"] = true
+
+
+func _rts_audience() -> Array:
+	var out := _master_peers()
+	var rg: Dictionary = _room.get("rts", {})
+	for k in rg.get("keys", {}):
+		if _students.has(k) and _students[k]["online"] and not out.has(_students[k]["peer"]):
+			out.append(_students[k]["peer"])
+	return out
+
+
+## Joueur de la partie RTS pour cette connexion (-1 = professeur / spectateur).
+func _rts_pid_of_peer(peer: int) -> int:
+	var rg: Dictionary = _room.get("rts", {})
+	if rg.is_empty() or not _peers.has(peer):
+		return -1
+	if _peers[peer]["role"] == "master":
+		return int(rg["follow"].get(peer, -1))
+	return int(rg["keys"].get(_peers[peer]["key"], -1))
+
+
+func _rts_send_start(peer: int, gpid: int) -> void:
+	var rg: Dictionary = _room.get("rts", {})
+	var sim: RtsSim = rg["sim"]
+	var md := sim.map_data()
+	var st: Dictionary = sim.settings.duplicate()
+	st.erase("map")
+	rg["prog_sent"].erase(peer)
+	rg["log_sent"].erase(peer)
+	rg["fog_t"][peer] = 0
+	_send(peer, "s_rts_start", [{"n": md["n"], "terr": (md["terr"] as PackedByteArray).compress(FileAccess.COMPRESSION_DEFLATE),
+		"biome": md["biome"], "tile": md["tile"], "pid": gpid, "settings": st,
+		"observer": _peers.has(peer) and _peers[peer]["role"] == "master"}])
+
+
+func _rts_process(steps: int) -> void:
+	var rg: Dictionary = _room.get("rts", {})
+	if rg.is_empty():
+		return
+	var sim: RtsSim = rg["sim"]
+	if not sim.paused and not sim.ended:
+		rg["acc"] = float(rg["acc"]) + steps * sim.speed
+		var n := 0
+		while float(rg["acc"]) >= 1.0 and n < 12:
+			sim.step()
+			rg["acc"] = float(rg["acc"]) - 1.0
+			n += 1
+	rg["tick"] = int(rg["tick"]) + steps
+	if steps > 0 and int(rg["tick"]) % 4 < steps:
+		for peer in _rts_audience():
+			_rts_push(peer)
+
+
+## Ce que voit un eleve (ou le professeur) : unites et batiments a chaque fois,
+## ressources, brouillard, console et programmes seulement quand il faut.
+func _rts_push(peer: int) -> void:
+	var rg: Dictionary = _room["rts"]
+	var sim: RtsSim = rg["sim"]
+	var gpid := _rts_pid_of_peer(peer)
+	var v := sim.view(gpid)
+	var es: Array = []
+	var nodes: Array = []
+	for e in v["e"]:
+		if RtsData.kind_of(str(e[1])) == "node":
+			nodes.append(e)
+		else:
+			es.append(e)
+	v["e"] = es
+	var tick := int(rg["tick"])
+	var ft := int(rg["fog_t"].get(peer, 0))
+	if tick >= ft:
+		rg["fog_t"][peer] = tick + 40
+		v["fog"] = sim.fog_of(gpid).compress(FileAccess.COMPRESSION_DEFLATE)
+		v["nodes"] = nodes
+	if gpid >= 0:
+		var p: Dictionary = sim.pl(gpid)
+		if int(rg["log_sent"].get(peer, -1)) != int(p["log_seq"]):
+			rg["log_sent"][peer] = int(p["log_seq"])
+			v["log"] = (p["log"] as Array).slice(-60)
+		var ver := int(rg["prog_ver"].get(gpid, 0))
+		if int(rg["prog_sent"].get(peer, -1)) != ver:
+			rg["prog_sent"][peer] = ver
+			v["progs"] = p["programs"]
+	var w: Dictionary = rg["watch"].get(peer, {})
+	var wsel: Array = w.get("sel", [])
+	if wsel.size() == 1:
+		v["detail"] = sim.detail(gpid, int(wsel[0]))
+	var ctx := str(w.get("ctx", ""))
+	if gpid >= 0 and ctx == "g":
+		v["ctx"] = sim.vm.global_info(gpid)
+	elif gpid >= 0 and ctx.begins_with("e"):
+		var e: RtsSim.Ent = sim.ents.get(int(ctx.substr(1)))
+		if e != null and e.owner == gpid:
+			v["ctx"] = sim.vm.ctx_info(e)
+	_send(peer, "s_rts_view", [v])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rts_cmd(cmd: Dictionary) -> void:
+	var peer := _sender()
+	var st := _student_of(peer)
+	var rg: Dictionary = _room.get("rts", {})
+	if st.is_empty() or rg.is_empty() or not RTS_CMDS.has(str(cmd.get("k", ""))):
+		return
+	var gpid := _rts_pid_of_peer(peer)
+	if gpid < 0:
+		return
+	var err: String = rg["sim"].command(gpid, cmd)
+	if err != "":
+		_send(peer, "s_rts_msg", [err])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rts_prog(scope: String, key: String, prog: Array) -> void:
+	var peer := _sender()
+	var st := _student_of(peer)
+	var rg: Dictionary = _room.get("rts", {})
+	if st.is_empty() or rg.is_empty() or _room["locked"] or not scope in ["global", "family", "group", "ent"]:
+		return
+	var gpid := _rts_pid_of_peer(peer)
+	if gpid < 0 or BlockDefs.count_blocks(prog) > 5000:
+		return
+	rg["sim"].vm.set_program(gpid, scope, key.substr(0, 24), prog)
+	rg["prog_ver"][gpid] = int(rg["prog_ver"].get(gpid, 0)) + 1
+
+
+## Debogage de ses programmes : pause | resume | step (key : contexte, "" = tous).
+@rpc("any_peer", "call_remote", "reliable")
+func c_rts_debug(op: String, key: String) -> void:
+	var peer := _sender()
+	var st := _student_of(peer)
+	var rg: Dictionary = _room.get("rts", {})
+	if st.is_empty() or rg.is_empty():
+		return
+	var gpid := _rts_pid_of_peer(peer)
+	if gpid < 0:
+		return
+	var dbg: Dictionary = rg["sim"].pl(gpid)["debug"]
+	match op:
+		"pause":
+			dbg["paused"] = true
+			dbg["key"] = ""
+			dbg["step"] = 0
+		"resume":
+			dbg["paused"] = false
+			dbg["key"] = ""
+			dbg["step"] = 0
+		"step":
+			dbg["paused"] = true
+			dbg["key"] = key.substr(0, 16)
+			dbg["step"] = mini(int(dbg.get("step", 0)) + 1, 20)
+
+
+## Ce que l'eleve regarde (selection, contexte des variables) : le serveur lui envoie les details.
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func c_rts_watch(sel: Array, ctx: String) -> void:
+	var peer := _sender()
+	var rg: Dictionary = _room.get("rts", {})
+	if rg.is_empty() or not _peers.has(peer):
+		return
+	_use_room(_peers[peer].get("room", ""))
+	rg = _room.get("rts", {})
+	if rg.is_empty():
+		return
+	rg["watch"][peer] = {"sel": sel.slice(0, 1), "ctx": ctx.substr(0, 16)}
+
+
+# ---------------------------------------------------------------- RTS : cote client
+
+@rpc("authority", "call_remote", "reliable")
+func s_rts_start(info: Dictionary) -> void:
+	if not _from_server():
+		return
+	info["terr"] = (info["terr"] as PackedByteArray).decompress(int(info["n"]) * int(info["n"]), FileAccess.COMPRESSION_DEFLATE)
+	rts = {"info": info, "view": {}, "nodes": [], "fog": PackedByteArray(), "fog_new": false, "log": [], "detail": {},
+		"ctx": {}, "progs": {}, "msgs": []}
+	rts_started.emit()
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func s_rts_view(v: Dictionary) -> void:
+	if not _from_server() or rts.is_empty():
+		return
+	var n := int(rts["info"]["n"])
+	if v.has("fog"):
+		rts["fog"] = (v["fog"] as PackedByteArray).decompress(n * n, FileAccess.COMPRESSION_DEFLATE)
+		rts["fog_new"] = true
+		v.erase("fog")
+	if v.has("nodes"):
+		rts["nodes"] = v["nodes"]
+	if v.has("log"):
+		rts["log"] = v["log"]
+	if v.has("progs"):
+		rts["progs"] = v["progs"]
+	rts["detail"] = v.get("detail", {})
+	rts["ctx"] = v.get("ctx", {})
+	v["e"] = (v["e"] as Array) + (rts["nodes"] as Array)
+	rts["view"] = v
+	rts_updated.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rts_msg(msg: String) -> void:
+	if _from_server() and not rts.is_empty():
+		(rts["msgs"] as Array).append(msg)
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rts_end() -> void:
+	if _from_server():
+		rts = {}
+		rts_ended.emit()
+
+
+func rts_cmd(cmd: Dictionary) -> void:
+	_to_server("c_rts_cmd", [cmd])
+
+
+func rts_prog(scope: String, key: String, prog: Array) -> void:
+	_to_server("c_rts_prog", [scope, key, prog])
+
+
+func rts_debug(op: String, key: String) -> void:
+	_to_server("c_rts_debug", [op, key])
+
+
+func rts_watch(sel: Array, ctx: String) -> void:
+	_to_server("c_rts_watch", [sel, ctx])
 
 
 func _broadcast_lobby() -> void:
@@ -988,7 +1315,8 @@ func _broadcast_lobby() -> void:
 		ms[id] = {"kind": m["kind"], "phase": m["phase"], "prep": m["prep"], "map": m["map"],
 			"title": m["title"], "parts": m["parts"], "teams": m["teams"], "team_names": m["team_names"],
 			"owner": m["owner"], "live": m["live"], "fmt": m["fmt"]}
-	var data := {"students": st, "groups": _groups.duplicate(true), "matches": ms, "locked": _room["locked"]}
+	var data := {"students": st, "groups": _groups.duplicate(true), "matches": ms, "locked": _room["locked"],
+		"rts": not _room.get("rts", {}).is_empty()}
 	for pid in _peers:
 		var p: Dictionary = _peers[pid]
 		if p.get("room", "") == _room_code and (p["role"] == "student" or p["role"] == "master"):

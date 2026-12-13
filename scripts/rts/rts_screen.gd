@@ -13,6 +13,11 @@ const LVL_COL := {"info": "eef1f5", "ok": "8be9a8", "warn": "ffd166", "error": "
 
 var sim: RtsSim = null
 var pid := 0
+var remote := false            # partie de la classe : la simulation tourne sur le serveur (Net.rts)
+var observer := false          # professeur : regarde sans donner d'ordres
+var _watch_sig := ""
+var _remote_btns: Array = []   # boutons caches en partie de classe (sauver, vitesse...)
+var follow_opt: OptionButton
 var _acc := 0.0
 var _ui_t := 0.0
 var _fog_t := 0.0
@@ -296,7 +301,7 @@ func _start_game(s: RtsSim, p: int) -> void:
 
 
 func _goal_text() -> String:
-	var st: Dictionary = sim.settings
+	var st: Dictionary = _g_settings()
 	match str(st.get("victory", "batiments")):
 		"ressource":
 			var a: Array = st.get("victory_arg", ["bois", 100])
@@ -311,6 +316,173 @@ func _goal_text() -> String:
 	if float(st.get("time_limit", 0)) > 0:
 		return "But : meilleur score en %s" % UiTheme.fmt_time(float(st["time_limit"]))
 	return "But : détruire les bâtiments ennemis"
+
+
+# ================================================================ acces a la partie (locale ou serveur)
+
+func _on() -> bool:
+	return sim != null or remote
+
+
+## Partie de la classe : la simulation est sur le serveur.
+func start_remote() -> void:
+	var inf: Dictionary = Net.rts.get("info", {})
+	if inf.is_empty():
+		return
+	remote = true
+	sim = null
+	observer = bool(inf.get("observer", false))
+	pid = int(inf.get("pid", -1))
+	_mission = {}
+	_ended_shown = false
+	sel = []
+	_mode = ""
+	setup_root.visible = false
+	game_root.visible = true
+	end_panel.visible = false
+	prog_root.visible = false
+	for b in _remote_btns:
+		(b as Control).visible = false
+	pause_btn.visible = observer
+	speed_btn.visible = observer
+	follow_opt.visible = observer
+	view.my_pid = pid
+	editor.set_read_only(observer)
+	view.set_map({"n": inf["n"], "terr": inf["terr"], "biome": inf["biome"], "tile": inf["tile"]})
+	mini.refresh_terrain()
+	Net.rts["fog_new"] = true
+	_refresh(true)
+	goal_label.text = _goal_text()
+	_set_sel([])
+	_center_home()
+
+
+func _center_home() -> void:
+	for e in _vd.get("e", []):
+		if (int(e[2]) == pid or pid < 0) and str(e[1]) == "hotel_de_ville":
+			view.center_on(Vector2(float(e[3]), float(e[4])))
+			return
+
+
+func _g_settings() -> Dictionary:
+	if remote:
+		return Net.rts.get("info", {}).get("settings", {})
+	return sim.settings
+
+
+func _g_cmd(cmd: Dictionary) -> String:
+	if observer:
+		return "Tu regardes la partie : seuls les élèves donnent des ordres."
+	if remote:
+		Net.rts_cmd(cmd)
+		return ""
+	return sim.command(pid, cmd)
+
+
+func _g_detail(id: int) -> Dictionary:
+	if remote:
+		var d: Dictionary = Net.rts.get("detail", {})
+		return d if int(d.get("id", -1)) == id else {}
+	return sim.detail(pid, id)
+
+
+func _g_prog(scope: String, key: String) -> Array:
+	if remote:
+		var pr: Dictionary = Net.rts.get("progs", {})
+		var v: Variant = pr.get(scope, [] if scope == "global" else {})
+		if scope == "global":
+			return v if v is Array else []
+		return (v as Dictionary).get(key, []) if v is Dictionary else []
+	return sim.vm.get_program(pid, scope, key)
+
+
+func _g_set_prog(scope: String, key: String, prog: Array) -> void:
+	if observer:
+		return
+	if remote:
+		Net.rts_prog(scope, key, prog)
+		# copie locale en attendant la confirmation du serveur
+		var pr: Dictionary = Net.rts.get("progs", {})
+		if scope == "global":
+			pr["global"] = prog
+		else:
+			if not pr.has(scope):
+				pr[scope] = {}
+			pr[scope][key] = prog
+		Net.rts["progs"] = pr
+		return
+	sim.vm.set_program(pid, scope, key, prog)
+
+
+func _g_log() -> Array:
+	if remote:
+		return Net.rts.get("log", [])
+	return sim.pl(pid).get("log", []) if sim != null and pid >= 0 else []
+
+
+func _g_debug() -> Dictionary:
+	if not remote and sim != null and pid >= 0:
+		return sim.pl(pid)["debug"]
+	return _vd.get("me", {}).get("debug", {"paused": false})
+
+
+func _team(p: int) -> int:
+	for x in _vd.get("pl", []):
+		if int(x[0]) == p:
+			return int(x[3])
+	return -1
+
+
+func _enemies(a: int, b: int) -> bool:
+	return a >= 0 and b >= 0 and a != b and _team(a) != _team(b)
+
+
+## Peut-on poser ce batiment ici ? (calcul local, le serveur verifie de nouveau)
+func _can_place(bt: String, tc: Vector2i) -> String:
+	if not remote:
+		return sim.can_place(pid, bt, tc)
+	var sz := int(RtsData.building(bt)["size"])
+	var fog: PackedByteArray = Net.rts.get("fog", PackedByteArray())
+	var occupied := {}
+	for e in _vd.get("e", []):
+		var k := RtsData.kind_of(str(e[1]))
+		if k == "building":
+			var bs := int(RtsData.building(str(e[1]))["size"])
+			var c0 := Vector2i(int(float(e[3]) / view.tile) - bs / 2, int(float(e[4]) / view.tile) - bs / 2)
+			if bs % 2 == 0:
+				c0 = Vector2i(roundi(float(e[3]) / view.tile) - bs / 2, roundi(float(e[4]) / view.tile) - bs / 2)
+			for y in bs:
+				for x in bs:
+					occupied[c0 + Vector2i(x, y)] = true
+		elif k == "node":
+			occupied[Vector2i(int(float(e[3]) / view.tile), int(float(e[4]) / view.tile))] = true
+	for y in sz:
+		for x in sz:
+			var c := tc + Vector2i(x, y)
+			if c.x < 0 or c.y < 0 or c.x >= view.n or c.y >= view.n or view.terr[c.y * view.n + c.x] != 0 or occupied.has(c):
+				return "On ne peut pas construire ici."
+			if fog.size() == view.n * view.n and fog[c.y * view.n + c.x] == 0:
+				return "Cet endroit n'est pas encore exploré."
+	return ""
+
+
+## Ce batiment est-il disponible (decouvertes et ressources) ?
+func _can_build(bt: String) -> String:
+	var d := RtsData.building(bt)
+	var techs: Array = _vd.get("me", {}).get("techs", [])
+	for t in d.get("req", []):
+		if not techs.has(t):
+			return "Il faut d'abord découvrir : %s." % RtsData.label(str(t))
+	return _check_cost(d["levels"][0]["cost"] if d.has("levels") else d["cost"])
+
+
+func _missing_for(tc: String) -> String:
+	var techs: Array = _vd.get("me", {}).get("techs", [])
+	var miss: PackedStringArray = []
+	for t in RtsData.tech(tc).get("req", []):
+		if not techs.has(t):
+			miss.append(RtsData.label(str(t)))
+	return ", ".join(miss)
 
 
 # ================================================================ interface de jeu
@@ -354,7 +526,15 @@ func _build_game() -> void:
 	h.add_child(speed_btn)
 	var bp := UiTheme.button("Programmes (P)", _toggle_programs, UiTheme.ACCENT)
 	h.add_child(bp)
-	h.add_child(UiTheme.button("Sauver", _save_game, UiTheme.PANEL_LIGHT))
+	follow_opt = OptionButton.new()
+	follow_opt.focus_mode = Control.FOCUS_NONE
+	follow_opt.tooltip_text = "Regarder la partie comme un joueur (brouillard, programmes, console)"
+	follow_opt.visible = false
+	follow_opt.item_selected.connect(_on_follow)
+	h.add_child(follow_opt)
+	var bsave := UiTheme.button("Sauver", _save_game, UiTheme.PANEL_LIGHT)
+	h.add_child(bsave)
+	_remote_btns.append(bsave)
 	h.add_child(UiTheme.button("Abandonner", _resign, UiTheme.BAD.darkened(0.4)))
 	h.add_child(UiTheme.button("Quitter", _quit_game, UiTheme.BAD.darkened(0.3)))
 	# carte
@@ -466,7 +646,30 @@ func _build_game() -> void:
 	_build_programs()
 
 
+func _on_follow(i: int) -> void:
+	var p := i - 1
+	Net.master_cmd("m_rts_ctl", ["follow", float(p)])
+	pid = p
+	view.my_pid = p
+	_set_sel([])
+	Net.rts["fog_new"] = true
+
+
+func _fill_follow() -> void:
+	if follow_opt.item_count == (_vd.get("pl", []) as Array).size() + 1:
+		return
+	follow_opt.clear()
+	follow_opt.add_item("Tout voir")
+	for p in _vd.get("pl", []):
+		follow_opt.add_item("Voir comme %s" % str(p[1]))
+	follow_opt.select(pid + 1)
+
+
 func _back_to_setup() -> void:
+	if remote:
+		remote = false
+		quit_requested.emit()
+		return
 	sim = null
 	game_root.visible = false
 	setup_root.visible = true
@@ -494,9 +697,12 @@ func _toast(msg: String, dur: float = 3.0) -> void:
 # ================================================================ boucle
 
 func _process(delta: float) -> void:
-	if sim == null:
+	if not _on():
 		return
-	if not sim.ended and not sim.paused:
+	if remote and Net.rts.is_empty():
+		_remote_over()
+		return
+	if sim != null and not sim.ended and not sim.paused:
 		_acc += delta * sim.speed
 		var steps := 0
 		while _acc >= RtsSim.DT and steps < 8:
@@ -514,12 +720,31 @@ func _process(delta: float) -> void:
 
 
 func _refresh(force: bool) -> void:
-	_vd = sim.view(pid)
-	view.set_view(_vd)
-	_fog_t -= 0.1
-	if force or _fog_t <= 0.0:
-		_fog_t = 0.3
-		view.set_fog(sim.fog_of(pid))
+	if remote:
+		_vd = Net.rts.get("view", {})
+		if _vd.is_empty():
+			return
+		view.set_view(_vd)
+		if Net.rts.get("fog_new", false):
+			Net.rts["fog_new"] = false
+			view.set_fog(Net.rts["fog"])
+		for m in Net.rts.get("msgs", []):
+			_toast(str(m))
+		Net.rts["msgs"] = []
+		var ctx := ""
+		if prog_root.visible:
+			ctx = _ctx_key()
+		var wsig := "%s|%s" % [str(sel.slice(0, 1)), ctx]
+		if wsig != _watch_sig or Engine.get_process_frames() % 60 == 0:
+			_watch_sig = wsig
+			Net.rts_watch(sel.slice(0, 1), ctx)
+	else:
+		_vd = sim.view(pid)
+		view.set_view(_vd)
+		_fog_t -= 0.1
+		if force or _fog_t <= 0.0:
+			_fog_t = 0.3
+			view.set_fog(sim.fog_of(pid))
 	mini.queue_redraw()
 	var me: Dictionary = _vd.get("me", {})
 	var st: Dictionary = me.get("stock", {})
@@ -527,8 +752,8 @@ func _refresh(force: bool) -> void:
 		res_labels[r].text = str(int(st.get(r, 0)))
 	pop_label.text = "Pop %d/%d" % [int(me.get("pop", 0)), mini_cap(me)]
 	time_label.text = UiTheme.fmt_time(float(_vd.get("t", 0)))
-	pause_btn.text = "Reprendre" if sim.paused else "Pause"
-	speed_btn.text = "Vitesse ×%s" % RtsSim.fmt(sim.speed)
+	pause_btn.text = "Reprendre" if bool(_vd.get("paused", false)) else "Pause"
+	speed_btn.text = "Vitesse ×%s" % RtsSim.fmt(_vd.get("speed", 1.0))
 	# la selection ne garde que ce qui existe encore
 	var alive := {}
 	for e in _vd.get("e", []):
@@ -536,6 +761,8 @@ func _refresh(force: bool) -> void:
 	var keep := sel.filter(func(id: int) -> bool: return alive.has(id))
 	if keep.size() != sel.size():
 		_set_sel(keep)
+	if observer:
+		_fill_follow()
 	_update_info()
 	_update_checks()
 	_update_feed()
@@ -544,7 +771,7 @@ func _refresh(force: bool) -> void:
 	if bool(_vd.get("ended", false)) and not _ended_shown:
 		_ended_shown = true
 		var win := int(_vd.get("win", -1))
-		end_title.text = "Victoire !" if win == sim.team_of(pid) else ("Égalité" if win < 0 else "Défaite…")
+		end_title.text = ("Partie terminée" if pid < 0 else ("Victoire !" if win == _team(pid) else ("Égalité" if win < 0 else "Défaite…")))
 		end_panel.visible = true
 
 
@@ -553,21 +780,31 @@ func mini_cap(me: Dictionary) -> int:
 
 
 func _toggle_pause() -> void:
-	if sim != null:
+	if remote:
+		Net.master_cmd("m_rts_ctl", ["resume" if bool(_vd.get("paused", false)) else "pause", 0.0])
+	elif sim != null:
 		sim.paused = not sim.paused
 
 
 func _cycle_speed() -> void:
-	if sim == null:
-		return
 	var sp := [1.0, 2.0, 4.0, 0.5]
-	var i := sp.find(sim.speed)
-	sim.speed = sp[(i + 1) % sp.size()]
+	var i := sp.find(float(_vd.get("speed", 1.0)))
+	var nxt: float = sp[(i + 1) % sp.size()]
+	if remote:
+		Net.master_cmd("m_rts_ctl", ["speed", nxt])
+	elif sim != null:
+		sim.speed = nxt
 
 
 func _resign() -> void:
-	if sim != null and not sim.ended:
-		sim.command(pid, {"k": "resign"})
+	if _on() and not bool(_vd.get("ended", false)) and not observer:
+		_g_cmd({"k": "resign"})
+
+
+func _remote_over() -> void:
+	remote = false
+	_toast("La partie de la classe est terminée.")
+	quit_requested.emit()
 
 
 # ================================================================ selection
@@ -646,7 +883,7 @@ func _on_rect(r: Rect2, shift: bool) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if sim == null or not game_root.visible or not (event is InputEventKey) or not event.pressed:
+	if not _on() or not game_root.visible or not (event is InputEventKey) or not event.pressed:
 		return
 	var k := event as InputEventKey
 	if k.keycode >= KEY_1 and k.keycode <= KEY_9:
@@ -703,7 +940,7 @@ func _on_right(w: Vector2, shift: bool) -> void:
 		_cancel_mode()
 		return
 	var mine := _my_sel()
-	if mine.is_empty() or sim == null:
+	if mine.is_empty() or not _on():
 		return
 	if not _free_control():
 		_toast("Mode « programmes seulement » : ce sont tes programmes qui donnent les ordres.")
@@ -744,7 +981,7 @@ func _on_right(w: Vector2, shift: bool) -> void:
 		if not rest.is_empty():
 			_order({"k": "move", "ids": rest, "x": w.x, "y": w.y})
 		return
-	if owner >= 0 and owner != pid and sim.enemies(pid, owner):
+	if owner >= 0 and owner != pid and _enemies(pid, owner):
 		_order({"k": "attack", "ids": units, "target": tid})
 		return
 	if owner == pid and kind == "building":
@@ -785,9 +1022,9 @@ func _order(cmd: Dictionary) -> void:
 
 
 func _send(cmd: Dictionary) -> void:
-	if sim == null:
+	if not _on():
 		return
-	var err := sim.command(pid, cmd)
+	var err := _g_cmd(cmd)
 	if err != "":
 		_toast(err)
 	_ui_t = 0.0
@@ -843,7 +1080,7 @@ func _update_ghost() -> void:
 				cells.append(c)
 		view.ghost = {"bt": bt, "tc": tc, "ok": ok, "cells": cells}
 	else:
-		view.ghost = {"bt": bt, "tc": tc, "ok": sim.can_place(pid, bt, tc) == ""}
+		view.ghost = {"bt": bt, "tc": tc, "ok": _can_place(bt, tc) == ""}
 	view.queue_redraw()
 
 
@@ -894,7 +1131,7 @@ func _rebuild_actions() -> void:
 		c.queue_free()
 	_act_checks.clear()
 	var mine := _my_sel()
-	if mine.is_empty() or sim == null:
+	if mine.is_empty() or not _on():
 		return
 	var rows: Array = []
 	var types := {}
@@ -982,7 +1219,7 @@ func _rebuild_actions() -> void:
 	if any_prog:
 		_act("Suspendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": true}))
 	else:
-		var d0: Dictionary = sim.detail(pid, int(mine[0]))
+		var d0: Dictionary = _g_detail(int(mine[0]))
 		if d0.get("prog_off", false):
 			_act("Reprendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": false}))
 	_act("Créer un groupe…", _ask_group, "Un groupe peut avoir son propre programme")
@@ -1001,7 +1238,7 @@ func _check_unit(ut: String) -> String:
 
 
 func _check_tech(tc: String) -> String:
-	var miss := sim.missing_for(pid, tc)
+	var miss := _missing_for(tc)
 	if miss != "":
 		return "Il faut d'abord découvrir : %s" % miss
 	return _check_cost(RtsData.tech(tc)["cost"])
@@ -1037,7 +1274,7 @@ func _open_build_menu(walls: bool) -> void:
 			continue
 		var d := RtsData.building(bt)
 		var cost: Dictionary = d["levels"][0]["cost"] if d.has("levels") else d["cost"]
-		var err := sim.can_build(pid, bt)
+		var err := _can_build(bt)
 		var b := UiTheme.button("%s\n%s" % [RtsData.label(bt), RtsData.cost_text(cost)], func() -> void:
 			build_pop.hide()
 			_set_mode("wall" if walls else "build", {"bt": bt},
@@ -1073,7 +1310,7 @@ func _ask_group() -> void:
 # ================================================================ informations
 
 func _update_info() -> void:
-	if sim == null:
+	if not _on():
 		return
 	if sel.is_empty():
 		var me: Dictionary = _vd.get("me", {})
@@ -1097,7 +1334,7 @@ func _update_info() -> void:
 			parts.append("%d × %s" % [count[t], RtsData.label(t)])
 		info.text = "[b]%d sélectionnés[/b]\n%s" % [sel.size(), "\n".join(parts)]
 		return
-	var d := sim.detail(pid, int(sel[0]))
+	var d := _g_detail(int(sel[0]))
 	if d.is_empty():
 		info.text = ""
 		return
@@ -1157,7 +1394,7 @@ func _scope_label(s: String) -> String:
 
 
 func _log_lines() -> Array:
-	return sim.pl(pid).get("log", []) if sim != null else []
+	return _g_log()
 
 
 func _update_feed() -> void:
@@ -1325,7 +1562,7 @@ func _build_programs() -> void:
 
 
 func _toggle_programs() -> void:
-	if sim == null:
+	if not _on():
 		return
 	if prog_root.visible:
 		_apply_program()
@@ -1369,7 +1606,7 @@ func _fill_scopes(keep: int) -> void:
 	var found := 0
 	for i in _scopes.size():
 		var s: Array = _scopes[i]
-		var has := not sim.vm.get_program(pid, str(s[0]), str(s[1])).is_empty()
+		var has := not _g_prog(str(s[0]), str(s[1])).is_empty()
 		scope_opt.add_item(str(s[2]) + ("  ✓" if has else ""))
 		if s[0] == cur[0] and s[1] == cur[1]:
 			found = i
@@ -1391,16 +1628,16 @@ func _select_scope(i: int) -> void:
 
 func _load_scope() -> void:
 	var s: Array = _scopes[_scope_i]
-	var prog := sim.vm.get_program(pid, str(s[0]), str(s[1]))
+	var prog := _g_prog(str(s[0]), str(s[1]))
 	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
 	_con_sig = ""
 
 
 func _apply_program() -> void:
-	if sim == null or _scopes.is_empty() or _scope_i >= _scopes.size():
+	if not _on() or observer or _scopes.is_empty() or _scope_i >= _scopes.size():
 		return
 	var s: Array = _scopes[_scope_i]
-	var before := JSON.stringify(sim.vm.get_program(pid, str(s[0]), str(s[1])))
+	var before := JSON.stringify(_g_prog(str(s[0]), str(s[1])))
 	var now := BlockDefs.sanitize(editor.program)
 	if JSON.stringify(now) == before:
 		return
@@ -1410,39 +1647,62 @@ func _apply_program() -> void:
 			nb += BlockDefs.count_blocks(st.get("c", []))
 	if before == "[]" and nb == 0:
 		return
-	sim.vm.set_program(pid, str(s[0]), str(s[1]), now)
+	_g_set_prog(str(s[0]), str(s[1]), now)
 	_toast("Programme appliqué : %s" % str(s[2]), 2.0)
 
 
 func _dbg_toggle() -> void:
+	if observer:
+		return
+	var paused := bool(_g_debug().get("paused", false))
+	if remote:
+		Net.rts_debug("resume" if paused else "pause", "")
+		_vd.get("me", {}).get("debug", {})["paused"] = not paused
+		return
 	var dbg: Dictionary = sim.pl(pid)["debug"]
-	dbg["paused"] = not bool(dbg["paused"])
+	dbg["paused"] = not paused
 	dbg["key"] = ""
 	dbg["step"] = 0
 
 
+func _ctx_key() -> String:
+	var s: Array = _scopes[_scope_i] if _scope_i < _scopes.size() else ["global", ""]
+	if s[0] == "global":
+		return "g"
+	if s[0] == "ent":
+		return "e%s" % str(s[1])
+	if sel.size() == 1:
+		return "e%d" % int(sel[0])
+	return ""
+
+
 func _dbg_step() -> void:
+	if observer:
+		return
+	var ck := _ctx_key()
+	var key := "g%d" % pid if ck == "g" else ck
+	if remote:
+		Net.rts_debug("step", key)
+		return
 	var dbg: Dictionary = sim.pl(pid)["debug"]
 	dbg["paused"] = true
 	dbg["step"] = int(dbg.get("step", 0)) + 1
-	var s: Array = _scopes[_scope_i] if _scope_i < _scopes.size() else ["global", ""]
-	if s[0] == "global":
-		dbg["key"] = "g%d" % pid
-	elif s[0] == "ent":
-		dbg["key"] = "e%s" % str(s[1])
-	elif sel.size() == 1:
-		dbg["key"] = "e%d" % int(sel[0])
+	dbg["key"] = key
 
 
 ## Variables, blocs en cours, console.
 func _update_debug() -> void:
-	var dbg: Dictionary = sim.pl(pid)["debug"]
-	dbg_pause.text = "Reprendre les programmes" if dbg["paused"] else "Pause des programmes"
-	dbg_label.text = "⏸ Programmes en pause" if dbg["paused"] else "▶ Programmes en marche"
+	var dbg := _g_debug()
+	dbg_pause.text = "Reprendre les programmes" if dbg.get("paused", false) else "Pause des programmes"
+	dbg_label.text = "⏸ Programmes en pause" if dbg.get("paused", false) else "▶ Programmes en marche"
 	var s: Array = _scopes[_scope_i] if _scope_i < _scopes.size() else ["global", ""]
 	var inf := {}
 	var who := ""
-	if s[0] == "global":
+	if remote:
+		inf = Net.rts.get("ctx", {})
+		var ck := _ctx_key()
+		who = "programme global" if ck == "g" else ("n°%s" % ck.substr(1) if ck != "" else "")
+	elif s[0] == "global":
 		inf = sim.vm.global_info(pid)
 		who = "programme global"
 	elif sel.size() == 1:

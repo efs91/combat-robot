@@ -59,6 +59,11 @@ var watch_ids: Array = []
 var score_text: RichTextLabel
 
 var _t := 0.0
+# strategie (RTS)
+var rts_students: GridContainer
+var rts_checks := {}
+var rts_opts := {}
+var rts_status: Label
 
 
 func _ready() -> void:
@@ -97,6 +102,7 @@ func _ready() -> void:
 	_build_groups_tab()
 	_build_matches_tab()
 	_build_arena_tab()
+	_build_rts_tab()
 	Net.lobby_changed.connect(_on_lobby)
 	Net.sim_started.connect(_on_sim_event)
 	Net.sim_ended.connect(_on_sim_event)
@@ -724,6 +730,121 @@ func _on_lobby() -> void:
 	_refresh_match_form()
 	_refresh_matches()
 	_refresh_watch()
+	_refresh_rts()
+
+
+# ================================================================ strategie (RTS)
+
+func _build_rts_tab() -> void:
+	var page := UiTheme.hbox(12)
+	page.name = "Stratégie"
+	tabs.add_child(page)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size.x = 620
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(sc)
+	var form := UiTheme.vbox(8)
+	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(form)
+	form.add_child(UiTheme.label("Partie de stratégie pour la classe", 17, UiTheme.WARN))
+	var opts := {
+		"teams": [["solo", "Chacun pour soi"], ["groups", "Par équipes (onglet Équipes)"]],
+		"size": [["petite", "Petite carte"], ["moyenne", "Carte moyenne"], ["grande", "Grande carte"]],
+		"biome": [],
+		"ais": [[0, "Aucun ordinateur"], [1, "1 ordinateur"], [2, "2 ordinateurs"]],
+		"ai_level": [["facile", "Ordinateur facile"], ["moyen", "Ordinateur moyen"], ["difficile", "Ordinateur difficile"]],
+		"start": [[0, "Peu de ressources"], [1, "Ressources normales"], [2, "Beaucoup de ressources"]],
+		"pop_max": [[50, "50 habitants max"], [100, "100 habitants max"], [200, "200 habitants max"]],
+		"time_limit": [[0, "Sans limite de temps"], [900, "15 minutes (meilleur score)"], [1800, "30 minutes (meilleur score)"]],
+		"control": [["libre", "Souris et programmes"], ["programmes", "Programmes seulement"]],
+	}
+	for b in RtsData.biomes():
+		opts["biome"].append([b, str(RtsData.biomes()[b].get("label", b)).capitalize()])
+	var titles := {"teams": "Équipes", "size": "Carte", "biome": "Paysage", "ais": "Ordinateurs", "ai_level": "Niveau",
+		"start": "Départ", "pop_max": "Population", "time_limit": "Durée", "control": "Commandes"}
+	for k in opts:
+		var o := _opt(opts[k])
+		o.set_meta("vals", opts[k])
+		if k in ["size", "start", "pop_max"]:
+			o.select(1 if k != "pop_max" else 2)
+		rts_opts[k] = o
+		_row(form, titles[k], o)
+	var pr := UiTheme.hbox(6)
+	form.add_child(pr)
+	pr.add_child(UiTheme.label("Joueurs"))
+	pr.add_child(UiTheme.button("Tous", func() -> void:
+		for c in rts_checks.values():
+			(c as CheckBox).button_pressed = true))
+	pr.add_child(UiTheme.button("Aucun", func() -> void:
+		for c in rts_checks.values():
+			(c as CheckBox).button_pressed = false))
+	rts_students = GridContainer.new()
+	rts_students.columns = 3
+	form.add_child(rts_students)
+	form.add_child(UiTheme.button("Lancer la partie de stratégie", _rts_create, UiTheme.GOOD))
+	form.add_child(UiTheme.label("Chaque élève dirige une civilisation avec la souris et ses programmes.\nLe serveur fait tourner la partie : chacun ne voit que ce que ses unités voient.", 13, UiTheme.TEXT_DIM))
+	var right := UiTheme.vbox(8)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(right)
+	right.add_child(UiTheme.label("Partie en cours", 17, UiTheme.WARN))
+	rts_status = UiTheme.label("Aucune partie.", 15, UiTheme.TEXT_DIM)
+	rts_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(rts_status)
+	var rb := UiTheme.hbox(6)
+	right.add_child(rb)
+	rb.add_child(UiTheme.button("Regarder", _rts_watch, UiTheme.ACCENT))
+	rb.add_child(UiTheme.button("Pause", func() -> void: Net.master_cmd("m_rts_ctl", ["pause", 0.0])))
+	rb.add_child(UiTheme.button("Reprendre", func() -> void: Net.master_cmd("m_rts_ctl", ["resume", 0.0])))
+	rb.add_child(UiTheme.button("Arrêter la partie", func() -> void: Net.master_cmd("m_rts_ctl", ["stop", 0.0]), UiTheme.BAD.darkened(0.2)))
+	right.add_child(UiTheme.label("« Regarder » : tu vois toute la carte, ou une civilisation au choix\n(avec ses programmes et sa console).", 13, UiTheme.TEXT_DIM))
+
+
+func _refresh_rts() -> void:
+	if rts_students == null:
+		return
+	var keys := _sorted_keys()
+	var online: Array = keys.filter(func(k: String) -> bool: return bool(Net.lobby["students"][k]["online"]))
+	if online != rts_checks.keys():
+		var old := {}
+		for k in rts_checks:
+			old[k] = (rts_checks[k] as CheckBox).button_pressed
+		for c in rts_students.get_children():
+			c.queue_free()
+		rts_checks = {}
+		for k in online:
+			var cb := CheckBox.new()
+			cb.text = str(Net.lobby["students"][k]["name"])
+			cb.button_pressed = old.get(k, true)
+			cb.focus_mode = Control.FOCUS_NONE
+			rts_students.add_child(cb)
+			rts_checks[k] = cb
+	rts_status.text = "Une partie est en cours." if Net.lobby.get("rts", false) else "Aucune partie."
+
+
+func _rts_val(k: String) -> Variant:
+	var o: OptionButton = rts_opts[k]
+	return (o.get_meta("vals") as Array)[o.selected][0]
+
+
+func _rts_create() -> void:
+	var studs: Array = []
+	for k in rts_checks:
+		if (rts_checks[k] as CheckBox).button_pressed:
+			studs.append(k)
+	var cfg := {"students": studs}
+	for k in rts_opts:
+		cfg[k] = _rts_val(k)
+	Net.master_cmd("m_rts_create", [cfg])
+
+
+func _rts_watch() -> void:
+	if Net.rts.is_empty():
+		_on_error("Aucune partie de stratégie en cours.")
+		return
+	var scr := RtsScreen.new()
+	scr.quit_requested.connect(scr.queue_free)
+	add_child(scr)
+	scr.start_remote.call_deferred()
 
 
 func _process(delta: float) -> void:
