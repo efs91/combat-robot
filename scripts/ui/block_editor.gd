@@ -1166,18 +1166,6 @@ func set_program(p: Array) -> void:
 	_hist_reset()
 
 
-## Remplace tout le programme, mais on peut revenir en arriere (Ctrl+Z).
-func replace_program(p: Array) -> void:
-	_hist_push()
-	program = p if BlockDefs.is_stacks(p) else BlockDefs.sanitize(p)
-	set_level(BlockDefs.level_of(program))
-	_last_vars = _my_vars() + _my_lists()
-	_fill_palette()
-	_render()
-	_hist_push()
-	program_changed.emit()
-
-
 func set_read_only(ro: bool) -> void:
 	if ro == read_only:
 		return

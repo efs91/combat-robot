@@ -1832,9 +1832,6 @@ func _build_programs() -> void:
 	h.add_child(scope_opt)
 	h.add_child(UiTheme.button("Appliquer", _apply_program, UiTheme.GOOD))
 	h.add_child(UiTheme.button("Bibliothèque…", _open_library, UiTheme.PANEL_LIGHT))
-	var bex := UiTheme.button("Exemple de l'IA", _show_ai_example, UiTheme.PANEL_LIGHT)
-	bex.tooltip_text = "Ouvre le programme de l'ordinateur dans une fenêtre, pour t'en inspirer (ton programme ne change pas)"
-	h.add_child(bex)
 	h.add_child(UiTheme.button("Fermer", _toggle_programs, UiTheme.BAD.darkened(0.3)))
 	var dh := UiTheme.hbox(6)
 	v.add_child(dh)
@@ -1887,26 +1884,6 @@ func _build_programs() -> void:
 	cp.add_child(console)
 	prog_root.visible = false
 	_build_library()
-
-
-## Fenetre a part, en lecture seule : le programme de l'ordinateur, pour s'en inspirer.
-func _show_ai_example() -> void:
-	var dlg := AcceptDialog.new()
-	dlg.title = "Exemple : programme de l'ordinateur (niveau moyen) — lecture seule"
-	dlg.ok_button_text = "Fermer"
-	var room := get_viewport_rect().size
-	dlg.size = Vector2i(int(room.x * 0.85), int(room.y * 0.85))
-	var ed := BlockEditor.new()
-	ed.custom_minimum_size = Vector2(room.x * 0.85 - 40.0, room.y * 0.85 - 110.0)
-	dlg.add_child(ed)
-	add_child(dlg)
-	ed.set_mode("rts")
-	ed.set_read_only(true)
-	ed.set_program(RtsAI.program("moyen"))
-	dlg.confirmed.connect(dlg.queue_free)
-	dlg.canceled.connect(dlg.queue_free)
-	dlg.close_requested.connect(dlg.queue_free)
-	dlg.popup_centered()
 
 
 func _toggle_programs() -> void:
