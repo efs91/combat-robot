@@ -158,12 +158,18 @@ func _fill_palette() -> void:
 			nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			nb.disabled = read_only
 			palette_box.add_child(nb)
-			var vl := UiTheme.label("Mes variables : " + ", ".join(BlockDefs.user_vars(program)) +
-				"\nDu robot : " + ", ".join(BlockDefs.BUILTIN_VARS.filter(func(n: String) -> bool:
-					return BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode))), 12, Color("c9cfd8"))
-			vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			vl.custom_minimum_size.x = 220
-			palette_box.add_child(vl)
+			palette_box.add_child(UiTheme.label("Mes variables", 13, Color("c9cfd8")))
+			palette_box.add_child(_var_chips(BlockDefs.user_vars(program)))
+			var robot_vars: Array = []
+			for n in BlockDefs.BUILTIN_VARS:
+				if BlockDefs.value_ok(BlockDefs.VAR_MODES, n, mode):
+					robot_vars.append(n)
+			palette_box.add_child(UiTheme.label("Variables du robot", 13, Color("c9cfd8")))
+			palette_box.add_child(_var_chips(robot_vars))
+			var tip := UiTheme.label("Glisse une variable dans une case blanche d'un bloc.", 12, Color("8a93a3"))
+			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tip.custom_minimum_size.x = 220
+			palette_box.add_child(tip)
 		for entry in _palette_entries(cid):
 			var b := BlockDefs.make(entry[0], entry[1])
 			var w := _build_block(b, false, 0, [])
@@ -326,6 +332,12 @@ func _build_field(p: Dictionary, key: String, interactive: bool) -> Control:
 	le.text_changed.connect(func(t: String) -> void:
 		p[key] = t
 		program_changed.emit())
+	# deposer une pastille de variable dans la case
+	le.set_drag_forwarding(Callable(), func(_at: Vector2, data: Variant) -> bool:
+		return not read_only and data is Dictionary and data.has("var"), func(_at: Vector2, data: Variant) -> void:
+		le.text = str(data["var"])
+		p[key] = le.text
+		program_changed.emit())
 	return le
 
 
@@ -345,11 +357,49 @@ func _var_option(p: Dictionary, key: String, with_builtin: bool) -> OptionButton
 		p[key] = names[i]
 		program_changed.emit())
 	o.add_theme_color_override("font_color", Color.WHITE)
+	o.set_drag_forwarding(Callable(), func(_at: Vector2, data: Variant) -> bool:
+		return not read_only and data is Dictionary and names.has(data.get("var", "")), func(_at: Vector2, data: Variant) -> void:
+		p[key] = str(data["var"])
+		o.select(names.find(p[key]))
+		program_changed.emit())
 	var st := UiTheme.box(Color("ff7a1a"), 10, 3)
 	st.content_margin_left = 8
 	for sn in ["normal", "hover", "pressed", "disabled"]:
 		o.add_theme_stylebox_override(sn, st)
 	return o
+
+
+## Pastilles de variables (comme Scratch) : on peut les glisser dans une case de nombre.
+func _var_chips(names: Array) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 4)
+	flow.add_theme_constant_override("v_separation", 4)
+	flow.custom_minimum_size.x = 220
+	for n in names:
+		flow.add_child(_var_chip(str(n)))
+	return flow
+
+
+func _var_chip(n: String) -> PanelContainer:
+	var chip := PanelContainer.new()
+	var st := UiTheme.box(Color("ff7a1a"), 12, 3)
+	st.content_margin_left = 10
+	st.content_margin_right = 10
+	chip.add_theme_stylebox_override("panel", st)
+	var l := Label.new()
+	l.text = n
+	l.add_theme_color_override("font_color", Color.WHITE)
+	l.add_theme_font_size_override("font_size", 13)
+	chip.add_child(l)
+	chip.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	chip.set_drag_forwarding(func(_at: Vector2) -> Variant:
+		if read_only:
+			return null
+		var pv := _var_chip(n)
+		pv.modulate.a = 0.85
+		chip.set_drag_preview(pv)
+		return {"var": n}, Callable(), Callable())
+	return chip
 
 
 ## Bouton "Créer une variable" : demande un nom, l'ajoute au programme.
