@@ -2208,7 +2208,7 @@ func _dbg_step() -> void:
 func _update_debug() -> void:
 	var dbg := _g_debug()
 	dbg_pause.text = "Reprendre les programmes" if dbg.get("paused", false) else "Pause des programmes"
-	dbg_label.text = "⏸ Programmes en pause" if dbg.get("paused", false) else "▶ Programmes en marche"
+	dbg_label.text = "❚❚ Programmes en pause" if dbg.get("paused", false) else "▶ Programmes en marche"
 	var s: Array = _scopes[_scope_i] if _scope_i < _scopes.size() else ["global", ""]
 	var inf := {}
 	var who := ""

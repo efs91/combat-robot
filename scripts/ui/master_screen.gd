@@ -892,7 +892,7 @@ func _refresh_rpg() -> void:
 		return
 	var st: Dictionary = Net.rpg_status.get("settings", {})
 	var rows: Array = Net.rpg_status.get("rows", [])
-	rpg_state.text = ("⏸ Monde en PAUSE" if st.get("paused", false) else "▶ Le monde tourne") + " · %d Gloupon(s) connecté(s)" % rows.size()
+	rpg_state.text = ("❚❚ Monde en PAUSE" if st.get("paused", false) else "▶ Le monde tourne") + " · %d Gloupon(s) connecté(s)" % rows.size()
 	# reglages actuels dans les listes
 	var m: Dictionary = st.get("mult", {})
 	for k in ["xp", "sp", "or", "butin"]:

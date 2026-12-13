@@ -2,6 +2,7 @@ extends Node
 ## Sons et musique (autoload "Sfx").
 ##  Sfx.play("hit")            : effet sonore (res://assets/sfx/hit.ogg), hauteur un peu variee
 ##  Sfx.music("music_rts")     : musique en boucle ("" = silence)
+##  Sfx.music("music_x", 2.0)  : idem, avec un fondu enchaine de 2 s
 ## Chaque bouton du jeu fait un petit clic automatiquement.
 ## Reglages (son / musique) gardes dans user://son.cfg.
 
@@ -13,6 +14,9 @@ var sound_on := true
 var music_on := true
 var _players: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
+var _music_old: AudioStreamPlayer   # musique qui s'efface pendant un fondu
+var _fade: Tween
+const MUSIC_DB := -14.0
 var _music_name := ""
 var _cache := {}
 var _last := {}          # nom -> heure du dernier son (evite les rafales)
@@ -29,8 +33,10 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -14.0
+	_music.volume_db = MUSIC_DB
 	add_child(_music)
+	_music_old = AudioStreamPlayer.new()
+	add_child(_music_old)
 	get_tree().node_added.connect(_on_node_added)
 
 
@@ -76,18 +82,38 @@ func play(name: String, vol: float = 0.0, pitch_var: float = 0.08, gap: float = 
 	best.play()
 
 
-func music(name: String) -> void:
+func music(name: String, fade: float = 0.0) -> void:
 	if name == _music_name and (_music.playing or not music_on):
 		return
 	_music_name = name
-	_music.stop()
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+	_music_old.stop()
+	if fade <= 0.0 or not _music.playing:
+		_music.stop()
 	if name == "" or not music_on or _headless():
+		_music.stop()
 		return
 	var st := _stream(name)
 	if st == null:
+		_music.stop()
 		return
 	if st is AudioStreamOggVorbis:
 		(st as AudioStreamOggVorbis).loop = true
+	if fade > 0.0 and _music.playing:
+		# fondu enchaine : l'ancienne baisse pendant que la nouvelle monte
+		var old := _music
+		_music = _music_old
+		_music_old = old
+		_music.stream = st
+		_music.volume_linear = 0.0
+		_music.play()
+		_fade = create_tween().set_parallel(true)
+		_fade.tween_property(_music, "volume_linear", db_to_linear(MUSIC_DB), fade)
+		_fade.tween_property(_music_old, "volume_linear", 0.0, fade)
+		_fade.chain().tween_callback(_music_old.stop)
+		return
+	_music.volume_db = MUSIC_DB
 	_music.stream = st
 	_music.play()
 
@@ -108,4 +134,5 @@ func set_music(on: bool) -> void:
 		music(nm)
 	else:
 		_music.stop()
+		_music_old.stop()
 		_music_name = nm

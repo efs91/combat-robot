@@ -24,6 +24,8 @@ func _init() -> void:
 	_test_teacher()
 	_test_regions()
 	_test_buttons_regen()
+	_test_jewels()
+	_test_drop_options()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -486,3 +488,54 @@ func _test_buttons_regen() -> void:
 	e.hp = 20.0
 	run(w, 30.0)
 	check(e.hp == 20.0, "la vie ne remonte pas toute seule")
+
+
+func _test_jewels() -> void:
+	print("Bijoux : absorption")
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	c["niveau"] = 95
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	var m := _nearest_mob(w, e, "gloubi")
+	var before := 0.0
+	for i in 200:
+		before += w._hit(m, e, 100.0, 100.0)
+		e.hp = e.hp_max
+	for id in ["collier_10", "boucles_10", "anneau_10"]:
+		w._add_item("p1", {"id": id, "q": 1})
+		w.command("p1", {"k": "use", "i": w.find_item("p1", id)})
+	var st := w.stats_of(e)
+	check(float(st["abs_phys"]) > 15.0 and float(st["abs_mag"]) > 18.0, "absorption des bijoux (%.1f / %.1f)" % [float(st["abs_phys"]), float(st["abs_mag"])])
+	var after := 0.0
+	for i in 200:
+		after += w._hit(m, e, 100.0, 100.0)
+		e.hp = e.hp_max
+	check(after < before * 0.9, "moins de degats recus (%d -> %d)" % [int(before), int(after)])
+
+
+func _test_drop_options() -> void:
+	print("Objets de monstres : options")
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var o := RpgWorld.roll_options(RpgData.item("epee_3"), 3, r)
+	check(o.size() == 3, "3 options pour un objet lunaire (%s)" % str(o))
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	c["niveau"] = 30
+	var e: RpgWorld.Ent = w.ents[w.join(c)]
+	var hp0 := e.hp_max
+	var crit0 := float(w.stats_of(e)["critique"])
+	w._add_item("p1", {"id": "collier_1", "q": 1, "plus": 0, "rar": 2, "opt": {"vie": 50, "critique": 3}})
+	w.command("p1", {"k": "use", "i": w.find_item("p1", "collier_1")})
+	check(e.hp_max >= hp0 + 50.0, "option vie appliquee (%d -> %d)" % [int(hp0), int(e.hp_max)])
+	check(absf(float(w.stats_of(e)["critique"]) - crit0 - 0.03) < 0.001, "option critique appliquee")
+	var m := _nearest_mob(w, e, "piquerat")
+	var found := 0
+	for i in 200:
+		w._loot(m)
+	for x in w.ents.values():
+		if x.kind == "drop" and str(RpgData.item(str(x.item["id"])).get("type", "")) == "arme":
+			check(int(x.item["rar"]) >= 1 and not (x.item.get("opt", {}) as Dictionary).is_empty(), "arme lachee rare avec options")
+			found += 1
+			break
+	check(found > 0, "une arme lachee")

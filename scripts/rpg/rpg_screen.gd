@@ -24,6 +24,8 @@ var _acc := 0.0
 var _ui_t := 0.0
 var _log_since := 0
 var _skip_confirm := false
+var _music_key := ""                # musique du lieu ou je suis
+var _music_at := 0
 var _shop_tab := ""                 # onglet ouvert chez le marchand (type d'arme, d'armure...)
 var _shop_npc := ""
 var _npc := ""                      # PNJ dont la fenetre est ouverte
@@ -336,12 +338,56 @@ func _refresh() -> void:
 	_apply_view(world.view(cid, _log_since))
 
 
+## Musique du lieu : ville, zone de monstres, sinon la region. Fondu quand on change.
+func _update_music() -> void:
+	var r := view.row(view.me_id)
+	if r.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	if now - _music_at < 500:
+		return
+	_music_at = now
+	var key := music_for(Vector2(float(r[3]), float(r[4])) / float(view.tile), _music_key)
+	if key != _music_key:
+		_music_key = key
+		Sfx.music(key, 2.5)
+
+
+## Piste pour une position en cases. cur : piste actuelle (on la garde un peu plus loin, pour ne pas hesiter au bord).
+static func music_for(t: Vector2, cur := "") -> String:
+	var villes := RpgData.section("villes")
+	for vid in villes:
+		var v: Dictionary = villes[vid]
+		var marge := 4.0 if cur == "music_" + str(vid) else 2.0
+		if t.distance_to(Vector2(float(v["x"]), float(v["y"]))) <= float(v["rayon"]) + marge:
+			return _music_or("music_" + str(vid))
+	var best := ""
+	var best_d := 1e9
+	for z in RpgData.rules().get("zones", []):
+		var k := "music_zone_" + str(z["monstre"])
+		var d := t.distance_to(Vector2(float(z["x"]), float(z["y"]))) / float(z["rayon"])
+		if d <= (1.15 if k == cur else 1.0) and d < best_d:
+			best_d = d
+			best = k
+	if best != "":
+		return _music_or(best)
+	for g in RpgData.rules().get("regions", []):
+		if t.x >= float(g["x0"]) and t.x < float(g["x1"]) and t.y >= float(g["y0"]) and t.y < float(g["y1"]):
+			return _music_or("music_region_" + str(g["biome"]))
+	return "music_rts"
+
+
+static func _music_or(k: String) -> String:
+	return k if ResourceLoader.exists("res://assets/sfx/%s.ogg" % k) else "music_rts"
+
+
 func _apply_view(v: Dictionary) -> void:
 	_vd = v
 	if _vd.is_empty():
 		return
 	_me = _vd["c"]
 	view.set_view(_vd)
+	_update_music()
 	_load_sectors()
 	_update_hud()
 	for m in _vd.get("log", []):
@@ -433,7 +479,7 @@ func _build_game() -> void:
 	ah.add_child(UiTheme.button("Refuser", func() -> void:
 		_send({"k": ask_kind + "_refuse"})
 		ask_box.visible = false, UiTheme.BAD.darkened(0.3)))
-	pause_lbl = UiTheme.label("⏸  Le professeur a mis le monde en pause", 26, UiTheme.WARN)
+	pause_lbl = UiTheme.label("❚❚  Le professeur a mis le monde en pause", 26, UiTheme.WARN)
 	pause_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pause_lbl.offset_left = -300
 	pause_lbl.offset_right = 300
@@ -846,7 +892,7 @@ func _update_quick() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0.35), 6, 2, Color(1, 1, 1, 0.15)))
 		b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.1), 6, 2, Color(1, 1, 1, 0.5)))
-		var key := str(i + 1) if i < 9 else "🖱"
+		var key := str(i + 1) if i < 9 else "clic"
 		var tip := "Touche %s" % key if i < 9 else "Clic du milieu de la souris"
 		match str(sl.get("t", "")):
 			"item":
@@ -1176,7 +1222,7 @@ func _fill_skills() -> void:
 		if has:
 			info += "\n✓ Apprise"
 		elif not open:
-			info += "\n🔒 Il faut la maîtrise au niveau %d" % int(d["maitrise"])
+			info += "\n✖ Il faut la maîtrise au niveau %d" % int(d["maitrise"])
 		else:
 			info += "\nApprendre : %d SP (clic)" % int(d["sp"])
 		ib.tooltip_text = info
@@ -1305,6 +1351,7 @@ func _fill_char() -> void:
 		stats_box.add_child(UiTheme.label("%d point(s) à répartir" % pts, 14, UiTheme.WARN))
 	stats_box.add_child(UiTheme.label("Dégâts : %d physiques, %d magiques" % [int(st.get("phys", 0)), int(st.get("mag", 0))], 13, UiTheme.TEXT_DIM))
 	stats_box.add_child(UiTheme.label("Protection : %d physique, %d magique" % [int(st.get("def_phys", 0)), int(st.get("def_mag", 0))], 13, UiTheme.TEXT_DIM))
+	stats_box.add_child(UiTheme.label("Absorption (bijoux) : %.1f %% physique, %.1f %% magique" % [float(st.get("abs_phys", 0)), float(st.get("abs_mag", 0))], 13, UiTheme.TEXT_DIM))
 	stats_box.add_child(UiTheme.label("Portée : %d · coup toutes les %s s" % [int(st.get("portee", 0)), str(st.get("cadence", 0))], 13, UiTheme.TEXT_DIM))
 	for c in inv_grid.get_children():
 		c.queue_free()

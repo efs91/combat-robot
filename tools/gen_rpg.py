@@ -9,7 +9,7 @@ R = {}
 R["progression"] = {
     "niveau_max": 100,
     "xp_base": 80, "xp_exp": 1.9,            # xp pour passer de n a n+1 = base * n^exp
-    "xp_mob_base": 12, "xp_mob_exp": 1.5,    # xp d'un monstre de niveau m
+    "xp_mob_base": 24, "xp_mob_exp": 1.5,    # xp d'un monstre de niveau m
     "sp_div": 6,                             # sp = xp / sp_div
     "points_par_niveau": 3,
     "ecart_malus": 0.1, "ecart_libre": 3,    # -10 % par niveau au-dela de 3 niveaux d'ecart
@@ -42,6 +42,18 @@ R["raretes"] = [
     {"id": "lunaire",   "label": "Lunaire",   "couleur": "#ce93d8", "bonus": 0.5},
     {"id": "solaire",   "label": "Solaire",   "couleur": "#ff8a65", "bonus": 0.8},
 ]
+# options des equipements lâchés par les monstres (comme les « options bleues » de Silkroad).
+# valeur = hasard entre min et max, multiplié par le degré de l'objet (sauf les %).
+R["options"] = {
+    "str":        {"label": "Force",         "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"]},
+    "int":        {"label": "Intelligence",  "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"]},
+    "vie":        {"label": "Vie",           "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"]},
+    "mana":       {"label": "Mana",          "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"]},
+    "degats":     {"label": "Dégâts",        "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["arme"]},
+    "critique":   {"label": "Coup critique", "min": 1,  "max": 4,  "par_degre": False, "pct": True, "pour": ["arme", "bijou"]},
+    "esquive":    {"label": "Esquive",       "min": 1,  "max": 3,  "par_degre": False, "pct": True, "pour": ["armure", "bijou"]},
+    "protection": {"label": "Protection",    "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["armure"]},
+}
 R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1],
                  "recul_a_partir_de": 4, "bonus_par_niveau": 0.08}
 R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3}
@@ -92,9 +104,12 @@ for d in range(1, 11):
     OBJ["bouclier_%d" % d] = {"label": "Bouclier %s" % DEGRE_NOMS[d - 1], "type": "armure", "slot": "secondaire",
         "degre": d, "niveau": nv, "def_phys": round(9 * d ** 1.3, 1), "def_mag": round(4 * d ** 1.3, 1),
         "blocage": True, "prix": prix, "durabilite": 60 + 10 * d}
-    for slot, nom in [("collier", "Collier"), ("boucles", "Boucles d'oreilles"), ("anneau", "Anneau")]:
+    # bijoux (comme Silkroad) : absorption = % des degats recus retires (collier > boucles > anneau)
+    for slot, nom, f in [("collier", "Collier", 1.0), ("boucles", "Boucles d'oreilles", 0.75), ("anneau", "Anneau", 0.6)]:
+        ab = (1.5 + 0.9 * (d - 1)) * f
         OBJ["%s_%d" % (slot, d)] = {"label": "%s %s" % (nom, DEGRE_NOMS[d - 1]), "type": "bijou",
-            "slot": slot, "degre": d, "niveau": nv, "def_mag": round(5 * d ** 1.3, 1), "prix": int(prix * 0.6)}
+            "slot": slot, "degre": d, "niveau": nv, "abs_phys": round(ab * 0.9, 1), "abs_mag": round(ab * 1.1, 1),
+            "prix": int(prix * 0.6)}
     OBJ["elixir_arme_%d" % d] = {"label": "Élixir d'arme (degré %d)" % d, "type": "elixir", "pour": "arme", "degre": d, "prix": 60 * d, "pile": 50}
     OBJ["elixir_armure_%d" % d] = {"label": "Élixir d'armure (degré %d)" % d, "type": "elixir", "pour": "armure", "degre": d, "prix": 50 * d, "pile": 50}
     OBJ["elixir_bijou_%d" % d] = {"label": "Élixir de bijou (degré %d)" % d, "type": "elixir", "pour": "bijou", "degre": d, "prix": 50 * d, "pile": 50}
@@ -400,6 +415,24 @@ for n, tid, reg in [(2, "ville_2", "marais"), (3, "ville_3", "desert"), (4, "vil
     R["quetes"]["q%d_unique" % n] = {"label": "Le défi : %s" % u[1], "type": "principale", "pnj": "v%d_quetes" % n, "niveau": u[2] - 2,
         "apres": prev, "texte": "Bats %s avec ton groupe !" % u[1], "objectif": {"k": "tuer", "monstre": u[0], "n": 1},
         "recompense": {"xp": int(12 * u[2] ** 1.5 * 80), "sp": int(12 * u[2] ** 1.5 * 15), "or": 60 * u[2]}}
+# quetes de Gloupville : une chasse par monstre de la region, des collections, puis le Roi Gloubi
+prev = "q_piquants"
+for j, (mid, objet) in enumerate([("champignard", "chapeau_champi"), ("bourdonnet", "aile_bourdon"), ("loupiot", "croc_loupiot"),
+                                  ("crapouille", "bave_crapouille"), ("souchebou", "ecorce")]):
+    m = R["monstres"][mid]
+    lv = m["niveau"]
+    qid = "q1_" + mid
+    R["quetes"][qid] = {"label": "Chasse : %s" % m["label"].lower(), "type": "secondaire", "pnj": "maitre_quetes", "niveau": max(1, lv - 1),
+        "apres": prev, "texte": "Bats 10 %s." % m["label"].lower(), "objectif": {"k": "tuer", "monstre": mid, "n": 10},
+        "recompense": {"xp": int(12 * lv ** 1.5 * 25), "sp": int(12 * lv ** 1.5 * 4), "or": 15 * lv}}
+    tq = qid + "_collection"
+    R["quetes"][tq] = {"label": "Collection : %s" % OBJ[objet]["label"].lower(), "type": "secondaire", "pnj": "maitre_quetes", "niveau": lv,
+        "apres": qid, "texte": "Rapporte 6 × %s." % OBJ[objet]["label"].lower(), "objectif": {"k": "objet", "objet": objet, "n": 6},
+        "recompense": {"xp": int(12 * lv ** 1.5 * 20), "or": 25 * lv, "objets": [["elixir_arme_1", 2]]}}
+    prev = qid
+R["quetes"]["q1_unique"] = {"label": "Le défi : Roi Gloubi", "type": "principale", "pnj": "maitre_quetes", "niveau": 10,
+    "apres": prev, "texte": "Bats le Roi Gloubi avec ton groupe !", "objectif": {"k": "tuer", "monstre": "roi_gloubi", "n": 1},
+    "recompense": {"xp": int(12 * 12 ** 1.5 * 80), "sp": int(12 * 12 ** 1.5 * 15), "or": 60 * 12}}
 R["quetes"]["q_voyage"] = {"label": "Le grand voyage", "type": "principale", "pnj": "maitre_quetes", "niveau": 10, "apres": "q_gloubis",
     "texte": "Va voir le téléporteur Hop-Hop et voyage jusqu'à Bourg-Moussu (marais, niveaux 12 à 25).",
     "objectif": {"k": "parler", "pnj": "teleporteur_2"}, "recompense": {"xp": 2500, "sp": 400, "or": 400}}

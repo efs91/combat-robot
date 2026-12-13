@@ -184,8 +184,15 @@ func set_view(v: Dictionary) -> void:
 			if age < anim.duration:
 				skill_fx.append(anim)
 		if str(f["txt"]) != "":
-			floating.append([Vector2(float(f["x"]), float(f["y"])), str(f["txt"]), _fx_color(str(f["k"])), 0.0,
-				str(f["k"]) in ["crit", "level"]])
+			# ecarte les textes qui apparaissent au meme endroit (sinon ils se chevauchent)
+			var fp := Vector2(float(f["x"]), float(f["y"]))
+			var n := 0
+			for o in floating:
+				if float(o[3]) < 0.7 and (o[0] as Vector2).distance_to(fp) < 60.0:
+					n += 1
+			fp += Vector2((18.0 if n % 2 == 1 else -18.0) * float(mini(n, 1)), -24.0 * n)
+			var k := str(f["k"])
+			floating.append([fp, str(f["txt"]), _fx_color(k), 0.0, k in ["crit", "level", "xp"], k == "xp"])
 	if fx_seen.size() > 400:
 		for k in fx_seen.keys():
 			if _t - float(fx_seen[k]) > 5.0:
@@ -199,7 +206,7 @@ func _fx_color(k: String) -> Color:
 		"crit": return Color("ffd740")
 		"heal": return Color("69f0ae")
 		"mana": return Color("40c4ff")
-		"xp": return Color("e1bee7")
+		"xp": return Color("b388ff")
 		"level": return Color("ffeb3b")
 		"skill": return Color("ce93d8")
 		"gold": return Color("ffd54f")
@@ -249,7 +256,7 @@ func _process(delta: float) -> void:
 	var i := 0
 	while i < floating.size():
 		floating[i][3] = float(floating[i][3]) + delta
-		if float(floating[i][3]) > 1.3:
+		if float(floating[i][3]) > (2.2 if floating[i].size() > 5 and floating[i][5] else 1.5):
 			floating.remove_at(i)
 		else:
 			i += 1
@@ -348,10 +355,11 @@ func _draw() -> void:
 		_draw_overhead(r)
 	for f in floating:
 		var age := float(f[3])
-		var p := to_screen(f[0]) + Vector2(0, -age * 40.0)
+		var big: bool = f.size() > 5 and f[5]
+		var p := to_screen(f[0]) + Vector2(0, -age * (22.0 if big else 30.0))
 		var col: Color = f[2]
-		col.a = 1.0 - maxf(0.0, age - 0.8) / 0.5
-		var fs := 22 if f[4] else 16
+		col.a = 1.0 - maxf(0.0, age - (1.6 if big else 1.0)) / 0.5
+		var fs := 26 if big else (22 if f[4] else 16)
 		_text_center(p, str(f[1]), fs, col)
 
 

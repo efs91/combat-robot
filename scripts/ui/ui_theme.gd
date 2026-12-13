@@ -19,6 +19,7 @@ static var _theme: Theme = null
 static func get_theme() -> Theme:
 	if _theme != null:
 		return _theme
+	install_fonts()
 	var t := Theme.new()
 	t.default_font_size = 15
 	var btn := _box(PANEL_LIGHT, 6)
@@ -60,6 +61,17 @@ static func get_theme() -> Theme:
 	t.set_color("font_color", "TooltipLabel", TEXT)
 	_theme = t
 	return t
+
+
+## Police de secours pour les symboles (✓ ⚠ ● ▶ ✕ ▲ → …) : dans le navigateur il n'y a pas
+## de polices du systeme, la police par defaut (Open Sans) ne les a pas.
+static func install_fonts() -> void:
+	var f := ThemeDB.fallback_font
+	if f == null or not f.fallbacks.is_empty():
+		return
+	var sym := load("res://assets/fonts/DejaVuSans.ttf") as Font
+	if sym != null:
+		f.fallbacks = [sym]
 
 
 static func _box(color: Color, radius: int, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:

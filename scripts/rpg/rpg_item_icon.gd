@@ -143,10 +143,17 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		lines.append("%s · portée %d%s" % [wk.get("label", ""), int(wk.get("portee", 0)), " · deux mains" if wk.get("deux_mains", false) else ""])
 	if float(d.get("def_phys", 0)) > 0:
 		lines.append("Protection : %s physique, %s magique" % [d["def_phys"], d.get("def_mag", 0)])
+	if float(d.get("abs_phys", 0)) > 0 or float(d.get("abs_mag", 0)) > 0:
+		lines.append("Absorption : %s %% des dégâts physiques, %s %% des magiques" % [d.get("abs_phys", 0), d.get("abs_mag", 0)])
 	if d.has("armure"):
 		lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
 	if d.has("effet") and d.has("valeur"):
 		lines.append("Rend %d %s" % [int(d["valeur"]), "points de vie" if str(d["effet"]) == "vie" else "points de mana"])
+	var opt: Dictionary = it.get("opt", {})
+	var defs := RpgData.section("options")
+	for k in opt:
+		var od: Dictionary = defs.get(k, {})
+		lines.append("★ %s +%d%s" % [od.get("label", k), int(opt[k]), " %" if od.get("pct", false) else ""])
 	if d.has("durabilite"):
 		lines.append("Solidité : %d / %d" % [int(it.get("dur", 0)), int(d["durabilite"])])
 	if sell >= 0:

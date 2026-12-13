@@ -551,6 +551,9 @@ func save_all() -> void:
 
 # ============================================================ caracteristiques
 
+const ABS_MAX := 50.0   # absorption maximale des bijoux (%)
+
+
 func _derive(e: Ent) -> void:
 	var c: Dictionary = chars.get(e.cid, {})
 	var st := RpgData.section("stats")
@@ -567,6 +570,15 @@ func _derive(e: Ent) -> void:
 	var defm := 0.0
 	var spd := float(st.get("vitesse", 110.0))
 	var block := 0.0
+	var absp := 0.0
+	var absm := 0.0
+	var opt := {}   # options des objets lâchés par les monstres
+	for slot in eq:
+		var oo: Dictionary = eq[slot].get("opt", {})
+		for k in oo:
+			opt[k] = float(opt.get(k, 0.0)) + float(oo[k])
+	s += float(opt.get("str", 0.0))
+	it += float(opt.get("int", 0.0))
 	for slot in eq:
 		var o: Dictionary = eq[slot]
 		var d := RpgData.item(str(o["id"]))
@@ -581,21 +593,29 @@ func _derive(e: Ent) -> void:
 			mag = float(d.get("magie", 0)) * bonus
 		defp += float(d.get("def_phys", 0)) * bonus
 		defm += float(d.get("def_mag", 0)) * bonus
+		absp += float(d.get("abs_phys", 0)) * bonus
+		absm += float(d.get("abs_mag", 0)) * bonus
 		if d.has("armure"):
 			spd = minf(spd, float(st.get("vitesse", 110.0)) * float(RpgData.section("armures")[str(d["armure"])]["vitesse"]))
 		if d.get("blocage", false):
 			block = float(st.get("blocage_bouclier", 0.15))
 	e.level = lvl
-	e.hp_max = float(st["vie_base"]) + float(st["vie_niveau"]) * lvl + float(st["vie_str"]) * s
-	e.mp_max = float(st["mana_base"]) + float(st["mana_niveau"]) * lvl + float(st["mana_int"]) * it
+	e.hp_max = float(st["vie_base"]) + float(st["vie_niveau"]) * lvl + float(st["vie_str"]) * s + float(opt.get("vie", 0.0))
+	e.mp_max = float(st["mana_base"]) + float(st["mana_niveau"]) * lvl + float(st["mana_int"]) * it + float(opt.get("mana", 0.0))
+	atk *= 1.0 + float(opt.get("degats", 0.0)) / 100.0
+	mag *= 1.0 + float(opt.get("degats", 0.0)) / 100.0
+	defp *= 1.0 + float(opt.get("protection", 0.0)) / 100.0
+	defm *= 1.0 + float(opt.get("protection", 0.0)) / 100.0
 	e.speed = spd
 	var mast: Dictionary = c.get("maitrises", {})
 	var wtree := str(wd.get("arbre", ""))
 	atk *= 1.0 + 0.01 * int(mast.get(wtree, 0))
 	e.st = {"arme": w_id, "phys": atk * (1.0 + s / 50.0), "mag": mag * (1.0 + it / 50.0),
 		"def_phys": defp + s * 0.3, "def_mag": defm + it * 0.3,
+		"abs_phys": minf(absp, ABS_MAX), "abs_mag": minf(absm, ABS_MAX),
 		"portee": float(wd.get("portee", 40)), "cadence": float(wd.get("cadence", 1.2)),
-		"critique": float(st.get("critique", 0.05)), "esquive": float(st.get("esquive", 0.03)), "blocage": block}
+		"critique": float(st.get("critique", 0.05)) + float(opt.get("critique", 0.0)) / 100.0,
+		"esquive": float(st.get("esquive", 0.03)) + float(opt.get("esquive", 0.0)) / 100.0, "blocage": block}
 	for sid in c.get("competences", {}):
 		var sd := RpgData.skill(str(sid))
 		if str(sd.get("type", "")) == "passif" and e.st.has(str(sd.get("stat", ""))):
@@ -864,7 +884,10 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var lvl_a := float(a.level)
 	var red_p := float(sd["def_phys"]) / (float(sd["def_phys"]) + 40.0 + lvl_a * 8.0)
 	var red_m := float(sd["def_mag"]) / (float(sd["def_mag"]) + 40.0 + lvl_a * 8.0)
-	var dmg := (phys * (1.0 - red_p) + mag * (1.0 - red_m)) * rng.randf_range(0.9, 1.1)
+	# absorption des bijoux (en %), puis protection des armures
+	var abs_p := float(sd.get("abs_phys", 0.0)) / 100.0
+	var abs_m := float(sd.get("abs_mag", 0.0)) / 100.0
+	var dmg := (phys * (1.0 - red_p) * (1.0 - abs_p) + mag * (1.0 - red_m) * (1.0 - abs_m)) * rng.randf_range(0.9, 1.1)
 	var critical_rate := float(sa["critique"])
 	var roll := rng.randf()
 	var crit := roll < critical_rate
@@ -990,13 +1013,15 @@ func _reward(m: Ent, killer: Ent) -> void:
 			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
 			var each := int(round(xp * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()))
 			for o: Ent in mates:
-				_fx(o.pos + Vector2(0, -30), "+%d XP" % each, "xp")
+				_fx(o.pos + Vector2(0, -64), "+%d XP" % each, "xp")
+				log_to(o.cid, "+%d XP (%s, en groupe)" % [each, RpgData.label(m.type)], "ok")
 				gain_xp(o, each, int(round(each / float(p.get("sp_div", 6)) * float(rules_mult["sp"]))))
 				if o != e:
 					_quest_kill(o, m, false)
 		else:
 			var sp := int(round(xp / float(p.get("sp_div", 6)) * float(rules_mult["sp"])))
-			_fx(e.pos + Vector2(0, -30), "+%d XP" % xp, "xp")
+			_fx(e.pos + Vector2(0, -64), "+%d XP" % xp, "xp")
+			log_to(e.cid, "+%d XP (%s)" % [xp, RpgData.label(m.type)], "ok")
 			gain_xp(e, xp, sp)
 		_quest_kill(e, m, e == killer)
 		if vm != null:
@@ -1044,8 +1069,11 @@ func _loot(m: Ent) -> void:
 			var idf := RpgData.item(str(row[0]))
 			if idf.has("durabilite"):
 				it["dur"] = float(idf["durabilite"])
+			if str(idf.get("type", "")) in ["arme", "armure", "bijou"]:
+				# objet de monstre : toujours meilleur que celui du marchand (rareté + options)
 				var r := rng.randf()
-				it["rar"] = 3 if r < 0.01 else (2 if r < 0.05 else (1 if r < 0.2 else 0))
+				it["rar"] = 3 if r < 0.04 else (2 if r < 0.25 else 1)
+				it["opt"] = roll_options(idf, int(it["rar"]), rng)
 			_drop(m.pos, it, best)
 
 
@@ -2105,6 +2133,11 @@ func _needs_target(d: Dictionary) -> bool:
 
 func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 	var why := skill_ready(e, sid)
+	if why != "" and time < float(e.skill_cd.get(sid, 0.0)):
+		# en recharge : pas de bulle au-dessus du personnage (ca encombre le combat)
+		if vm != null:
+			vm.fire(e, "ev_failed", {})
+		return why
 	if why != "":
 		return _err(e, why)
 	var d := RpgData.skill(sid)
@@ -2427,11 +2460,28 @@ func _buy(e: Ent, id: String, n: int) -> String:
 	return ""
 
 
+## Options au hasard pour un équipement de monstre : autant d'options que le niveau de rareté.
+static func roll_options(d: Dictionary, n: int, r: RandomNumberGenerator) -> Dictionary:
+	var defs := RpgData.section("options")
+	var pool: Array = []
+	for k in defs:
+		if (defs[k].get("pour", []) as Array).has(str(d.get("type", ""))):
+			pool.append(k)
+	var out := {}
+	var deg := maxi(1, int(d.get("degre", 1)))
+	for i in mini(n, pool.size()):
+		var k: String = pool.pop_at(r.randi_range(0, pool.size() - 1))
+		var od: Dictionary = defs[k]
+		var v := r.randi_range(int(od["min"]), int(od["max"]))
+		out[k] = v * deg if od.get("par_degre", false) else v
+	return out
+
+
 ## Prix de revente d'un objet (quart du prix, plus la rarete et l'amelioration).
 static func sell_price(it: Dictionary) -> int:
 	var d := RpgData.item(str(it["id"]))
 	var p := float(d.get("prix", 0)) * 0.25 * (1.0 + float(RpgData.rarity(int(it.get("rar", 0))).get("bonus", 0.0)) * 2.0)
-	p *= 1.0 + 0.2 * int(it.get("plus", 0))
+	p *= 1.0 + 0.2 * int(it.get("plus", 0)) + 0.25 * (it.get("opt", {}) as Dictionary).size()
 	return maxi(1, int(p)) if float(d.get("prix", 0)) > 0 else 0
 
 
