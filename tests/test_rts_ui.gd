@@ -78,9 +78,19 @@ func _run() -> void:
 	scr._open_build_menu(false)
 	await frames(2)
 	check(scr.build_grid.get_child_count() > 5, "menu de construction (%d batiments)" % scr.build_grid.get_child_count())
-	scr.build_pop.hide()
+	var house: Button = null
+	for c in scr.build_grid.get_children():
+		if c is Button and c.accessibility_name == RtsData.label("maison"):
+			house = c
+			break
+	check(house != null, "maison proposée dans le menu")
+	if house != null:
+		var pictures := house.find_children("*", "TextureRect", true, false)
+		var tint: Color = scr.view.colors.get(0, Color.WHITE)
+		check(not pictures.is_empty() and pictures[0].texture == RtsArt.texture("buildings", "maison", tint),
+			"le menu réutilise le sprite de la maison")
+		house.pressed.emit()
 	var spot := scr.sim.find_spot(0, "maison", Vector2(float(hall[3]), float(hall[4])))
-	scr._set_mode("build", {"bt": "maison"}, "")
 	await frames(2)
 	check(not scr.view.ghost.is_empty(), "fantome de construction")
 	scr._on_placed((Vector2(spot) + Vector2(1, 1)) * scr.view.tile)
@@ -95,11 +105,17 @@ func _run() -> void:
 	scr._set_sel([int(hall[0])])
 	await frames(2)
 	var prod: Button = null
+	var research := 0
 	for c in scr.actions.get_children():
-		if c is Button and (c as Button).text.begins_with("villageois ("):
+		if c is Button and c.tooltip_text.begins_with("Produire : villageois"):
 			prod = c
+		if c is Button and c.tooltip_text.begins_with("villageois plus rapides"):
+			research += 1
 	check(prod != null, "bouton de production du villageois")
+	check(research == 2, "les deux niveaux de vitesse sont proposés une seule fois")
 	if prod != null:
+		check(prod.text.is_empty() and prod.icon != null and prod.tooltip_text.contains("Coût :"),
+			"production par icône avec coût en infobulle")
 		prod.pressed.emit()
 		await frames(2)
 		check(not scr.sim.ents[int(hall[0])].queue.is_empty(), "villageois en production")

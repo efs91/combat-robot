@@ -1014,7 +1014,7 @@ func m_rts_create(cfg: Dictionary) -> void:
 	var players: Array = []
 	var kmap := {}
 	var team_of_group := {}
-	var ctrl := "libre" if str(cfg.get("control", "libre")) == "libre" else "programmes"
+	var ctrl := "libre" if str(cfg.get("control", "programmes")) == "libre" else "programmes"
 	for k in keys:
 		var team := players.size()
 		if str(cfg.get("teams", "solo")) == "groups" and _students[k]["group"] != "":

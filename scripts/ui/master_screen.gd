@@ -767,6 +767,8 @@ func _build_rts_tab() -> void:
 		o.set_meta("vals", opts[k])
 		if k in ["size", "start", "pop_max"]:
 			o.select(1 if k != "pop_max" else 2)
+		elif k == "control":
+			o.select(1)   # par defaut : programmes seulement
 		rts_opts[k] = o
 		_row(form, titles[k], o)
 	var pr := UiTheme.hbox(6)

@@ -44,6 +44,49 @@ static func building_id(id: String, level: int, progress: float, opened: bool) -
 	return id
 
 
+static func technology_icon(id: String) -> Texture2D:
+	match id:
+		"eco_vitesse", "cheval_vitesse", "voiture_vitesse", "tank_vitesse", "aerodynamique":
+			return texture("commands", "vitesse")
+		"eco_recolte":
+			return texture("commands", "recolte")
+		"eco_transport":
+			return texture("commands", "sac")
+		"eco_construction", "mecanique":
+			return texture("commands", "construction")
+		"armure", "cheval_armure", "voiture_armure", "tank_armure":
+			return texture("commands", "armure")
+		"archerie":
+			return texture("units", "soldat_arc")
+		"chevalerie":
+			return texture("units", "cavalier_epee")
+		"chimie":
+			return texture("projectiles", "bombe")
+		"navigation":
+			return texture("units", "bateau_transport")
+		"motorisation":
+			return texture("units", "voiture_fusil")
+		"aviation":
+			return texture("units", "avion_reco")
+		"epee":
+			return texture("units", "soldat_epee")
+		"fleches":
+			return texture("projectiles", "fleche")
+		"balles":
+			return texture("projectiles", "balle")
+		"missiles":
+			return texture("projectiles", "missile")
+	return texture("buildings", "universite")
+
+
+static func technology_subject(id: String) -> Texture2D:
+	match id.get_slice("_", 0):
+		"cheval": return texture("units", "cavalier_epee")
+		"voiture": return texture("units", "voiture_fusil")
+		"tank": return texture("units", "tank_mixte")
+	return null
+
+
 static func terrain(biome: String, tile_id: String, pixels: int, turns: int = 0) -> Image:
 	var key := "%s/%s/%d/%d" % [biome, tile_id, pixels, turns]
 	if not _tiles.has(key):

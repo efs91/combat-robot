@@ -64,6 +64,10 @@ var goal_label: Label
 var speed_btn: Button
 var pause_btn: Button
 var info: RichTextLabel
+var info_pic: TextureRect
+var queue_box: HFlowContainer
+var _queue_sig := ""
+var _queue_bars: Array = []
 var actions: HFlowContainer
 var feed: RichTextLabel
 var hint: Label
@@ -72,7 +76,10 @@ var end_title: Label
 var dlg_confirm: ConfirmationDialog
 var _pending_cmd := {}
 var build_pop: PopupPanel
+var build_scroll: ScrollContainer
 var build_grid: GridContainer
+const BUILD_TILE := Vector2(158, 120)
+const BUILD_GAP := 6
 
 # programmes
 var prog_root: PanelContainer
@@ -203,7 +210,7 @@ func _build_setup() -> void:
 	setup_rows["pop"] = _row(v, "Population maximum", o_pop)
 	o_vic = _opt(["Détruire tous les bâtiments ennemis", "Meilleur score en 10 minutes", "Meilleur score en 20 minutes"])
 	setup_rows["vic"] = _row(v, "Victoire", o_vic)
-	o_ctrl = _opt(["Libre : souris et programmes", "Programmes seulement"])
+	o_ctrl = _opt(["Libre : souris et programmes", "Programmes seulement"], 1)
 	o_ctrl.tooltip_text = "« Programmes seulement » : la souris sert à regarder et choisir, les ordres viennent des programmes."
 	_row(v, "Commandes", o_ctrl)
 	v.add_child(HSeparator.new())
@@ -596,12 +603,28 @@ func _build_game() -> void:
 	var ip := UiTheme.panel(Color("23262e"), 6)
 	ip.custom_minimum_size.x = 330
 	bh.add_child(ip)
+	var ih := UiTheme.hbox(8)
+	ip.add_child(ih)
+	info_pic = TextureRect.new()
+	info_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	info_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	info_pic.custom_minimum_size = Vector2(64, 64)
+	info_pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	ih.add_child(info_pic)
+	var iv := UiTheme.vbox(4)
+	iv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ih.add_child(iv)
 	info = RichTextLabel.new()
 	info.bbcode_enabled = true
 	info.scroll_active = true
+	info.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	info.add_theme_font_size_override("normal_font_size", 13)
 	info.add_theme_font_size_override("bold_font_size", 15)
-	ip.add_child(info)
+	iv.add_child(info)
+	queue_box = HFlowContainer.new()
+	queue_box.add_theme_constant_override("h_separation", 4)
+	queue_box.add_theme_constant_override("v_separation", 4)
+	iv.add_child(queue_box)
 	var sc := ScrollContainer.new()
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -643,13 +666,20 @@ func _build_game() -> void:
 	add_child(dlg_confirm)
 	# menu de construction
 	build_pop = PopupPanel.new()
+	build_pop.add_theme_stylebox_override("panel", UiTheme.box(Color("1d2230"), 10, 12, Color("3b475c")))
 	add_child(build_pop)
-	var bv := UiTheme.vbox(6)
+	var bv := UiTheme.vbox(10)
 	build_pop.add_child(bv)
 	bv.add_child(UiTheme.label("Que construire ?", 16, UiTheme.WARN))
+	build_scroll = ScrollContainer.new()
+	build_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bv.add_child(build_scroll)
 	build_grid = GridContainer.new()
-	build_grid.columns = 3
-	bv.add_child(build_grid)
+	build_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build_grid.add_theme_constant_override("h_separation", BUILD_GAP)
+	build_grid.add_theme_constant_override("v_separation", BUILD_GAP)
+	build_scroll.add_child(build_grid)
 	_build_programs()
 
 
@@ -1113,13 +1143,38 @@ func _on_placed(w: Vector2) -> void:
 
 # ================================================================ panneau d'actions
 
-func _act(text: String, cb: Callable, tip: String = "", check: Callable = Callable(), col: Color = UiTheme.PANEL_LIGHT) -> Button:
+func _act(text: String, cb: Callable, tip: String = "", check: Callable = Callable(),
+		col: Color = UiTheme.PANEL_LIGHT, icon: Texture2D = null, level: int = 0) -> Button:
 	var b := UiTheme.button(text, cb, col)
+	if icon != null:
+		b.text = ""
+		b.accessibility_name = text
+		b.custom_minimum_size = Vector2(50, 46)
+		b.icon = icon
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_constant_override("icon_max_width", 32)
+		b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.42))
+		if level > 0:
+			var badge := UiTheme.label(str(level), 11)
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge.add_theme_color_override("font_outline_color", Color("171b25"))
+			badge.add_theme_constant_override("outline_size", 4)
+			b.add_child(badge)
+			badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			badge.offset_left = -12
+			badge.offset_top = 1
+		if tip.is_empty():
+			tip = text
 	b.tooltip_text = tip
 	b.add_theme_font_size_override("font_size", 13)
 	actions.add_child(b)
 	if check.is_valid():
 		_act_checks.append([b, check, tip])
+		var unavailable: String = check.call()
+		if not unavailable.is_empty():
+			b.disabled = true
+			b.tooltip_text += "\n⚠ " + unavailable
 	return b
 
 
@@ -1135,6 +1190,7 @@ func _sel_signature() -> String:
 func _rebuild_actions() -> void:
 	_sel_sig = _sel_signature()
 	for c in actions.get_children():
+		actions.remove_child(c)
 		c.queue_free()
 	_act_checks.clear()
 	var mine := _my_sel()
@@ -1148,15 +1204,20 @@ func _rebuild_actions() -> void:
 		types[str(r[1])] = true
 	var first: Array = rows[0]
 	var t0 := str(first[1])
+	var building_selected := types.size() == 1 and RtsData.kind_of(t0) == "building"
 	var all_units := true
 	for r in rows:
 		if RtsData.kind_of(str(r[1])) != "unit":
 			all_units = false
 	if all_units:
+		var team_u: Color = view.colors.get(pid, Color.WHITE)
 		if types.has("villageois"):
-			_act("Construire…", _open_build_menu.bind(false), "Choisir un bâtiment à construire", Callable(), UiTheme.GOOD.darkened(0.2))
-			_act("Mur / porte…", _open_build_menu.bind(true), "Deux clics : le début et la fin du mur", Callable(), UiTheme.GOOD.darkened(0.35))
-		_act("Stop", func() -> void: _order({"k": "stop", "ids": _my_sel()}))
+			_act("Construire…", _open_build_menu.bind(false), "Construire un bâtiment", Callable(), UiTheme.GOOD.darkened(0.2),
+				_cmd_icon("construction"))
+			_act("Mur / porte…", _open_build_menu.bind(true), "Mur ou porte : deux clics, le début et la fin du mur",
+				Callable(), UiTheme.GOOD.darkened(0.35), RtsArt.texture("buildings", "mur_0", team_u))
+		_act("Stop", func() -> void: _order({"k": "stop", "ids": _my_sel()}), "Stop : arrêter ce qu'il fait",
+			Callable(), UiTheme.PANEL_LIGHT, _cmd_icon("stop"))
 		var military := false
 		var transport := false
 		for r in rows:
@@ -1165,53 +1226,89 @@ func _rebuild_actions() -> void:
 			if int(RtsData.unit(str(r[1])).get("capacity", 0)) > 0:
 				transport = true
 		if military:
-			_act("Attaquer une position", func() -> void: _set_mode("attack_pos", {}, "Clique sur la position à attaquer."))
-			_act("Patrouiller", func() -> void: _set_mode("patrol", {}, "Clique sur le bout de la patrouille."))
-		_act("Explorer", func() -> void: _order({"k": "explore", "ids": _my_sel()}))
-		_act("Retraite", func() -> void: _order({"k": "retreat", "ids": _my_sel()}), "Revenir à la base")
+			_act("Attaquer une position", func() -> void: _set_mode("attack_pos", {}, "Clique sur la position à attaquer."),
+				"", Callable(), UiTheme.PANEL_LIGHT, _cmd_icon("attaque"))
+			_act("Patrouiller", func() -> void: _set_mode("patrol", {}, "Clique sur le bout de la patrouille."),
+				"", Callable(), UiTheme.PANEL_LIGHT, _cmd_icon("patrouille"))
+		_act("Explorer", func() -> void: _order({"k": "explore", "ids": _my_sel()}), "Explorer la carte",
+			Callable(), UiTheme.PANEL_LIGHT, _cmd_icon("explorer"))
+		_act("Retraite", func() -> void: _order({"k": "retreat", "ids": _my_sel()}), "Retraite : revenir à la base",
+			Callable(), UiTheme.PANEL_LIGHT, _cmd_icon("retraite"))
 		if transport:
-			_act("Débarquer…", func() -> void: _set_mode("unload", {}, "Clique sur la côte où débarquer."))
+			_act("Débarquer…", func() -> void: _set_mode("unload", {}, "Clique sur la côte où débarquer."),
+				"Débarquer les passagers", Callable(), UiTheme.PANEL_LIGHT, _cmd_icon("sortie"))
 		var st := OptionButton.new()
 		st.focus_mode = Control.FOCUS_NONE
 		st.add_item("Posture…")
 		for c in BlockDefs.CHOICES["st"]:
-			st.add_item(str(c[1]))
+			st.add_icon_item(_cmd_icon(STANCE_ICONS.get(str(c[0]), "armure")), str(c[1]))
+		st.add_theme_constant_override("icon_max_width", 24)
 		st.add_theme_font_size_override("font_size", 13)
 		st.tooltip_text = "Comment réagir face aux ennemis"
 		st.item_selected.connect(func(i: int) -> void:
 			if i > 0:
 				_send({"k": "stance", "ids": _my_sel(), "st": str(BlockDefs.CHOICES["st"][i - 1][0])}))
 		actions.add_child(st)
-	elif types.size() == 1 and RtsData.kind_of(t0) == "building" and (int(first[7]) & 1) == 0:
+	elif building_selected and (int(first[7]) & 1) == 0:
 		var d := RtsData.building(t0)
+		var team: Color = view.colors.get(pid, Color.WHITE)
 		for ut in d.get("produces", []):
 			var ud := RtsData.unit(str(ut))
-			_act("%s (%s)" % [RtsData.label(str(ut)), RtsData.cost_text(ud["cost"])],
+			_act("Produire : %s" % RtsData.label(str(ut)),
 				func() -> void: _send({"k": "produce", "ids": [_my_sel()[0]], "ut": str(ut)}),
 				"Produire : %s\nCoût : %s\nTemps : %d s" % [RtsData.label(str(ut)), RtsData.cost_text(ud["cost"]), int(ud["time"])],
-				_check_unit.bind(str(ut)), UiTheme.ACCENT.darkened(0.35))
+				_check_unit.bind(str(ut)), UiTheme.ACCENT.darkened(0.35), RtsArt.texture("units", str(ut), team))
 		var techs: Array = _vd.get("me", {}).get("techs", [])
+		var listed := {}
 		for tc in d.get("research", []):
-			if techs.has(tc):
+			if techs.has(tc) or listed.has(tc):
 				continue
-			var td := RtsData.tech(str(tc))
-			_act("%s (%s)" % [RtsData.label(str(tc)), RtsData.cost_text(td["cost"])],
-				func() -> void: _send({"k": "research", "ids": [_my_sel()[0]], "tc": str(tc)}),
-				"%s\n%s\nCoût : %s" % [RtsData.label(str(tc)), str(td.get("desc", "")), RtsData.cost_text(td["cost"])],
-				_check_tech.bind(str(tc)), Color("7e57c2").darkened(0.3))
+			listed[tc] = true
+			var id := str(tc)
+			var td := RtsData.tech(id)
+			var separator := id.rfind("_")
+			var suffix := id.substr(separator + 1)
+			var level := suffix.to_int() if suffix.is_valid_int() else 0
+			var family := id.left(separator) if level > 0 else id
+			var button := _act(RtsData.label(id), func() -> void: _send({"k": "research", "ids": [_my_sel()[0]], "tc": id}),
+				"%s\n%s\nCoût : %s" % [RtsData.label(id), str(td.get("desc", "")), RtsData.cost_text(td["cost"])],
+				_check_tech.bind(id), Color("7e57c2").darkened(0.3), RtsArt.technology_icon(family), level)
+			var subject := RtsArt.technology_subject(family)
+			if subject != null:
+				var picture := TextureRect.new()
+				picture.texture = subject
+				picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				button.add_child(picture)
+				picture.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+				picture.offset_left = 2
+				picture.offset_top = -19
+				picture.offset_right = 21
+				picture.offset_bottom = 0
 		if d.has("levels") and int(first[8]) + 1 < (d["levels"] as Array).size():
-			var nl: Dictionary = d["levels"][int(first[8]) + 1]
-			_act("Améliorer : %s (%s)" % [str(nl.get("label", "")), RtsData.cost_text(nl["cost"])],
-				func() -> void: _send({"k": "upgrade", "ids": _my_sel()}), "Passer au niveau suivant", Callable(), UiTheme.WARN.darkened(0.4))
+			var next_level := int(first[8]) + 1
+			var nl: Dictionary = d["levels"][next_level]
+			var upgrade := "Améliorer : %s" % str(nl.get("label", ""))
+			_act(upgrade, func() -> void: _send({"k": "upgrade", "ids": _my_sel()}),
+				"%s\nCoût : %s" % [upgrade, RtsData.cost_text(nl["cost"])], Callable(), UiTheme.WARN.darkened(0.4),
+				RtsArt.texture("buildings", RtsArt.building_id(t0, next_level, 1.0, false), team), next_level + 1)
 		if d.has("gate"):
-			_act("Ouvrir / fermer", func() -> void:
+			var closed := (int(first[7]) & 2) == 0
+			_act("Ouvrir la porte" if closed else "Fermer la porte", func() -> void:
 				var r := view.row(_my_sel()[0])
-				_send({"k": "gate", "ids": _my_sel(), "open": (int(r[7]) & 2) == 0}))
+				_send({"k": "gate", "ids": _my_sel(), "open": (int(r[7]) & 2) == 0}),
+				"", Callable(), UiTheme.PANEL_LIGHT,
+				RtsArt.texture("buildings", RtsArt.building_id(t0, int(first[8]), 1.0, closed), team))
 		if not d.get("produces", []).is_empty():
-			_act("Annuler la dernière", func() -> void: _send({"k": "cancel", "ids": [_my_sel()[0]]}), "Rend les ressources")
-			_act("Point de ralliement", func() -> void: _set_mode("rally", {}, "Clique où les nouvelles unités iront."))
+			_act("Annuler la dernière production", func() -> void: _send({"k": "cancel", "ids": [_my_sel()[0]]}),
+				"Annuler la dernière production\nRend les ressources.", Callable(), UiTheme.PANEL_LIGHT,
+				RtsArt.texture("commands", "annuler"))
+			_act("Point de ralliement", func() -> void: _set_mode("rally", {}, "Clique où les nouvelles unités iront."),
+				"Point de ralliement des nouvelles unités", Callable(), UiTheme.PANEL_LIGHT, RtsArt.texture("commands", "ralliement"))
 		if int(d.get("garrison", 0)) > 0 and int(first[12]) > 0:
-			_act("Faire sortir (%d)" % int(first[12]), func() -> void: _send({"k": "unload_here", "ids": _my_sel()}))
+			_act("Faire sortir les unités (%d)" % int(first[12]), func() -> void: _send({"k": "unload_here", "ids": _my_sel()}),
+				"", Callable(), UiTheme.PANEL_LIGHT, RtsArt.texture("commands", "sortie"))
 	# programmes
 	var any_manual := false
 	var any_prog := false
@@ -1222,15 +1319,57 @@ func _rebuild_actions() -> void:
 			any_prog = true
 	if any_manual:
 		_act("Rendre au programme", func() -> void: _send({"k": "release", "ids": _my_sel()}), "Le programme reprend la main",
-			Callable(), UiTheme.ACCENT.darkened(0.2))
+			Callable(), UiTheme.ACCENT.darkened(0.2), _building_command_icon(building_selected, "reprendre"))
 	if any_prog:
-		_act("Suspendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": true}))
+		_act("Suspendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": true}),
+			"", Callable(), UiTheme.PANEL_LIGHT, _building_command_icon(building_selected, "pause"))
 	else:
 		var d0: Dictionary = _g_detail(int(mine[0]))
 		if d0.get("prog_off", false):
-			_act("Reprendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": false}))
-	_act("Créer un groupe…", _ask_group, "Un groupe peut avoir son propre programme")
-	_act("Programme…", _open_program_for_sel, "Ouvrir le programme de cette famille", Callable(), UiTheme.ACCENT)
+			_act("Reprendre le programme", func() -> void: _send({"k": "prog_pause", "ids": _my_sel(), "on": false}),
+				"", Callable(), UiTheme.PANEL_LIGHT, _building_command_icon(building_selected, "reprendre"))
+	_act("Créer un groupe…", _ask_group, "Créer un groupe avec son propre programme", Callable(), UiTheme.PANEL_LIGHT,
+		_building_command_icon(building_selected, "groupe"))
+	_act("Programme…", _open_program_for_sel, "Ouvrir le programme de cette famille", Callable(), UiTheme.ACCENT,
+		_building_command_icon(building_selected, "programme"))
+
+
+func _building_command_icon(_building_selected: bool, id: String) -> Texture2D:
+	return _cmd_icon(id)
+
+
+const STANCE_ICONS := {"agressive": "attaque", "defensive": "armure", "tenir": "tenir", "passive": "passive"}
+
+
+func _cmd_icon(id: String) -> Texture2D:
+	return RtsArt.texture("commands", id)
+
+
+## Image BBCode d'une ressource pour le panneau d'infos.
+func _res_img(r: String) -> String:
+	return "[img=16x16]res://assets/rts/icons/%s.png[/img]" % r if ResourceLoader.exists("res://assets/rts/icons/%s.png" % r) else RtsData.res_label(r)
+
+
+## Coût en images : une icône + un nombre par ressource.
+func _cost_row(cost: Dictionary, dim: bool = false) -> HBoxContainer:
+	var h := UiTheme.hbox(4)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var any := false
+	for r in RtsData.RES:
+		if int(cost.get(r, 0)) <= 0:
+			continue
+		any = true
+		var ic := _stock_icon(str(r), RtsData.res_label(str(r)))
+		ic.custom_minimum_size = Vector2(16, 16)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(ic)
+		var l := UiTheme.label(str(int(cost[r])), 12, UiTheme.TEXT_DIM if dim else UiTheme.TEXT)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(l)
+	if not any:
+		h.add_child(UiTheme.label("gratuit", 12, UiTheme.TEXT_DIM))
+	return h
 
 
 func _check_unit(ut: String) -> String:
@@ -1274,7 +1413,9 @@ func _update_checks() -> void:
 
 func _open_build_menu(walls: bool) -> void:
 	for c in build_grid.get_children():
+		build_grid.remove_child(c)
 		c.queue_free()
+	var team: Color = view.colors.get(pid, Color.WHITE)
 	for bt in RtsData.buildings():
 		var is_wall: bool = bt == "mur" or bt == "porte"
 		if is_wall != walls:
@@ -1282,17 +1423,59 @@ func _open_build_menu(walls: bool) -> void:
 		var d := RtsData.building(bt)
 		var cost: Dictionary = d["levels"][0]["cost"] if d.has("levels") else d["cost"]
 		var err := _can_build(bt)
-		var b := UiTheme.button("%s\n%s" % [RtsData.label(bt), RtsData.cost_text(cost)], func() -> void:
+		var title := RtsData.label(bt)
+		var cost_text := RtsData.cost_text(cost)
+		var b := UiTheme.button("", func() -> void:
 			build_pop.hide()
 			_set_mode("wall" if walls else "build", {"bt": bt},
-				"Clique sur la carte pour poser : %s" % RtsData.label(bt) if not walls else "Clique où le mur commence."),
+				"Clique sur la carte pour poser : %s" % title if not walls else "Clique où le mur commence."),
 			UiTheme.PANEL_LIGHT)
-		b.custom_minimum_size = Vector2(150, 48)
-		b.add_theme_font_size_override("font_size", 13)
+		b.custom_minimum_size = BUILD_TILE
+		b.accessibility_name = title
 		b.disabled = err != ""
-		b.tooltip_text = str(d.get("desc", RtsData.label(bt))) + ("\n⚠ " + err if err != "" else "")
+		b.tooltip_text = "%s\nCoût : %s" % [title, cost_text]
+		if not str(d.get("desc", "")).is_empty():
+			b.tooltip_text += "\n" + str(d["desc"])
+		if b.disabled:
+			b.tooltip_text += "\n⚠ " + err
+		var art := RtsArt.texture("buildings", RtsArt.building_id(bt, 0, 1.0, false), team)
+		_build_card(b, art, title, cost)
 		build_grid.add_child(b)
+	var room := get_viewport_rect().size
+	var columns := clampi(floori((room.x - 56.0) / (BUILD_TILE.x + BUILD_GAP)), 1, 4)
+	build_grid.columns = mini(columns, maxi(1, build_grid.get_child_count()))
+	var rows := ceili(float(build_grid.get_child_count()) / build_grid.columns)
+	var width := build_grid.columns * (BUILD_TILE.x + BUILD_GAP) - BUILD_GAP + 18.0
+	var height := rows * (BUILD_TILE.y + BUILD_GAP) - BUILD_GAP
+	build_scroll.custom_minimum_size = Vector2(width, minf(height, maxf(120.0, room.y - 100.0)))
+	build_scroll.scroll_vertical = 0
+	build_pop.reset_size()
 	build_pop.popup_centered()
+
+
+func _build_card(button: Button, art: Texture2D, title: String, cost: Dictionary) -> void:
+	var content := UiTheme.vbox(2)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(content)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = 7
+	content.offset_right = -7
+	content.offset_top = 6
+	content.offset_bottom = -6
+	if button.disabled:
+		content.modulate.a = 0.53
+	var picture := TextureRect.new()
+	picture.texture = art
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(picture)
+	var name_label := UiTheme.label(title, 14)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(name_label)
+	content.add_child(_cost_row(cost))
 
 
 func _ask_group() -> void:
@@ -1329,6 +1512,8 @@ func _update_info() -> void:
 		txt += "\n[color=#9aa3b2]Clic : choisir · glisser : sélection en rectangle · clic droit : ordre\n"
 		txt += "Molette : zoom · flèches / ZQSD : caméra · Ctrl+1..9 : groupes · H : hôtel de ville · P : programmes[/color]"
 		info.text = txt
+		info_pic.texture = RtsArt.texture("buildings", "hotel_de_ville", view.colors.get(pid, Color.WHITE))
+		_update_queue({})
 		return
 	if sel.size() > 1:
 		var count := {}
@@ -1337,15 +1522,26 @@ func _update_info() -> void:
 			if not r.is_empty():
 				count[str(r[1])] = int(count.get(str(r[1]), 0)) + 1
 		var parts: PackedStringArray = []
+		var first_t := ""
 		for t in count:
-			parts.append("%d × %s" % [count[t], RtsData.label(t)])
+			if first_t == "":
+				first_t = str(t)
+			parts.append("%s %d × %s" % [_kind_img(str(t), 22), count[t], RtsData.label(t)])
 		info.text = "[b]%d sélectionnés[/b]\n%s" % [sel.size(), "\n".join(parts)]
+		info_pic.texture = _kind_tex(first_t)
+		_update_queue({})
 		return
 	var d := _g_detail(int(sel[0]))
 	if d.is_empty():
 		info.text = ""
+		info_pic.texture = null
+		_update_queue({})
 		return
 	var owner := int(d.get("owner", -1))
+	var row0 := view.row(int(sel[0]))
+	info_pic.texture = _kind_tex(str(d.get("type", row0[1] if not row0.is_empty() else "")), int(row0[8]) if row0.size() > 8 else 0,
+		owner)
+	_update_queue(d if owner == pid else {})
 	var txt := "[b]%s[/b] [color=#9aa3b2]n°%d[/color]" % [str(d["label"]).capitalize(), int(d["id"])]
 	if owner >= 0:
 		var pl: Array = _vd.get("pl", [])
@@ -1353,7 +1549,7 @@ func _update_info() -> void:
 			txt += "  [color=#%s]%s[/color]" % [str(pl[owner][2]), str(pl[owner][1])]
 	txt += "\n"
 	if d["kind"] == "node":
-		txt += "Reste : %d %s" % [int(d.get("amount", 0)), RtsData.res_label(str(d.get("res", "")))]
+		txt += "Reste : %d %s" % [int(d.get("amount", 0)), _res_img(str(d.get("res", "")))]
 		info.text = txt
 		return
 	txt += "Vie : %d / %d\n" % [int(d["hp"]), int(d["max"])]
@@ -1363,20 +1559,9 @@ func _update_info() -> void:
 	txt += "Tâche : %s\n" % str(d.get("task", ""))
 	var carry: Array = d.get("carry", ["", 0])
 	if int(carry[1]) > 0:
-		txt += "Porte : %d %s\n" % [int(carry[1]), RtsData.res_label(str(carry[0]))]
+		txt += "Porte : %d %s\n" % [int(carry[1]), _res_img(str(carry[0]))]
 	if d.has("level_label"):
 		txt += "Niveau : %s\n" % str(d["level_label"])
-	var q: Array = d.get("queue", [])
-	if not q.is_empty():
-		var qs: PackedStringArray = []
-		for i in q.size():
-			var it: Dictionary = q[i]
-			qs.append("%s%s" % [RtsData.label(str(it["u"])),
-				" (%d %%)" % int(100.0 * (1.0 - float(it["t"]) / maxf(0.01, float(it["total"])))) if i == 0 else ""])
-		txt += "File : %s\n" % ", ".join(qs)
-	var rs: Dictionary = d.get("research", {})
-	if not rs.is_empty():
-		txt += "Recherche : %d %%\n" % int(100.0 * (1.0 - float(rs["t"]) / maxf(0.01, float(rs["total"]))))
 	var stt: Dictionary = d.get("stats", {})
 	if d["kind"] == "unit":
 		txt += "Armure %s · résistance %s · vitesse %s\n" % [RtsSim.fmt(stt.get("armor", 0)), RtsSim.fmt(stt.get("resist", 0)),
@@ -1389,6 +1574,82 @@ func _update_info() -> void:
 		txt += "[color=#4c97ff]Programme : %s%s[/color]\n" % [_scope_label(scope),
 			" (pris en main)" if d.get("manual", false) else (" (suspendu)" if d.get("prog_off", false) else "")]
 	info.text = txt
+
+
+## Image d'une unite, d'un batiment ou d'une ressource (couleur du joueur).
+func _kind_tex(t: String, level: int = 0, owner: int = -1) -> Texture2D:
+	if t == "":
+		return null
+	var team: Color = view.colors.get(owner if owner >= 0 else pid, Color.WHITE)
+	match RtsData.kind_of(t):
+		"unit": return RtsArt.texture("units", t, team)
+		"building": return RtsArt.texture("buildings", RtsArt.building_id(t, level, 1.0, false), team)
+	return RtsArt.texture("resources", t)
+
+
+func _kind_img(t: String, px: int) -> String:
+	var folder: String = {"unit": "units", "building": "buildings"}.get(RtsData.kind_of(t), "resources")
+	var id := RtsArt.building_id(t, 0, 1.0, false) if folder == "buildings" else t
+	var path := "res://assets/rts/%s/%s.png" % [folder, id]
+	return "[img=%dx%d]%s[/img]" % [px, px, path] if ResourceLoader.exists(path) else ""
+
+
+## File d'attente en images : unites en production et recherche, avec barre d'avancement.
+func _update_queue(d: Dictionary) -> void:
+	var items: Array = []   # [texture, nom, avancement (-1 = en attente)]
+	var rs: Dictionary = d.get("research", {})
+	if not rs.is_empty():
+		var tid := str(rs.get("id", ""))
+		var sep := tid.rfind("_")
+		var suf := tid.substr(sep + 1)
+		var fam := tid.left(sep) if suf.is_valid_int() else tid
+		items.append([RtsArt.technology_icon(fam), "Recherche : " + RtsData.label(tid),
+			1.0 - float(rs["t"]) / maxf(0.01, float(rs["total"]))])
+	var q: Array = d.get("queue", [])
+	for i in q.size():
+		var it: Dictionary = q[i]
+		items.append([RtsArt.texture("units", str(it["u"]), view.colors.get(pid, Color.WHITE)), RtsData.label(str(it["u"])),
+			1.0 - float(it["t"]) / maxf(0.01, float(it["total"])) if i == 0 else -1.0])
+	var sig := ""
+	for it in items:
+		sig += str(it[1]) + ("*" if float(it[2]) >= 0.0 else "") + "|"
+	if sig != _queue_sig:
+		_queue_sig = sig
+		for c in queue_box.get_children():
+			queue_box.remove_child(c)
+			c.queue_free()
+		_queue_bars.clear()
+		for it in items:
+			var cell := PanelContainer.new()
+			cell.add_theme_stylebox_override("panel", UiTheme.box(Color("2f3442"), 6, 2, Color("4a5468")))
+			cell.tooltip_text = str(it[1])
+			var cv := VBoxContainer.new()
+			cv.add_theme_constant_override("separation", 1)
+			cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cell.add_child(cv)
+			var pic := TextureRect.new()
+			pic.texture = it[0]
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic.custom_minimum_size = Vector2(34, 34)
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cv.add_child(pic)
+			var bar := ProgressBar.new()
+			bar.show_percentage = false
+			bar.custom_minimum_size = Vector2(34, 5)
+			bar.max_value = 1.0
+			bar.step = 0.0
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bar.add_theme_stylebox_override("background", UiTheme.box(Color("161922"), 2, 0))
+			bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.GOOD, 2, 0))
+			bar.visible = float(it[2]) >= 0.0
+			if not bar.visible:
+				pic.modulate.a = 0.6
+			cv.add_child(bar)
+			_queue_bars.append(bar)
+			queue_box.add_child(cell)
+	for i in mini(items.size(), _queue_bars.size()):
+		(_queue_bars[i] as ProgressBar).value = maxf(0.0, float(items[i][2]))
 
 
 func _scope_label(s: String) -> String:
