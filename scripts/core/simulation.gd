@@ -490,7 +490,7 @@ func _start_turn(r: Robot, deg: float) -> bool:
 func _num(r: Robot, s) -> float:
 	if s is Dictionary:   # bloc rond : variable ou calcul
 		match str(s.get("t", "")):
-			"item", "len", "list": return _to_num(_val(r, s))
+			"item", "len", "list", "join": return _to_num(_val(r, s))
 			"enemy_shot", "ally_shot": return float(_shooter_index(r, s["t"] == "ally_shot"))
 			"var": return _num(r, s.get("v", ""))
 			"add": return _num(r, s.get("a", "")) + _num(r, s.get("b", ""))
@@ -524,6 +524,8 @@ func _val(r: Robot, v) -> Variant:
 				return arr[i] if i >= 0 and i < arr.size() else ""
 			"len":
 				return float(_list(r, str(v.get("l", ""))).size())
+			"join":   # texte + texte, comme Scratch
+				return (_text(r, v.get("a", "")) + _text(r, v.get("b", ""))).substr(0, 200)
 			"list":
 				var parts: PackedStringArray = []
 				for x in _list(r, str(v.get("l", ""))):

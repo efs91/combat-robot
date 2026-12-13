@@ -288,6 +288,8 @@ func _test_shooter() -> void:
 	check(sim._num(a, {"t": "enemy_shot"}) == 2.0 and sim._num(a, {"t": "ally_shot"}) == 1.0,
 		"n de l'ennemi / de l'allie qui tire (%s, %s)" % [sim._num(a, {"t": "enemy_shot"}), sim._num(a, {"t": "ally_shot"})])
 	check(sim._text(a, {"t": "item", "a": {"t": "enemy_shot"}, "l": "ennemis"}) == "Cleo", "son nom dans la liste ennemis")
+	sim.robots[0].vars["compteur"] = 3.0
+	check(sim._text(a, {"t": "join", "a": "Tué ", "b": {"t": "join", "a": {"t": "var", "v": "compteur"}, "b": " ennemis"}}) == "Tué 3 ennemis", "regrouper")
 	check(sim._cond(a, {"t": "enemy_fires"}) and sim._cond(a, {"t": "ally_fires"}), "un ennemi / un allie tire ?")
 
 

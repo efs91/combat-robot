@@ -85,6 +85,7 @@ const REPORTERS := {
 	"mul": {"cat": "operateurs", "shape": "value", "text": "{a} × {b}", "k": {"a": "num", "b": "num"}},
 	"div": {"cat": "operateurs", "shape": "value", "text": "{a} ÷ {b}", "k": {"a": "num", "b": "num"}},
 	"var": {"cat": "variables", "shape": "value", "text": "{v}", "k": {"v": "v"}},
+	"join": {"cat": "operateurs", "shape": "value", "text": "regrouper {a} et {b}", "k": {"a": "num", "b": "num"}},
 	"enemy_fires": {"cat": "capteurs", "shape": "bool", "text": "un ennemi tire ?", "k": {}},
 	"ally_fires": {"cat": "capteurs", "shape": "bool", "text": "un allié tire ?", "k": {}},
 	"enemy_shot": {"cat": "capteurs", "shape": "value", "text": "n° de l'ennemi qui tire", "k": {}},
@@ -194,6 +195,7 @@ const PALETTE := {
 		["lt", {"b": "50"}], ["gt", {"b": "50"}], ["eq", {"b": "50"}],
 		["and", {}], ["or", {}], ["not", {}],
 		["add", {}], ["sub", {}], ["mul", {}], ["div", {}],
+		["join", {"a": "Bonjour ", "b": "le monde"}],
 	],
 	"controle": [
 		["repeat", {}], ["forever", {}], ["until", {}], ["if", {}], ["if_else", {}],
