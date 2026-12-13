@@ -89,6 +89,13 @@ func _build() -> void:
 	speed_label = UiTheme.label("", 14, UiTheme.TEXT_DIM)
 	h.add_child(speed_label)
 	map_select = OptionButton.new()
+	if mirror_key == "":
+		var bu := UiTheme.button("Annuler", func() -> void: editor.undo(), UiTheme.PANEL_LIGHT)
+		bu.tooltip_text = "Annuler (Ctrl+Z)"
+		h.add_child(bu)
+		var br := UiTheme.button("Rétablir", func() -> void: editor.redo(), UiTheme.PANEL_LIGHT)
+		br.tooltip_text = "Rétablir (Ctrl+Y)"
+		h.add_child(br)
 	map_select.focus_mode = Control.FOCUS_NONE
 	for id in Maps.IDS:
 		map_select.add_item(Maps.display_name(id))

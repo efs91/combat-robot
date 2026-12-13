@@ -104,7 +104,7 @@ Mode **invité** : bouton « Jouer en invité » sur l'écran de connexion. Pas 
 - **Qui tire ?** (Capteurs, combat) : `un ennemi tire ?` / `un allié tire ?` (hexagonaux), `n° de l'ennemi qui tire` / `n° de l'allié qui tire` = numéro dans la liste `ennemis` / `alliés` de celui dont le tir est en vol (le plus récent), 0 sinon.
 - **Console** : `écrire … dans la console`, `dire …`, `dire … pendant (n) secondes` (bulle au-dessus du robot). Une case cochée devant une variable ou une liste l'affiche dans la console.
 
-Le bloc en cours d'exécution est surligné en jaune. Plan de travail : molette = zoom, clic dans le vide + glisser = déplacer ; clic droit sur un bloc = dupliquer. Les séparations palette | code | arène se règlent à la souris.
+Le bloc en cours d'exécution est surligné en jaune. Plan de travail : molette = zoom, clic dans le vide + glisser = déplacer ; clic droit sur un bloc = dupliquer ; Annuler / Rétablir (boutons, Ctrl+Z, Ctrl+Y). Les séparations palette | code | arène se règlent à la souris.
 
 Sur la carte, il y a une ligne tous les 50 pas et une ligne plus foncée tous les 100 pas, avec des graduations sur les bords. Quand on passe la souris sur la carte, on voit la position et la distance en pas depuis son robot.
 

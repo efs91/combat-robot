@@ -29,6 +29,10 @@ var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
 var _widgets := {}            # id -> PanelContainer
 var _last_vars: Array = []
 var _menu_frame := -1
+var _hist: Array = []          # annuler / retablir : etats successifs du programme (JSON)
+var _hist_i := -1
+var _hist_t := 0.0             # les modifications rapprochees (frappe) ne font qu'une etape
+var _restoring := false
 var _split: HSplitContainer
 var _ws_holder: Control
 var _zoom := 1.0
@@ -74,6 +78,78 @@ func _ready() -> void:
 	_line.visible = false
 	_overlay.add_child(_line)
 	_render()
+	program_changed.connect(func() -> void:
+		if not _restoring:
+			_hist_t = 0.4)
+
+
+# ================================================================ annuler / retablir
+
+func _hist_reset() -> void:
+	_hist = [JSON.stringify(program)]
+	_hist_i = 0
+	_hist_t = 0.0
+
+
+func _hist_push() -> void:
+	_hist_t = 0.0
+	var s := JSON.stringify(program)
+	if _hist_i >= 0 and _hist_i < _hist.size() and _hist[_hist_i] == s:
+		return
+	_hist.resize(_hist_i + 1)   # on oublie ce qui avait ete annule
+	_hist.append(s)
+	if _hist.size() > 100:
+		_hist.pop_front()
+	_hist_i = _hist.size() - 1
+
+
+func undo() -> void:
+	if read_only:
+		return
+	if _hist_t > 0.0:
+		_hist_push()
+	if _hist_i <= 0:
+		return
+	_hist_i -= 1
+	_hist_restore()
+
+
+func redo() -> void:
+	if read_only:
+		return
+	if _hist_t > 0.0:
+		_hist_push()
+	if _hist_i >= _hist.size() - 1:
+		return
+	_hist_i += 1
+	_hist_restore()
+
+
+func _hist_restore() -> void:
+	_restoring = true
+	_drag = {}
+	_press = {}
+	program = BlockDefs.sanitize(JSON.parse_string(_hist[_hist_i]))
+	set_level(BlockDefs.level_of(program))
+	_last_vars = BlockDefs.user_vars(program) + BlockDefs.user_lists(program)
+	_fill_palette()
+	_render()
+	program_changed.emit()
+	_restoring = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if read_only or not is_visible_in_tree() or not (event is InputEventKey):
+		return
+	var k := event as InputEventKey
+	if not k.pressed or k.echo or not (k.ctrl_pressed or k.meta_pressed):
+		return
+	if k.keycode == KEY_Z and not k.shift_pressed:
+		undo()
+		get_viewport().set_input_as_handled()
+	elif k.keycode == KEY_Y or (k.keycode == KEY_Z and k.shift_pressed):
+		redo()
+		get_viewport().set_input_as_handled()
 
 
 # ================================================================ construction
@@ -794,6 +870,7 @@ func set_program(p: Array) -> void:
 		_fill_palette()
 	_last_vars = vars
 	_render()
+	_hist_reset()
 
 
 func set_read_only(ro: bool) -> void:
@@ -1047,6 +1124,10 @@ func _update_drag() -> void:
 
 func _process(delta: float) -> void:
 	_process_drop_hl()
+	if _hist_t > 0.0:
+		_hist_t -= delta
+		if _hist_t <= 0.0:
+			_hist_push()
 	if _drag.is_empty():
 		return
 	# defilement automatique pres des bords
