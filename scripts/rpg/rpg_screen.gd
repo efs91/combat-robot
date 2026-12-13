@@ -11,7 +11,10 @@ const COLORS := ["#4fc3f7", "#81c784", "#ffb74d", "#e57373", "#ba68c8", "#fff176
 const NEAR_NPC := 110.0
 
 var remote := false
+var kind := "classe"                # en ligne : "classe" (monde de la classe) ou "main" (monde principal)
 var account := "solo"
+var _prog_cache: Array = []
+var _joined := false
 var world: RpgWorld = null
 var store: RpgStore = null
 var cid := ""
@@ -70,22 +73,43 @@ func _ready() -> void:
 	bg.color = UiTheme.BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	if not remote:
-		store = RpgStore.new("user://rpg/solo")
 	Sfx.music("music_rts")
-	_build_select()
+	if remote:
+		Net.rpg_chars.connect(_build_select)
+		Net.rpg_joined.connect(_on_joined)
+		Net.error_msg.connect(func(m: String) -> void:
+			if game_root != null:
+				_print(m, "bad")
+			else:
+				_toast(m))
+		Net.rpg_list(kind)
+	else:
+		store = RpgStore.new("user://rpg/solo")
+		_build_select(store.chars_of(account))
 
 
 func _exit_tree() -> void:
 	if world != null and cid != "":
 		_flush_program()
 		world.leave(cid)
+	if remote and _joined:
+		_flush_program()
+		Net.rpg_leave()
 	Sfx.music("music_menu")
+
+
+func _toast(m: String) -> void:
+	var d := AcceptDialog.new()
+	d.dialog_text = m
+	add_child(d)
+	d.popup_centered()
 
 
 # ================================================================ choix du personnage
 
-func _build_select() -> void:
+func _build_select(chars: Array) -> void:
+	if game_root != null:
+		return
 	if select_root != null:
 		select_root.queue_free()
 	select_root = CenterContainer.new()
@@ -99,7 +123,16 @@ func _build_select() -> void:
 	var t := UiTheme.label("Jeu de rôle : choisis ton Gloupon", 28, UiTheme.WARN)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var chars: Array = store.chars_of(account) if store != null else []
+	if remote and bool(Net.rpg.get("has_main", false)):
+		var wh := UiTheme.hbox(8)
+		v.add_child(wh)
+		wh.add_child(UiTheme.label("Monde :", 16))
+		for k in [["classe", "Monde de la classe"], ["main", "Monde principal (tous les joueurs)"]]:
+			var kk: String = k[0]
+			var b := UiTheme.button(str(k[1]), func() -> void:
+				kind = kk
+				Net.rpg_list(kind), UiTheme.ACCENT if kind == kk else UiTheme.PANEL_LIGHT)
+			wh.add_child(b)
 	if chars.is_empty():
 		v.add_child(UiTheme.label("Tu n'as pas encore de Gloupon. Crée le premier !", 16, UiTheme.TEXT_DIM))
 	for c in chars:
@@ -160,6 +193,9 @@ func _build_select() -> void:
 		if nm.length() < 2:
 			err.text = "Choisis un nom d'au moins 2 lettres."
 			return
+		if remote:
+			Net.rpg_create(kind, nm, str(chosen[0]))
+			return
 		var c := RpgWorld.new_character(store.new_id(), account, nm, str(chosen[0]), {})
 		store.add_char(c)
 		_start(c), UiTheme.GOOD))
@@ -175,8 +211,11 @@ func _ask_delete(c: Dictionary) -> void:
 	d.cancel_button_text = "Annuler"
 	add_child(d)
 	d.confirmed.connect(func() -> void:
+		if remote:
+			Net.rpg_delete(kind, str(c["id"]))
+			return
 		store.delete_char(account, str(c["id"]))
-		_build_select())
+		_build_select(store.chars_of(account)))
 	d.popup_centered()
 
 
@@ -184,21 +223,40 @@ func _ask_delete(c: Dictionary) -> void:
 
 func _start(c: Dictionary) -> void:
 	cid = str(c["id"])
+	if remote:
+		Net.rpg_join(kind, cid)   # suite dans _on_joined
+		return
 	select_root.queue_free()
 	select_root = null
-	if not remote:
-		world = RpgWorld.new()
-		world.vm = RpgVM.new(world)
-		world.store = store
-		world.setup()
-		world.join(c)
+	world = RpgWorld.new()
+	world.vm = RpgVM.new(world)
+	world.store = store
+	world.setup()
+	world.join(c)
+	_prog_cache = (c.get("programmes", {}) as Dictionary).get("principal", [])
 	_build_game()
 	view.setup(world.w, world.h, world.tile, world.sector)
 	_refresh()
 	_load_sectors()
 
 
+## En ligne : le serveur nous a fait entrer dans le monde.
+func _on_joined() -> void:
+	var info: Dictionary = Net.rpg["info"]
+	cid = str(info["cid"])
+	_joined = true
+	if select_root != null:
+		select_root.queue_free()
+		select_root = null
+	_prog_cache = info.get("prog", [])
+	_build_game()
+	view.setup(int(info["w"]), int(info["h"]), int(info["tile"]), int(info["sector"]))
+
+
 func _send(cmd: Dictionary) -> String:
+	if remote:
+		Net.rpg_cmd(cmd)
+		return ""
 	if world != null:
 		var err := world.command(cid, cmd)
 		if err != "":
@@ -217,7 +275,20 @@ func _order(cmd: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	if world == null or game_root == null:
+	if game_root == null:
+		return
+	if remote:
+		if Net.rpg.is_empty():
+			return
+		for sct in Net.rpg["sectors"]:
+			view.set_sector(int(sct[0]), int(sct[1]), sct[2])
+			_mini_dirty = true
+		Net.rpg["sectors"] = []
+		if Net.rpg.get("new", false):
+			Net.rpg["new"] = false
+			_apply_view(Net.rpg["view"])
+		return
+	if world == null:
 		return
 	_acc += delta
 	var steps := 0
@@ -236,7 +307,11 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	if world == null:
 		return
-	_vd = world.view(cid, _log_since)
+	_apply_view(world.view(cid, _log_since))
+
+
+func _apply_view(v: Dictionary) -> void:
+	_vd = v
 	if _vd.is_empty():
 		return
 	_me = _vd["c"]
@@ -265,12 +340,13 @@ func _refresh() -> void:
 
 
 func _load_sectors() -> void:
-	if world == null:
-		return
 	var changed := false
 	for q in view.missing_sectors(view.me_pos(), 2):
-		view.set_sector(q.x, q.y, world.sector_data(q.x, q.y))
-		changed = true
+		if remote:
+			Net.rpg_sector(q.x, q.y)
+		elif world != null:
+			view.set_sector(q.x, q.y, world.sector_data(q.x, q.y))
+			changed = true
 	if changed or _mini_dirty:
 		mini.texture = ImageTexture.create_from_image(view.minimap_image())
 		_mini_dirty = false
@@ -541,8 +617,7 @@ func _toggle_prog() -> void:
 		_flush_program()
 		win_prog.visible = false
 		return
-	var progs: Dictionary = world.chars[cid].get("programmes", {}) if world != null else {}
-	var prog: Array = progs.get("principal", [])
+	var prog: Array = _prog_cache
 	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
 	win_prog.visible = true
 	_update_prog_state()
@@ -551,9 +626,11 @@ func _toggle_prog() -> void:
 func _flush_program() -> void:
 	if editor == null or not is_instance_valid(editor):
 		return
+	if not win_prog.visible and editor.program.is_empty():
+		return
 	var now := BlockDefs.sanitize(editor.program)
-	var progs: Dictionary = world.chars[cid].get("programmes", {}) if world != null and world.chars.has(cid) else {}
-	if JSON.stringify(progs.get("principal", [])) != JSON.stringify(now):
+	if JSON.stringify(_prog_cache) != JSON.stringify(now):
+		_prog_cache = now
 		_send({"k": "prog_set", "prog": now})
 
 
@@ -568,10 +645,13 @@ func _update_prog_state() -> void:
 
 
 func _quit() -> void:
+	_flush_program()
 	if world != null:
-		_flush_program()
 		world.leave(cid)
 		world = null
+	if remote and _joined:
+		Net.rpg_leave()
+		_joined = false
 	quit_requested.emit()
 
 
@@ -736,7 +816,7 @@ func _fill_char() -> void:
 		var it = inv[i]
 		var b := _slot_button(it)
 		if it != null:
-			var price := world.sell_price(it) if world != null else -1
+			var price := RpgWorld.sell_price(it)
 			b.tooltip_text = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
 				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else ""))
 		var idx := i

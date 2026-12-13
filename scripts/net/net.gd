@@ -27,6 +27,8 @@ signal left_class(msg: String)
 signal rts_started                         # partie de strategie de la classe (RTS)
 signal rts_updated
 signal rts_ended
+signal rpg_chars(list: Array)             # mode Jeu de role : mes Gloupons dans ce monde
+signal rpg_joined                         # entre dans le monde
 
 const WS_PORT := 9080
 const HTTP_PORT := 8080
@@ -47,6 +49,10 @@ var programs := {}             # (maitre) programme de chaque eleve
 var ui_states := {}            # (maitre) etat d'ecran de chaque eleve
 var sims := {}                 # mid -> {"info": {...}, "snap": {}, "res": null}
 var rts := {}                  # partie RTS de la classe (cote client) : info, view, nodes, fog, log, detail, ctx, progs
+var rpg := {}                  # mode Jeu de role (cote client) : info, view, sectors, chars
+var _rpg := {}                 # (serveur) mondes persistants : id -> {w, peers, acc, push}
+var _rpg_peers := {}           # (serveur) connexion -> {wid, cid, since}
+var _data_dir := "user://"
 var _pending_hello: Array = []
 var _link_mode := false
 var account := {}              # (mode comptes) mon compte : name, email, admin, classes, messages
@@ -166,6 +172,7 @@ func connect_link(address: String) -> Error:
 
 ## Serveur dedie : active les comptes, les classes et l'envoi de mails.
 func enable_accounts(data_dir: String) -> void:
+	_data_dir = data_dir
 	accounts = Accounts.new()
 	DirAccess.make_dir_recursive_absolute(data_dir)
 	accounts.load_file(data_dir.path_join("comptes.json"))
@@ -469,6 +476,7 @@ func _on_peer_connected(_pid: int) -> void:
 func _on_peer_disconnected(pid: int) -> void:
 	if not multiplayer.is_server():
 		return
+	_rpg_drop(pid)
 	if _peers.has(pid):
 		var p: Dictionary = _peers[pid]
 		_use_room(p.get("room", ""))
@@ -952,6 +960,7 @@ func _process(delta: float) -> void:
 		_use_room(code)
 		_process_room(delta, steps)
 	_ticks += steps
+	_rpg_process(delta)
 	if accounts != null:
 		_save_cool -= delta
 		if accounts.dirty and _save_cool <= 0.0:
@@ -1863,3 +1872,273 @@ func _leave_room(pid: int) -> void:
 	p["role"] = "account"
 	p["room"] = ""
 	p["key"] = ""
+
+
+
+# ================================================================ Jeu de role (mondes persistants)
+# Le serveur fait tourner les mondes (RpgWorld) et sauvegarde les Gloupons dans <donnees>/rpg/<monde>/.
+# Monde "main" : le monde principal (serveur avec comptes). Monde "classe_<code>" : celui d'une classe.
+# Un Gloupon appartient a un compte (ou, sans comptes, au prenom de l'eleve dans la classe).
+
+const RPG_CMDS := ["move", "attack", "pickup", "talk", "stop", "use", "equip", "unequip", "stat", "buy", "sell", "repair",
+	"stock_put", "stock_take", "quest_accept", "quest_done", "quest_drop", "respawn", "say", "prog_set", "prog_run", "debug"]
+const RPG_MAX_CHARS := 5
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		_rpg_save_all()
+
+
+func _rpg_save_all() -> void:
+	for wid in _rpg:
+		(_rpg[wid]["w"] as RpgWorld).save_all()
+
+
+func _rpg_owner(peer: int) -> String:
+	var p: Dictionary = _peers.get(peer, {})
+	if str(p.get("acc", "")) != "":
+		return "compte_" + str(p["acc"])
+	return "eleve_" + str(p.get("key", "")).validate_filename()
+
+
+func _rpg_wid(peer: int, kind: String) -> String:
+	if kind == "main" and accounts != null:
+		return "main"
+	var room := str(_peers.get(peer, {}).get("room", ""))
+	return "classe_" + (room if room != "" else "locale").validate_filename()
+
+
+func _rpg_world(wid: String) -> RpgWorld:
+	if not _rpg.has(wid):
+		var w := RpgWorld.new()
+		w.vm = RpgVM.new(w)
+		w.store = RpgStore.new(_data_dir.path_join("rpg").path_join(wid))
+		w.setup()
+		_rpg[wid] = {"w": w, "acc": 0.0, "push": 0.0}
+		print("Jeu de rôle : monde %s ouvert" % wid)
+	return _rpg[wid]["w"]
+
+
+func _rpg_ok(peer: int) -> bool:
+	return _peers.has(peer) and str(_peers[peer].get("role", "")) in ["student", "master"]
+
+
+func _rpg_send_list(peer: int, kind: String) -> void:
+	var w := _rpg_world(_rpg_wid(peer, kind))
+	var out: Array = []
+	for c in w.store.chars_of(_rpg_owner(peer)):
+		out.append({"id": c["id"], "nom": c["nom"], "niveau": c["niveau"], "or": c["or"], "couleur": c.get("couleur", "#ffffff")})
+	_send(peer, "s_rpg_chars", [kind, out, accounts != null])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_list(kind: String) -> void:
+	var peer := _sender()
+	if _rpg_ok(peer):
+		_rpg_send_list(peer, kind)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_create(kind: String, nm: String, col: String) -> void:
+	var peer := _sender()
+	if not _rpg_ok(peer):
+		return
+	var w := _rpg_world(_rpg_wid(peer, kind))
+	var owner := _rpg_owner(peer)
+	nm = nm.strip_edges().substr(0, 16)
+	if nm.length() < 2 or w.store.chars_of(owner).size() >= RPG_MAX_CHARS:
+		_send(peer, "s_rpg_error", ["Impossible de créer ce Gloupon (nom trop court ou déjà %d Gloupons)." % RPG_MAX_CHARS])
+		return
+	if not RpgScreen.COLORS.has(col):
+		col = RpgScreen.COLORS[0]
+	w.store.add_char(RpgWorld.new_character(w.store.new_id(), owner, nm, col, {}))
+	_rpg_send_list(peer, kind)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_delete(kind: String, cid: String) -> void:
+	var peer := _sender()
+	if not _rpg_ok(peer):
+		return
+	var w := _rpg_world(_rpg_wid(peer, kind))
+	var owner := _rpg_owner(peer)
+	if (w.store.index["comptes"].get(owner, []) as Array).has(cid) and not w.pc_of.has(cid):
+		w.store.delete_char(owner, cid)
+	_rpg_send_list(peer, kind)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_join(kind: String, cid: String) -> void:
+	var peer := _sender()
+	if not _rpg_ok(peer):
+		return
+	_rpg_drop(peer)
+	var wid := _rpg_wid(peer, kind)
+	var w := _rpg_world(wid)
+	var owner := _rpg_owner(peer)
+	if not (w.store.index["comptes"].get(owner, []) as Array).has(cid):
+		_send(peer, "s_rpg_error", ["Ce Gloupon n'est pas à toi."])
+		return
+	# deja en jeu sur une autre connexion (page rechargee) : l'ancienne est remplacee
+	for other in _rpg_peers.keys():
+		if str(_rpg_peers[other]["wid"]) == wid and str(_rpg_peers[other]["cid"]) == cid:
+			_rpg_peers.erase(other)
+	var c: Dictionary = w.chars.get(cid, {})
+	if c.is_empty():
+		c = w.store.load_char(cid)
+		if c.is_empty():
+			_send(peer, "s_rpg_error", ["Gloupon introuvable."])
+			return
+	w.join(c)
+	_rpg_peers[peer] = {"wid": wid, "cid": cid, "since": 0}
+	var progs: Dictionary = c.get("programmes", {})
+	_send(peer, "s_rpg_joined", [{"wid": wid, "cid": cid, "w": w.w, "h": w.h, "tile": w.tile, "sector": w.sector,
+		"prog": progs.get(str(c.get("prog_actif", "principal")), [])}])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_leave() -> void:
+	_rpg_drop(_sender())
+
+
+func _rpg_drop(peer: int) -> void:
+	if not _rpg_peers.has(peer):
+		return
+	var rp: Dictionary = _rpg_peers[peer]
+	_rpg_peers.erase(peer)
+	if _rpg.has(rp["wid"]):
+		(_rpg[rp["wid"]]["w"] as RpgWorld).leave(str(rp["cid"]))
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_sector(sx: int, sy: int) -> void:
+	var peer := _sender()
+	if not _rpg_peers.has(peer):
+		return
+	var w: RpgWorld = _rpg[_rpg_peers[peer]["wid"]]["w"]
+	var sw := (w.w + w.sector - 1) / w.sector
+	var sh := (w.h + w.sector - 1) / w.sector
+	if sx < 0 or sy < 0 or sx >= sw or sy >= sh:
+		return
+	_send(peer, "s_rpg_sector", [sx, sy, w.sector_data(sx, sy).compress(FileAccess.COMPRESSION_DEFLATE)])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_cmd(cmd: Dictionary) -> void:
+	var peer := _sender()
+	if not _rpg_peers.has(peer) or not RPG_CMDS.has(str(cmd.get("k", ""))):
+		return
+	cmd.erase("src")   # un client ne peut pas se faire passer pour un programme
+	if str(cmd["k"]) == "prog_set" and BlockDefs.count_blocks(cmd.get("prog", [])) > 5000:
+		return
+	var rp: Dictionary = _rpg_peers[peer]
+	(_rpg[rp["wid"]]["w"] as RpgWorld).command(str(rp["cid"]), cmd)
+
+
+func _rpg_process(delta: float) -> void:
+	for wid in _rpg:
+		var r: Dictionary = _rpg[wid]
+		var w: RpgWorld = r["w"]
+		if w.pc_of.is_empty():
+			continue   # personne : le monde attend (pas de progression hors connexion)
+		r["acc"] = float(r["acc"]) + delta
+		var n := 0
+		while float(r["acc"]) >= RpgWorld.DT and n < 5:
+			w.step()
+			r["acc"] = float(r["acc"]) - RpgWorld.DT
+			n += 1
+		if float(r["acc"]) > 1.0:
+			r["acc"] = 0.0
+		r["push"] = float(r["push"]) - delta
+		if float(r["push"]) <= 0.0:
+			r["push"] = 0.2
+			for peer in _rpg_peers:
+				var rp: Dictionary = _rpg_peers[peer]
+				if str(rp["wid"]) != wid:
+					continue
+				var v := w.view(str(rp["cid"]), int(rp["since"]))
+				for m in v.get("log", []):
+					rp["since"] = maxi(int(rp["since"]), int(m[0]))
+				_send(peer, "s_rpg_view", [v])
+
+
+# ---------------------------------------------------------------- Jeu de role : cote client
+
+func rpg_list(kind: String) -> void:
+	_to_server("c_rpg_list", [kind])
+
+
+func rpg_create(kind: String, nm: String, col: String) -> void:
+	_to_server("c_rpg_create", [kind, nm, col])
+
+
+func rpg_delete(kind: String, cid: String) -> void:
+	_to_server("c_rpg_delete", [kind, cid])
+
+
+func rpg_join(kind: String, cid: String) -> void:
+	rpg = {"info": {}, "view": {}, "new": false, "sectors": [], "asked": {}}
+	_to_server("c_rpg_join", [kind, cid])
+
+
+func rpg_leave() -> void:
+	rpg = {}
+	_to_server("c_rpg_leave", [])
+
+
+func rpg_sector(sx: int, sy: int) -> void:
+	var k := "%d,%d" % [sx, sy]
+	if rpg.is_empty() or rpg["asked"].has(k):
+		return
+	rpg["asked"][k] = true
+	_to_server("c_rpg_sector", [sx, sy])
+
+
+func rpg_cmd(cmd: Dictionary) -> void:
+	_to_server("c_rpg_cmd", [cmd])
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_chars(kind: String, list: Array, has_main: bool) -> void:
+	if not _from_server():
+		return
+	rpg_chars.emit(list)
+	rpg["kind"] = kind
+	rpg["has_main"] = has_main
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_joined(info: Dictionary) -> void:
+	if not _from_server() or rpg.is_empty():
+		return
+	rpg["info"] = info
+	rpg_joined.emit()
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_sector(sx: int, sy: int, data: PackedByteArray) -> void:
+	if not _from_server() or rpg.is_empty():
+		return
+	var sz := int(rpg["info"].get("sector", 32))
+	rpg["sectors"].append([sx, sy, data.decompress(sz * sz, FileAccess.COMPRESSION_DEFLATE)])
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func s_rpg_view(v: Dictionary) -> void:
+	if not _from_server() or rpg.is_empty():
+		return
+	var logs: Array = []
+	if rpg.get("new", false):   # vue precedente pas encore lue : on garde ses messages
+		logs = rpg["view"].get("log", [])
+	logs.append_array(v.get("log", []))
+	v["log"] = logs
+	rpg["view"] = v
+	rpg["new"] = true
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_error(msg: String) -> void:
+	if not _from_server():
+		return
+	error_msg.emit(msg)

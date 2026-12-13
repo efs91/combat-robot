@@ -711,6 +711,7 @@ func _show_modes() -> void:
 			_open_rts()
 		elif m == "rpg":
 			var rpg := RpgScreen.new()
+			rpg.remote = not Net.offline   # en classe : le monde de la classe, sur le serveur
 			rpg.account = "eleve_" + Net.my_name.to_lower().validate_filename()
 			rpg.quit_requested.connect(func() -> void:
 				rpg.queue_free()

@@ -69,6 +69,12 @@ Séparation demandée au §38 : la simulation (`rpg_world`, `rpg_sim`) ne conna�
 
 ## 6. Architecture Docker
 
+> **Ce qui est en place aujourd'hui** : les mondes RPG tournent dans le serveur de jeu existant (conteneur `game`). Ils utilisent la même connexion WebSocket et les mêmes comptes, et leurs données sont dans `data/rpg/<monde>/`. Le monde `main` est réservé aux serveurs avec comptes. Chaque classe a son monde `classe_<code>`. Un monde sans joueur connecté ne tourne pas : pas de progression hors connexion. Les sauvegardes se font toutes les 60 s, à la déconnexion et à l'arrêt du serveur.
+>
+> Comme `RpgWorld` ne dépend ni du réseau ni de l'interface, le déplacer plus tard dans son propre conteneur (ci-dessous) se limite à une affaire de configuration, quand le nombre de joueurs le justifiera.
+
+### Cible (plus tard)
+
 Même image, une nouvelle cible de lancement :
 
 ```yaml

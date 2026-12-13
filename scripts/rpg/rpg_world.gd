@@ -1463,7 +1463,7 @@ func _buy(e: Ent, id: String, n: int) -> String:
 
 
 ## Prix de revente d'un objet (quart du prix, plus la rarete et l'amelioration).
-func sell_price(it: Dictionary) -> int:
+static func sell_price(it: Dictionary) -> int:
 	var d := RpgData.item(str(it["id"]))
 	var p := float(d.get("prix", 0)) * 0.25 * (1.0 + float(RpgData.rarity(int(it.get("rar", 0))).get("bonus", 0.0)) * 2.0)
 	p *= 1.0 + 0.2 * int(it.get("plus", 0))
