@@ -559,6 +559,10 @@ func _refresh() -> void:
 	var mid := Net.active_sim_for(key)
 	if _campaign != null and mid >= 0 and Net.sims[mid]["info"]["map"] != _campaign_map:
 		mid = -1
+	# un test d'une autre carte : on montre la carte choisie, pas l'ancien test
+	if mirror_key == "" and mid >= 0 and Net.sims[mid]["info"]["kind"] == "test" \
+			and Net.sims[mid]["info"]["map"] != _map_ids[map_select.selected]:
+		mid = -1
 	arena.focus_id = key
 	if mid >= 0:
 		arena.set_sim(mid)
