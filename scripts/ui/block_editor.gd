@@ -29,6 +29,7 @@ var _lists: Array = []        # zones de depot : {node, arr, depth, anc}
 var _widgets := {}            # id -> PanelContainer
 var _last_vars: Array = []
 var _menu_frame := -1
+var _hl_target: Control = null   # case eclairee pendant qu'on glisse un bloc rond / hexagonal
 var _rep_drag := {}           # bloc rond / hexagonal en cours de deplacement : {node, holder, key}
 var _cat_headers := {}        # categorie -> Label (palette)
 var _highlight := 0
@@ -184,6 +185,7 @@ func _build_workspace() -> void:
 	add_child(ws_panel)
 	ws_scroll = ScrollContainer.new()
 	ws_panel.add_child(ws_scroll)
+	ws_scroll.resized.connect(func() -> void: _fit_canvas.call_deferred())
 	ws_root = Control.new()   # plan de travail libre : les piles y sont placees en x, y
 	ws_root.mouse_filter = Control.MOUSE_FILTER_PASS
 	ws_root.custom_minimum_size = Vector2(900, 700)
@@ -556,7 +558,10 @@ func _accept_rep(target: Control, holder: Dictionary, key: String, shape: String
 		if read_only or not (data is Dictionary) or not data.has("rep"):
 			return false
 		var n: Dictionary = data["rep"]
-		return BlockDefs.is_rep(n, shape) and not _rep_contains(n, holder), func(_at: Vector2, data: Variant) -> void:
+		var ok := BlockDefs.is_rep(n, shape) and not _rep_contains(n, holder)
+		if ok:
+			_drop_hl(target)
+		return ok, func(_at: Vector2, data: Variant) -> void:
 		var n: Dictionary = data["rep"]
 		_take_from_source(n)
 		holder[key] = n
@@ -590,7 +595,45 @@ func _rep_contains(n, target: Dictionary) -> bool:
 	return false
 
 
+## Repere visuel : la case sous la souris, qui accepte le bloc, s'eclaire (contour en surbrillance).
+func _drop_hl(target: Control) -> void:
+	if is_same(_hl_target, target):
+		return
+	_drop_hl_off()
+	_hl_target = target
+	var on: StyleBox
+	if target is LineEdit:
+		on = UiTheme.box(Color("fff7c2"), 10, 2, HIGHLIGHT)
+		(on as StyleBoxFlat).set_border_width_all(3)
+		target.add_theme_stylebox_override("normal", on)
+	else:
+		on = ReporterStyle.new(Color(1, 1, 1, 0.75), true, HIGHLIGHT)
+		target.add_theme_stylebox_override("panel", on)
+
+
+func _drop_hl_off() -> void:
+	if _hl_target != null and is_instance_valid(_hl_target):
+		if _hl_target is LineEdit:
+			var s := UiTheme.box(Color.WHITE, 10, 2)
+			s.content_margin_left = 6
+			s.content_margin_right = 6
+			_hl_target.add_theme_stylebox_override("normal", s)
+		else:
+			_hl_target.add_theme_stylebox_override("panel", ReporterStyle.new(Color(0, 0, 0, 0.22), true, Color(0, 0, 0, 0.3)))
+	_hl_target = null
+
+
+func _process_drop_hl() -> void:
+	if _hl_target == null:
+		return
+	if not is_instance_valid(_hl_target) or not get_viewport().gui_is_dragging() \
+			or not _hl_target.get_global_rect().has_point(_hl_target.get_global_mouse_position()):
+		_drop_hl_off()
+
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END:
+		_drop_hl_off()
 	if what == NOTIFICATION_DRAG_END and not _rep_drag.is_empty():
 		# lache sur la palette : supprime (comme les blocs) ; ailleurs : ne change rien
 		if not get_viewport().gui_is_drag_successful() and palette_panel.get_global_rect().has_point(get_global_mouse_position()):
@@ -691,6 +734,8 @@ func _render() -> void:
 	if not has_start:
 		var hint := UiTheme.label("Pour que ton robot bouge, colle tes blocs sous « quand le programme est lancé » (catégorie Événements).", 14, Color("8a93a3"))
 		hint.position = Vector2(12, 4)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.size = Vector2(maxf(200.0, ws_scroll.size.x - 30.0), 0)
 		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ws_root.add_child(hint)
 	_fit_canvas.call_deferred()
@@ -699,6 +744,9 @@ func _render() -> void:
 
 ## Agrandit le plan de travail pour contenir toutes les piles (+ de la marge).
 func _fit_canvas() -> void:
+	for ch in ws_root.get_children():
+		if ch is Label:   # phrase d'aide : tient dans la largeur visible
+			ch.size = Vector2(maxf(200.0, ws_scroll.size.x - 30.0), 0)
 	var need := ws_scroll.size
 	for ch in ws_root.get_children():
 		if ch.has_meta("stack"):
@@ -859,6 +907,7 @@ func _update_drag() -> void:
 
 
 func _process(delta: float) -> void:
+	_process_drop_hl()
 	if _drag.is_empty():
 		return
 	# defilement automatique pres des bords

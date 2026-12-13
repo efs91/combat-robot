@@ -16,6 +16,8 @@ const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const GLOUPON_DIRECTIONS := preload("res://assets/sprites/gloupon_directions.png")
 const MECHA_DIRECTIONS := preload("res://assets/sprites/mecha_directions.png")
 const CELL := 192.0
+const RULER_LEFT := 32.0       # place des graduations (pixels ecran)
+const RULER_BOTTOM := 18.0
 const SPRITE := 170.0             # taille du personnage dans le monde (en pas)
 # Colonnes de l'atlas : est, sud, nord, sud-est, nord-est.
 const BODY_COLUMNS := [0, 3, 1, 3, 0, 4, 2, 4]
@@ -76,9 +78,11 @@ func _process(delta: float) -> void:
 
 func _xf() -> Array:
 	# marge au-dessus : un personnage tout en haut de la carte n'est pas coupe
+	# + graduations a l'exterieur : a gauche (y) et en bas (x)
 	var top := SPRITE * 0.9
-	var s := minf(size.x / Maps.SIZE, size.y / (Maps.SIZE + top))
-	var off := (size - Vector2(Maps.SIZE, Maps.SIZE + top) * s) * 0.5 + Vector2(0, top * s)
+	var room := size - Vector2(RULER_LEFT, RULER_BOTTOM)
+	var s := minf(room.x / Maps.SIZE, room.y / (Maps.SIZE + top))
+	var off := (room - Vector2(Maps.SIZE, Maps.SIZE + top) * s) * 0.5 + Vector2(RULER_LEFT, top * s)
 	return [off, s]
 
 
@@ -146,20 +150,15 @@ func _draw() -> void:
 ## Graduations en pas sur les bords (x en haut, y a gauche, y vers le haut comme Scratch).
 func _draw_rulers(off: Vector2, s: float) -> void:
 	var fs := 11
-	var bg := Color(1, 1, 1, 0.8)
-	var fg := Color("1d3557")
-	for i in range(0, 10):
+	var fg := Color("c9d2e0")
+	for i in range(0, 11):
 		var v := i * 100
 		var tx := str(v)
 		var tw := _font.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var px := off + Vector2(maxf(v * s - tw / 2.0, 2.0), 2)
-		draw_rect(Rect2(px - Vector2(2, 0), Vector2(tw + 4, fs + 3)), bg)
-		draw_string(_font, px + Vector2(0, fs), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
-		var ty := str(int(Maps.SIZE) - v - 100)
-		var py := off + Vector2(2, minf((v + 100) * s - fs / 2.0, Maps.SIZE * s - fs - 4.0))
-		var tw2 := _font.get_string_size(ty, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_rect(Rect2(py - Vector2(0, 1), Vector2(tw2 + 4, fs + 3)), bg)
-		draw_string(_font, py + Vector2(2, fs), ty, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
+		# x : sous la carte
+		draw_string(_font, off + Vector2(v * s - tw / 2.0, Maps.SIZE * s + fs + 3.0), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
+		# y : a gauche de la carte (0 en bas)
+		draw_string(_font, off + Vector2(-tw - 5.0, (Maps.SIZE - v) * s + fs / 2.0 - 1.0), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, fg)
 
 
 ## Position de la souris en pas, et distance depuis le robot de l'eleve.
