@@ -5,9 +5,10 @@ extends RefCounted
 ## Les eleves peuvent ouvrir, copier et modifier ces programmes.
 
 const LEVELS := {
-	"facile": {"vill": 8, "attack": 8, "wait": "4", "farms": 0, "barracks": 1, "tech": false},
-	"moyen": {"vill": 14, "attack": 10, "wait": "2", "farms": 2, "barracks": 1, "tech": true},
-	"difficile": {"vill": 22, "attack": 12, "wait": "1", "farms": 4, "barracks": 2, "tech": true},
+	# first : pas d'attaque avant ce temps (s) ; queue : unites max en file a la caserne
+	"facile": {"vill": 5, "attack": 6, "wait": "6", "farms": 0, "barracks": 1, "tech": false, "first": 600, "queue": 1},
+	"moyen": {"vill": 14, "attack": 10, "wait": "2", "farms": 2, "barracks": 1, "tech": true, "first": 240, "queue": 3},
+	"difficile": {"vill": 22, "attack": 12, "wait": "1", "farms": 4, "barracks": 2, "tech": true, "first": 0, "queue": 3},
 }
 
 
@@ -104,12 +105,13 @@ static func program(level: String) -> Array:
 			lt(R("count_b", {"bt": "universite"}), "1")), "t_univ"))
 		loop.append(B("if", {"cond": both(gt(R("count_b", {"bt": "universite"}), "0"),
 			R("tech_ok", {"tc": "archerie"}))}, [B("research", {"tc": "archerie"})]))
-	loop.append(B("if", {"cond": both(both(gt(R("count_b", {"bt": "caserne"}), "0"), lt(R("queue_bt", {"bt": "caserne"}), "3")), gt(R("pop_left"), "1"))}, [
+	loop.append(B("if", {"cond": both(both(gt(R("count_b", {"bt": "caserne"}), "0"), lt(R("queue_bt", {"bt": "caserne"}), str(L["queue"]))), gt(R("pop_left"), "1"))}, [
 		B("if_else", {"cond": both(R("tech_done", {"tc": "archerie"}), gt(stock("bois"), stock("metal")))},
 			[B("produce", {"ut": "soldat_arc"})], [B("produce", {"ut": "soldat_epee"})]),
 	]))
 	loop.append(B("fill_q", {"l": "armee", "q": "militaires_libres"}))
-	loop.append(B("if", {"cond": gt(R("len", {"l": "armee"}), str(int(L["attack"]) - 1))}, [
+	loop.append(B("if", {"cond": both(gt(R("len", {"l": "armee"}), str(int(L["attack"]) - 1)),
+			gt(R("game_time"), str(int(L["first"]))))}, [
 		B("fill_q", {"l": "cibles", "q": "batiments_ennemis"}),
 		B("if_else", {"cond": gt(R("len", {"l": "cibles"}), "0")},
 			[B("order_l", {"l": "armee", "ac": "attaquer_pos", "x": R("x_of", {"a": R("item", {"a": "1", "l": "cibles"})}),

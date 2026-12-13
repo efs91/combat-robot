@@ -495,6 +495,8 @@ func _can_place(bt: String, tc: Vector2i) -> String:
 	var occupied := {}
 	for e in _vd.get("e", []):
 		var k := RtsData.kind_of(str(e[1]))
+		if bt == "porte" and str(e[1]) == "mur" and int(e[2]) == pid:
+			continue   # une porte peut remplacer un de mes murs
 		if k == "building":
 			var bs := int(RtsData.building(str(e[1]))["size"])
 			var c0 := Vector2i(int(float(e[3]) / view.tile) - bs / 2, int(float(e[4]) / view.tile) - bs / 2)
@@ -1354,6 +1356,18 @@ func _rebuild_actions() -> void:
 		if int(d.get("garrison", 0)) > 0 and int(first[12]) > 0:
 			_act("Faire sortir les unités (%d)" % int(first[12]), func() -> void: _send({"k": "unload_here", "ids": _my_sel()}),
 				"", Callable(), UiTheme.PANEL_LIGHT, RtsArt.texture("commands", "sortie"))
+	# demolir (ou annuler un chantier) : seulement des batiments
+	var all_buildings := true
+	var any_site := false
+	for r in rows:
+		if RtsData.kind_of(str(r[1])) != "building":
+			all_buildings = false
+		elif (int(r[7]) & 1) != 0:
+			any_site = true
+	if all_buildings:
+		var dem_txt := "Annuler la construction" if any_site and rows.size() == 1 else "Démolir"
+		_act(dem_txt, _ask_demolish, "%s\n%s" % [dem_txt, "Chantier : les ressources sont rendues.\nBâtiment fini : il est détruit, rien n'est rendu."],
+			Callable(), UiTheme.BAD.darkened(0.35), _cmd_icon("demolir"))
 	# programmes
 	var any_manual := false
 	var any_prog := false
@@ -1377,6 +1391,26 @@ func _rebuild_actions() -> void:
 		_building_command_icon(building_selected, "groupe"))
 	_act("Programme…", _open_program_for_sel, "Ouvrir le programme de cette famille", Callable(), UiTheme.ACCENT,
 		_building_command_icon(building_selected, "programme"))
+
+
+func _ask_demolish() -> void:
+	var ids := _my_sel()
+	if ids.is_empty():
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Démolir"
+	var r := view.row(int(ids[0]))
+	var site := not r.is_empty() and (int(r[7]) & 1) != 0
+	dlg.dialog_text = ("Annuler ce chantier ? Les ressources te sont rendues." if site and ids.size() == 1
+		else "Démolir %d bâtiment(s) ? Un bâtiment fini est détruit, rien n'est rendu." % ids.size())
+	dlg.ok_button_text = "Oui"
+	dlg.cancel_button_text = "Non"
+	add_child(dlg)
+	dlg.confirmed.connect(func() -> void:
+		_send({"k": "demolish", "ids": ids})
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
 
 
 func _building_command_icon(_building_selected: bool, id: String) -> Texture2D:

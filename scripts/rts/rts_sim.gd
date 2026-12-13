@@ -1684,6 +1684,22 @@ func command(pid: int, cmd: Dictionary) -> String:
 					tell(e, "Je reprends mon programme.", "info")
 					vm.fire(e, "ev_manual", {})
 			return ""
+		"demolish":
+			# chantier : annule et rend tout ; batiment fini : detruit (rien n'est rendu)
+			for e in ids:
+				if e.kind != "building":
+					continue
+				var bd := RtsData.building(e.type)
+				if e.built < 1.0:
+					_refund(pid, bd["levels"][0]["cost"] if bd.has("levels") else bd["cost"])
+				for q in e.queue:
+					_refund(pid, RtsData.unit(str(q["u"]))["cost"])
+				e.queue.clear()
+				log_msg(pid, "%s n°%d %s." % [RtsData.label(e.type), e.id,
+					"annulé (ressources rendues)" if e.built < 1.0 else "démoli"], "info", e.id)
+				_exit_all(e, e.pos)
+				_remove(e)
+			return ""
 		"produce", "cancel", "research", "upgrade", "gate", "rally", "unload_here":
 			for e in ids:
 				err = _building_cmd(pid, e, k, cmd)
@@ -1924,7 +1940,7 @@ func can_place(pid: int, bt: String, tc: Vector2i) -> String:
 				if _in(c) and terr[_ti(c)] == 1:
 					water_near = true
 				continue
-			if not _in(c) or terr[_ti(c)] != 0 or occ[_ti(c)] != 0:
+			if not _in(c) or terr[_ti(c)] != 0 or (occ[_ti(c)] != 0 and not (bt == "porte" and _own_wall(pid, occ[_ti(c)]))):
 				return "On ne peut pas construire ici."
 			if exp[_ti(c)] == 0:
 				return "Cet endroit n'est pas encore exploré."
@@ -1934,6 +1950,24 @@ func can_place(pid: int, bt: String, tc: Vector2i) -> String:
 	if d.has("shore") and not water_near:
 		return "Le port doit être construit au bord de l'eau."
 	return ""
+
+
+## Mur a ce joueur (une porte peut le remplacer).
+func _own_wall(pid: int, id: int) -> bool:
+	var e: Ent = ents.get(id)
+	return e != null and e.owner == pid and e.type == "mur"
+
+
+## Une porte posee sur un mur : le mur disparait.
+func _clear_walls(pid: int, bt: String, tc: Vector2i) -> void:
+	if bt != "porte":
+		return
+	var sz := int(RtsData.building(bt)["size"])
+	for y in sz:
+		for x in sz:
+			var c := tc + Vector2i(x, y)
+			if _in(c) and _own_wall(pid, occ[_ti(c)]):
+				_remove(ents[occ[_ti(c)]])
 
 
 func can_build(pid: int, bt: String) -> String:
@@ -2003,6 +2037,7 @@ func _cmd_build(pid: int, builders: Array, cmd: Dictionary, manual: bool) -> Str
 			if _pay(pid, cost) != "":
 				log_msg(pid, "Mur : pas assez de ressources pour la suite.", "warn")
 				break
+			_clear_walls(pid, bt, c)
 			foundations.append(_place_building(pid, bt, c, false))
 		if foundations.is_empty():
 			return "On ne peut pas construire de mur ici."
@@ -2028,6 +2063,7 @@ func _cmd_build(pid: int, builders: Array, cmd: Dictionary, manual: bool) -> Str
 		var pe := _pay(pid, d["levels"][0]["cost"] if d.has("levels") else d["cost"])
 		if pe != "":
 			return pe
+		_clear_walls(pid, bt, tc)
 		foundations.append(_place_building(pid, bt, tc, false))
 	for u in vill:
 		set_task(u, {"k": "build", "id": foundations[0].id})

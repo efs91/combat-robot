@@ -995,7 +995,7 @@ func _process_room(delta: float, steps: int) -> void:
 
 const RTS_CMDS := ["move", "formation", "attack", "attack_pos", "patrol", "follow", "guard", "defend", "explore",
 	"retreat", "stop", "stance", "gather", "deposit", "help_build", "repair", "garrison", "unload", "build", "wall",
-	"produce", "cancel", "research", "upgrade", "gate", "rally", "unload_here", "prog_pause", "release", "group", "resign"]
+	"produce", "cancel", "research", "upgrade", "gate", "rally", "unload_here", "prog_pause", "release", "group", "resign", "demolish"]
 
 
 ## (maitre) Cree la partie RTS de la classe. cfg : students, teams (solo | groups), size, biome, seed,
