@@ -104,6 +104,13 @@ func _ready() -> void:
 		_build_select(store.chars_of(account))
 
 
+## Navigateur : on sauvegarde quand l'onglet passe en arriere-plan ou se ferme.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED]:
+		if world != null and cid != "":
+			world.save_all()
+
+
 func _exit_tree() -> void:
 	if world != null and cid != "":
 		_flush_program()

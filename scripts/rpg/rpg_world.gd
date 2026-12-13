@@ -24,7 +24,7 @@ const NEAR_NPC := 110.0          # distance pour parler a un PNJ (pixels)
 const PICK_DIST := 40.0
 const LEASH := 520.0             # un monstre abandonne au-dela de cette distance de sa zone
 const ACTIVE_RANGE := 2          # secteurs autour d'un joueur ou les monstres bougent
-const AUTOSAVE := 60.0
+const AUTOSAVE := 20.0
 const BUFF_LABELS := {"phys": "force", "mag": "sagesse", "def_phys": "protection", "def_mag": "protection magique",
 	"vitesse": "vitesse", "regen": "régénération", "poison": "poison", "critique": "coups critiques"}
 
@@ -54,6 +54,7 @@ var _active := {}                  # secteurs actifs ce tour
 var _paths_left := 0
 var _tick_n := 0
 var _cast_src := ""
+var _dirty := {}                   # personnages a sauvegarder tout de suite (niveau, quete, competence...)
 var parties := {}                  # id de groupe -> {"chef": cid, "membres": [cid]}
 var party_of := {}                 # cid -> id de groupe
 var invites := {}                  # cid invite -> cid qui invite
@@ -691,6 +692,14 @@ func step() -> void:
 				e.say = ""
 	while not fx.is_empty() and time - float(fx[0]["t"]) > 1.5:
 		fx.pop_front()
+	if not _dirty.is_empty():
+		for cid in _dirty:
+			if chars.has(cid) and store != null:
+				var pe := pc(cid)
+				if pe != null:
+					_sync_char(pe)
+				store.save_char(chars[cid])
+		_dirty = {}
 	_save_t -= DT
 	if _save_t <= 0.0:
 		_save_t = AUTOSAVE
@@ -997,6 +1006,7 @@ func gain_xp(e: Ent, xp: int, sp: int) -> void:
 		c["xp"] = int(c["xp"]) - RpgData.xp_need(int(c["niveau"]))
 		c["niveau"] = int(c["niveau"]) + 1
 		c["points"] = int(c["points"]) + int(RpgData.num("progression", "points_par_niveau", 3))
+		_dirty[e.cid] = true
 		_derive(e)
 		e.hp = e.hp_max
 		e.mp = e.mp_max
@@ -1398,6 +1408,7 @@ func quest_done(cid: String, q: String) -> bool:
 
 func _quest_progress(e: Ent, kind: String, arg: String) -> void:
 	var c: Dictionary = chars[e.cid]
+	_dirty[e.cid] = true
 	for q in c["quetes"]:
 		var st: Dictionary = c["quetes"][q]
 		if str(st.get("etat", "")) != "en_cours":
@@ -1976,6 +1987,7 @@ func _mastery_up(e: Ent, a: String) -> String:
 		return _err(e, "Il me faut %d SP pour monter cette maîtrise." % cost)
 	c["sp"] = int(c["sp"]) - cost
 	c["maitrises"][a] = n + 1
+	_dirty[e.cid] = true
 	_derive(e)
 	tell(e, "Maîtrise %s : niveau %d !" % [str(RpgData.section("arbres")[a]["label"]), n + 1], "ok")
 	return ""
@@ -2004,6 +2016,7 @@ func _learn(e: Ent, sid: String) -> String:
 	if not c.has("competences"):
 		c["competences"] = {}
 	c["competences"][sid] = 1
+	_dirty[e.cid] = true
 	_derive(e)
 	_quest_progress(e, "apprendre", sid)
 	tell(e, "Nouvelle compétence : %s !" % str(d["label"]), "ok")
@@ -2445,6 +2458,7 @@ func _stock_take(e: Ent, i: int) -> String:
 
 
 func _quest_accept(e: Ent, q: String) -> String:
+	_dirty[e.cid] = true
 	if near_npc(e, "quetes") == null:
 		return _err(e, "Il faut être à côté du maître des quêtes.")
 	if not quests_available(e.cid).has(q):
@@ -2455,6 +2469,7 @@ func _quest_accept(e: Ent, q: String) -> String:
 
 
 func _quest_finish(e: Ent, q: String) -> String:
+	_dirty[e.cid] = true
 	if near_npc(e, "quetes") == null:
 		return _err(e, "Il faut être à côté du maître des quêtes.")
 	if not quest_done(e.cid, q):
