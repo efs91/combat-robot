@@ -23,6 +23,8 @@ const DIRECTION := 17
 const HIT_AGE := 18
 const FALL_AGE := 19
 const LOOK := 20                   # equipement visible (personnages)
+const ACTION_SKILL := 21
+const SKILL_FX_PATH := "res://assets/rpg/effets/"
 const WORN_TINTS := [Color("c39466"), Color("ef9a6b"), Color("dcb56b"),
 	Color("a1aec4"), Color("c2d4eb"), Color("f0edf5"), Color("73dcff"),
 	Color("c1a0ff"), Color("ff866f"), Color("9bb9ff")]
@@ -51,6 +53,7 @@ var target_id := 0
 var hover_id := 0
 var fx_seen := {}
 var floating: Array = []           # [pos, texte, couleur, age]
+var skill_fx: Array[RpgSkillFx] = []
 var _disp := {}                    # id -> position affichee (lissage)
 var _from := {}                    # id -> position affichee au moment du dernier instantane
 var _to := {}                      # id -> position du dernier instantane
@@ -174,8 +177,15 @@ func set_view(v: Dictionary) -> void:
 		if fx_seen.has(fid):
 			continue
 		fx_seen[fid] = _t
-		floating.append([Vector2(float(f["x"]), float(f["y"])), str(f["txt"]), _fx_color(str(f["k"])), 0.0,
-			str(f["k"]) in ["crit", "level"]])
+		var spell: Dictionary = f.get("skill", {})
+		if RpgSkillFx.STYLES.has(str(spell.get("id", ""))):
+			var age := maxf(stamp - float(f["t"]), 0.0)
+			var anim := RpgSkillFx.new(spell, _motion_time - maxf(age - 0.08, 0.0))
+			if age < anim.duration:
+				skill_fx.append(anim)
+		if str(f["txt"]) != "":
+			floating.append([Vector2(float(f["x"]), float(f["y"])), str(f["txt"]), _fx_color(str(f["k"])), 0.0,
+				str(f["k"]) in ["crit", "level"]])
 	if fx_seen.size() > 400:
 		for k in fx_seen.keys():
 			if _t - float(fx_seen[k]) > 5.0:
@@ -243,6 +253,9 @@ func _process(delta: float) -> void:
 			floating.remove_at(i)
 		else:
 			i += 1
+	for index in range(skill_fx.size() - 1, -1, -1):
+		if _motion_time - skill_fx[index].started >= skill_fx[index].duration:
+			skill_fx.remove_at(index)
 	queue_redraw()
 
 
@@ -307,6 +320,7 @@ func _draw() -> void:
 	var first := (Vector2i((tl / tile).floor()) - Vector2i.ONE).clamp(Vector2i.ZERO, Vector2i(w, h))
 	var last := (Vector2i((br / tile).ceil()) + Vector2i(1, 2)).clamp(Vector2i.ONE, Vector2i(w, h))
 	var props := _draw_ground_details(Rect2i(first, last - first))
+	_draw_skill_fx(true)
 	var sorted := rows.duplicate()
 	sorted.sort_custom(func(a: Array, b: Array) -> bool:
 		var ka := 0 if str(a[1]) == "drop" else 1
@@ -329,6 +343,7 @@ func _draw() -> void:
 	while prop_index < props.size():
 		_draw_tall_prop(props[prop_index])
 		prop_index += 1
+	_draw_skill_fx(false)
 	for r in sorted:
 		_draw_overhead(r)
 	for f in floating:
@@ -338,6 +353,19 @@ func _draw() -> void:
 		col.a = 1.0 - maxf(0.0, age - 0.8) / 0.5
 		var fs := 22 if f[4] else 16
 		_text_center(p, str(f[1]), fs, col)
+
+
+func _draw_skill_fx(on_ground: bool) -> void:
+	var offset := to_screen(Vector2.ZERO)
+	for anim in skill_fx:
+		if (anim.mode == RpgSkillFx.Mode.ZONE) != on_ground:
+			continue
+		var tex := _tex(SKILL_FX_PATH + anim.id + ".png")
+		if tex == null:
+			continue
+		var target := row(anim.follow)
+		var center := _pos(target) if not target.is_empty() else anim.center
+		anim.draw(self, tex, offset, zoom, _motion_time - anim.started, center)
 
 
 func _update_terrain(tl: Vector2, br: Vector2) -> void:
@@ -572,7 +600,8 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 			_draw_worn(str(look[3]), body, sz, src, facing, mod, directions)
 		if not back:
 			_draw_worn(str(look[0]), body, sz, src, facing, mod, directions)
-	if attacking:
+	var has_skill_fx := r.size() > ACTION_SKILL and RpgSkillFx.STYLES.has(str(r[ACTION_SKILL]))
+	if attacking and not has_skill_fx:
 		var ink := Color("a6ffc9") if action == RpgWorld.Action.HEAL else (Color("a6e3ff") if spell else Color("fff3bf"))
 		_action_effect(sp, heading, sz, phase, action, ink)
 

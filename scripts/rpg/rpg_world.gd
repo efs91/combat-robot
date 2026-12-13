@@ -91,6 +91,7 @@ class Ent:
 	var cool := 0.0
 	var action := Action.ATTACK
 	var action_at := -100.0
+	var action_skill := ""
 	var hit_at := -100.0
 	var fallen_at := -100.0
 	var home := Vector2.ZERO
@@ -824,9 +825,10 @@ func _face(e: Ent, offset: Vector2) -> void:
 		e.facing = signf(e.direction.x)
 
 
-func _start_action(e: Ent, action: Action, target: Vector2) -> void:
+func _start_action(e: Ent, action: Action, target: Vector2, skill := "") -> void:
 	e.action = action
 	e.action_at = time
+	e.action_skill = skill
 	_face(e, target - e.pos)
 
 
@@ -863,9 +865,15 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var red_p := float(sd["def_phys"]) / (float(sd["def_phys"]) + 40.0 + lvl_a * 8.0)
 	var red_m := float(sd["def_mag"]) / (float(sd["def_mag"]) + 40.0 + lvl_a * 8.0)
 	var dmg := (phys * (1.0 - red_p) + mag * (1.0 - red_m)) * rng.randf_range(0.9, 1.1)
-	var crit := rng.randf() < float(sa["critique"])
+	var critical_rate := float(sa["critique"])
+	var roll := rng.randf()
+	var crit := roll < critical_rate
 	if crit:
 		dmg *= 2.0
+		if a.kind == "pc" and chars[a.cid].get("competences", {}).has("oeil_aigle"):
+			var bonus := float(RpgData.skill("oeil_aigle").get("bonus", 0.0))
+			if roll >= critical_rate - bonus:
+				_skill_fx("oeil_aigle", "", a.pos, a.pos, a.id)
 	dmg = maxf(1.0, round(dmg))
 	t.hit_at = time
 	if a.kind == "pc" and t.kind == "pc":
@@ -2049,6 +2057,8 @@ func _learn(e: Ent, sid: String) -> String:
 	_derive(e)
 	_quest_progress(e, "apprendre", sid)
 	tell(e, "Nouvelle compétence : %s !" % str(d["label"]), "ok")
+	if str(d["type"]) == "passif":
+		_skill_fx(sid, "", e.pos, e.pos, e.id)
 	return ""
 
 
@@ -2130,12 +2140,16 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	e.mp -= float(d["mana"])
 	e.skill_cd[sid] = time + float(d["recharge"])
 	e.cool = maxf(e.cool, 0.6)
+	var origin := e.pos
+	var center := t.pos
+	var follow := 0
+	var links := PackedVector2Array()
 	var action := Action.SPELL
 	if str(d["type"]) == "soin":
 		action = Action.HEAL
 	elif not bool(d.get("magique", false)) and str(d["type"]) in ["attaque", "elan", "multi", "zone", "debuff"]:
 		action = Action.ATTACK
-	_start_action(e, action, t.pos)
+	_start_action(e, action, t.pos, sid)
 	var mast := 1.0 + 0.02 * int(c.get("maitrises", {}).get(str(d["arbre"]), 0))
 	var mult := float(d.get("mult", 1.0)) * mast
 	var magic: bool = d.get("magique", false)
@@ -2144,7 +2158,6 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	if magic:
 		mag = (float(e.st["mag"]) + float(c["int"]) * 0.8 + e.level * 3.0) * mult
 	var slow := float(d.get("ralenti", 0.0))
-	_fx(e.pos + Vector2(0, -40), str(d["label"]), "skill")
 	if str(e.task.get("src", "")) == "prog" or _cast_src == "prog":
 		_quest_progress(e, "competence_programme", sid)
 	match str(d["type"]):
@@ -2156,6 +2169,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 			if passable(tile_of(dest)):
 				e.pos = dest
 				_regrid(e)
+			center = e.pos
 			_skill_hit(e, t, phys, mag, slow)
 		"multi":
 			var n := int(d.get("coups", 2))
@@ -2169,33 +2183,41 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 			for i in n:
 				var v: Ent = victims[i % victims.size()]
 				if not v.dead:
+					if magic and (links.is_empty() or links[-1] != v.pos):
+						links.append(v.pos)
 					_skill_hit(e, v, phys, mag, slow)
 		"zone":
-			var center := t.pos if _needs_target(d) else e.pos
+			center = t.pos if _needs_target(d) else e.pos
 			var r := float(d.get("rayon", 90))
 			for o: Ent in near_ents(center, 1):
 				if (o.kind == "mob" or is_duel(e, o)) and not o.dead and o.pos.distance_to(center) <= r and not (in_town(o.pos) and o.kind == "mob"):
 					_skill_hit(e, o, phys, mag, slow)
-			_fx(center, "✸", "skill")
 		"debuff":
+			follow = t.id
 			_skill_hit(e, t, phys, mag, 0.0)
 			if not t.dead:
 				t.buffs[str(d["stat"])] = [float(d["bonus"]), time + float(d["duree"]), e.id]
 		"soin":
 			var heal := float(d.get("valeur", 50)) * (1.0 + float(c["int"]) / 50.0) * mast
-			var targets: Array = []
+			var targets: Array[Ent] = []
 			if d.has("rayon"):
+				center = e.pos
 				for o: Ent in near_ents(e.pos, 1):
 					if o.kind == "pc" and not o.dead and o.pos.distance_to(e.pos) <= float(d["rayon"]):
 						targets.append(o)
 			else:
 				targets.append(t if t.kind == "pc" and not t.dead and not is_duel(e, t) else e)
+				center = targets[0].pos
+				follow = targets[0].id
 			for o: Ent in targets:
 				o.hp = minf(o.hp_max, o.hp + heal)
 				_fx(o.pos + Vector2(0, -20), "+%d" % int(heal), "heal")
 		"buff":
+			center = e.pos
+			follow = e.id
 			e.buffs[str(d["stat"])] = [float(d["bonus"]), time + float(d["duree"])]
 			tell(e, "%s : %s pendant %d s." % [str(d["label"]), str(d.get("desc", "")), int(d["duree"])], "ok")
+	_skill_fx(sid, str(d["label"]), origin, center, follow, links)
 	return ""
 
 
@@ -2568,6 +2590,12 @@ func _fx(p: Vector2, txt: String, k: String) -> void:
 	fx.append({"id": _fx_id, "t": time, "x": snappedf(p.x, 1), "y": snappedf(p.y, 1), "txt": txt, "k": k})
 
 
+func _skill_fx(sid: String, label: String, origin: Vector2, center: Vector2,
+		follow: int, links := PackedVector2Array()) -> void:
+	_fx(origin + Vector2(0, -40), label, "skill")
+	fx.back()["skill"] = {"id": sid, "from": origin, "at": center, "follow": follow, "links": links}
+
+
 # ============================================================ vue (ce que voit un joueur)
 
 ## Vue compacte pour le client. since : dernier numero de message deja recu.
@@ -2599,7 +2627,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			rows.back().append_array([minf(time - o.action_at, ACTION_TIME), o.action, o.direction,
 				minf(time - o.hit_at, IMPACT_TIME), minf(time - o.fallen_at, ACTION_TIME)])
 		if o.kind == "pc":
-			rows.back().append(_look(o))
+			rows.back().append_array([_look(o), o.action_skill if time - o.action_at < ACTION_TIME else ""])
 	var fxs: Array = []
 	for f in fx:
 		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:

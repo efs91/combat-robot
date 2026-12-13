@@ -247,6 +247,7 @@ Les sprites sont des PNG à fond transparent, en vue de dessus légèrement de f
 | `assets/rpg/familiers/` | `fouineur.png`, `luciole.png` | 64 × 64 | Le petit animal seul, tourné vers la droite |
 | `assets/rpg/animations/monstres/` | `<id du monstre>.png` | 384 × 128 | Trois cases horizontales : repos, déplacement, attaque |
 | `assets/rpg/animations/familiers/` | `<id du familier>.png` | 192 × 64 | Trois cases horizontales : repos, déplacement 1, déplacement 2 |
+| `assets/rpg/effets/` | `<id de la compétence>.png` | 512 × 128 | Quatre cases de 128 × 128. Pour les projectiles, les deux premières représentent le vol et les deux dernières l’impact |
 | `assets/rpg/objets/` | `<id de l'objet>.png` (ex. `potion_vie_1`, `epee_1`, `torse_lourde_1`, `gelee`, `or`) | 64 × 64 | L'objet seul, centré |
 | `assets/rpg/tuiles/` | `herbe.png`, `foret.png`, `eau.png`, `chemin.png`, `pave.png`, `sable.png`, `neige.png`, `boue.png` | 256 × 256, raccordables | Textures continues pour les sols, les chemins et l’eau animée |
 | `assets/rpg/tuiles/` | Arbres, rochers, remparts, fleurs et petits décors | PNG transparents, taille variable | Les arbres, rochers et remparts se superposent aux personnages selon leur profondeur |
