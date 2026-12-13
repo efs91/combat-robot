@@ -39,7 +39,7 @@ const DEFS := {
 	"start": {"cat": "evenements", "text": "quand le programme est lancé", "p": {}, "shape": "hat"},
 	"goto": {"cat": "auto", "text": "aller à {d}", "p": {"d": "hopital"}},
 	"repair": {"cat": "auto", "text": "aller à l'hôpital et se réparer", "p": {}},
-	"aim": {"cat": "auto", "text": "tirer sur l'ennemi", "p": {}},
+	"aim": {"cat": "auto", "text": "tirer sur l'ennemi le plus proche", "p": {}},
 	"harvest": {"cat": "recolte", "text": "récolter", "p": {}},
 	"deposit": {"cat": "recolte", "text": "déposer à la base", "p": {}},
 	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
