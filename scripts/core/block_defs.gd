@@ -438,11 +438,22 @@ static func _make_choices() -> Dictionary:
 	for id in RpgData.section("villes"):
 		vi.append([id, "%s (niveaux %s)" % [RpgData.town(id)["label"], RpgData.town(id).get("niveaux", "")]])
 	c["vi"] = vi
+	# competences rangees par maitrise (toutes les Feu ensemble...), puis par niveau de maitrise
 	var sk: Array = []
+	var trees: Array = RpgData.section("arbres").keys()
+	var ids: Array = []
 	for id in RpgData.section("competences"):
+		if str(RpgData.skill(id).get("type", "")) != "passif":
+			ids.append(id)
+	ids.sort_custom(func(a, b) -> bool:
+		var ta := trees.find(str(RpgData.skill(a)["arbre"]))
+		var tb := trees.find(str(RpgData.skill(b)["arbre"]))
+		if ta != tb:
+			return ta < tb
+		return int(RpgData.skill(a).get("maitrise", 0)) < int(RpgData.skill(b).get("maitrise", 0)))
+	for id in ids:
 		var d := RpgData.skill(id)
-		if str(d.get("type", "")) != "passif":
-			sk.append([id, "%s (%s)" % [d["label"], RpgData.section("arbres")[str(d["arbre"])]["label"]]])
+		sk.append([id, "%s (%s)" % [d["label"], RpgData.section("arbres")[str(d["arbre"])]["label"]]])
 	c["sk"] = sk
 	var ar: Array = []
 	for id in RpgData.section("arbres"):
