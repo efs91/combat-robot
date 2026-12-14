@@ -589,7 +589,7 @@ func _build_game() -> void:
 	pc_menu.add_item("Proposer un duel amical", 1)
 	pc_menu.add_item("Le soigner (compétence de soin)", 2)
 	pc_menu.add_item("Le relever (parchemin de résurrection)", 3)
-	pc_menu.add_item("Le suivre (membre de mon groupe)", 4)
+	pc_menu.add_item("Le suivre", 4)
 	pc_menu.add_item("Échanger / vendre", 5)
 	pc_menu.id_pressed.connect(_on_pc_menu)
 	game_root.add_child(pc_menu)

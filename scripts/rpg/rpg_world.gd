@@ -767,8 +767,8 @@ func _tick_pc(e: Ent) -> void:
 			_fight(e, t)
 		"follow":
 			var t: Ent = ents.get(int(e.task["t"]))
-			if t == null or t.dead or t.pos.distance_to(e.pos) > FOLLOW_LOST or not party_members(e.cid).has(t.cid):
-				_end_task(e, false, "J'ai perdu %s de vue." % (t.name if t != null else "mon allié"))
+			if t == null or t.kind != "pc" or t.dead or t.pos.distance_to(e.pos) > FOLLOW_LOST:
+				_end_task(e, false, "J'ai perdu %s de vue." % (t.name if t != null else "ce joueur"))
 				return
 			if e.pos.distance_to(t.pos) > 70.0:
 				_walk(e, t.pos, 48.0)
@@ -1577,8 +1577,6 @@ func command(cid: String, cmd: Dictionary) -> String:
 			var t: Ent = ents.get(int(cmd.get("t", 0)))
 			if t == null or t.kind != "pc" or t == e or t.dead:
 				return _err(e, "Il faut choisir un autre Gloupon à suivre.")
-			if not party_members(e.cid).has(t.cid):
-				return _err(e, "On ne peut suivre qu'un membre de son groupe.")
 			e.task = {"k": "follow", "t": t.id, "src": src}
 			e.path = []
 			tell(e, "Je suis %s." % t.name, "info")

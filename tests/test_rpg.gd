@@ -601,7 +601,8 @@ func _test_follow_strings() -> void:
 	var cb := RpgWorld.new_character("pb", "b", "Bob", "#00ff00", {})
 	var a: RpgWorld.Ent = w.ents[w.join(ca)]
 	var b: RpgWorld.Ent = w.ents[w.join(cb)]
-	check(w.command("pa", {"k": "follow", "t": b.id}) != "", "suivre hors groupe : refuse")
+	check(w.command("pa", {"k": "follow", "t": b.id}) == "", "suivre hors groupe : permis")
+	w.command("pa", {"k": "stop"})
 	w.command("pa", {"k": "party_invite", "t": b.id})
 	w.command("pb", {"k": "party_accept"})
 	check(w.command("pa", {"k": "follow", "t": b.id}) == "", "Ana suit Bob")
@@ -611,7 +612,7 @@ func _test_follow_strings() -> void:
 	w.command("pa", {"k": "stop"})
 	# programme de Bob : liste du groupe, suivre la cheffe (Ana), cibler par le nom
 	cb["programmes"] = {"principal": [BlockDefs.make_stack([B("start"), B("g_group_list", {"l": "groupe"}),
-		B("g_follow", {"s": "ANA"})], 0, 0)]}
+		B("g_target_name", {"s": "ANA"}), B("g_follow")], 0, 0)]}
 	w.vm.load_program("pb")
 	w.command("pa", {"k": "move", "x": a.pos.x - 200.0, "y": a.pos.y})
 	run(w, 8.0)

@@ -236,7 +236,7 @@ const DEFS := {
 	"g_revive": {"cat": "g_combat", "text": "revenir en ville après un K.O.", "p": {}},
 	"g_use": {"cat": "g_sac", "text": "utiliser {ob}", "p": {"ob": "potion_vie_1"}},
 	"g_skill": {"cat": "g_comp", "text": "utiliser la compétence {sk}", "p": {"sk": "coup_puissant"}},
-	"g_follow": {"cat": "g_groupe", "text": "suivre l'allié {s}", "p": {"s": "Lea"}},
+	"g_follow": {"cat": "g_groupe", "text": "suivre ma cible", "p": {}},
 	"g_follow_leader": {"cat": "g_groupe", "text": "suivre le chef du groupe", "p": {}},
 	"g_group_list": {"cat": "g_groupe", "text": "mettre les noms de mon groupe dans {l}", "p": {"l": "groupe"}},
 	"g_untarget": {"cat": "g_combat", "text": "ne plus cibler", "p": {}},

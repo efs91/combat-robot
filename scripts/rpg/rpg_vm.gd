@@ -259,9 +259,9 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			if b["t"] == "g_follow_leader":
 				o = w.pc(_leader_cid(c.owner))
 			else:
-				o = _party_pc(c, _text(c, p.get("s", "")))
-			if o == null or o == me:
-				w.tell(me, "Je ne trouve pas cet allié dans mon groupe.", "warn")
+				o = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
+			if o == null or o == me or o.kind != "pc":
+				w.tell(me, "Ma cible doit être un autre joueur (utilise d'abord « cibler »).", "warn")
 				return "yield"
 			return _do(c, t, {"k": "follow", "t": o.id}, false)
 		"g_group_list":
@@ -362,17 +362,6 @@ func _leader_cid(cid: String) -> String:
 	var w := world()
 	var pid := str(w.party_of.get(cid, ""))
 	return str(w.parties[pid]["chef"]) if pid != "" else cid
-
-
-## Membre du groupe (connecte) dont le nom contient q (sans tenir compte des majuscules).
-func _party_pc(c: Ctx, q: String) -> RpgWorld.Ent:
-	q = q.strip_edges().to_lower()
-	if q == "":
-		return null
-	for m in world().party_members(c.owner):
-		if str(m) != c.owner and _cid_name(str(m)).to_lower().contains(q):
-			return world().pc(str(m))
-	return null
 
 
 func _find_mob(c: Ctx, me: RpgWorld.Ent, kind: String, p: Dictionary) -> RpgWorld.Ent:
