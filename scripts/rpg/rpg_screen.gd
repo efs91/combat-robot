@@ -1680,7 +1680,8 @@ func _skill_icon(id: String, px: int, lit: bool, learned: bool) -> Button:
 	return b
 
 func _slot_button(it, size_px := 54.0) -> Button:
-	var b := Button.new()
+	var b := RpgTipButton.new()
+	b.item = it if it is Dictionary else {}
 	b.custom_minimum_size = Vector2(size_px, size_px)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0.35), 6, 2, Color(1, 1, 1, 0.12)))
