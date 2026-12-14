@@ -3112,13 +3112,13 @@ static func base_keys(d: Dictionary) -> Array:
 
 
 ## Drop de monstre : 2 ou 3 stats de base changees au hasard.
-## Normal : -10 a +25 % · Etoile : 0 a +100 % · Lune : +10 a +100 % · Soleil : +25 a +100 %.
+## Normal : -10 a +25 % · Etoile : +30 a +100 % · Lune : +50 a +100 % · Soleil : +75 a +100 %.
 static func roll_base(d: Dictionary, rar: int, r: RandomNumberGenerator) -> Dictionary:
 	var pool := base_keys(d)
 	var out := {}
 	for i in mini(r.randi_range(2, 3), pool.size()):
 		var k: String = pool.pop_at(r.randi_range(0, pool.size() - 1))
-		var v := r.randi_range(-10, 25) if rar <= 0 else r.randi_range([0, 10, 25, 40][mini(rar, 4) - 1], 100)
+		var v := r.randi_range(-10, 25) if rar <= 0 else r.randi_range([30, 50, 75, 90][mini(rar, 4) - 1], 100)
 		out[k] = v if v != 0 else 5
 	return out
 
