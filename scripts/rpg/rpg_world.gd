@@ -1118,10 +1118,10 @@ func _loot(m: Ent) -> void:
 			if idf.has("durabilite"):
 				it["dur"] = float(idf["durabilite"])
 			if str(idf.get("type", "")) in ["arme", "armure", "bijou"]:
-				# objet de monstre : toujours meilleur que celui du marchand (rareté + options)
+				# objet de monstre : toujours avec des attributs (Normal 1, Etoile 2, Lune 3, Soleil 4)
 				var r := rng.randf()
-				it["rar"] = 3 if r < 0.04 else (2 if r < 0.25 else 1)
-				it["opt"] = roll_options(idf, int(it["rar"]), rng)
+				it["rar"] = 3 if r < 0.05 else (2 if r < 0.17 else (1 if r < 0.45 else 0))
+				it["opt"] = roll_options(idf, mini(4, int(it["rar"]) + 1), rng)
 			_drop(m.pos, it, best)
 	# tablette d'attribut (rare ; presque sure sur un monstre unique)
 	var alc := RpgData.section("alchimie")

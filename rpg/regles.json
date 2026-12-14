@@ -7296,6 +7296,14 @@
    "dy": 0,
    "quetes": true
   },
+  "alchimiste": {
+   "label": "Chaudronnet",
+   "role": "Alchimiste",
+   "ville": "ville_1",
+   "dx": -3,
+   "dy": -6,
+   "alchimie": true
+  },
   "teleporteur_1": {
    "label": "Hop-Hop",
    "role": "Téléporteur",
@@ -7501,6 +7509,14 @@
    "dy": 0,
    "quetes": true
   },
+  "v2_alchimiste": {
+   "label": "Bulle-Verte",
+   "role": "Alchimiste",
+   "ville": "ville_2",
+   "dx": -3,
+   "dy": -5,
+   "alchimie": true
+  },
   "v3_potions": {
    "label": "Oasis",
    "role": "Marchande de potions",
@@ -7667,6 +7683,14 @@
    "dx": -2,
    "dy": 0,
    "quetes": true
+  },
+  "v3_alchimiste": {
+   "label": "Alambic",
+   "role": "Alchimiste",
+   "ville": "ville_3",
+   "dx": -3,
+   "dy": -5,
+   "alchimie": true
   },
   "v4_potions": {
    "label": "Flocon",
@@ -7869,6 +7893,14 @@
    "dx": -2,
    "dy": 0,
    "quetes": true
+  },
+  "v4_alchimiste": {
+   "label": "Cristalline",
+   "role": "Alchimiste",
+   "ville": "ville_4",
+   "dx": -3,
+   "dy": -5,
+   "alchimie": true
   },
   "v5_potions": {
    "label": "Pétillette",
@@ -8263,6 +8295,14 @@
    "dx": 0,
    "dy": 5,
    "stockage": true
+  },
+  "v5_alchimiste": {
+   "label": "Mixtou",
+   "role": "Alchimiste",
+   "ville": "ville_5",
+   "dx": -3,
+   "dy": -5,
+   "alchimie": true
   }
  },
  "zones": [

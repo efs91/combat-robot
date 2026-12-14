@@ -323,6 +323,7 @@ R["pnj"] = {
     "entraineur": {"label": "Maître Hop", "role": "Maître d'armes (compétences)", "ville": "ville_1", "dx": 2, "dy": 0,
         "entraineur": True, "quetes": True, "prix_reset": 100},
     "maitre_quetes": {"label": "Sage Plouf", "role": "Maître des quêtes", "ville": "ville_1", "dx": -2, "dy": 0, "quetes": True},
+    "alchimiste": {"label": "Chaudronnet", "role": "Alchimiste", "ville": "ville_1", "dx": -3, "dy": -6, "alchimie": True},
 }
 # zones d'apparition : centre en tuiles, rayon en tuiles, nombre de monstres
 R["zones"] = [
@@ -423,11 +424,12 @@ def town_npcs(n, tid, deg, names):
     R["pnj"][pre + "forgeron"] = {"label": names[4], "role": "Forgeron (réparations)", "ville": tid, "dx": 0, "dy": -5, "repare": True}
     R["pnj"][pre + "coffre"] = {"label": names[5], "role": "Gardien du coffre", "ville": tid, "dx": 0, "dy": 5, "stockage": True}
     R["pnj"][pre + "quetes"] = {"label": names[6], "role": "Maître des quêtes", "ville": tid, "dx": -2, "dy": 0, "quetes": True}
+    R["pnj"][pre + "alchimiste"] = {"label": names[7], "role": "Alchimiste", "ville": tid, "dx": -3, "dy": -5, "alchimie": True}
 
-town_npcs(2, "ville_2", (2, 4), ["Tante Grenouille", "Roseau", "Mousseline", "Nénuphar", "Clapotis", "Vasière", "Vieux Héron"])
-town_npcs(3, "ville_3", (4, 6), ["Oasis", "Sabre-Doux", "Dune", "Mirage", "Brasero", "Caravelle", "Sage Scarabée"])
-town_npcs(4, "ville_4", (6, 9), ["Flocon", "Glaçon", "Fourrure", "Givrine", "Enclume-Froide", "Igloo", "Grand Yéti"])
-town_npcs(5, "ville_5", (1, 10), ["Pétillette", "Lame-Vive", "Tisseuse", "Breloque", "Martelot", "Malle", "Boussole"])
+town_npcs(2, "ville_2", (2, 4), ["Tante Grenouille", "Roseau", "Mousseline", "Nénuphar", "Clapotis", "Vasière", "Vieux Héron", "Bulle-Verte"])
+town_npcs(3, "ville_3", (4, 6), ["Oasis", "Sabre-Doux", "Dune", "Mirage", "Brasero", "Caravelle", "Sage Scarabée", "Alambic"])
+town_npcs(4, "ville_4", (6, 9), ["Flocon", "Glaçon", "Fourrure", "Givrine", "Enclume-Froide", "Igloo", "Grand Yéti", "Cristalline"])
+town_npcs(5, "ville_5", (1, 10), ["Pétillette", "Lame-Vive", "Tisseuse", "Breloque", "Martelot", "Malle", "Boussole", "Mixtou"])
 del R["pnj"]["v5_quetes"]
 
 # monstres des nouvelles regions : (id, nom, niveau, comportement, couleur, forme, vie, degats, extra, trophee)

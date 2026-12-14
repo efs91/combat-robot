@@ -149,17 +149,25 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		lines.append("Niveau %d (degré %d)" % [maxi(1, int(d.get("niveau", 1))), int(d["degre"])])
 	elif d.has("niveau") and int(d["niveau"]) > 1:
 		lines.append("Niveau requis : %d" % int(d["niveau"]))
+	# valeurs reelles de cet exemplaire (+N, rarete, attributs), et l'ecart avec l'objet d'origine
+	var o0: Dictionary = it.get("opt", {})
+	var bonus := 1.0 + float(RpgData.section("alchimie").get("bonus_par_niveau", 0.08)) * int(it.get("plus", 0)) \
+		+ float(RpgData.rarity(int(it.get("rar", 0))).get("bonus", 0.0))
+	if float(it.get("dur", 1.0)) <= 0.0 and d.has("durabilite"):
+		bonus *= 0.3
+	var m_atk := bonus * (1.0 + float(o0.get("degats", 0)) / 100.0)
+	var m_def := bonus * (1.0 + float(o0.get("protection", 0)) / 100.0)
 	if float(d.get("degats", 0)) > 0:
-		lines.append("Dégâts : %s" % d["degats"])
+		lines.append("Dégâts : %s" % _stat(float(d["degats"]), m_atk))
 	if float(d.get("magie", 0)) > 0:
-		lines.append("Magie : %s" % d["magie"])
+		lines.append("Magie : %s" % _stat(float(d["magie"]), m_atk))
 	if d.has("arme"):
 		var wk := RpgData.weapon_kind(str(d["arme"]))
 		lines.append("%s · portée %d%s" % [wk.get("label", ""), int(wk.get("portee", 0)), " · deux mains" if wk.get("deux_mains", false) else ""])
 	if float(d.get("def_phys", 0)) > 0:
-		lines.append("Protection : %s physique, %s magique" % [d["def_phys"], d.get("def_mag", 0)])
+		lines.append("Protection : %s physique, %s magique" % [_stat(float(d["def_phys"]), m_def), _stat(float(d.get("def_mag", 0)), m_def)])
 	if float(d.get("abs_phys", 0)) > 0 or float(d.get("abs_mag", 0)) > 0:
-		lines.append("Absorption : %s %% des dégâts physiques, %s %% des magiques" % [d.get("abs_phys", 0), d.get("abs_mag", 0)])
+		lines.append("Absorption : %s %% des dégâts physiques, %s %% des magiques" % [_stat(float(d.get("abs_phys", 0)), bonus), _stat(float(d.get("abs_mag", 0)), bonus)])
 	if d.has("armure"):
 		lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
 	if d.has("effet") and d.has("valeur"):
@@ -181,6 +189,14 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	if sell >= 0:
 		lines.append("Revente : %d or" % sell)
 	return "\n".join(lines)
+
+
+## "52 (+15 %)" : valeur de cet exemplaire et son ecart avec l'objet d'origine (meme 0 %).
+static func _stat(base: float, mult: float) -> String:
+	var v := base * mult
+	var txt := str(int(round(v))) if absf(v - round(v)) < 0.05 or v >= 20.0 else "%.1f" % v
+	var pct := int(round((mult - 1.0) * 100.0))
+	return "%s (%s%d %%)" % [txt, "+" if pct >= 0 else "", pct]
 
 
 ## Image d'un objet : objets/<id>.png, sinon la planche de sa famille objets/<famille>.png

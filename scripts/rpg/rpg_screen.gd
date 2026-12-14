@@ -74,7 +74,10 @@ var _sel_target := 0               # dernier monstre clique (cible des competenc
 var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
 var sell_confirm: ConfirmationDialog
 var _sell_idx := -1
-var _elixir := -1                  # elixir ou tablette choisi pour l'alchimie (case du sac)
+var win_alc: PanelContainer         # fenetre d'alchimie (comme dans Silkroad)
+var alc_box: VBoxContainer
+var _alc_eq := -1                   # case du sac de l'equipement a ameliorer
+var _alc_tool := -1                 # case du sac de l'elixir / de la tablette
 var break_confirm: ConfirmationDialog
 var _break_idx := -1
 var party_box: VBoxContainer
@@ -894,6 +897,17 @@ func _build_windows() -> void:
 	win_trade.visibility_changed.connect(func() -> void:
 		if not win_trade.visible and not (_me.get("echange", {}) as Dictionary).is_empty():
 			_send({"k": "trade_cancel"}))
+	# --- alchimie
+	var wa := _window("Alchimie", 380)
+	win_alc = wa[0]
+	win_alc.position = Vector2(920, 110)
+	alc_box = UiTheme.vbox(8)
+	wa[1].add_child(alc_box)
+	win_alc.visibility_changed.connect(func() -> void:
+		if not win_alc.visible:
+			_alc_eq = -1
+			_alc_tool = -1
+			_inv_sig = "")
 	# --- quetes
 	var wq := _window("Quêtes", 420)
 	win_quests = wq[0]
@@ -1464,7 +1478,7 @@ func _update_windows() -> void:
 	_update_trade()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
 		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible,
-		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _elixir])
+		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible])
 	if sig == _inv_sig:
 		return
 	_inv_sig = sig
@@ -1481,6 +1495,8 @@ func _update_windows() -> void:
 		_fill_npc()
 	if win_skills.visible:
 		_fill_skills()
+	if win_alc.visible:
+		_fill_alc()
 
 
 func _fill_skills() -> void:
@@ -1755,17 +1771,13 @@ func _fill_char() -> void:
 			var price := RpgWorld.sell_price(it)
 			var ity := str(RpgData.item(str(it["id"])).get("type", ""))
 			var is_elixir := ity in ["elixir", "tablette"]
+			var to_alc := win_alc.visible and (is_elixir or ity in ["arme", "armure", "bijou"])
 			b.tooltip_text = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
 				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else \
-				("\nClic droit : choisir, puis clic sur l'équipement à améliorer" if is_elixir else \
+				("\nClic droit : mettre dans l'alchimie" if to_alc or is_elixir else \
 				("\nClic droit : casser (donne des éléments)" if _breakable(it) else ""))))
-			if _elixir >= 0 and i == _elixir:
+			if i == _alc_eq or i == _alc_tool:
 				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.6, 0.3, 0.9, 0.5), 6, 2, Color.WHITE))
-			elif _elixir >= 0 and _elixir < inv.size() and inv[_elixir] != null:
-				var tip := _alchemy_tip(it, inv[_elixir])
-				if tip != "":
-					b.tooltip_text += "\n" + tip
-					b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.3, 0.6, 0.2, 0.45), 6, 2, Color(0.6, 1, 0.5)))
 		var idx := i
 		if it != null:
 			b.tooltip_text += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
@@ -1778,9 +1790,11 @@ func _fill_char() -> void:
 				var hs := {"t": "item", "id": str(inv[idx]["id"])}
 				b.set_drag_preview(_drag_preview(hs))
 				return {"hot": hs, "inv": idx},
-			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq")),
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq") or data.has("stock")),
 			func(_p: Vector2, data: Variant) -> void:
-				if data.has("eq"):
+				if data.has("stock"):
+					_send({"k": "stock_take", "i": int(data["stock"])})
+				elif data.has("eq"):
 					_send({"k": "unequip", "slot": str(data["eq"]), "to": idx})
 				else:
 					_send({"k": "inv_move", "a": int(data["inv"]), "b": idx})
@@ -1792,29 +1806,17 @@ func _fill_char() -> void:
 				if ev.button_index == MOUSE_BUTTON_LEFT:
 					if ev.pressed or _dragged:
 						return
-					if _elixir >= 0 and _elixir != idx:
-						var ex := _elixir
-						_elixir = -1
-						var tab := ex < inv.size() and inv[ex] != null and str(RpgData.item(str(inv[ex]["id"])).get("type", "")) == "tablette"
-						var r := _send({"k": "imbue" if tab else "enhance", "i": idx, "x": ex})
-						_play("victory" if r == "" else "hammer", -8.0)
-						_inv_sig = ""
-					elif _elixir == idx:
-						_elixir = -1
-						_inv_sig = ""
-					elif _send({"k": "use", "i": idx}) == "":
+					if _send({"k": "use", "i": idx}) == "":
 						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
 					if not (_me.get("echange", {}) as Dictionary).is_empty():
 						_send({"k": "trade_put", "i": idx})
-					elif str(RpgData.item(str(inv[idx]["id"])).get("type", "")) in ["elixir", "tablette"] and not (win_npc.visible and RpgData.npc(_npc).has("vend")):
-						_elixir = idx
-						_inv_sig = ""
-						_print("%s choisi : clique sur l'équipement à améliorer (dans le sac)." % RpgData.label(str(inv[idx]["id"])), "info")
 					elif win_npc.visible and RpgData.npc(_npc).has("vend"):
 						_ask_sell(idx)
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
 						_send({"k": "stock_put", "i": idx})
+					elif _alc_put(idx, str(RpgData.item(str(inv[idx]["id"])).get("type", "")) in ["elixir", "tablette"] or win_alc.visible):
+						pass
 					elif _breakable(inv[idx]):
 						_ask_break(idx))
 		inv_grid.add_child(b)
@@ -1970,7 +1972,7 @@ func _fill_npc() -> void:
 				if _send({"k": "repair"}) == "":
 					_play("hammer", -6.0), UiTheme.GOOD.darkened(0.2)))
 	if d.get("stockage", false):
-		npc_box.add_child(UiTheme.label("Clic droit sur un objet du sac pour le ranger. Clic ici pour le reprendre.", 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label("Glisse un objet de ton sac ici (ou clic droit dessus) pour le ranger.\nClic ou glisse vers le sac pour le reprendre.", 13, UiTheme.TEXT_DIM))
 		var g := GridContainer.new()
 		g.columns = 6
 		npc_box.add_child(g)
@@ -1980,6 +1982,13 @@ func _fill_npc() -> void:
 			b.tooltip_text = RpgItemIcon.tooltip(st[i])
 			var idx := i
 			b.pressed.connect(func() -> void: _send({"k": "stock_take", "i": idx}))
+			b.set_meta("own_drag", true)
+			b.set_drag_forwarding(
+				func(_p: Vector2) -> Variant:
+					b.set_drag_preview(_drag_preview({"t": "item", "id": str(st[idx]["id"])}))
+					return {"stock": idx},
+				func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("inv"),
+				func(_p: Vector2, data: Variant) -> void: _send({"k": "stock_put", "i": int(data["inv"])}))
 			g.add_child(b)
 		if st.is_empty():
 			npc_box.add_child(UiTheme.label("Le coffre est vide.", 13, UiTheme.TEXT_DIM))
@@ -2039,16 +2048,22 @@ func _fill_npc() -> void:
 			v.add_child(UiTheme.button("Accepter", func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
 		if not ((_me.get("pretes", []) + _me.get("dispo", [])) as Array).any(func(q) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == _npc):
 			npc_box.add_child(UiTheme.label("Pas de nouvelle quête pour l'instant.", 14, UiTheme.TEXT_DIM))
-	if d.has("vend"):
+	if d.has("vend") or d.get("stockage", false):
 		_sell_drop_on(win_npc)
 
 
-## Rend un controle (et tout son contenu) capable de recevoir un objet du sac pour le vendre.
+## Rend un controle (et tout son contenu) capable de recevoir un objet du sac : vendre au marchand, ranger au coffre.
 func _sell_drop_on(c: Control) -> void:
-	c.set_drag_forwarding(Callable(),
-		func(_p: Vector2, data: Variant) -> bool:
-			return win_npc.visible and RpgData.npc(_npc).has("vend") and data is Dictionary and data.has("inv"),
-		func(_p: Vector2, data: Variant) -> void: _ask_sell(int(data["inv"])))
+	if not c.has_meta("own_drag"):
+		c.set_drag_forwarding(Callable(),
+			func(_p: Vector2, data: Variant) -> bool:
+				return win_npc.visible and (RpgData.npc(_npc).has("vend") or RpgData.npc(_npc).get("stockage", false)) \
+					and data is Dictionary and data.has("inv"),
+			func(_p: Vector2, data: Variant) -> void:
+				if RpgData.npc(_npc).has("vend"):
+					_ask_sell(int(data["inv"]))
+				else:
+					_send({"k": "stock_put", "i": int(data["inv"])}))
 	for ch in c.get_children():
 		if ch is Control:
 			_sell_drop_on(ch)
@@ -2076,30 +2091,128 @@ func _ask_break(i: int) -> void:
 	break_confirm.popup_centered()
 
 
-## Texte d'aide quand un elixir / une tablette est choisi et que la souris passe sur un equipement ("" si ca ne va pas).
-func _alchemy_tip(it: Dictionary, tool: Dictionary) -> String:
+## Met un objet du sac dans la fenetre d'alchimie (equipement ou elixir / tablette). false si ca ne va pas.
+func _alc_put(i: int, open: bool) -> bool:
+	var inv := m_inv()
+	if not open or i < 0 or i >= inv.size() or inv[i] == null:
+		return false
+	var t := str(RpgData.item(str(inv[i]["id"])).get("type", ""))
+	if t in ["arme", "armure", "bijou"]:
+		_alc_eq = i
+	elif t in ["elixir", "tablette"]:
+		_alc_tool = i
+	else:
+		return false
+	if not win_alc.visible:
+		win_alc.visible = true
+	win_alc.move_to_front()
+	_play("ui_snap", -10.0)
+	_inv_sig = ""
+	return true
+
+
+func _fill_alc() -> void:
+	for c in alc_box.get_children():
+		c.queue_free()
+	var inv := m_inv()
+	if _alc_eq >= inv.size() or (_alc_eq >= 0 and (inv[_alc_eq] == null
+			or not str(RpgData.item(str(inv[_alc_eq]["id"])).get("type", "")) in ["arme", "armure", "bijou"])):
+		_alc_eq = -1
+	if _alc_tool >= inv.size() or (_alc_tool >= 0 and (inv[_alc_tool] == null
+			or not str(RpgData.item(str(inv[_alc_tool]["id"])).get("type", "")) in ["elixir", "tablette"])):
+		_alc_tool = -1
+	var help := UiTheme.label("Glisse (ou clic droit) un équipement de ton sac, puis un élixir (+1) ou une tablette (attribut).", 13, UiTheme.TEXT_DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size.x = 340
+	alc_box.add_child(help)
+	var h := UiTheme.hbox(18)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	alc_box.add_child(h)
+	for k in 2:
+		var v := UiTheme.vbox(4)
+		h.add_child(v)
+		v.add_child(UiTheme.label("Équipement" if k == 0 else "Élixir / tablette", 13, UiTheme.TEXT_DIM))
+		var at := _alc_eq if k == 0 else _alc_tool
+		var b := _slot_button(inv[at] if at >= 0 else null, 64)
+		b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.35, 0.2, 0.5, 0.45), 6, 2, Color(0.8, 0.6, 1, 0.6)))
+		b.tooltip_text = (RpgItemIcon.tooltip(inv[at]) + "\nClic : retirer") if at >= 0 else "Glisse un objet de ton sac ici"
+		var kk := k
+		b.pressed.connect(func() -> void:
+			if kk == 0:
+				_alc_eq = -1
+			else:
+				_alc_tool = -1
+			_inv_sig = "")
+		b.set_drag_forwarding(Callable(),
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("inv"),
+			func(_p: Vector2, data: Variant) -> void: _alc_put(int(data["inv"]), true))
+		v.add_child(b)
+	var pn := RpgWorld.count_in(inv, "poudre_chance")
+	var pb := float(RpgData.section("alchimie").get("poudre_bonus", 0.15))
+	if _alc_eq < 0 or _alc_tool < 0:
+		alc_box.add_child(UiTheme.label("Poudre de chance : %d" % pn, 13, UiTheme.TEXT_DIM))
+		return
+	var it: Dictionary = inv[_alc_eq]
+	var tool: Dictionary = inv[_alc_tool]
 	var d := RpgData.item(str(it["id"]))
 	var dt := RpgData.item(str(tool["id"]))
-	var has_powder := RpgWorld.count_in(m_inv(), "poudre_chance") > 0
-	var pb := float(RpgData.section("alchimie").get("poudre_bonus", 0.15)) if has_powder else 0.0
-	match str(dt.get("type", "")):
-		"elixir":
-			if str(d.get("type", "")) != str(dt.get("pour", "?")):
-				return ""
-			var ch := RpgWorld.enhance_chance(int(it.get("plus", 0)))
-			return "Clic : améliorer (+%d, %d %% de chances%s)" % [int(it.get("plus", 0)) + 1, int(minf(1.0, ch + (pb if ch < 1.0 else 0.0)) * 100),
-				" avec la poudre" if has_powder and ch < 1.0 else ""]
-		"tablette":
-			var k := str(dt["option"])
-			var od: Dictionary = RpgData.section("options").get(k, {})
-			if not (od.get("pour", []) as Array).has(str(d.get("type", ""))):
-				return ""
-			var lvl := RpgWorld.attr_level(it, k)
-			var el := "elem_" + str(od.get("element", "feu"))
-			return "Clic : %s niveau %d (%d %% de chances%s) · coûte %d × %s (j'en ai %d)" % [od["label"], lvl + 1,
-				int(minf(1.0, RpgWorld.imbue_chance(lvl) + pb) * 100), " avec la poudre" if has_powder else "",
-				RpgWorld.imbue_cost(lvl), RpgData.label(el).to_lower(), RpgWorld.count_in(m_inv(), el)]
-	return ""
+	var info := ""
+	var ok := true
+	var ch := 0.0
+	var tab := str(dt.get("type", "")) == "tablette"
+	if not tab:
+		var plus := int(it.get("plus", 0))
+		ch = RpgWorld.enhance_chance(plus)
+		if str(d.get("type", "")) != str(dt.get("pour", "?")):
+			info = "Cet élixir ne va pas sur cet objet (il sert pour : %s)." % str(dt.get("pour", "?"))
+			ok = false
+		elif int(dt.get("degre", 1)) < int(d.get("degre", 1)):
+			info = "Élixir trop faible : il faut un élixir de degré %d ou plus." % int(d.get("degre", 1))
+			ok = false
+		elif plus >= 10:
+			info = "Cet objet est déjà au maximum (+10)."
+			ok = false
+		else:
+			info = "Amélioration : +%d → +%d\n%s" % [plus, plus + 1, "Si ça rate, l'objet redescend à +%d." % (plus - 1)
+				if plus >= int(RpgData.section("alchimie").get("recul_a_partir_de", 4)) else "Si ça rate, seul l'élixir est perdu."]
+	else:
+		var k := str(dt["option"])
+		var od: Dictionary = RpgData.section("options").get(k, {})
+		var lvl := RpgWorld.attr_level(it, k)
+		var el := "elem_" + str(od.get("element", "feu"))
+		var have := RpgWorld.count_in(inv, el)
+		var cost := RpgWorld.imbue_cost(lvl)
+		ch = RpgWorld.imbue_chance(lvl)
+		var opt: Dictionary = it.get("opt", {})
+		if not (od.get("pour", []) as Array).has(str(d.get("type", ""))):
+			info = "« %s » ne va pas sur cet objet." % str(od.get("label", k))
+			ok = false
+		elif lvl >= int(RpgData.section("alchimie").get("attribut_niveau_max", 10)):
+			info = "%s est déjà au niveau maximum." % str(od.get("label", k))
+			ok = false
+		elif not opt.has(k) and opt.size() >= int(RpgData.section("alchimie").get("attributs_max", 4)):
+			info = "Cet objet a déjà %d attributs (maximum)." % opt.size()
+			ok = false
+		else:
+			info = "%s : niveau %d → %d\nCoûte %d × %s (j'en ai %d)" % [od.get("label", k), lvl, lvl + 1, cost, RpgData.label(el).to_lower(), have]
+			if have < cost:
+				ok = false
+	var l := UiTheme.label(info, 14, UiTheme.TEXT if ok else UiTheme.BAD)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 340
+	alc_box.add_child(l)
+	var use_p := pn > 0 and ch < 1.0
+	var total := minf(1.0, ch + (pb if use_p else 0.0))
+	alc_box.add_child(UiTheme.label("Chances de réussite : %d %%" % int(round(total * 100)), 16, UiTheme.GOOD if total >= 0.5 else UiTheme.WARN))
+	alc_box.add_child(UiTheme.label(("Poudre de chance utilisée : +%d %% (il m'en reste %d)" % [int(pb * 100), pn]) if use_p
+		else "Poudre de chance : %d" % pn, 13, UiTheme.TEXT_DIM))
+	if ok:
+		var ie := _alc_eq
+		var ix := _alc_tool
+		alc_box.add_child(UiTheme.button("Lancer l'alchimie", func() -> void:
+			var r := _send({"k": "imbue" if tab else "enhance", "i": ie, "x": ix})
+			_play("victory" if r == "" else "hammer", -8.0)
+			_inv_sig = "", Color("7e57c2")))
 
 
 func _ask_sell(i: int) -> void:
@@ -2127,6 +2240,11 @@ func _on_event(ev: Dictionary) -> void:
 		win_npc.visible = true
 		_inv_sig = ""
 		_play("ui_open", -8.0)
+		if RpgData.npc(_npc).get("alchimie", false):
+			win_npc.visible = false
+			win_alc.visible = true
+			win_char.visible = true
+			win_alc.move_to_front()
 		if RpgData.npc(_npc).has("vend") or RpgData.npc(_npc).get("stockage", false):
 			win_char.visible = true
 
@@ -2196,7 +2314,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 				win_npc.visible = false
 				win_skills.visible = false
 				win_map.visible = false
-				_elixir = -1
+				win_alc.visible = false
 		_: return
 	get_viewport().set_input_as_handled()
 
