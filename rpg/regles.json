@@ -10360,16 +10360,16 @@
    "pnj": "v4_quetes",
    "niveau": 48,
    "apres": "q4_loup_givre",
-   "texte": "Bats 150 cristallin.",
+   "texte": "Bats 200 cristallin.",
    "objectif": {
     "k": "tuer",
     "monstre": "cristallin",
-    "n": 150
+    "n": 200
    },
    "recompense": {
-    "xp": 386392,
-    "sp": 61820,
-    "or": 2788
+    "xp": 446167,
+    "sp": 71384,
+    "or": 3219
    }
   },
   "q4_cristallin_trophee": {
@@ -10378,15 +10378,15 @@
    "pnj": "v4_quetes",
    "niveau": 48,
    "apres": "q4_cristallin",
-   "texte": "Rapporte 75 × éclat de cristal.",
+   "texte": "Rapporte 90 × éclat de cristal.",
    "objectif": {
     "k": "objet",
     "objet": "cristallin_trophee",
-    "n": 75
+    "n": 90
    },
    "recompense": {
-    "xp": 244373,
-    "or": 3674,
+    "xp": 267697,
+    "or": 4024,
     "objets": [
      [
       "elixir_arme_5",
@@ -10401,16 +10401,16 @@
    "pnj": "v4_quetes",
    "niveau": 51,
    "apres": "q4_cristallin",
-   "texte": "Bats 150 yétiot.",
+   "texte": "Bats 200 yétiot.",
    "objectif": {
     "k": "tuer",
     "monstre": "yetiot",
-    "n": 150
+    "n": 200
    },
    "recompense": {
-    "xp": 423173,
-    "sp": 67707,
-    "or": 2962
+    "xp": 488638,
+    "sp": 78181,
+    "or": 3421
    }
   },
   "q4_chouette_neige": {
@@ -10419,16 +10419,16 @@
    "pnj": "v4_quetes",
    "niveau": 54,
    "apres": "q4_yetiot",
-   "texte": "Bats 150 chouette des neiges.",
+   "texte": "Bats 200 chouette des neiges.",
    "objectif": {
     "k": "tuer",
     "monstre": "chouette_neige",
-    "n": 150
+    "n": 200
    },
    "recompense": {
-    "xp": 461059,
-    "sp": 73768,
-    "or": 3137
+    "xp": 532385,
+    "sp": 85180,
+    "or": 3622
    }
   },
   "q4_chouette_neige_trophee": {
@@ -10437,15 +10437,15 @@
    "pnj": "v4_quetes",
    "niveau": 54,
    "apres": "q4_chouette_neige",
-   "texte": "Rapporte 75 × plume givrée.",
+   "texte": "Rapporte 90 × plume givrée.",
    "objectif": {
     "k": "objet",
     "objet": "chouette_neige_trophee",
-    "n": 75
+    "n": 90
    },
    "recompense": {
-    "xp": 291599,
-    "or": 4133,
+    "xp": 319431,
+    "or": 4528,
     "objets": [
      [
       "elixir_arme_6",
@@ -10493,16 +10493,16 @@
    "pnj": "v6_quetes",
    "niveau": 64,
    "apres": "q6_arrivee",
-   "texte": "Bats 150 pandamine.",
+   "texte": "Bats 500 pandamine.",
    "objectif": {
     "k": "tuer",
     "monstre": "pandamine",
-    "n": 150
+    "n": 500
    },
    "recompense": {
-    "xp": 594890,
-    "sp": 95182,
-    "or": 3718
+    "xp": 1086116,
+    "sp": 173778,
+    "or": 6788
    }
   },
   "q6_scaraforet": {
@@ -10511,16 +10511,16 @@
    "pnj": "v6_quetes",
    "niveau": 70,
    "apres": "q6_pandamine",
-   "texte": "Bats 150 scara-foret.",
+   "texte": "Bats 500 scara-foret.",
    "objectif": {
     "k": "tuer",
     "monstre": "scaraforet",
-    "n": 150
+    "n": 500
    },
    "recompense": {
-    "xp": 680475,
-    "sp": 108873,
-    "or": 4066
+    "xp": 1242372,
+    "sp": 198774,
+    "or": 7424
    }
   },
   "q6_scaraforet_trophee": {
@@ -10529,15 +10529,15 @@
    "pnj": "v6_quetes",
    "niveau": 70,
    "apres": "q6_scaraforet",
-   "texte": "Rapporte 75 × éclat de mithril.",
+   "texte": "Rapporte 200 × éclat de mithril.",
    "objectif": {
     "k": "objet",
     "objet": "scaraforet_trophee",
-    "n": 75
+    "n": 200
    },
    "recompense": {
-    "xp": 430369,
-    "or": 5358,
+    "xp": 702790,
+    "or": 8750,
     "objets": [
      [
       "elixir_arme_8",
@@ -10552,16 +10552,16 @@
    "pnj": "v6_quetes",
    "niveau": 75,
    "apres": "q6_scaraforet",
-   "texte": "Bats 150 axobraise.",
+   "texte": "Bats 500 axobraise.",
    "objectif": {
     "k": "tuer",
     "monstre": "axobraise",
-    "n": 150
+    "n": 500
    },
    "recompense": {
-    "xp": 754670,
-    "sp": 120744,
-    "or": 4357
+    "xp": 1377832,
+    "sp": 220447,
+    "or": 7954
    }
   },
   "q6_basalto": {
@@ -10570,16 +10570,16 @@
    "pnj": "v6_quetes",
    "niveau": 80,
    "apres": "q6_axobraise",
-   "texte": "Bats 150 basalto.",
+   "texte": "Bats 500 basalto.",
    "objectif": {
     "k": "tuer",
     "monstre": "basalto",
-    "n": 150
+    "n": 500
    },
    "recompense": {
-    "xp": 831382,
-    "sp": 133021,
-    "or": 4647
+    "xp": 1517889,
+    "sp": 242862,
+    "or": 8485
    }
   },
   "q6_basalto_trophee": {
@@ -10588,15 +10588,15 @@
    "pnj": "v6_quetes",
    "niveau": 80,
    "apres": "q6_basalto",
-   "texte": "Rapporte 75 × bloc de basalte.",
+   "texte": "Rapporte 200 × bloc de basalte.",
    "objectif": {
     "k": "objet",
     "objet": "basalto_trophee",
-    "n": 75
+    "n": 200
    },
    "recompense": {
-    "xp": 525813,
-    "or": 6123,
+    "xp": 858650,
+    "or": 10000,
     "objets": [
      [
       "elixir_arme_9",
@@ -10611,16 +10611,16 @@
    "pnj": "v6_quetes",
    "niveau": 84,
    "apres": "q6_basalto",
-   "texte": "Bats 150 dracobraise.",
+   "texte": "Bats 700 dracobraise.",
    "objectif": {
     "k": "tuer",
     "monstre": "dracobraise",
-    "n": 150
+    "n": 700
    },
    "recompense": {
-    "xp": 894508,
-    "sp": 143118,
-    "or": 4879
+    "xp": 1932358,
+    "sp": 309170,
+    "or": 10541
    }
   },
   "q6_sentinelle_forge": {
@@ -10629,16 +10629,16 @@
    "pnj": "v6_quetes",
    "niveau": 88,
    "apres": "q6_dracobraise",
-   "texte": "Bats 150 tatou de forge.",
+   "texte": "Bats 700 tatou de forge.",
    "objectif": {
     "k": "tuer",
     "monstre": "sentinelle_forge",
-    "n": 150
+    "n": 700
    },
    "recompense": {
-    "xp": 959155,
-    "sp": 153463,
-    "or": 5112
+    "xp": 2072013,
+    "sp": 331518,
+    "or": 11043
    }
   },
   "q6_sentinelle_forge_trophee": {
@@ -10647,15 +10647,15 @@
    "pnj": "v6_quetes",
    "niveau": 88,
    "apres": "q6_sentinelle_forge",
-   "texte": "Rapporte 75 × plaque de cuivre.",
+   "texte": "Rapporte 250 × plaque de cuivre.",
    "objectif": {
     "k": "objet",
     "objet": "sentinelle_forge_trophee",
-    "n": 75
+    "n": 250
    },
    "recompense": {
-    "xp": 606625,
-    "or": 6736,
+    "xp": 1107541,
+    "or": 12298,
     "objets": [
      [
       "elixir_arme_9",
@@ -10703,16 +10703,16 @@
    "pnj": "v7_quetes",
    "niveau": 90,
    "apres": "q7_arrivee",
-   "texte": "Bats 150 mantastre.",
+   "texte": "Bats 700 mantastre.",
    "objectif": {
     "k": "tuer",
     "monstre": "mantastre",
-    "n": 150
+    "n": 700
    },
    "recompense": {
-    "xp": 992041,
-    "sp": 158726,
-    "or": 5228
+    "xp": 2143054,
+    "sp": 342888,
+    "or": 11294
    }
   },
   "q7_lunapin": {
@@ -10721,16 +10721,16 @@
    "pnj": "v7_quetes",
    "niveau": 92,
    "apres": "q7_mantastre",
-   "texte": "Bats 150 lunapin.",
+   "texte": "Bats 1000 lunapin.",
    "objectif": {
     "k": "tuer",
     "monstre": "lunapin",
-    "n": 150
+    "n": 1000
    },
    "recompense": {
-    "xp": 1025291,
-    "sp": 164044,
-    "or": 5344
+    "xp": 2647290,
+    "sp": 423560,
+    "or": 13800
    }
   },
   "q7_lunapin_trophee": {
@@ -10739,15 +10739,15 @@
    "pnj": "v7_quetes",
    "niveau": 92,
    "apres": "q7_lunapin",
-   "texte": "Rapporte 75 × pompon lunaire.",
+   "texte": "Rapporte 300 × pompon lunaire.",
    "objectif": {
     "k": "objet",
     "objet": "lunapin_trophee",
-    "n": 75
+    "n": 300
    },
    "recompense": {
-    "xp": 648450,
-    "or": 7042,
+    "xp": 1296900,
+    "or": 14084,
     "objets": [
      [
       "elixir_arme_10",
@@ -10762,16 +10762,16 @@
    "pnj": "v7_quetes",
    "niveau": 95,
    "apres": "q7_lunapin",
-   "texte": "Bats 150 archivou.",
+   "texte": "Bats 1000 archivou.",
    "objectif": {
     "k": "tuer",
     "monstre": "archivou",
-    "n": 150
+    "n": 1000
    },
    "recompense": {
-    "xp": 1075848,
-    "sp": 172134,
-    "or": 5519
+    "xp": 2777830,
+    "sp": 444450,
+    "or": 14250
    }
   },
   "q7_sentinelle_astrale": {
@@ -10780,16 +10780,16 @@
    "pnj": "v7_quetes",
    "niveau": 98,
    "apres": "q7_archivou",
-   "texte": "Bats 150 sentinelle astrale.",
+   "texte": "Bats 1000 sentinelle astrale.",
    "objectif": {
     "k": "tuer",
     "monstre": "sentinelle_astrale",
-    "n": 150
+    "n": 1000
    },
    "recompense": {
-    "xp": 1127212,
-    "sp": 180353,
-    "or": 5693
+    "xp": 2910450,
+    "sp": 465670,
+    "or": 14700
    }
   },
   "q7_sentinelle_astrale_trophee": {
@@ -10798,15 +10798,15 @@
    "pnj": "v7_quetes",
    "niveau": 98,
    "apres": "q7_sentinelle_astrale",
-   "texte": "Rapporte 75 × prisme céleste.",
+   "texte": "Rapporte 300 × prisme céleste.",
    "objectif": {
     "k": "objet",
     "objet": "sentinelle_astrale_trophee",
-    "n": 75
+    "n": 300
    },
    "recompense": {
-    "xp": 712911,
-    "or": 7501,
+    "xp": 1425823,
+    "or": 15003,
     "objets": [
      [
       "elixir_arme_10",

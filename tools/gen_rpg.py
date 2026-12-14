@@ -340,17 +340,17 @@ R["zones"] = [
 
 # nombre a eliminer / a rapporter selon le niveau de la quete (niveau 1 : petit ; ensuite de plus en plus)
 def kill_n(lv):
-    for lim, n in [(1, 10), (4, 20), (8, 30), (14, 40), (20, 50), (28, 70), (36, 100), (45, 120)]:
+    for lim, n in [(1, 10), (4, 20), (8, 30), (14, 40), (20, 50), (28, 70), (36, 100), (45, 120), (55, 200), (63, 300), (80, 500), (90, 700)]:
         if lv <= lim:
             return n
-    return 150
+    return 1000
 
 
 def item_n(lv):
-    for lim, n in [(1, 6), (4, 10), (8, 15), (14, 20), (20, 25), (28, 35), (36, 50), (45, 60)]:
+    for lim, n in [(1, 6), (4, 10), (8, 15), (14, 20), (20, 25), (28, 35), (36, 50), (45, 60), (55, 90), (63, 120), (80, 200), (90, 250)]:
         if lv <= lim:
             return n
-    return 75
+    return 300
 
 
 def more(r, n, base):
