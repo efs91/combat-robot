@@ -158,16 +158,18 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	var m_atk := bonus * (1.0 + float(o0.get("degats", 0)) / 100.0)
 	var m_def := bonus * (1.0 + float(o0.get("protection", 0)) / 100.0)
 	if float(d.get("degats", 0)) > 0:
-		lines.append("Dégâts : %s" % _stat(float(d["degats"]), m_atk))
+		lines.append("Dégâts %s" % _stat(float(d["degats"]), m_atk))
 	if float(d.get("magie", 0)) > 0:
-		lines.append("Magie : %s" % _stat(float(d["magie"]), m_atk))
+		lines.append("Magie %s" % _stat(float(d["magie"]), m_atk))
 	if d.has("arme"):
 		var wk := RpgData.weapon_kind(str(d["arme"]))
 		lines.append("%s · portée %d%s" % [wk.get("label", ""), int(wk.get("portee", 0)), " · deux mains" if wk.get("deux_mains", false) else ""])
-	if float(d.get("def_phys", 0)) > 0:
-		lines.append("Protection : %s physique, %s magique" % [_stat(float(d["def_phys"]), m_def), _stat(float(d.get("def_mag", 0)), m_def)])
+	if float(d.get("def_phys", 0)) > 0 or float(d.get("def_mag", 0)) > 0:
+		lines.append("Protection physique %s" % _stat(float(d.get("def_phys", 0)), m_def))
+		lines.append("Protection magique %s" % _stat(float(d.get("def_mag", 0)), m_def))
 	if float(d.get("abs_phys", 0)) > 0 or float(d.get("abs_mag", 0)) > 0:
-		lines.append("Absorption : %s %% des dégâts physiques, %s %% des magiques" % [_stat(float(d.get("abs_phys", 0)), bonus), _stat(float(d.get("abs_mag", 0)), bonus)])
+		lines.append("Absorption physique %s" % _stat(float(d.get("abs_phys", 0)), bonus, " %"))
+		lines.append("Absorption magique %s" % _stat(float(d.get("abs_mag", 0)), bonus, " %"))
 	if d.has("armure"):
 		lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
 	if d.has("effet") and d.has("valeur"):
@@ -192,11 +194,11 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 
 
 ## "52 (+15 %)" : valeur de cet exemplaire et son ecart avec l'objet d'origine (meme 0 %).
-static func _stat(base: float, mult: float) -> String:
+static func _stat(base: float, mult: float, unit := "") -> String:
 	var v := base * mult
 	var txt := str(int(round(v))) if absf(v - round(v)) < 0.05 or v >= 20.0 else "%.1f" % v
 	var pct := int(round((mult - 1.0) * 100.0))
-	return "%s (%s%d %%)" % [txt, "+" if pct >= 0 else "", pct]
+	return "%s%s (%s%d %%)" % [txt, unit, "+" if pct >= 0 else "", pct]
 
 
 ## Image d'un objet : objets/<id>.png, sinon la planche de sa famille objets/<famille>.png

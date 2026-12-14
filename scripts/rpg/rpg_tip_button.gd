@@ -55,7 +55,7 @@ static func colorize(text: String, it: Dictionary) -> String:
 			out.append("[color=#ffcc80]%s[/color]" % l)
 		elif l.begins_with("Attributs :"):
 			out.append("[color=#b0bec5]%s[/color]" % l)
-		elif l.begins_with("Dégâts") or l.begins_with("Protection") or l.begins_with("Absorption") or l.contains("portée"):
+		elif l.begins_with("Dégâts") or l.begins_with("Magie") or l.begins_with("Protection") or l.begins_with("Absorption") or l.contains("portée"):
 			out.append("[color=#e0f7fa]%s[/color]" % l)
 		else:
 			out.append(l)
