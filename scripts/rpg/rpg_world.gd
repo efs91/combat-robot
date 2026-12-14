@@ -1130,7 +1130,7 @@ func _tick_mob(m: Ent) -> void:
 		m.target = 0
 		m.task = {"k": "home"}
 	if str(m.task.get("k", "")) == "home":
-		m.hp = minf(m.hp_max, m.hp + m.hp_max * 0.05)
+		m.hp = minf(m.hp_max, m.hp + m.hp_max * 0.012)   # ~12 %/s en rentrant chez lui
 		if _walk(m, m.home, 40.0):
 			m.task = {}
 			m.dmg_by = {}
@@ -1157,8 +1157,9 @@ func _tick_mob(m: Ent) -> void:
 		m.task = {}
 		m.path = []
 	# promenade
-	if time - m.fight_t > 6.0 and m.hp < m.hp_max:
-		m.hp = minf(m.hp_max, m.hp + m.hp_max * 0.02)
+	# hors combat depuis 10 s : la vie remonte lentement (~2 %/s, pleine en ~50 s)
+	if time - m.fight_t > 10.0 and m.hp < m.hp_max:
+		m.hp = minf(m.hp_max, m.hp + m.hp_max * 0.002)
 		if m.hp >= m.hp_max:
 			m.dmg_by = {}
 	m.wander_t -= DT
