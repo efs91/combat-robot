@@ -157,21 +157,31 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		bonus *= 0.3
 	var m_atk := bonus * (1.0 + float(o0.get("degats", 0)) / 100.0)
 	var m_def := bonus * (1.0 + float(o0.get("protection", 0)) / 100.0)
-	if float(d.get("degats", 0)) > 0:
-		lines.append("Dégâts %s" % _stat(float(d["degats"]), m_atk))
-	if float(d.get("magie", 0)) > 0:
-		lines.append("Magie %s" % _stat(float(d["magie"]), m_atk))
-	if d.has("arme"):
+	var ty := str(d.get("type", ""))
+	if ty == "arme":
 		var wk := RpgData.weapon_kind(str(d["arme"]))
-		lines.append("%s · portée %d%s" % [wk.get("label", ""), int(wk.get("portee", 0)), " · deux mains" if wk.get("deux_mains", false) else ""])
-	if float(d.get("def_phys", 0)) > 0 or float(d.get("def_mag", 0)) > 0:
-		lines.append("Protection physique %s" % _stat(float(d.get("def_phys", 0)), m_def))
-		lines.append("Protection magique %s" % _stat(float(d.get("def_mag", 0)), m_def))
-	if float(d.get("abs_phys", 0)) > 0 or float(d.get("abs_mag", 0)) > 0:
-		lines.append("Absorption physique %s" % _stat(float(d.get("abs_phys", 0)), bonus, " %"))
-		lines.append("Absorption magique %s" % _stat(float(d.get("abs_mag", 0)), bonus, " %"))
-	if d.has("armure"):
-		lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
+		lines.append("%s%s" % [wk.get("label", ""), " · deux mains" if wk.get("deux_mains", false) else ""])
+		lines.append("Dégâts physiques %s" % _stat(float(d.get("degats", 0)), m_atk * RpgWorld.bs_mult(it, "degats")))
+		if float(d.get("magie", 0)) > 0:
+			lines.append("Dégâts magiques %s" % _stat(float(d["magie"]), m_atk * RpgWorld.bs_mult(it, "magie")))
+		lines.append("Portée %s" % _stat(float(wk.get("portee", 40)), RpgWorld.bs_mult(it, "portee")))
+		var cm := RpgWorld.bs_mult(it, "cadence")
+		lines.append("Cadence 1 coup / %.2f s (%s%d %%)" % [float(wk.get("cadence", 1.2)) / cm, "+" if cm >= 1.0 else "",
+			int(round((cm - 1.0) * 100.0))])
+	elif ty == "armure":
+		if d.has("armure"):
+			lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
+		lines.append("Protection physique %s" % _stat(float(d.get("def_phys", 0)), m_def * RpgWorld.bs_mult(it, "def_phys")))
+		lines.append("Protection magique %s" % _stat(float(d.get("def_mag", 0)), m_def * RpgWorld.bs_mult(it, "def_mag")))
+		if d.get("blocage", false):
+			lines.append("Blocage %s" % _stat(float(RpgData.section("stats").get("blocage_bouclier", 0.15)) * 100.0,
+				RpgWorld.bs_mult(it, "blocage"), " %"))
+		if d.has("armure"):
+			var vf := float(RpgData.section("armures")[str(d["armure"])].get("vitesse", 1.0))
+			lines.append("Vitesse de marche %d %% (%s%d %%)" % [int(round(vf * 100.0)), "+" if vf >= 1.0 else "", int(round((vf - 1.0) * 100.0))])
+	elif ty == "bijou":
+		lines.append("Absorption physique %s" % _stat(float(d.get("abs_phys", 0)), bonus * RpgWorld.bs_mult(it, "abs_phys"), " %"))
+		lines.append("Absorption magique %s" % _stat(float(d.get("abs_mag", 0)), bonus * RpgWorld.bs_mult(it, "abs_mag"), " %"))
 	if d.has("effet") and d.has("valeur"):
 		lines.append("Rend %d %s" % [int(d["valeur"]), "points de vie" if str(d["effet"]) == "vie" else "points de mana"])
 	var opt: Dictionary = it.get("opt", {})
@@ -187,7 +197,9 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
 		lines.append("Clic droit (hors marchand) : casser pour des éléments")
 	if d.has("durabilite"):
-		lines.append("Solidité : %d / %d" % [int(it.get("dur", 0)), int(d["durabilite"])])
+		var dm := RpgWorld.bs_mult(it, "dur")
+		lines.append("Solidité %d / %d (%s%d %%)" % [int(it.get("dur", 0)), int(RpgWorld.max_dur(it)), "+" if dm >= 1.0 else "",
+			int(round((dm - 1.0) * 100.0))])
 	if sell >= 0:
 		lines.append("Revente : %d or" % sell)
 	return "\n".join(lines)

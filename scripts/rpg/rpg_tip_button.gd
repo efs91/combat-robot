@@ -50,16 +50,27 @@ static func colorize(text: String, it: Dictionary) -> String:
 		elif l.begins_with("✖") or l.begins_with("Il faut") or l.contains("pas le niveau"):
 			out.append("[color=#ef5350]%s[/color]" % l)
 		elif l.begins_with("Solidité"):
-			out.append("[color=#bdbdbd]%s[/color]" % l)
+			out.append("[color=#bdbdbd]%s[/color]" % _pct_colors(l))
 		elif l.begins_with("Niveau"):
 			out.append("[color=#ffcc80]%s[/color]" % l)
 		elif l.begins_with("Attributs :"):
 			out.append("[color=#b0bec5]%s[/color]" % l)
-		elif l.begins_with("Dégâts") or l.begins_with("Magie") or l.begins_with("Protection") or l.begins_with("Absorption") or l.contains("portée"):
-			out.append("[color=#e0f7fa]%s[/color]" % l)
+		elif l.begins_with("Dégâts") or l.begins_with("Magie") or l.begins_with("Portée") or l.begins_with("Cadence") or l.begins_with("Blocage") or l.begins_with("Vitesse de marche") or l.begins_with("Protection") or l.begins_with("Absorption") or l.contains("portée"):
+			out.append("[color=#e0f7fa]%s[/color]" % _pct_colors(l))
 		else:
 			out.append(l)
 		# separation apres l'en-tete (nom, rarete, niveau) et avant les attributs
 		if i + 1 < lines.size() and lines[i + 1].begins_with("Attributs :"):
 			out.append("[color=#3a4150]────────────────[/color]")
 	return "\n".join(out)
+
+
+## Ecart avec l'objet d'origine : vert si mieux, rouge si moins bien, gris si pareil.
+static func _pct_colors(l: String) -> String:
+	var re := RegEx.create_from_string("\\(([+-]\\d+) %\\)$")
+	var m := re.search(l)
+	if m == null:
+		return l
+	var v := int(m.get_string(1))
+	var col := "#69f0ae" if v > 0 else ("#ef5350" if v < 0 else "#8a93a3")
+	return l.substr(0, m.get_start()) + "[color=%s](%s %%)[/color]" % [col, m.get_string(1)]

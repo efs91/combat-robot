@@ -602,17 +602,19 @@ func _derive(e: Ent) -> void:
 			bonus *= 0.3   # equipement casse : presque inutile
 		if str(d.get("type", "")) == "arme":
 			w_id = str(d["arme"])
-			wd = RpgData.weapon_kind(w_id)
-			atk = float(d.get("degats", 0)) * bonus
-			mag = float(d.get("magie", 0)) * bonus
-		defp += float(d.get("def_phys", 0)) * bonus
-		defm += float(d.get("def_mag", 0)) * bonus
-		absp += float(d.get("abs_phys", 0)) * bonus
-		absm += float(d.get("abs_mag", 0)) * bonus
+			wd = RpgData.weapon_kind(w_id).duplicate()
+			wd["portee"] = float(wd.get("portee", 40)) * bs_mult(o, "portee")
+			wd["cadence"] = float(wd.get("cadence", 1.2)) / bs_mult(o, "cadence")
+			atk = float(d.get("degats", 0)) * bonus * bs_mult(o, "degats")
+			mag = float(d.get("magie", 0)) * bonus * bs_mult(o, "magie")
+		defp += float(d.get("def_phys", 0)) * bonus * bs_mult(o, "def_phys")
+		defm += float(d.get("def_mag", 0)) * bonus * bs_mult(o, "def_mag")
+		absp += float(d.get("abs_phys", 0)) * bonus * bs_mult(o, "abs_phys")
+		absm += float(d.get("abs_mag", 0)) * bonus * bs_mult(o, "abs_mag")
 		if d.has("armure"):
 			spd = minf(spd, float(st.get("vitesse", 110.0)) * float(RpgData.section("armures")[str(d["armure"])]["vitesse"]))
 		if d.get("blocage", false):
-			block = float(st.get("blocage_bouclier", 0.15))
+			block = float(st.get("blocage_bouclier", 0.15)) * bs_mult(o, "blocage")
 	e.level = lvl
 	e.hp_max = float(st["vie_base"]) + float(st["vie_niveau"]) * lvl + float(st["vie_str"]) * s + float(opt.get("vie", 0.0))
 	e.mp_max = float(st["mana_base"]) + float(st["mana_niveau"]) * lvl + float(st["mana_int"]) * it + float(opt.get("mana", 0.0))
@@ -1118,13 +1120,14 @@ func _loot(m: Ent) -> void:
 		if rng.randf() < minf(1.0, float(row[1]) * bm):
 			var it := {"id": str(row[0]), "q": 1, "plus": 0, "rar": 0}
 			var idf := RpgData.item(str(row[0]))
-			if idf.has("durabilite"):
-				it["dur"] = float(idf["durabilite"])
 			if str(idf.get("type", "")) in ["arme", "armure", "bijou"]:
 				# objet de monstre : toujours avec des attributs (Normal 1, Etoile 2, Lune 3, Soleil 4)
 				var r := rng.randf()
 				it["rar"] = 3 if r < 0.05 else (2 if r < 0.17 else (1 if r < 0.45 else 0))
 				it["opt"] = roll_options(idf, mini(4, int(it["rar"]) + 1), rng)
+				it["bs"] = roll_base(idf, rng)
+			if idf.has("durabilite"):
+				it["dur"] = max_dur(it)
 			_drop(m.pos, it, best)
 	# tablette d'attribut (rare ; presque sure sur un monstre unique)
 	var alc := RpgData.section("alchimie")
@@ -3091,6 +3094,44 @@ func _buy(e: Ent, id: String, n: int) -> String:
 
 
 ## Options au hasard pour un équipement de monstre : autant d'options que le niveau de rareté.
+## Stats de base d'un equipement (celles qu'un drop de monstre peut modifier).
+static func base_keys(d: Dictionary) -> Array:
+	var out: Array = []
+	match str(d.get("type", "")):
+		"arme":
+			out = ["degats", "portee", "cadence", "dur"]
+			if float(d.get("magie", 0)) > 0:
+				out.insert(1, "magie")
+		"armure":
+			out = ["def_phys", "def_mag", "dur"]
+			if d.get("blocage", false):
+				out.insert(2, "blocage")
+		"bijou":
+			out = ["abs_phys", "abs_mag"]
+	return out
+
+
+## Drop de monstre : 2 ou 3 stats de base changees au hasard, de -10 % a +25 %.
+static func roll_base(d: Dictionary, r: RandomNumberGenerator) -> Dictionary:
+	var pool := base_keys(d)
+	var out := {}
+	for i in mini(r.randi_range(2, 3), pool.size()):
+		var k: String = pool.pop_at(r.randi_range(0, pool.size() - 1))
+		var v := r.randi_range(-10, 25)
+		out[k] = v if v != 0 else 5
+	return out
+
+
+## Multiplicateur d'une stat de base de cet exemplaire (1.0 = comme l'objet d'origine).
+static func bs_mult(it: Dictionary, k: String) -> float:
+	return 1.0 + float((it.get("bs", {}) as Dictionary).get(k, 0)) / 100.0
+
+
+## Solidite maximale de cet exemplaire.
+static func max_dur(it: Dictionary) -> float:
+	return round(float(RpgData.item(str(it["id"])).get("durabilite", 0)) * bs_mult(it, "dur"))
+
+
 static func roll_options(d: Dictionary, n: int, r: RandomNumberGenerator) -> Dictionary:
 	var defs := RpgData.section("options")
 	var pool: Array = []
@@ -3136,7 +3177,7 @@ func repair_cost(cid: String) -> int:
 		var o: Dictionary = chars[cid]["eq"][s]
 		var d := RpgData.item(str(o["id"]))
 		if d.has("durabilite"):
-			cost += (float(d["durabilite"]) - float(o.get("dur", 0))) / float(d["durabilite"]) * float(d.get("prix", 0)) * 0.1
+			cost += maxf(0.0, max_dur(o) - float(o.get("dur", 0))) / maxf(1.0, max_dur(o)) * float(d.get("prix", 0)) * 0.1
 	return int(ceil(cost))
 
 
@@ -3153,7 +3194,7 @@ func _repair(e: Ent) -> String:
 		var o: Dictionary = chars[e.cid]["eq"][s]
 		var d := RpgData.item(str(o["id"]))
 		if d.has("durabilite"):
-			o["dur"] = float(d["durabilite"])
+			o["dur"] = max_dur(o)
 	_derive(e)
 	tell(e, "Équipement réparé (%d or)." % cost, "ok")
 	return ""
