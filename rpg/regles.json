@@ -87,25 +87,25 @@
   {
    "id": "petillant",
    "label": "Sceau de l'Étoile",
-   "couleur": "#64b5f6",
+   "couleur": "#2196f3",
    "bonus": 0.15
   },
   {
    "id": "etoile",
    "label": "Sceau de la Lune",
-   "couleur": "#ce93d8",
+   "couleur": "#ffeb3b",
    "bonus": 0.3
   },
   {
    "id": "lunaire",
    "label": "Sceau du Soleil",
-   "couleur": "#ffb300",
+   "couleur": "#ff9800",
    "bonus": 0.5
   },
   {
    "id": "solaire",
    "label": "Sceau du Soleil ✦",
-   "couleur": "#ff7043",
+   "couleur": "#ff6d00",
    "bonus": 0.8
   }
  ],

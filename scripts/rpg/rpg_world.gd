@@ -1125,7 +1125,7 @@ func _loot(m: Ent) -> void:
 				var r := rng.randf()
 				it["rar"] = 3 if r < 0.05 else (2 if r < 0.17 else (1 if r < 0.45 else 0))
 				it["opt"] = roll_options(idf, mini(4, int(it["rar"]) + 1), rng)
-				it["bs"] = roll_base(idf, rng)
+				it["bs"] = roll_base(idf, int(it["rar"]), rng)
 			if idf.has("durabilite"):
 				it["dur"] = max_dur(it)
 			_drop(m.pos, it, best)
@@ -3111,13 +3111,14 @@ static func base_keys(d: Dictionary) -> Array:
 	return out
 
 
-## Drop de monstre : 2 ou 3 stats de base changees au hasard, de -10 % a +25 %.
-static func roll_base(d: Dictionary, r: RandomNumberGenerator) -> Dictionary:
+## Drop de monstre : 2 ou 3 stats de base changees au hasard.
+## Normal : -10 a +25 % · Etoile : 0 a +100 % · Lune : +10 a +100 % · Soleil : +25 a +100 %.
+static func roll_base(d: Dictionary, rar: int, r: RandomNumberGenerator) -> Dictionary:
 	var pool := base_keys(d)
 	var out := {}
 	for i in mini(r.randi_range(2, 3), pool.size()):
 		var k: String = pool.pop_at(r.randi_range(0, pool.size() - 1))
-		var v := r.randi_range(-10, 25)
+		var v := r.randi_range(-10, 25) if rar <= 0 else r.randi_range([0, 10, 25, 40][mini(rar, 4) - 1], 100)
 		out[k] = v if v != 0 else 5
 	return out
 

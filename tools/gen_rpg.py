@@ -43,10 +43,10 @@ R["variante_chance"] = {"champion": 0.06, "geant": 0.015}
 R["raretes"] = [
     # comme Silkroad : objet normal, puis les sceaux de l'Etoile, de la Lune et du Soleil (le plus rare)
     {"id": "commun",    "label": "Normal",              "couleur": "#e0e0e0", "bonus": 0.0},
-    {"id": "petillant", "label": "Sceau de l'Étoile",   "couleur": "#64b5f6", "bonus": 0.15},
-    {"id": "etoile",    "label": "Sceau de la Lune",    "couleur": "#ce93d8", "bonus": 0.3},
-    {"id": "lunaire",   "label": "Sceau du Soleil",     "couleur": "#ffb300", "bonus": 0.5},
-    {"id": "solaire",   "label": "Sceau du Soleil ✦",   "couleur": "#ff7043", "bonus": 0.8},
+    {"id": "petillant", "label": "Sceau de l'Étoile",   "couleur": "#2196f3", "bonus": 0.15},
+    {"id": "etoile",    "label": "Sceau de la Lune",    "couleur": "#ffeb3b", "bonus": 0.3},
+    {"id": "lunaire",   "label": "Sceau du Soleil",     "couleur": "#ff9800", "bonus": 0.5},
+    {"id": "solaire",   "label": "Sceau du Soleil ✦",   "couleur": "#ff6d00", "bonus": 0.8},
 ]
 # options des equipements lâchés par les monstres (comme les « options bleues » de Silkroad).
 # valeur = hasard entre min et max, multiplié par le degré de l'objet (sauf les %).
