@@ -597,6 +597,71 @@ for dungeon in DUNGEONS:
     R["zones"].append({"monstre": dungeon["garde"], "x": boss["x"], "y": boss["y"] + 12, "rayon": 4, "nombre": 4})
     R["monstres"][dungeon["boss"]]["butin"].append(["poudre_chance", 0.08])
 
+
+# ---------------------------------------------------------------- commerce (comme le "trade" de Silkroad)
+# 3 metiers : marchand (transporte des marchandises d'une ville a l'autre), voleur (attaque les transports),
+# chasseur (protege les marchands, chasse les voleurs). Combat entre joueurs seulement en tenue de metier.
+R["commerce"] = {
+    "metiers": {
+        "marchand": {"label": "Marchand", "couleur": "#ffd54f", "desc": "J'achète des marchandises dans une ville et je les revends plus cher dans une autre."},
+        "chasseur": {"label": "Chasseur", "couleur": "#4fc3f7", "desc": "Je protège les marchands et je chasse les voleurs et les bandits."},
+        "voleur": {"label": "Voleur", "couleur": "#e57373", "desc": "J'attaque les transports et je revends les marchandises volées au repaire."},
+    },
+    # points de metier pour chaque niveau (1 a 7)
+    "niveaux": [0, 5000, 25000, 100000, 300000, 800000, 2000000],
+    "bonus_niveau": 0.05,          # +5 % de prix (marchand, voleur) ou de degats (chasseur) par niveau
+    "distance_prix": 120.0,        # prix de vente = prix d'achat x (1 + distance en cases / distance_prix)
+    "prix_receleur": 2.2,          # le receleur paie les marchandises volees prix x 2.2
+    "part_chasseur": 0.10,         # chaque chasseur du groupe touche 10 % du benefice du marchand
+    "ecart_niveau": 10,            # pas d'attaque sur un joueur qui a plus de 10 niveaux de moins
+    "protection": 120.0,           # secondes de protection apres un K.O. de metier
+    "bandits_chance": 0.15,        # chance toutes les 10 s, multipliee par le remplissage du transport
+    "bandits_max": 6,
+    "perte_caisses": 0.5,          # part de la cargaison qui tombe quand le transport est detruit
+}
+R["transports"] = {
+    "transport_1": {"label": "Chariot-limace", "caisses": 20, "vie": 0.8, "vitesse": 85, "prix": 300, "niveau_metier": 1,
+                    "desc": "Un petit chariot tiré par une limace courageuse."},
+    "transport_2": {"label": "Scarabée porteur", "caisses": 35, "vie": 1.2, "vitesse": 90, "prix": 3000, "niveau_metier": 2,
+                    "desc": "Un gros scarabée qui porte des caisses sur son dos."},
+    "transport_3": {"label": "Tortue des sables", "caisses": 55, "vie": 2.0, "vitesse": 85, "prix": 20000, "niveau_metier": 4,
+                    "desc": "Lente mais très solide."},
+    "transport_4": {"label": "Grand bousier", "caisses": 80, "vie": 3.0, "vitesse": 95, "prix": 80000, "niveau_metier": 6,
+                    "desc": "Le transport des grands marchands."},
+}
+MARCHANDISES = {
+    "ville_1": (100, [("gelee_sucree", "Gelée sucrée"), ("pain_mousse", "Pain de mousse"), ("laine_gloubi", "Laine de gloubi")]),
+    "ville_2": (250, [("nenuphars", "Nénuphars séchés"), ("boue_beaute", "Boue de beauté"), ("champi_marais", "Champignons des marais")]),
+    "ville_3": (450, [("epices", "Épices des sables"), ("dattes", "Dattes dorées"), ("tapis", "Tapis tissés")]),
+    "ville_4": (700, [("cristaux_glace", "Cristaux de glace"), ("fourrures", "Fourrures douces"), ("poisson_gele", "Poisson gelé")]),
+    "ville_5": (550, [("cartes", "Cartes anciennes"), ("parfums", "Parfums rares"), ("horloges", "Horloges à ressort")]),
+    "ville_6": (1200, [("lingots_cuivre", "Lingots de cuivre"), ("braises", "Braises éternelles"), ("outils", "Outils forgés")]),
+    "ville_7": (1800, [("poussiere_etoile", "Poussière d'étoile"), ("lentilles", "Lentilles célestes"), ("parchemins_astraux", "Parchemins astraux")]),
+}
+for tid, (base, goods) in MARCHANDISES.items():
+    for j, (gid, lab) in enumerate(goods):
+        OBJ["m_" + gid] = {"label": lab, "type": "marchandise", "ville": tid, "prix": int(base * [0.8, 1.0, 1.25][j]), "pile": 1,
+                           "desc": "Marchandise de %s : à transporter et revendre dans une autre ville." % R["villes"][tid]["label"]}
+# bandits : apparaissent autour des transports charges, au niveau du marchand ou du chasseur le plus fort du convoi
+for i in range(1, 21):
+    lv = i * 5
+    R["monstres"]["bandit_%d" % i] = dict(mob("Bandit", lv, "agressif", "#6d4c41", "golem", 1.3, 1.1, vitesse=95, detection=320,
+        butin=[["potion_vie_%d" % min(5, lv // 12 + 1), 0.15]], desc="Un bandit attiré par les marchandises."), bandit=True, reapparition=5.0)
+NOMS_METIERS = {
+    "ville_1": ("Maître Guilde", "Troc-Troc", "Attelage"), "ville_2": ("Grenouille-Sage", "Panier-Vert", "Limaçon"),
+    "ville_3": ("Vieux Nomade", "Bazar", "Caravanier"), "ville_4": ("Ours-Doyen", "Comptoir-Givre", "Traîneau"),
+    "ville_5": ("Grand Maître", "Balance", "Roue-Libre"), "ville_6": ("Forgemaître", "Lingotier", "Charrette"),
+    "ville_7": ("Astrolabe", "Constellation", "Navette"),
+}
+for n, tid in enumerate(MARCHANDISES, 1):
+    a, b, c = NOMS_METIERS[tid]
+    R["pnj"]["metiers_%d" % n] = {"label": a, "role": "Maître des métiers", "ville": tid, "dx": -7, "dy": 0, "metiers": True, "sprite": "entraineur"}
+    R["pnj"]["comptoir_%d" % n] = {"label": b, "role": "Comptoir des marchandises", "ville": tid, "dx": 7, "dy": 0, "comptoir": True, "sprite": "marchand_potions"}
+    R["pnj"]["transports_%d" % n] = {"label": c, "role": "Vendeur de transports", "ville": tid, "dx": 3, "dy": 5, "transports": True, "sprite": "stockage"}
+# repaire des voleurs : hors des villes (pas de zone sure), au nord-ouest de Carrefour
+R["pnj"]["receleur"] = {"label": "Œil-de-Pie", "role": "Receleur (repaire des voleurs)", "ville": "ville_5", "dx": -22, "dy": -27,
+                        "receleur": True, "repaire": True, "sprite": "forgeron"}
+
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf8") as f:

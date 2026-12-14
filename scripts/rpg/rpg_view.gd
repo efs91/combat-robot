@@ -1034,10 +1034,18 @@ func _draw_overhead(r: Array) -> void:
 	elif k == "npc":
 		_text_center(top, str(r[11]), 14, Color("ffe082"))
 	elif k == "pet":
-		if int(r[0]) == hover_id:
+		if float(r[6]) > 1.0:
+			# transport : nom et vie toujours visibles
+			_text_center(sp + Vector2(0, -40 * zoom), str(r[11]), 12, Color("ffe0b2"))
+			if not dead:
+				_bar(sp + Vector2(0, -36 * zoom), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("8d6e63"))
+		elif int(r[0]) == hover_id:
 			_text_center(sp + Vector2(0, -32 * zoom), str(r[11]), 12, Color("ffe0b2"))
 	else:
 		_text_center(top, str(r[11]), 14, Color("b9f6ca") if int(r[0]) == me_id else Color.WHITE)
+		if r.size() > 22 and str(r[22]) != "":
+			var jd: Dictionary = (RpgData.section("commerce").get("metiers", {}) as Dictionary).get(str(r[22]), {})
+			_text_center(top - Vector2(0, 16), "[%s]" % str(jd.get("label", r[22])), 12, Color.html(str(jd.get("couleur", "#ffd54f"))))
 		if not dead:
 			_bar(top + Vector2(0, 6), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("43a047"))
 	var say := str(r[10])

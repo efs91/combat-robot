@@ -4604,6 +4604,174 @@
    "prix": 581200,
    "pile": 20,
    "tresor": true
+  },
+  "m_gelee_sucree": {
+   "label": "Gelée sucrée",
+   "type": "marchandise",
+   "ville": "ville_1",
+   "prix": 80,
+   "pile": 1,
+   "desc": "Marchandise de Gloupville : à transporter et revendre dans une autre ville."
+  },
+  "m_pain_mousse": {
+   "label": "Pain de mousse",
+   "type": "marchandise",
+   "ville": "ville_1",
+   "prix": 100,
+   "pile": 1,
+   "desc": "Marchandise de Gloupville : à transporter et revendre dans une autre ville."
+  },
+  "m_laine_gloubi": {
+   "label": "Laine de gloubi",
+   "type": "marchandise",
+   "ville": "ville_1",
+   "prix": 125,
+   "pile": 1,
+   "desc": "Marchandise de Gloupville : à transporter et revendre dans une autre ville."
+  },
+  "m_nenuphars": {
+   "label": "Nénuphars séchés",
+   "type": "marchandise",
+   "ville": "ville_2",
+   "prix": 200,
+   "pile": 1,
+   "desc": "Marchandise de Bourg-Moussu : à transporter et revendre dans une autre ville."
+  },
+  "m_boue_beaute": {
+   "label": "Boue de beauté",
+   "type": "marchandise",
+   "ville": "ville_2",
+   "prix": 250,
+   "pile": 1,
+   "desc": "Marchandise de Bourg-Moussu : à transporter et revendre dans une autre ville."
+  },
+  "m_champi_marais": {
+   "label": "Champignons des marais",
+   "type": "marchandise",
+   "ville": "ville_2",
+   "prix": 312,
+   "pile": 1,
+   "desc": "Marchandise de Bourg-Moussu : à transporter et revendre dans une autre ville."
+  },
+  "m_epices": {
+   "label": "Épices des sables",
+   "type": "marchandise",
+   "ville": "ville_3",
+   "prix": 360,
+   "pile": 1,
+   "desc": "Marchandise de Sablonnet : à transporter et revendre dans une autre ville."
+  },
+  "m_dattes": {
+   "label": "Dattes dorées",
+   "type": "marchandise",
+   "ville": "ville_3",
+   "prix": 450,
+   "pile": 1,
+   "desc": "Marchandise de Sablonnet : à transporter et revendre dans une autre ville."
+  },
+  "m_tapis": {
+   "label": "Tapis tissés",
+   "type": "marchandise",
+   "ville": "ville_3",
+   "prix": 562,
+   "pile": 1,
+   "desc": "Marchandise de Sablonnet : à transporter et revendre dans une autre ville."
+  },
+  "m_cristaux_glace": {
+   "label": "Cristaux de glace",
+   "type": "marchandise",
+   "ville": "ville_4",
+   "prix": 560,
+   "pile": 1,
+   "desc": "Marchandise de Givreport : à transporter et revendre dans une autre ville."
+  },
+  "m_fourrures": {
+   "label": "Fourrures douces",
+   "type": "marchandise",
+   "ville": "ville_4",
+   "prix": 700,
+   "pile": 1,
+   "desc": "Marchandise de Givreport : à transporter et revendre dans une autre ville."
+  },
+  "m_poisson_gele": {
+   "label": "Poisson gelé",
+   "type": "marchandise",
+   "ville": "ville_4",
+   "prix": 875,
+   "pile": 1,
+   "desc": "Marchandise de Givreport : à transporter et revendre dans une autre ville."
+  },
+  "m_cartes": {
+   "label": "Cartes anciennes",
+   "type": "marchandise",
+   "ville": "ville_5",
+   "prix": 440,
+   "pile": 1,
+   "desc": "Marchandise de Carrefour : à transporter et revendre dans une autre ville."
+  },
+  "m_parfums": {
+   "label": "Parfums rares",
+   "type": "marchandise",
+   "ville": "ville_5",
+   "prix": 550,
+   "pile": 1,
+   "desc": "Marchandise de Carrefour : à transporter et revendre dans une autre ville."
+  },
+  "m_horloges": {
+   "label": "Horloges à ressort",
+   "type": "marchandise",
+   "ville": "ville_5",
+   "prix": 687,
+   "pile": 1,
+   "desc": "Marchandise de Carrefour : à transporter et revendre dans une autre ville."
+  },
+  "m_lingots_cuivre": {
+   "label": "Lingots de cuivre",
+   "type": "marchandise",
+   "ville": "ville_6",
+   "prix": 960,
+   "pile": 1,
+   "desc": "Marchandise de Braisefort : à transporter et revendre dans une autre ville."
+  },
+  "m_braises": {
+   "label": "Braises éternelles",
+   "type": "marchandise",
+   "ville": "ville_6",
+   "prix": 1200,
+   "pile": 1,
+   "desc": "Marchandise de Braisefort : à transporter et revendre dans une autre ville."
+  },
+  "m_outils": {
+   "label": "Outils forgés",
+   "type": "marchandise",
+   "ville": "ville_6",
+   "prix": 1500,
+   "pile": 1,
+   "desc": "Marchandise de Braisefort : à transporter et revendre dans une autre ville."
+  },
+  "m_poussiere_etoile": {
+   "label": "Poussière d'étoile",
+   "type": "marchandise",
+   "ville": "ville_7",
+   "prix": 1440,
+   "pile": 1,
+   "desc": "Marchandise de Astréa : à transporter et revendre dans une autre ville."
+  },
+  "m_lentilles": {
+   "label": "Lentilles célestes",
+   "type": "marchandise",
+   "ville": "ville_7",
+   "prix": 1800,
+   "pile": 1,
+   "desc": "Marchandise de Astréa : à transporter et revendre dans une autre ville."
+  },
+  "m_parchemins_astraux": {
+   "label": "Parchemins astraux",
+   "type": "marchandise",
+   "ville": "ville_7",
+   "prix": 2250,
+   "pile": 1,
+   "desc": "Marchandise de Astréa : à transporter et revendre dans une autre ville."
   }
  },
  "arbres": {
@@ -7746,6 +7914,486 @@
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
    "unique": true
+  },
+  "bandit_1": {
+   "label": "Bandit",
+   "niveau": 5,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 324,
+   "degats": 26.8,
+   "magie": false,
+   "defense": 8.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_1",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_2": {
+   "label": "Bandit",
+   "niveau": 10,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 699,
+   "degats": 54.1,
+   "magie": false,
+   "defense": 15.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_1",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_3": {
+   "label": "Bandit",
+   "niveau": 15,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 1127,
+   "degats": 83.7,
+   "magie": false,
+   "defense": 22.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_2",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_4": {
+   "label": "Bandit",
+   "niveau": 20,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 1592,
+   "degats": 114.7,
+   "magie": false,
+   "defense": 29.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_2",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_5": {
+   "label": "Bandit",
+   "niveau": 25,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 2087,
+   "degats": 147.0,
+   "magie": false,
+   "defense": 36.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_3",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_6": {
+   "label": "Bandit",
+   "niveau": 30,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 2608,
+   "degats": 180.3,
+   "magie": false,
+   "defense": 43.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_3",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_7": {
+   "label": "Bandit",
+   "niveau": 35,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 3151,
+   "degats": 214.4,
+   "magie": false,
+   "defense": 50.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_3",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_8": {
+   "label": "Bandit",
+   "niveau": 40,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 3714,
+   "degats": 249.3,
+   "magie": false,
+   "defense": 57.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_4",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_9": {
+   "label": "Bandit",
+   "niveau": 45,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 4294,
+   "degats": 284.8,
+   "magie": false,
+   "defense": 64.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_4",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_10": {
+   "label": "Bandit",
+   "niveau": 50,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 4892,
+   "degats": 320.9,
+   "magie": false,
+   "defense": 71.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_11": {
+   "label": "Bandit",
+   "niveau": 55,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 5504,
+   "degats": 357.6,
+   "magie": false,
+   "defense": 78.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_12": {
+   "label": "Bandit",
+   "niveau": 60,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 6130,
+   "degats": 394.7,
+   "magie": false,
+   "defense": 85.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_13": {
+   "label": "Bandit",
+   "niveau": 65,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 6770,
+   "degats": 432.3,
+   "magie": false,
+   "defense": 92.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_14": {
+   "label": "Bandit",
+   "niveau": 70,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 7422,
+   "degats": 470.4,
+   "magie": false,
+   "defense": 99.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_15": {
+   "label": "Bandit",
+   "niveau": 75,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 8086,
+   "degats": 508.9,
+   "magie": false,
+   "defense": 106.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_16": {
+   "label": "Bandit",
+   "niveau": 80,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 8761,
+   "degats": 547.8,
+   "magie": false,
+   "defense": 113.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_17": {
+   "label": "Bandit",
+   "niveau": 85,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 9447,
+   "degats": 587.0,
+   "magie": false,
+   "defense": 120.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_18": {
+   "label": "Bandit",
+   "niveau": 90,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 10142,
+   "degats": 626.6,
+   "magie": false,
+   "defense": 127.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_19": {
+   "label": "Bandit",
+   "niveau": 95,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 10848,
+   "degats": 666.5,
+   "magie": false,
+   "defense": 134.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
+  },
+  "bandit_20": {
+   "label": "Bandit",
+   "niveau": 100,
+   "comportement": "agressif",
+   "couleur": "#6d4c41",
+   "forme": "golem",
+   "vie": 11563,
+   "degats": 706.7,
+   "magie": false,
+   "defense": 141.0,
+   "portee": 40,
+   "vitesse": 95,
+   "detection": 320,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "potion_vie_5",
+     0.15
+    ]
+   ],
+   "reapparition": 5.0,
+   "desc": "Un bandit attiré par les marchandises.",
+   "bandit": true
   }
  },
  "monde": {
@@ -9325,6 +9973,205 @@
    "dy": -5,
    "alchimie": true,
    "sprite": "v4_alchimiste"
+  },
+  "metiers_1": {
+   "label": "Maître Guilde",
+   "role": "Maître des métiers",
+   "ville": "ville_1",
+   "dx": -7,
+   "dy": 0,
+   "metiers": true,
+   "sprite": "entraineur"
+  },
+  "comptoir_1": {
+   "label": "Troc-Troc",
+   "role": "Comptoir des marchandises",
+   "ville": "ville_1",
+   "dx": 7,
+   "dy": 0,
+   "comptoir": true,
+   "sprite": "marchand_potions"
+  },
+  "transports_1": {
+   "label": "Attelage",
+   "role": "Vendeur de transports",
+   "ville": "ville_1",
+   "dx": 3,
+   "dy": 5,
+   "transports": true,
+   "sprite": "stockage"
+  },
+  "metiers_2": {
+   "label": "Grenouille-Sage",
+   "role": "Maître des métiers",
+   "ville": "ville_2",
+   "dx": -7,
+   "dy": 0,
+   "metiers": true,
+   "sprite": "entraineur"
+  },
+  "comptoir_2": {
+   "label": "Panier-Vert",
+   "role": "Comptoir des marchandises",
+   "ville": "ville_2",
+   "dx": 7,
+   "dy": 0,
+   "comptoir": true,
+   "sprite": "marchand_potions"
+  },
+  "transports_2": {
+   "label": "Limaçon",
+   "role": "Vendeur de transports",
+   "ville": "ville_2",
+   "dx": 3,
+   "dy": 5,
+   "transports": true,
+   "sprite": "stockage"
+  },
+  "metiers_3": {
+   "label": "Vieux Nomade",
+   "role": "Maître des métiers",
+   "ville": "ville_3",
+   "dx": -7,
+   "dy": 0,
+   "metiers": true,
+   "sprite": "entraineur"
+  },
+  "comptoir_3": {
+   "label": "Bazar",
+   "role": "Comptoir des marchandises",
+   "ville": "ville_3",
+   "dx": 7,
+   "dy": 0,
+   "comptoir": true,
+   "sprite": "marchand_potions"
+  },
+  "transports_3": {
+   "label": "Caravanier",
+   "role": "Vendeur de transports",
+   "ville": "ville_3",
+   "dx": 3,
+   "dy": 5,
+   "transports": true,
+   "sprite": "stockage"
+  },
+  "metiers_4": {
+   "label": "Ours-Doyen",
+   "role": "Maître des métiers",
+   "ville": "ville_4",
+   "dx": -7,
+   "dy": 0,
+   "metiers": true,
+   "sprite": "entraineur"
+  },
+  "comptoir_4": {
+   "label": "Comptoir-Givre",
+   "role": "Comptoir des marchandises",
+   "ville": "ville_4",
+   "dx": 7,
+   "dy": 0,
+   "comptoir": true,
+   "sprite": "marchand_potions"
+  },
+  "transports_4": {
+   "label": "Traîneau",
+   "role": "Vendeur de transports",
+   "ville": "ville_4",
+   "dx": 3,
+   "dy": 5,
+   "transports": true,
+   "sprite": "stockage"
+  },
+  "metiers_5": {
+   "label": "Grand Maître",
+   "role": "Maître des métiers",
+   "ville": "ville_5",
+   "dx": -7,
+   "dy": 0,
+   "metiers": true,
+   "sprite": "entraineur"
+  },
+  "comptoir_5": {
+   "label": "Balance",
+   "role": "Comptoir des marchandises",
+   "ville": "ville_5",
+   "dx": 7,
+   "dy": 0,
+   "comptoir": true,
+   "sprite": "marchand_potions"
+  },
+  "transports_5": {
+   "label": "Roue-Libre",
+   "role": "Vendeur de transports",
+   "ville": "ville_5",
+   "dx": 3,
+   "dy": 5,
+   "transports": true,
+   "sprite": "stockage"
+  },
+  "metiers_6": {
+   "label": "Forgemaître",
+   "role": "Maître des métiers",
+   "ville": "ville_6",
+   "dx": -7,
+   "dy": 0,
+   "metiers": true,
+   "sprite": "entraineur"
+  },
+  "comptoir_6": {
+   "label": "Lingotier",
+   "role": "Comptoir des marchandises",
+   "ville": "ville_6",
+   "dx": 7,
+   "dy": 0,
+   "comptoir": true,
+   "sprite": "marchand_potions"
+  },
+  "transports_6": {
+   "label": "Charrette",
+   "role": "Vendeur de transports",
+   "ville": "ville_6",
+   "dx": 3,
+   "dy": 5,
+   "transports": true,
+   "sprite": "stockage"
+  },
+  "metiers_7": {
+   "label": "Astrolabe",
+   "role": "Maître des métiers",
+   "ville": "ville_7",
+   "dx": -7,
+   "dy": 0,
+   "metiers": true,
+   "sprite": "entraineur"
+  },
+  "comptoir_7": {
+   "label": "Constellation",
+   "role": "Comptoir des marchandises",
+   "ville": "ville_7",
+   "dx": 7,
+   "dy": 0,
+   "comptoir": true,
+   "sprite": "marchand_potions"
+  },
+  "transports_7": {
+   "label": "Navette",
+   "role": "Vendeur de transports",
+   "ville": "ville_7",
+   "dx": 3,
+   "dy": 5,
+   "transports": true,
+   "sprite": "stockage"
+  },
+  "receleur": {
+   "label": "Œil-de-Pie",
+   "role": "Receleur (repaire des voleurs)",
+   "ville": "ville_5",
+   "dx": -22,
+   "dy": -27,
+   "receleur": true,
+   "repaire": true,
+   "sprite": "forgeron"
   }
  },
  "zones": [
@@ -11163,5 +12010,80 @@
  "voyage": {
   "prix_base": 30,
   "prix_niveau": 4
+ },
+ "commerce": {
+  "metiers": {
+   "marchand": {
+    "label": "Marchand",
+    "couleur": "#ffd54f",
+    "desc": "J'achète des marchandises dans une ville et je les revends plus cher dans une autre."
+   },
+   "chasseur": {
+    "label": "Chasseur",
+    "couleur": "#4fc3f7",
+    "desc": "Je protège les marchands et je chasse les voleurs et les bandits."
+   },
+   "voleur": {
+    "label": "Voleur",
+    "couleur": "#e57373",
+    "desc": "J'attaque les transports et je revends les marchandises volées au repaire."
+   }
+  },
+  "niveaux": [
+   0,
+   5000,
+   25000,
+   100000,
+   300000,
+   800000,
+   2000000
+  ],
+  "bonus_niveau": 0.05,
+  "distance_prix": 120.0,
+  "prix_receleur": 2.2,
+  "part_chasseur": 0.1,
+  "ecart_niveau": 10,
+  "protection": 120.0,
+  "bandits_chance": 0.15,
+  "bandits_max": 6,
+  "perte_caisses": 0.5
+ },
+ "transports": {
+  "transport_1": {
+   "label": "Chariot-limace",
+   "caisses": 20,
+   "vie": 0.8,
+   "vitesse": 85,
+   "prix": 300,
+   "niveau_metier": 1,
+   "desc": "Un petit chariot tiré par une limace courageuse."
+  },
+  "transport_2": {
+   "label": "Scarabée porteur",
+   "caisses": 35,
+   "vie": 1.2,
+   "vitesse": 90,
+   "prix": 3000,
+   "niveau_metier": 2,
+   "desc": "Un gros scarabée qui porte des caisses sur son dos."
+  },
+  "transport_3": {
+   "label": "Tortue des sables",
+   "caisses": 55,
+   "vie": 2.0,
+   "vitesse": 85,
+   "prix": 20000,
+   "niveau_metier": 4,
+   "desc": "Lente mais très solide."
+  },
+  "transport_4": {
+   "label": "Grand bousier",
+   "caisses": 80,
+   "vie": 3.0,
+   "vitesse": 95,
+   "prix": 80000,
+   "niveau_metier": 6,
+   "desc": "Le transport des grands marchands."
+  }
  }
 }

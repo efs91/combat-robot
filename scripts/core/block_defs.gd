@@ -50,8 +50,9 @@ const CATEGORIES := [
 	{"id": "g_quetes", "name": "Quêtes", "color": "5c6bc0"},
 	{"id": "g_comp", "name": "Compétences", "color": "9c4dcc"},
 	{"id": "g_groupe", "name": "Groupe", "color": "26a69a"},
+	{"id": "g_metier", "name": "Métier et commerce", "color": "c49000"},
 ]
-const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac", "g_quetes"]
+const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac", "g_quetes", "g_metier"]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
 ## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
 ## worker (sait construire), building (un batiment).
@@ -224,6 +225,21 @@ const DEFS := {
 	"ev_quest": {"cat": "evenements", "text": "quand une quête est terminée", "p": {}, "shape": "hat"},
 	"ev_spotted": {"cat": "evenements", "text": "quand un monstre me repère", "p": {}, "shape": "hat"},
 	"ev_button": {"cat": "evenements", "text": "quand je clique sur le bouton {b}", "p": {"b": "chasse"}, "shape": "hat"},
+	"ev_bandits": {"cat": "evenements", "text": "quand des bandits attaquent mon transport", "p": {}, "shape": "hat"},
+	"ev_cart_hit": {"cat": "evenements", "text": "quand mon transport est attaqué", "p": {}, "shape": "hat"},
+	"ev_cart_lost": {"cat": "evenements", "text": "quand mon transport est détruit", "p": {}, "shape": "hat"},
+	"g_suit_on": {"cat": "g_metier", "text": "mettre ma tenue de métier", "p": {}},
+	"g_suit_off": {"cat": "g_metier", "text": "enlever ma tenue de métier", "p": {}},
+	"g_goods_buy": {"cat": "g_metier", "text": "charger {n} caisses de {ma}", "p": {"n": "10", "ma": "m_gelee_sucree"}},
+	"g_goods_sell": {"cat": "g_metier", "text": "vendre toute ma cargaison", "p": {}},
+	"g_attack_cart": {"cat": "g_metier", "text": "attaquer le transport ennemi le plus proche", "p": {}},
+	"g_attack_job": {"cat": "g_metier", "text": "attaquer l'ennemi de métier le plus proche", "p": {}},
+	"g_cargo": {"cat": "g_metier", "shape": "value", "text": "caisses dans mon transport", "k": {}},
+	"g_cargo_free": {"cat": "g_metier", "shape": "value", "text": "places libres dans mon transport", "k": {}},
+	"g_cart_hp": {"cat": "g_metier", "shape": "value", "text": "vie de mon transport (%)", "k": {}},
+	"g_job_lvl": {"cat": "g_metier", "shape": "value", "text": "mon niveau de métier", "k": {}},
+	"g_has_cart": {"cat": "g_metier", "shape": "bool", "text": "j'ai un transport ?", "k": {}},
+	"g_suited": {"cat": "g_metier", "shape": "bool", "text": "je porte ma tenue de métier ?", "k": {}},
 	"g_button_add": {"cat": "g_moi", "text": "ajouter le bouton {b} à ma barre", "p": {"b": "chasse"}},
 	"g_button_del": {"cat": "g_moi", "text": "retirer le bouton {b} de ma barre", "p": {"b": "chasse"}},
 	"g_go_xy": {"cat": "g_depl", "text": "aller à x {x} y {y}", "p": {"x": "3000", "y": "3000"}},
@@ -435,6 +451,11 @@ static func _make_choices() -> Dictionary:
 				seen[id] = true
 				ob.append([id, RpgData.label(id)])
 	c["ob"] = ob
+	var ma: Array = []
+	for id in RpgData.section("objets"):
+		if str(RpgData.item(id).get("type", "")) == "marchandise":
+			ma.append([id, "%s (%s)" % [RpgData.label(id), str(RpgData.town(str(RpgData.item(id).get("ville", ""))).get("label", ""))]])
+	c["ma"] = ma
 	c["ca"] = [["str", "STR (force)"], ["int", "INT (intelligence)"]]
 	var vi: Array = []
 	for id in RpgData.section("villes"):
@@ -484,7 +505,7 @@ const ROBOT := ["race", "combat"]
 const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT, "auto": ROBOT,
 	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
 	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
-	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"], "g_groupe": ["rpg"]}
+	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"], "g_groupe": ["rpg"], "g_metier": ["rpg"]}
 const BLOCK_MODES := {"save_var": ["rpg"], "load_var": ["rpg"], "save_list": ["rpg"], "load_list": ["rpg"], "forget_all": ["rpg"],
 	"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"],
@@ -494,7 +515,7 @@ const BLOCK_MODES := {"save_var": ["rpg"], "load_var": ["rpg"], "save_list": ["r
 	"ev_destroyed": ["rts"],
 	"ev_hp_low": ["rpg"], "ev_mp_low": ["rpg"], "ev_kill": ["rpg"], "ev_level": ["rpg"], "ev_dead": ["rpg"],
 	"ev_revive": ["rpg"], "ev_drop": ["rpg"], "ev_no_potion": ["rpg"], "ev_worn": ["rpg"], "ev_quest": ["rpg"],
-	"ev_spotted": ["rpg"], "ev_button": ["rpg"]}
+	"ev_spotted": ["rpg"], "ev_button": ["rpg"], "ev_bandits": ["rpg"], "ev_cart_hit": ["rpg"], "ev_cart_lost": ["rpg"]}
 ## Variables du robot par mode : course = x, y ; combat = + vie, energie ; recolte = tout.
 const VAR_MODES := {"vie": ["combat"], "énergie": ["combat"], "x": ROBOT, "y": ROBOT, "direction": ["none"]}
 const CHOICE_MODES := {"hopital": ["combat"], "ennemi": ["combat"]}
@@ -548,6 +569,7 @@ const PALETTE := {
 		["ev_destroyed", {}], ["ev_low", {}], ["ev_zone_in", {}], ["ev_zone_out", {}], ["ev_manual", {}],
 		["ev_hp_low", {}], ["ev_mp_low", {}], ["ev_spotted", {}], ["ev_kill", {}], ["ev_level", {}], ["ev_drop", {}],
 		["ev_no_potion", {}], ["ev_worn", {}], ["ev_quest", {}], ["ev_dead", {}], ["ev_revive", {}], ["ev_button", {}],
+		["ev_bandits", {}], ["ev_cart_hit", {}], ["ev_cart_lost", {}],
 	],
 	"auto": [
 		["goto", {"d": "hopital"}], ["goto", {"d": "ennemi"}], ["repair", {}], ["aim", {}],
@@ -634,6 +656,8 @@ const PALETTE := {
 		["g_skill_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
 	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_group_list", {}], ["g_group_count", {}],
 		["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],
+	"g_metier": [["g_suit_on", {}], ["g_suit_off", {}], ["g_goods_buy", {}], ["g_goods_sell", {}], ["g_attack_cart", {}], ["g_attack_job", {}],
+		["g_cargo", {}], ["g_cargo_free", {}], ["g_cart_hp", {}], ["g_job_lvl", {}], ["g_has_cart", {}], ["g_suited", {}]],
 }
 
 const MAX_BLOCKS := 400

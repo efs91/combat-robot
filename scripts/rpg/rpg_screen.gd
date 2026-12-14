@@ -53,6 +53,10 @@ var gold_lbl: Label
 var sp_lbl: Label
 var target_box: PanelContainer
 var target_lbl: Label
+var job_lbl: Label                  # metier (commerce) sous les barres
+var job_btn: Button
+var cart_bar: ProgressBar           # vie et chargement de mon transport
+var cart_lbl: Label
 var target_bar: ProgressBar
 var console: RichTextLabel
 var quick: HBoxContainer
@@ -643,6 +647,20 @@ func _build_game() -> void:
 	gh.add_child(gold_lbl)
 	sp_lbl = UiTheme.label("", 14, Color("80deea"))
 	gh.add_child(sp_lbl)
+	var jh := UiTheme.hbox(8)
+	jh.visible = false
+	bars.add_child(jh)
+	job_lbl = UiTheme.label("", 13, Color("ffd54f"))
+	jh.add_child(job_lbl)
+	job_btn = UiTheme.button("Tenue", func() -> void:
+		_send({"k": "job_suit", "on": not bool(_me.get("tenue", false))}), UiTheme.ACCENT.darkened(0.3))
+	job_btn.add_theme_font_size_override("font_size", 12)
+	job_btn.focus_mode = Control.FOCUS_NONE
+	jh.add_child(job_btn)
+	var cr := _bar_row(bars, Color("8d6e63"))
+	cart_bar = cr[0]
+	cart_lbl = cr[1]
+	cart_bar.get_parent().visible = false
 	# --- haut milieu : cible
 	target_box = UiTheme.panel(Color(UiTheme.PANEL, 0.9), 6)
 	target_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -1275,13 +1293,15 @@ func _update_hud() -> void:
 		_sel_target = 0
 	view.target_id = tid
 	var tr := view.row(tid)
-	target_box.visible = not tr.is_empty() and str(tr[1]) == "mob"
+	target_box.visible = not tr.is_empty() and (str(tr[1]) == "mob" or (str(tr[1]) == "pet" and float(tr[6]) > 1.0) \
+		or (str(tr[1]) == "pc" and tr.size() > 22 and str(tr[22]) != ""))
 	if target_box.visible:
 		target_lbl.text = "%s — niveau %d" % [tr[11], int(tr[7])]
 		target_bar.max_value = float(tr[6])
 		target_bar.value = float(tr[5])
 	_update_quick()
 	_update_party()
+	_update_job()
 	pause_lbl.visible = bool(m.get("pause", false))
 	mini_dot.queue_redraw()
 	if win_map != null and win_map.visible:
@@ -1693,7 +1713,9 @@ func _update_windows() -> void:
 		_fill_progs()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
 		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible,
-		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible])
+		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible,
+		_me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
+		(_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type")])
 	if sig == _inv_sig:
 		return
 	_inv_sig = sig
@@ -2150,11 +2172,116 @@ func _shop_group(id: String) -> String:
 	return "Tout"
 
 
+## Metier et transport sous les barres de vie.
+func _update_job() -> void:
+	var job := str(_me.get("metier", ""))
+	job_lbl.get_parent().visible = job != ""
+	if job != "":
+		var jd: Dictionary = (RpgData.section("commerce").get("metiers", {}) as Dictionary).get(job, {})
+		var nxt := int(_me.get("metier_suivant", 0))
+		var prot := int(float(_me.get("protege", 0.0)))
+		job_lbl.text = "%s niv. %d (%d%s)%s" % [str(jd.get("label", job)), int(_me.get("metier_niv", 1)), int(_me.get("metier_pts", 0)),
+			(" / %d" % nxt) if nxt > 0 else "", ("  · protégé %d s" % prot) if prot > 0 else ""]
+		job_lbl.add_theme_color_override("font_color", Color.html(str(jd.get("couleur", "#ffd54f"))))
+		var on := bool(_me.get("tenue", false))
+		job_btn.text = "Enlever la tenue" if on else "Mettre la tenue"
+		job_btn.tooltip_text = "En tenue, le combat entre joueurs est possible :\nvoleur contre marchand ou chasseur (jamais en ville)."
+	var tr: Dictionary = _me.get("transport", {})
+	cart_bar.get_parent().visible = not tr.is_empty()
+	if not tr.is_empty():
+		var n := 0
+		for g in tr.get("cargo", {}):
+			n += int(tr["cargo"][g])
+		cart_bar.max_value = maxf(1.0, float(tr.get("vie_max", 1.0)))
+		cart_bar.value = float(tr.get("vie", 0.0))
+		cart_lbl.text = "%s : %d / %d caisses%s" % [str(RpgData.section("transports").get(str(tr.get("type", "")), {}).get("label", "Transport")),
+			n, int(tr.get("caisses", 0)), "  (trop loin !)" if bool(tr.get("loin", false)) else ""]
+
+
+## Fenetre des PNJ du commerce : maitre des metiers, comptoir, vendeur de transports, receleur.
+func _fill_trade_npc(d: Dictionary) -> void:
+	var com: Dictionary = RpgData.section("commerce")
+	var job := str(_me.get("metier", ""))
+	var tr: Dictionary = _me.get("transport", {})
+	var cargo: Dictionary = tr.get("cargo", {})
+	if d.get("metiers", false):
+		npc_box.add_child(UiTheme.label("Choisis ton métier (tu peux en changer quand tu veux, sauf avec des marchandises).\n"
+			+ "En tenue de métier, hors des villes : le voleur peut attaquer les marchands et les chasseurs,\n"
+			+ "les marchands et les chasseurs peuvent attaquer les voleurs. Les voleurs ne s'attaquent pas entre eux.", 13, UiTheme.TEXT_DIM))
+		for m in com.get("metiers", {}):
+			var md: Dictionary = com["metiers"][m]
+			var h := UiTheme.hbox(8)
+			npc_box.add_child(h)
+			var l := UiTheme.label("%s\n%s" % [str(md["label"]), str(md["desc"])], 13, Color.html(str(md.get("couleur", "#ffffff"))))
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = 380
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var mm := str(m)
+			if mm == job:
+				h.add_child(UiTheme.label("Mon métier\nniveau %d" % int(_me.get("metier_niv", 1)), 13, UiTheme.GOOD))
+			else:
+				h.add_child(UiTheme.button("Devenir " + str(md["label"]).to_lower(), func() -> void:
+					_send({"k": "job_set", "m": mm}), UiTheme.ACCENT.darkened(0.3)))
+		if job != "":
+			npc_box.add_child(UiTheme.button("Quitter mon métier", func() -> void: _send({"k": "job_set", "m": ""}), UiTheme.BAD.darkened(0.4)))
+	if d.get("transports", false):
+		npc_box.add_child(UiTheme.label("Un transport porte les caisses de marchandises (pas ton sac). Il suit son maître.\n"
+			+ "Chargé, il attire les bandits, et il ne passe pas par les téléporteurs.", 13, UiTheme.TEXT_DIM))
+		for t in RpgData.section("transports"):
+			var td: Dictionary = RpgData.section("transports")[t]
+			var h := UiTheme.hbox(8)
+			npc_box.add_child(h)
+			var low := int(_me.get("metier_niv", 0)) < int(td.get("niveau_metier", 1)) or not (job in ["marchand", "voleur"])
+			var l := UiTheme.label("%s — %d caisses, vie ×%.1f\n%d or · métier niveau %d" % [str(td["label"]), int(td["caisses"]), float(td["vie"]),
+				int(td["prix"]), int(td["niveau_metier"])], 13, UiTheme.BAD if low else UiTheme.TEXT)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var tt := str(t)
+			h.add_child(UiTheme.button("Acheter", func() -> void: _send({"k": "cart_buy", "t": tt}), UiTheme.GOOD.darkened(0.3)))
+		if not tr.is_empty():
+			npc_box.add_child(UiTheme.button("Renvoyer mon transport", func() -> void: _send({"k": "cart_dismiss"}), UiTheme.BAD.darkened(0.4)))
+	if d.get("comptoir", false):
+		var here := str(d.get("ville", ""))
+		npc_box.add_child(UiTheme.label("Marchandises de %s (pour les marchands, à charger dans ton transport) :" % str(RpgData.town(here).get("label", "")), 13, UiTheme.TEXT_DIM))
+		for g in RpgData.section("objets"):
+			var gd := RpgData.item(str(g))
+			if str(gd.get("type", "")) != "marchandise" or str(gd.get("ville", "")) != here:
+				continue
+			var h := UiTheme.hbox(6)
+			npc_box.add_child(h)
+			var l := UiTheme.label("%s — %d or la caisse" % [str(gd["label"]), int(gd["prix"])], 14)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var gg := str(g)
+			for n in [1, 10, 100]:
+				var nn: int = n
+				h.add_child(UiTheme.button("Charger %s" % ("tout" if nn == 100 else str(nn)), func() -> void:
+					if _send({"k": "goods_buy", "g": gg, "n": nn}) == "":
+						_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3 if nn == 1 else 0.4)))
+	if d.get("comptoir", false) or d.get("receleur", false):
+		if d.get("receleur", false):
+			npc_box.add_child(UiTheme.label("Le receleur rachète aux voleurs les marchandises volées (prix ×%.1f)." % float(com.get("prix_receleur", 2.2)), 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label("Ma cargaison :" if not cargo.is_empty() else "Mon transport est vide.", 14, UiTheme.WARN))
+		var cours: Dictionary = _me.get("cours", {})
+		var total := 0
+		for g in cargo:
+			var p := int(cours.get(g, 0))
+			total += p * int(cargo[g])
+			npc_box.add_child(UiTheme.label("%d × %s — %s" % [int(cargo[g]), RpgData.label(str(g)),
+				("%d or la caisse" % p) if p > 0 else "pas à vendre ici"], 13, UiTheme.TEXT if p > 0 else UiTheme.TEXT_DIM))
+		if total > 0:
+			npc_box.add_child(UiTheme.button("Tout vendre (environ %d or)" % total, func() -> void:
+				if _send({"k": "goods_sell"}) == "":
+					_play("deposit", -4.0), UiTheme.GOOD.darkened(0.2)))
+
+
 func _fill_npc() -> void:
 	for c in npc_box.get_children():
 		c.queue_free()
 	var d := RpgData.npc(_npc)
 	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role", "")]
+	_fill_trade_npc(d)
 	if d.has("vend"):
 		npc_box.add_child(UiTheme.label("Glisse un objet de ton sac ici (ou clic droit dessus) pour le vendre.", 13, UiTheme.TEXT_DIM))
 		# onglets par type (comme dans les boutiques de Silkroad)
@@ -2554,11 +2681,20 @@ func _on_click_ent(id: int, kind: String) -> void:
 				_order({"k": "attack", "t": id})
 		"drop": _order({"k": "pickup", "t": id})
 		"pc":
-			if id == int(_me.get("duel", 0)):
+			var pr := view.row(id)
+			var enemy := pr.size() > 22 and bool(_me.get("tenue", false)) \
+				and RpgWorld.jobs_enemies(str(_me.get("metier", "")), str(pr[22]))
+			if id == int(_me.get("duel", 0)) or enemy:
 				_sel_target = id
 				_order({"k": "attack", "t": id})
 			else:
 				_open_pc_menu(id)
+		"pet":
+			# transport d'un autre joueur : on l'attaque (le serveur dit si c'est permis)
+			var cr := view.row(id)
+			if not cr.is_empty() and float(cr[6]) > 1.0 and id != int((_me.get("transport", {}) as Dictionary).get("id", 0)):
+				_sel_target = id
+				_order({"k": "attack", "t": id})
 		"npc": _order({"k": "talk", "t": id})
 
 

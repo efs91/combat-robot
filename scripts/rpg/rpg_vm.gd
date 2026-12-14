@@ -358,6 +358,29 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 						break
 		"g_repair":
 			w.command(c.owner, {"k": "repair", "src": "prog"})
+		"g_suit_on", "g_suit_off":
+			w.command(c.owner, {"k": "job_suit", "on": str(b["t"]) == "g_suit_on", "src": "prog"})
+		"g_goods_buy":
+			w.command(c.owner, {"k": "goods_buy", "g": str(p.get("ma", "")), "n": int(_num(c, p.get("n", "1"))), "src": "prog"})
+		"g_goods_sell":
+			w.command(c.owner, {"k": "goods_sell", "src": "prog"})
+		"g_attack_cart", "g_attack_job":
+			var best: RpgWorld.Ent = null
+			var bd := 600.0
+			for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
+				var ok := false
+				if str(b["t"]) == "g_attack_cart":
+					ok = o.kind == "pet" and o.type.begins_with("transport_") and not o.dead and w.can_hit(me, o)
+				else:
+					ok = o.kind == "pc" and not o.dead and w._pvp_why(me, o) == ""
+				if ok and o.pos.distance_to(me.pos) < bd:
+					bd = o.pos.distance_to(me.pos)
+					best = o
+			if best == null:
+				w.tell(me, "Je ne vois personne à attaquer.", "warn")
+				return "yield"
+			c.vars["__cible"] = float(best.id)
+			return _do(c, t, {"k": "attack", "t": best.id}, false)
 		"g_quest_accept":
 			for q in w.quests_available(c.owner):
 				w.command(c.owner, {"k": "quest_accept", "q": q, "src": "prog"})
@@ -567,6 +590,14 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 					k += 1
 			return float(k)
 		"g_worn": return w.repair_cost(c.owner) > 0
+		"g_cargo": return float(w.cargo_count(c.owner))
+		"g_cargo_free": return float(maxi(0, w.cargo_cap(c.owner) - w.cargo_count(c.owner)))
+		"g_cart_hp":
+			var p: RpgWorld.Ent = w.ents.get(me.cart)
+			return roundf(p.hp / maxf(1.0, p.hp_max) * 100.0) if p != null else 0.0
+		"g_job_lvl": return float(w.job_level(c.owner))
+		"g_has_cart": return w.ents.has(me.cart)
+		"g_suited": return w.suited(me)
 		"g_x": return roundf(me.pos.x)
 		"g_y": return roundf(w.block_y(me.pos.y))
 		"g_quest_ready": return not w.quests_ready(c.owner).is_empty()

@@ -74,6 +74,8 @@ const PARTY_MAX := 6
 const PARTY_RANGE := 700.0         # distance pour partager l'XP
 const FULL_RANGE := 1500.0         # groupe "Full Share" : partage (XP, or, objets) plus loin
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
+var _demand := {}                  # "ville|marchandise" -> saturation du comptoir (le prix baisse quand on vend beaucoup)
+var _prot := {}                    # cid -> fin de la protection apres un K.O. de metier
 var control := "libre"             # libre (souris + programmes) ou programmes (programmation exclusive)
 var paused := false                # monde mis en pause par le professeur
 
@@ -126,6 +128,8 @@ class Ent:
 	var skill_cd := {}             # competence -> instant ou elle est de nouveau prete
 	var owner := 0                 # familier : entite du maitre
 	var pet := 0                   # personnage : entite de son familier
+	var cart := 0                  # personnage : entite de son transport (commerce)
+	var bandit_of := 0             # bandit : transport qu'il attaque
 
 
 # ============================================================ creation du monde
@@ -265,6 +269,21 @@ func _generate(s: int) -> void:
 	for z in RpgData.rules().get("zones", []):
 		if z.has("donjon"):
 			_dungeon(Vector2i(int(z["x"]), int(z["y"])))
+	# repaire des voleurs : une clairiere hors de la ville, reliee a la ville par un chemin
+	for nid in RpgData.section("pnj"):
+		var nd := RpgData.npc(nid)
+		if nd.get("repaire", false):
+			var tw := RpgData.town(str(nd.get("ville", "")))
+			if tw.is_empty():
+				continue
+			var tc := Vector2i(int(tw["x"]), int(tw["y"]))
+			var rc := tc + Vector2i(int(nd["dx"]), int(nd["dy"]))
+			_road(tc, rc)
+			for y in range(rc.y - 4, rc.y + 5):
+				for x in range(rc.x - 4, rc.x + 5):
+					var p := Vector2i(x, y)
+					if _in(p) and Vector2(p - rc).length() <= 4.0:
+						terr[_ti(p)] = T_GRASS
 
 
 ## Enceinte publique, sans zone sûre. La route arrive par le sud.
@@ -534,6 +553,8 @@ func join(c: Dictionary) -> int:
 	log_to(cid, "Bienvenue, %s !" % e.name, "ok")
 	if str(c.get("familier", "")) != "":
 		_spawn_pet(e, str(c["familier"]))
+	if c.get("transport", null) is Dictionary:
+		_spawn_cart(e)
 	if vm != null:
 		vm.on_join(e)
 	return e.id
@@ -549,9 +570,14 @@ func leave(cid: String) -> void:
 		_drop_aggro(e.id)
 		if ents.has(e.pet):
 			_remove(ents[e.pet])
+		if ents.has(e.cart):
+			_sync_cart(ents[e.cart])
+			_drop_aggro(e.cart)
+			_remove(ents[e.cart])
 		_remove(e)
 	_party_leave(cid)
 	_duel_end(cid, "")
+	_prot.erase(cid)
 	invites.erase(cid)
 	duel_asks.erase(cid)
 	trade_asks.erase(cid)
@@ -682,6 +708,8 @@ func _mob_stats(e: Ent) -> Dictionary:
 
 
 func stats_of(e: Ent) -> Dictionary:
+	if e.kind == "pet":
+		return _cart_stats(e)
 	var st: Dictionary = e.st if e.kind == "pc" else _mob_stats(e)
 	if e.buffs.is_empty():
 		return st
@@ -734,6 +762,11 @@ func step() -> void:
 	_active = {}
 	if _tick_n % 5 == 0 and not trades.is_empty():
 		_check_trades()
+	if _tick_n % 100 == 0 and not _demand.is_empty():
+		for k in _demand.keys():
+			_demand[k] = float(_demand[k]) * 0.97   # les comptoirs oublient peu a peu les grosses ventes
+			if float(_demand[k]) < 0.01:
+				_demand.erase(k)
 	for cid in pc_of:
 		var p := pc(cid)
 		if p == null:
@@ -749,7 +782,11 @@ func step() -> void:
 			_tick_buffs(e)
 		match e.kind:
 			"pc": _tick_pc(e)
-			"pet": _tick_pet(e)
+			"pet":
+				if e.type.begins_with("transport_"):
+					_tick_cart(e)
+				else:
+					_tick_pet(e)
 			"mob":
 				if e.dead or _active.has(_sector_xy(e.sector)) or not e.task.is_empty():
 					_tick_mob(e)
@@ -799,7 +836,7 @@ func _tick_pc(e: Ent) -> void:
 				_end_task(e, true)
 		"attack":
 			var t: Ent = ents.get(int(e.task["t"]))
-			if t == null or t.dead or (t.kind != "mob" and not is_duel(e, t)):
+			if t == null or t.dead or not can_hit(e, t):
 				_end_task(e, t != null and t.dead)
 				return
 			e.target = t.id
@@ -975,6 +1012,8 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var abs_p := float(sd.get("abs_phys", 0.0)) / 100.0
 	var abs_m := float(sd.get("abs_mag", 0.0)) / 100.0
 	var dmg := (phys * (1.0 - red_p) * (1.0 - abs_p) + mag * (1.0 - red_m) * (1.0 - abs_m)) * rng.randf_range(0.9, 1.1)
+	if a.kind == "pc" and job_of(a.cid) == "chasseur" and suited(a) and (t.bandit_of != 0 or (t.kind == "pc" and job_of(t.cid) == "voleur")):
+		dmg *= 1.0 + job_bonus(a.cid)   # le chasseur frappe plus fort les voleurs et les bandits
 	var critical_rate := float(sa["critique"])
 	var roll := rng.randf()
 	var crit := roll < critical_rate
@@ -983,13 +1022,17 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 		_passive_combat_fx(a, "oeil_aigle", "critique", roll, critical_rate)
 	dmg = maxf(1.0, round(dmg))
 	t.hit_at = time
-	if a.kind == "pc" and t.kind == "pc":
+	if a.kind == "pc" and t.kind == "pc" and is_duel(a, t):
 		t.hp -= dmg
 		_fx(t.pos, str(int(dmg)), "hurt")
 		if t.hp <= 1.0:
 			t.hp = 1.0
 			_duel_end(t.cid, a.cid)
 		return dmg
+	if a.kind == "pc" and t.kind != "mob":
+		_prot.erase(a.cid)   # celui qui attaque un joueur ou un transport perd sa protection
+	if t.kind == "pet":
+		_cart_hit(t, a)
 	t.hp -= dmg
 	t.dmg_by[a.id] = float(t.dmg_by.get(a.id, 0.0)) + dmg
 	_fx(t.pos, ("%d !" % int(dmg)) if crit else str(int(dmg)), "crit" if crit else ("hurt" if t.kind == "pc" else "hit"))
@@ -1045,17 +1088,29 @@ func _die(t: Ent, killer: Ent) -> void:
 	t.hp = 0.0
 	t.path = []
 	t.task = {}
+	if t.kind == "pet":
+		_cart_destroyed(t, killer)
+		return
 	if t.kind == "mob":
 		t.dead_t = float(RpgData.monster(t.type).get("reapparition", 20.0))
-		_reward(t, killer)
+		if t.bandit_of != 0 and killer != null and killer.kind == "pc" and suited(killer) and job_of(killer.cid) == "chasseur":
+			_job_points(killer, t.level * 10)
 		_loot(t)
 		_drop_aggro(t.id)
 	elif t.kind == "pc":
 		var c: Dictionary = chars[t.cid]
-		var lost := int(RpgData.xp_need(int(c["niveau"])) * RpgData.num("progression", "mort_perte_xp", 0.02))
-		c["xp"] = maxi(0, int(c["xp"]) - lost)
 		c["stats"]["morts"] = int(c["stats"].get("morts", 0)) + 1
-		tell(t, "Je suis K.O. ! (−%d XP) Clique sur « Revenir en ville »." % lost, "bad")
+		if killer != null and killer.kind == "pc":
+			# K.O. de metier : pas de perte d'XP, et quelques minutes de protection
+			_prot[t.cid] = time + RpgData.num("commerce", "protection", 120.0)
+			tell(t, "%s m'a mis K.O. ! Pas de perte d'XP, et je suis protégé %d s." % [killer.name, int(RpgData.num("commerce", "protection", 120.0))], "bad")
+			tell(killer, "J'ai mis %s K.O. !" % t.name, "ok")
+			if job_of(killer.cid) == "chasseur" and job_of(t.cid) == "voleur":
+				_job_points(killer, 50 * int(c["niveau"]))
+		else:
+			var lost := int(RpgData.xp_need(int(c["niveau"])) * RpgData.num("progression", "mort_perte_xp", 0.02))
+			c["xp"] = maxi(0, int(c["xp"]) - lost)
+			tell(t, "Je suis K.O. ! (−%d XP) Clique sur « Revenir en ville »." % lost, "bad")
 		_drop_aggro(t.id)
 		if vm != null:
 			vm.fire(t, "ev_dead", {})
@@ -1219,6 +1274,17 @@ func _tick_mob(m: Ent) -> void:
 				_spawn_mob(zi)
 		return
 	m.cool = maxf(0.0, m.cool - DT)
+	if m.bandit_of != 0:
+		# bandit : il ne lache pas le transport ; il repart quand le transport n'est plus la
+		var cart: Ent = ents.get(m.bandit_of)
+		if cart == null or (m.target == 0 and time > m.expire):
+			_remove(m)
+			return
+		m.home = m.pos
+		if m.target == 0 and not in_town(cart.pos):
+			m.target = cart.id
+		if m.target != 0:
+			m.expire = time + 60.0
 	var d := RpgData.monster(m.type)
 	var t: Ent = ents.get(m.target)
 	if t != null and (t.dead or in_town(t.pos)):
@@ -1571,6 +1637,8 @@ func _gold(cid: String, delta: int, why: String) -> void:
 func _pickup(e: Ent, d: Ent) -> String:
 	if d.prio != "" and d.prio != e.cid and time < d.prio_t:
 		return "Cet objet est réservé à un autre joueur pour quelques secondes."
+	if is_goods(str(d.item["id"])):
+		return _pickup_goods(e, d)
 	if is_full_share(e.cid) and _share_pickup(e, d):
 		return ""
 	if str(d.item["id"]) == "or":
@@ -1737,8 +1805,11 @@ func command(cid: String, cmd: Dictionary) -> String:
 		"attack":
 			var t: Ent = ents.get(int(cmd.get("t", 0)))
 			if t != null and t.kind == "pc" and not t.dead:
-				if not is_duel(e, t):
-					return _err(e, "On n'attaque pas un autre Gloupon… sauf en duel amical !")
+				if not can_hit(e, t):
+					return _err(e, _pvp_why(e, t))
+			elif t != null and t.kind == "pet" and not t.dead:
+				if not can_hit(e, t):
+					return _err(e, _cart_why(e, t))
 			elif t == null or t.kind != "mob" or t.dead:
 				return _err(e, "Il n'y a pas de monstre à attaquer ici.")
 			if in_town(e.pos) and in_town(t.pos) and t.kind == "mob":
@@ -1844,6 +1915,18 @@ func command(cid: String, cmd: Dictionary) -> String:
 			invites.erase(cid)
 			if pc(from) != null:
 				tell(pc(from), "%s ne veut pas rejoindre le groupe." % e.name, "info")
+		"job_set":
+			return _job_set(e, str(cmd.get("m", "")))
+		"job_suit":
+			return _job_suit(e, bool(cmd.get("on", true)))
+		"cart_buy":
+			return _cart_buy(e, str(cmd.get("t", "")))
+		"cart_dismiss":
+			return _cart_dismiss(e)
+		"goods_buy":
+			return _goods_buy(e, str(cmd.get("g", "")), clampi(int(cmd.get("n", 1)), 1, 100))
+		"goods_sell":
+			return _goods_sell(e, str(cmd.get("g", "")))
 		"ping":
 			# point sur la carte du monde : vu par moi et par mon groupe
 			var ev := {"k": "ping", "x": clampf(float(cmd.get("x", 0)), 0.0, float(w * tile)),
@@ -1947,6 +2030,8 @@ func _travel(e: Ent, tid: String) -> String:
 	var n := near_npc(e, "teleport")
 	if n == null:
 		return _err(e, "Il faut être à côté d'un téléporteur.")
+	if cargo_count(e.cid) > 0:
+		return _err(e, "Avec des marchandises, pas de téléporteur : il faut voyager à pied !")
 	var here := town_at(e.pos)
 	if RpgData.town(tid).is_empty() or tid == here:
 		return _err(e, "Je ne connais pas cette ville.")
@@ -1959,9 +2044,11 @@ func _travel(e: Ent, tid: String) -> String:
 	e.task = {"k": "idle"}
 	e.path = []
 	_regrid(e)
-	if ents.has(e.pet):
-		ents[e.pet].pos = e.pos
-		_regrid(ents[e.pet])
+	for pid in [e.pet, e.cart]:
+		if ents.has(pid):
+			ents[pid].pos = e.pos + Vector2(-30, 10)
+			ents[pid].path = []
+			_regrid(ents[pid])
 	c["ville_retour"] = tid
 	_fx(e.pos + Vector2(0, -30), "Pouf !", "skill")
 	tell(e, "Me voilà à %s ! (−%d or)" % [str(RpgData.town(tid)["label"]), price], "ok")
@@ -2093,7 +2180,7 @@ func _tick_pet(p: Ent) -> void:
 			t = null
 			var best := reach
 			for x: Ent in near_ents(o.pos, 1):
-				if x.kind == "drop" and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
+				if x.kind == "drop" and not is_goods(str(x.item["id"])) and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
 					best = x.pos.distance_to(o.pos)
 					t = x
 			p.task = {"t": t.id} if t != null else {}
@@ -2683,9 +2770,9 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 	var d := RpgData.skill(sid)
 	var t: Ent = ents.get(tid)
 	if _needs_target(d):
-		if t == null or t.dead or not (t.kind == "mob" or is_duel(e, t)):
+		if t == null or t.dead or not can_hit(e, t):
 			t = ents.get(e.target)
-		if t == null or t.dead or not (t.kind == "mob" or is_duel(e, t)):
+		if t == null or t.dead or not can_hit(e, t):
 			return _err(e, "Il me faut une cible pour « %s »." % str(d["label"]))
 		if in_town(e.pos) and in_town(t.pos):
 			return _err(e, "On ne se bat pas en ville.")
@@ -3041,6 +3128,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 				vm.fire(e, "ev_no_potion", {})
 		"parchemin":
 			if str(d["effet"]) == "retour":
+				if cargo_count(e.cid) > 0:
+					return _err(e, "Avec des marchandises, pas de parchemin de retour : il faut voyager à pied !")
 				_take(e.cid, i, 1)
 				e.pos = _town_spawn(str(chars[e.cid].get("ville_retour", "ville_1")))
 				e.task = {"k": "idle"}
@@ -3549,7 +3638,8 @@ func view(cid: String, since := 0) -> Dictionary:
 			rows.back().append_array([minf(time - o.action_at, ACTION_TIME), o.action, o.direction,
 				minf(time - o.hit_at, IMPACT_TIME), minf(time - o.fallen_at, ACTION_TIME)])
 		if o.kind == "pc":
-			rows.back().append_array([_look(o), o.action_skill if time - o.action_at < ACTION_TIME else ""])
+			rows.back().append_array([_look(o), o.action_skill if time - o.action_at < ACTION_TIME else "",
+				job_of(o.cid) if suited(o) else ""])
 	var fxs: Array = []
 	for f in fx:
 		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:
@@ -3574,6 +3664,9 @@ func view(cid: String, since := 0) -> Dictionary:
 			"progs_saves": store.progs(str(c.get("compte", ""))).keys() if store != null else [],
 			"prog": vm != null and vm.is_running(cid), "prog_pause": vm != null and vm.ctxs.has(cid) and vm.ctxs[cid].paused,
 			"debug": vm.debug.get(cid, {}) if vm != null else {}, "control": control,
+			"metier": job_of(cid), "tenue": suited(e), "metier_niv": job_level(cid), "metier_pts": job_points(cid),
+			"metier_suivant": job_next(cid), "transport": _cart_view(e), "cours": _prices_view(e),
+			"protege": maxf(0.0, float(_prot.get(cid, 0.0)) - time),
 			"dbg": vm.info(vm.ctxs[cid]) if vm != null and vm.ctxs.has(cid) else {}}}
 
 
@@ -3586,4 +3679,536 @@ func sector_data(sx: int, sy: int) -> PackedByteArray:
 			var gx := sx * sector + x
 			var gy := sy * sector + y
 			out[y * sector + x] = terr[gy * w + gx] if gx < w and gy < h else T_FOREST
+	return out
+
+
+# ============================================================ commerce : metiers, transports, marchandises, bandits
+
+func job_of(cid: String) -> String:
+	return str(chars.get(cid, {}).get("metier", ""))
+
+
+## En tenue de metier : combat entre joueurs possible (voleur contre marchand ou chasseur).
+func suited(e: Ent) -> bool:
+	return e != null and e.kind == "pc" and job_of(e.cid) != "" and bool(chars.get(e.cid, {}).get("tenue", false))
+
+
+func job_points(cid: String) -> int:
+	return int((chars.get(cid, {}).get("metiers", {}) as Dictionary).get(job_of(cid), 0))
+
+
+static func job_level_of(pts: int) -> int:
+	var lv := 0
+	for need in RpgData.section("commerce").get("niveaux", [0]):
+		if pts >= int(need):
+			lv += 1
+	return maxi(1, lv)
+
+
+func job_level(cid: String) -> int:
+	return job_level_of(job_points(cid)) if job_of(cid) != "" else 0
+
+
+## Points du prochain niveau de metier (0 au niveau maximum).
+func job_next(cid: String) -> int:
+	var lv: Array = RpgData.section("commerce").get("niveaux", [0])
+	var n := job_level(cid)
+	return int(lv[n]) if n > 0 and n < lv.size() else 0
+
+
+func job_bonus(cid: String) -> float:
+	return float(RpgData.num("commerce", "bonus_niveau", 0.05)) * job_level(cid)
+
+
+func _job_points(e: Ent, pts: int) -> void:
+	var job := job_of(e.cid)
+	if job == "" or pts <= 0:
+		return
+	var c: Dictionary = chars[e.cid]
+	if not c.get("metiers", null) is Dictionary:
+		c["metiers"] = {}
+	var before := job_level(e.cid)
+	c["metiers"][job] = int(c["metiers"].get(job, 0)) + pts
+	var after := job_level(e.cid)
+	if after > before:
+		tell(e, "Niveau de %s : %d !" % [str(RpgData.section("commerce")["metiers"][job]["label"]).to_lower(), after], "ok")
+		_fx(e.pos + Vector2(0, -70), "Métier niv. %d !" % after, "level")
+	_dirty[e.cid] = true
+
+
+static func jobs_enemies(a: String, b: String) -> bool:
+	return a != "" and b != "" and (a == "voleur") != (b == "voleur")
+
+
+func is_protected(cid: String) -> bool:
+	return time < float(_prot.get(cid, -1.0))
+
+
+## a peut-il frapper t ? (monstre, duel, ennemi de metier, transport d'un ennemi de metier)
+func can_hit(a: Ent, t: Ent) -> bool:
+	if t == null or a == null:
+		return false
+	if t.kind == "mob":
+		return true
+	if t.kind == "pc":
+		return is_duel(a, t) or _pvp_why(a, t) == ""
+	if t.kind == "pet" and t.type.begins_with("transport_"):
+		return _cart_why(a, t) == ""
+	return false
+
+
+## Raison pour laquelle a ne peut pas attaquer le joueur t ("" : il peut).
+func _pvp_why(a: Ent, t: Ent) -> String:
+	if a.kind != "pc" or t.kind != "pc" or a == t:
+		return "Je ne peux pas attaquer ça."
+	if not suited(a) or not suited(t) or not jobs_enemies(job_of(a.cid), job_of(t.cid)):
+		return "On n'attaque pas un autre Gloupon… sauf en duel amical, ou en tenue de métier (voleur contre marchand ou chasseur) !"
+	if in_town(a.pos) or in_town(t.pos):
+		return "On ne se bat pas en ville."
+	if is_protected(t.cid):
+		return "%s est protégé quelques instants après un K.O." % t.name
+	if int(chars[a.cid]["niveau"]) - int(chars[t.cid]["niveau"]) > int(RpgData.num("commerce", "ecart_niveau", 10)):
+		return "%s est beaucoup plus faible que moi : je le laisse tranquille." % t.name
+	return ""
+
+
+func _cart_why(a: Ent, t: Ent) -> String:
+	var o: Ent = ents.get(t.owner)
+	if o == null or a.kind != "pc":
+		return "Je ne peux pas attaquer ce transport."
+	if o == a:
+		return "C'est mon propre transport !"
+	if in_town(t.pos):
+		return "On ne se bat pas en ville."
+	var why := _pvp_why(a, o)
+	if why != "":
+		return why.replace(o.name + " est", "Le transport de %s est" % o.name)
+	return ""
+
+
+## Marchandise de commerce (dans un transport, pas dans le sac).
+static func is_goods(id: String) -> bool:
+	return str(RpgData.item(id).get("type", "")) == "marchandise"
+
+
+func _cargo(cid: String) -> Dictionary:
+	var tr = chars.get(cid, {}).get("transport", null)
+	if not tr is Dictionary:
+		return {}
+	if not (tr as Dictionary).get("cargo", null) is Dictionary:
+		tr["cargo"] = {}
+	return tr["cargo"]
+
+
+func cargo_count(cid: String) -> int:
+	var n := 0
+	for g in _cargo(cid):
+		n += int(_cargo(cid)[g])
+	return n
+
+
+func cargo_cap(cid: String) -> int:
+	var tr = chars.get(cid, {}).get("transport", null)
+	if not tr is Dictionary:
+		return 0
+	return int(RpgData.section("transports").get(str(tr.get("type", "")), {}).get("caisses", 0))
+
+
+## Transport present et assez proche de son maitre ("" : tout va bien).
+func _cart_near(e: Ent) -> String:
+	var p: Ent = ents.get(e.cart)
+	if p == null:
+		return "Il me faut un transport (chez le vendeur de transports)."
+	if p.pos.distance_to(e.pos) > 400.0:
+		return "Mon transport est trop loin."
+	return ""
+
+
+func _spawn_cart(e: Ent) -> void:
+	var c: Dictionary = chars[e.cid]
+	var tr: Dictionary = c["transport"]
+	var d: Dictionary = RpgData.section("transports").get(str(tr.get("type", "")), {})
+	if d.is_empty():
+		c.erase("transport")
+		return
+	var p := _new_ent("pet", str(tr["type"]), e.pos + Vector2(-34, 12))
+	p.owner = e.id
+	p.name = "%s de %s" % [str(d["label"]), e.name]
+	p.color = str(d.get("couleur", "#a1887f"))
+	p.speed = float(d.get("vitesse", 85))
+	p.level = e.level
+	p.hp_max = maxf(50.0, e.hp_max * float(d.get("vie", 1.0)))
+	p.hp = p.hp_max if float(tr.get("vie", -1.0)) <= 0.0 else minf(p.hp_max, float(tr["vie"]))
+	e.cart = p.id
+
+
+func _sync_cart(p: Ent) -> void:
+	var o: Ent = ents.get(p.owner)
+	if o != null and chars.get(o.cid, {}).get("transport", null) is Dictionary:
+		chars[o.cid]["transport"]["vie"] = snappedf(p.hp, 0.1)
+
+
+func _cart_stats(p: Ent) -> Dictionary:
+	var o: Ent = ents.get(p.owner)
+	var dp := float(o.st.get("def_phys", 10.0)) if o != null and not o.st.is_empty() else 10.0
+	var dm := float(o.st.get("def_mag", 10.0)) if o != null and not o.st.is_empty() else 10.0
+	return {"phys": 0.0, "mag": 0.0, "def_phys": dp * 0.7, "def_mag": dm * 0.7, "portee": 0.0, "cadence": 2.0,
+		"critique": 0.0, "esquive": 0.0, "blocage": 0.0, "abs_phys": 0.0, "abs_mag": 0.0}
+
+
+func _tick_cart(p: Ent) -> void:
+	var o: Ent = ents.get(p.owner)
+	if o == null or not chars.get(o.cid, {}).get("transport", null) is Dictionary:
+		_drop_aggro(p.id)
+		_remove(p)
+		return
+	if p.dead:
+		return
+	if _tick_n % 10 == 0:
+		_sync_cart(p)
+	if time - p.fight_t > 10.0 and p.hp < p.hp_max:
+		p.hp = minf(p.hp_max, p.hp + p.hp_max * 0.001)   # ~1 %/s hors combat
+	var loaded := cargo_count(o.cid) > 0
+	var dist := p.pos.distance_to(o.pos)
+	if dist > 900.0 and not loaded:
+		p.pos = o.pos + Vector2(-34, 12)   # vide : il rejoint son maitre (teleporteur, retour en ville)
+		p.path = []
+		_regrid(p)
+	elif dist > 900.0 or o.dead:
+		p.path = []   # charge : il attend que son maitre revienne le chercher
+	elif dist > 80.0:
+		_walk(p, o.pos + Vector2(-40.0 * o.facing, 10), 30.0)
+	else:
+		p.path = []
+	# les marchandises attirent les bandits (hors des villes)
+	if loaded and (_tick_n + p.id) % 100 == 0 and not in_town(p.pos):
+		var fill := float(cargo_count(o.cid)) / maxf(1.0, float(cargo_cap(o.cid)))
+		if rng.randf() < float(RpgData.num("commerce", "bandits_chance", 0.15)) * fill:
+			_spawn_bandits(p, o)
+
+
+func _spawn_bandits(p: Ent, o: Ent) -> void:
+	var alive := 0
+	for x: Ent in near_ents(p.pos, 1):
+		if x.kind == "mob" and x.bandit_of == p.id and not x.dead:
+			alive += 1
+	var room := int(RpgData.num("commerce", "bandits_max", 6)) - alive
+	if room <= 0:
+		return
+	# niveau : celui du membre du convoi (en tenue) le plus fort
+	var lvl := int(chars[o.cid]["niveau"])
+	for m: Ent in party_near(o):
+		if suited(m):
+			lvl = maxi(lvl, int(chars[m.cid]["niveau"]))
+	var tier := clampi(roundi(lvl / 5.0), 1, 20)
+	var id := "bandit_%d" % tier
+	var d := RpgData.monster(id)
+	if d.is_empty():
+		return
+	for i in mini(room, 2 + rng.randi_range(0, 1)):
+		var a := rng.randf() * TAU
+		var at := p.pos + Vector2(cos(a), sin(a)) * rng.randf_range(220.0, 300.0)
+		var q := tile_of(at)
+		if not passable(q, true):
+			q = _nearest_free(q, true)
+			if q.x < 0:
+				continue
+			at = _center(q)
+		var m := _new_ent("mob", id, at)
+		m.level = int(d["niveau"])
+		m.variant = "normal"
+		m.hp_max = float(d["vie"])
+		m.hp = m.hp_max
+		m.speed = float(d.get("vitesse", 95))
+		m.name = str(d["label"])
+		m.color = str(d.get("couleur", "#6d4c41"))
+		m.bandit_of = p.id
+		m.target = p.id
+		m.expire = time + 60.0
+	for m: Ent in party_near(o):
+		tell(m, "Des bandits attaquent le transport de %s !" % o.name, "bad")
+	if vm != null:
+		vm.fire(o, "ev_bandits", {})
+
+
+func _cart_hit(p: Ent, a: Ent) -> void:
+	var o: Ent = ents.get(p.owner)
+	if o == null:
+		return
+	if time - float(p.task.get("alerte", -99.0)) > 10.0:
+		p.task["alerte"] = time
+		tell(o, "Mon transport est attaqué par %s !" % a.name, "bad")
+		if vm != null:
+			vm.fire(o, "ev_cart_hit", {"id": a.id})
+
+
+func _cart_destroyed(p: Ent, killer: Ent) -> void:
+	var o: Ent = ents.get(p.owner)
+	_drop_aggro(p.id)
+	if o != null:
+		var cargo := _cargo(o.cid)
+		var prio := killer.cid if killer != null and killer.kind == "pc" else ""
+		var loss := float(RpgData.num("commerce", "perte_caisses", 0.5))
+		for g in cargo:
+			var n := int(floor(int(cargo[g]) * loss))
+			if n > 0:
+				_drop(p.pos, {"id": str(g), "q": n, "plus": 0, "rar": 0}, prio)
+		chars[o.cid].erase("transport")
+		chars[o.cid].erase("achats")
+		o.cart = 0
+		_dirty[o.cid] = true
+		tell(o, "Mon transport est détruit ! Une partie des marchandises est tombée par terre.", "bad")
+		if killer != null and killer.kind == "pc":
+			tell(killer, "J'ai détruit le transport de %s : vite, je ramasse les caisses !" % o.name, "ok")
+		if vm != null:
+			vm.fire(o, "ev_cart_lost", {})
+	_fx(p.pos, "Crac !", "hurt")
+	_remove(p)
+
+
+func _pickup_goods(e: Ent, d: Ent) -> String:
+	var job := job_of(e.cid)
+	if job != "marchand" and job != "voleur":
+		return "Seuls les marchands et les voleurs peuvent emporter des marchandises."
+	var why := _cart_near(e)
+	if why != "":
+		return why
+	var room := cargo_cap(e.cid) - cargo_count(e.cid)
+	if room <= 0:
+		return "Mon transport est plein."
+	var g := str(d.item["id"])
+	var n := mini(room, int(d.item.get("q", 1)))
+	var cargo := _cargo(e.cid)
+	cargo[g] = int(cargo.get(g, 0)) + n
+	_suit_on(e)
+	_fx(e.pos + Vector2(0, -24), "+%d %s" % [n, RpgData.label(g)], "item")
+	d.item["q"] = int(d.item.get("q", 1)) - n
+	if int(d.item["q"]) <= 0:
+		_remove(d)
+		return ""
+	return "Mon transport est plein."
+
+
+func _suit_on(e: Ent) -> void:
+	var c: Dictionary = chars[e.cid]
+	if not bool(c.get("tenue", false)):
+		c["tenue"] = true
+		tell(e, "J'enfile ma tenue de %s." % str(RpgData.section("commerce")["metiers"][job_of(e.cid)]["label"]).to_lower(), "info")
+
+
+func _job_set(e: Ent, m: String) -> String:
+	if near_npc(e, "metiers") == null:
+		return _err(e, "Il faut être à côté du maître des métiers.")
+	if m != "" and not (RpgData.section("commerce").get("metiers", {}) as Dictionary).has(m):
+		return _err(e, "Je ne connais pas ce métier.")
+	if cargo_count(e.cid) > 0:
+		return _err(e, "Je dois d'abord vendre ou perdre mes marchandises.")
+	var c: Dictionary = chars[e.cid]
+	c["metier"] = m
+	c["tenue"] = false
+	if not c.get("metiers", null) is Dictionary:
+		c["metiers"] = {}
+	_dirty[e.cid] = true
+	if m == "":
+		tell(e, "Je n'ai plus de métier.", "info")
+	else:
+		tell(e, "Me voilà %s (niveau %d) ! %s" % [str(RpgData.section("commerce")["metiers"][m]["label"]).to_lower(), job_level(e.cid),
+			str(RpgData.section("commerce")["metiers"][m]["desc"])], "ok")
+	return ""
+
+
+func _job_suit(e: Ent, on: bool) -> String:
+	var c: Dictionary = chars[e.cid]
+	if job_of(e.cid) == "":
+		return _err(e, "Je n'ai pas de métier : il faut voir le maître des métiers.")
+	if on == bool(c.get("tenue", false)):
+		return ""
+	if time - e.fight_t < 5.0:
+		return _err(e, "Pas pendant un combat !")
+	if not on and cargo_count(e.cid) > 0:
+		return _err(e, "Avec des marchandises, je garde ma tenue.")
+	c["tenue"] = on
+	var lab := str(RpgData.section("commerce")["metiers"][job_of(e.cid)]["label"]).to_lower()
+	tell(e, ("J'enfile ma tenue de %s." if on else "J'enlève ma tenue de %s.") % lab, "info")
+	return ""
+
+
+func _cart_buy(e: Ent, t: String) -> String:
+	if near_npc(e, "transports") == null:
+		return _err(e, "Il faut être à côté du vendeur de transports.")
+	var d: Dictionary = RpgData.section("transports").get(t, {})
+	if d.is_empty():
+		return _err(e, "Ce transport n'existe pas.")
+	var job := job_of(e.cid)
+	if job != "marchand" and job != "voleur":
+		return _err(e, "Il faut être marchand ou voleur pour avoir un transport.")
+	if job_level(e.cid) < int(d.get("niveau_metier", 1)):
+		return _err(e, "Il faut être %s de niveau %d." % [job, int(d["niveau_metier"])])
+	if cargo_count(e.cid) > 0:
+		return _err(e, "Mon transport est chargé : je dois d'abord vendre mes marchandises.")
+	var c: Dictionary = chars[e.cid]
+	if int(c["or"]) < int(d["prix"]):
+		return _err(e, "Il me manque %d pièces d'or." % (int(d["prix"]) - int(c["or"])))
+	_gold(e.cid, -int(d["prix"]), "transport")
+	if ents.has(e.cart):
+		_drop_aggro(e.cart)
+		_remove(ents[e.cart])
+	c["transport"] = {"type": t, "vie": -1.0, "cargo": {}}
+	_spawn_cart(e)
+	_dirty[e.cid] = true
+	tell(e, "Voici mon %s : %d caisses !" % [str(d["label"]).to_lower(), int(d["caisses"])], "ok")
+	return ""
+
+
+func _cart_dismiss(e: Ent) -> String:
+	if not chars[e.cid].get("transport", null) is Dictionary:
+		return _err(e, "Je n'ai pas de transport.")
+	if cargo_count(e.cid) > 0:
+		return _err(e, "Mon transport est chargé : je dois d'abord vendre mes marchandises.")
+	if ents.has(e.cart):
+		_drop_aggro(e.cart)
+		_remove(ents[e.cart])
+	e.cart = 0
+	chars[e.cid].erase("transport")
+	_dirty[e.cid] = true
+	tell(e, "Mon transport rentre à l'écurie.", "info")
+	return ""
+
+
+func _goods_buy(e: Ent, g: String, n: int) -> String:
+	var npc := near_npc(e, "comptoir")
+	if npc == null:
+		return _err(e, "Il faut être à côté du comptoir des marchandises.")
+	var d := RpgData.item(g)
+	if not is_goods(g) or str(d.get("ville", "")) != str(RpgData.npc(npc.type).get("ville", "")):
+		return _err(e, "Ce comptoir ne vend pas ça.")
+	if job_of(e.cid) != "marchand":
+		return _err(e, "Il faut être marchand pour acheter des marchandises (maître des métiers).")
+	var why := _cart_near(e)
+	if why != "":
+		return _err(e, why)
+	n = mini(n, cargo_cap(e.cid) - cargo_count(e.cid))
+	if n <= 0:
+		return _err(e, "Mon transport est plein.")
+	var c: Dictionary = chars[e.cid]
+	n = mini(n, int(c["or"]) / maxi(1, int(d["prix"])))
+	if n <= 0:
+		return _err(e, "Je n'ai pas assez d'or (%d or la caisse)." % int(d["prix"]))
+	_gold(e.cid, -n * int(d["prix"]), "marchandises")
+	var cargo := _cargo(e.cid)
+	cargo[g] = int(cargo.get(g, 0)) + n
+	if not c.get("achats", null) is Dictionary:
+		c["achats"] = {}
+	c["achats"][g] = int(c["achats"].get(g, 0)) + n * int(d["prix"])   # pour calculer le benefice
+	_suit_on(e)
+	_dirty[e.cid] = true
+	tell(e, "J'ai chargé %d × %s." % [n, RpgData.label(g)], "ok")
+	return ""
+
+
+## Prix de vente d'une caisse de g, ici (ville ou repaire), pour ce personnage (0 : invendable ici).
+func goods_price(cid: String, g: String, at: String) -> int:
+	var d := RpgData.item(g)
+	if not is_goods(g):
+		return 0
+	if at == "receleur":
+		if job_of(cid) != "voleur":
+			return 0
+		return int(float(d["prix"]) * float(RpgData.num("commerce", "prix_receleur", 2.2)) * (1.0 + job_bonus(cid)))
+	var from := RpgData.town(str(d.get("ville", "")))
+	var here := RpgData.town(at)
+	if from.is_empty() or here.is_empty() or str(d.get("ville", "")) == at or job_of(cid) != "marchand":
+		return 0
+	var dist := Vector2(float(from["x"]), float(from["y"])).distance_to(Vector2(float(here["x"]), float(here["y"])))
+	var mult := 1.0 + dist / float(RpgData.num("commerce", "distance_prix", 120.0))
+	var sat := float(_demand.get(at + "|" + g, 0.0))
+	return int(float(d["prix"]) * mult / (1.0 + sat) * (1.0 + job_bonus(cid)))
+
+
+func _goods_sell(e: Ent, only: String) -> String:
+	var at := ""
+	var npc := near_npc(e, "comptoir")
+	if npc != null:
+		at = str(RpgData.npc(npc.type).get("ville", ""))
+	elif near_npc(e, "receleur") != null:
+		at = "receleur"
+	else:
+		return _err(e, "Il faut être à côté d'un comptoir des marchandises (ou du receleur).")
+	var why := _cart_near(e)
+	if why != "":
+		return _err(e, why)
+	var cargo := _cargo(e.cid)
+	var c: Dictionary = chars[e.cid]
+	var total := 0
+	var profit := 0
+	var sold := 0
+	for g in cargo.keys():
+		if only != "" and str(g) != only:
+			continue
+		var n := int(cargo[g])
+		var got := 0
+		for i in n:
+			var p := goods_price(e.cid, str(g), at)
+			if p <= 0:
+				break
+			got += p
+			if at != "receleur":
+				_demand[at + "|" + str(g)] = float(_demand.get(at + "|" + str(g), 0.0)) + 0.01
+		if got <= 0:
+			continue
+		var paid := 0
+		var ach: Dictionary = c.get("achats", {}) if c.get("achats", null) is Dictionary else {}
+		if ach.has(g):
+			paid = int(ach[g])
+			ach.erase(g)
+		total += got
+		profit += got - paid
+		sold += n
+		cargo.erase(g)
+	if sold == 0:
+		if at == "receleur":
+			return _err(e, "Le receleur n'achète qu'aux voleurs.")
+		return _err(e, "Ce comptoir n'achète rien de ma cargaison (pas ses propres marchandises, et seulement aux marchands).")
+	_gold(e.cid, total, "commerce")
+	_fx(e.pos + Vector2(0, -30), "+%d or" % total, "gold")
+	if at == "receleur":
+		_job_points(e, total)
+		tell(e, "Le receleur m'achète %d caisses : %d or." % [sold, total], "ok")
+	else:
+		_job_points(e, maxi(0, profit))
+		tell(e, "Vendu %d caisses : %d or (bénéfice %d)." % [sold, total, profit], "ok")
+		# les chasseurs du convoi touchent leur part
+		if profit > 0:
+			for m: Ent in party_near(e):
+				if m != e and suited(m) and job_of(m.cid) == "chasseur":
+					var part := int(profit * float(RpgData.num("commerce", "part_chasseur", 0.1)))
+					_gold(m.cid, part, "escorte")
+					_job_points(m, part)
+					tell(m, "Ma part pour l'escorte de %s : %d or." % [e.name, part], "ok")
+	_dirty[e.cid] = true
+	return ""
+
+
+func _cart_view(e: Ent) -> Dictionary:
+	var tr = chars[e.cid].get("transport", null)
+	if not tr is Dictionary:
+		return {}
+	var p: Ent = ents.get(e.cart)
+	return {"type": str(tr.get("type", "")), "vie": snappedf(p.hp, 1.0) if p != null else 0.0, "vie_max": p.hp_max if p != null else 1.0,
+		"cargo": _cargo(e.cid), "caisses": cargo_cap(e.cid), "loin": p == null or p.pos.distance_to(e.pos) > 400.0, "id": e.cart}
+
+
+## Prix de vente de ma cargaison ici (ville ou repaire du receleur).
+func _prices_view(e: Ent) -> Dictionary:
+	var cargo := _cargo(e.cid)
+	if cargo.is_empty():
+		return {}
+	var at := town_at(e.pos)
+	if near_npc(e, "receleur") != null:
+		at = "receleur"
+	if at == "":
+		return {}
+	var out := {}
+	for g in cargo:
+		out[g] = goods_price(e.cid, str(g), at)
 	return out
