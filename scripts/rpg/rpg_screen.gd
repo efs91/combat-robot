@@ -1847,7 +1847,11 @@ func _fill_char() -> void:
 	for k in ["str", "int"]:
 		var h := UiTheme.hbox(6)
 		stats_box.add_child(h)
-		var l := UiTheme.label("%s : %d" % ["STR (force)" if k == "str" else "INT (intelligence)", int(_me[k])], 15)
+		var eqb := 0   # bonus des attributs de l'equipement porte
+		for sl in (_me.get("eq", {}) as Dictionary).values():
+			eqb += int((sl.get("opt", {}) as Dictionary).get(k, 0))
+		var l := UiTheme.label("%s : %d%s" % ["STR (force)" if k == "str" else "INT (intelligence)", int(_me[k]) + eqb,
+			("  (+%d)" % eqb) if eqb > 0 else ""], 15)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 		if pts > 0:
