@@ -454,6 +454,12 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 			var i := int(_num(c, n.get("a"))) - 1
 			return l[i] if i >= 0 and i < l.size() else ""
 		"len": return float(_list(c, str(n.get("l", ""))).size())
+		"str_has": return _text(c, n.get("a")).to_lower().contains(_text(c, n.get("b")).to_lower())
+		"str_len": return float(_text(c, n.get("a")).length())
+		"str_letter":
+			var tx := _text(c, n.get("a"))
+			var li := int(_num(c, n.get("b"))) - 1
+			return tx.substr(li, 1) if li >= 0 and li < tx.length() else ""
 		"has":
 			var x = _val(c, n.get("a"))
 			for y in _list(c, str(n.get("l", ""))):

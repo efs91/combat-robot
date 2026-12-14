@@ -49,8 +49,9 @@ const CATEGORIES := [
 	{"id": "g_sac", "name": "Sac et marchands", "color": "a0682d"},
 	{"id": "g_quetes", "name": "Quêtes", "color": "5c6bc0"},
 	{"id": "g_comp", "name": "Compétences", "color": "9c4dcc"},
+	{"id": "g_groupe", "name": "Groupe", "color": "26a69a"},
 ]
-const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_moi", "g_sac", "g_quetes"]
+const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac", "g_quetes"]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
 ## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
 ## worker (sait construire), building (un batiment).
@@ -235,6 +236,10 @@ const DEFS := {
 	"g_revive": {"cat": "g_combat", "text": "revenir en ville après un K.O.", "p": {}},
 	"g_use": {"cat": "g_sac", "text": "utiliser {ob}", "p": {"ob": "potion_vie_1"}},
 	"g_skill": {"cat": "g_comp", "text": "utiliser la compétence {sk}", "p": {"sk": "coup_puissant"}},
+	"g_follow": {"cat": "g_groupe", "text": "suivre l'allié {s}", "p": {"s": "Lea"}},
+	"g_follow_leader": {"cat": "g_groupe", "text": "suivre le chef du groupe", "p": {}},
+	"g_group_list": {"cat": "g_groupe", "text": "mettre les noms de mon groupe dans {l}", "p": {"l": "groupe"}},
+	"g_target_name": {"cat": "g_combat", "text": "cibler celui dont le nom contient {s}", "p": {"s": "gloubi"}},
 	"g_learn": {"cat": "g_comp", "text": "apprendre la compétence {sk}", "p": {"sk": "coup_puissant"}},
 	"g_mastery_up": {"cat": "g_comp", "text": "monter la maîtrise {ar}", "p": {"ar": "epee"}},
 	"g_skill_ally": {"cat": "g_comp", "text": "utiliser {sk} sur l'allié le plus blessé", "p": {"sk": "soin"}},
@@ -348,6 +353,14 @@ const REPORTERS := {
 	"g_worn": {"cat": "g_sac", "shape": "bool", "text": "mon équipement est abîmé ?", "k": {}},
 	"g_quest_ready": {"cat": "g_quetes", "shape": "bool", "text": "une quête est terminée ?", "k": {}},
 	"g_skill_ready": {"cat": "g_comp", "shape": "bool", "text": "{sk} est prête ?", "k": {"sk": "ch"}},
+	"g_group_count": {"cat": "g_groupe", "shape": "value", "text": "nombre de membres de mon groupe", "k": {}},
+	"g_group_name": {"cat": "g_groupe", "shape": "value", "text": "nom du membre {a} de mon groupe", "k": {"a": "num"}},
+	"g_leader_name": {"cat": "g_groupe", "shape": "value", "text": "nom du chef du groupe", "k": {}},
+	"g_my_name": {"cat": "g_groupe", "shape": "value", "text": "mon nom", "k": {}},
+	"g_target_label": {"cat": "g_combat", "shape": "value", "text": "nom de ma cible", "k": {}},
+	"str_has": {"cat": "operateurs", "shape": "bool", "text": "{a} contient {b} ?", "k": {"a": "num", "b": "num"}},
+	"str_len": {"cat": "operateurs", "shape": "value", "text": "longueur du texte {a}", "k": {"a": "num"}},
+	"str_letter": {"cat": "operateurs", "shape": "value", "text": "lettre {b} de {a}", "k": {"a": "num", "b": "num"}},
 	"g_knows": {"cat": "g_comp", "shape": "bool", "text": "je connais {sk} ?", "k": {"sk": "ch"}},
 	"g_mastery": {"cat": "g_comp", "shape": "value", "text": "niveau de maîtrise {ar}", "k": {"ar": "ch"}},
 	"g_has_buff": {"cat": "g_comp", "shape": "bool", "text": "j'ai l'effet {bf} ?", "k": {"bf": "ch"}},
@@ -451,7 +464,7 @@ const ROBOT := ["race", "combat"]
 const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT, "auto": ROBOT,
 	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
 	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
-	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"]}
+	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"], "g_groupe": ["rpg"]}
 const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"],
 	"ev_msg": ["rts"], "ev_created": ["rts"], "ev_enemy": ["rts"], "ev_attacked": ["rts", "rpg"], "ev_depleted": ["rts"],
@@ -542,6 +555,7 @@ const PALETTE := {
 		["and", {}], ["or", {}], ["not", {}],
 		["add", {}], ["sub", {}], ["mul", {}], ["div", {}],
 		["join", {"a": "Bonjour ", "b": "le monde"}],
+		["str_has", {"a": "Roi Gloubi", "b": "gloubi"}], ["str_len", {"a": "Gloupon"}], ["str_letter", {"a": "Gloupon", "b": "1"}],
 	],
 	"controle": [
 		["repeat", {}], ["forever", {}], ["until", {}], ["if", {}], ["if_else", {}],
@@ -586,7 +600,7 @@ const PALETTE := {
 	"fonctions": [["fn_def", {}], ["call", {}], ["ret", {}], ["arg1", {}], ["arg2", {}], ["arg3", {}], ["arg4", {}], ["fn_result", {}]],
 	"g_depl": [["g_go_xy", {}], ["g_go_npc", {}], ["g_go_town", {}], ["g_travel", {}], ["g_go_ent", {}], ["g_stop", {}]],
 	"g_combat": [["g_target_near", {}], ["g_target_type", {}], ["g_target_lvl", {}], ["g_attack", {}], ["g_attack_go", {}], ["g_attack_id", {}],
-		["g_revive", {}], ["g_has_target", {}], ["g_target_dead", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_lvl_of", {}]],
+		["g_target_name", {}], ["g_target_label", {}], ["g_revive", {}], ["g_has_target", {}], ["g_target_dead", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_lvl_of", {}]],
 	"g_moi": [["g_button_add", {}], ["g_button_del", {}], ["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
 		["g_level", {}], ["g_xp_pct", {}], ["g_sp", {}], ["g_points", {}], ["g_gold", {}], ["g_x", {}], ["g_y", {}],
 		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}]],
@@ -596,6 +610,8 @@ const PALETTE := {
 	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],
 		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_has_buff", {"bf": "phys"}],
 		["g_skill_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
+	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_group_list", {}], ["g_group_count", {}],
+		["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],
 }
 
 const MAX_BLOCKS := 400

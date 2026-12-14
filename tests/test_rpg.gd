@@ -28,6 +28,7 @@ func _init() -> void:
 	_test_drop_options()
 	_test_skill_ranks()
 	_test_two_potions()
+	_test_follow_strings()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -590,3 +591,45 @@ func _test_two_potions() -> void:
 	run(w, 3.0)
 	check(n0 - w.count_item("p1", "potion_vie_1") == 2, "les deux potions bues (%d)" % (n0 - w.count_item("p1", "potion_vie_1")))
 	check(int(c["points"]) == 0, "le programme continue apres")
+
+
+func _test_follow_strings() -> void:
+	print("Suivre, groupe, textes")
+	var w := new_world()
+	var ca := RpgWorld.new_character("pa", "a", "Anabelle", "#ff0000", {})
+	var cb := RpgWorld.new_character("pb", "b", "Bob", "#00ff00", {})
+	var a: RpgWorld.Ent = w.ents[w.join(ca)]
+	var b: RpgWorld.Ent = w.ents[w.join(cb)]
+	check(w.command("pa", {"k": "follow", "t": b.id}) != "", "suivre hors groupe : refuse")
+	w.command("pa", {"k": "party_invite", "t": b.id})
+	w.command("pb", {"k": "party_accept"})
+	check(w.command("pa", {"k": "follow", "t": b.id}) == "", "Ana suit Bob")
+	w.command("pb", {"k": "move", "x": b.pos.x + 200.0, "y": b.pos.y})
+	run(w, 8.0)
+	check(a.pos.distance_to(b.pos) < 90.0 and str(a.task.get("k", "")) == "follow", "Ana a suivi Bob (%d px)" % int(a.pos.distance_to(b.pos)))
+	w.command("pa", {"k": "stop"})
+	# programme de Bob : liste du groupe, suivre la cheffe (Ana), cibler par le nom
+	cb["programmes"] = {"principal": [BlockDefs.make_stack([B("start"), B("g_group_list", {"l": "groupe"}),
+		B("g_follow", {"s": "ANA"})], 0, 0)]}
+	w.vm.load_program("pb")
+	w.command("pa", {"k": "move", "x": a.pos.x - 200.0, "y": a.pos.y})
+	run(w, 8.0)
+	var c: BlockVM.Ctx = w.vm.ctxs["pb"]
+	check(str(c.lists.get("groupe", [])) == str(["Anabelle", "Bob"]), "liste du groupe %s" % str(c.lists.get("groupe", [])))
+	check(str(b.task.get("k", "")) == "follow" and b.pos.distance_to(a.pos) < 90.0, "Bob suit Ana par programme")
+	check(int(w.vm._val(c, BlockDefs.make_rep("g_group_count"))) == 2, "nombre de membres")
+	check(str(w.vm._val(c, BlockDefs.make_rep("g_group_name", {"a": "2"}))) == "Bob", "nom du membre 2")
+	check(str(w.vm._val(c, BlockDefs.make_rep("g_leader_name"))) == "Anabelle", "nom du chef")
+	check(bool(w.vm._val(c, BlockDefs.make_rep("str_has", {"a": "Roi Gloubi", "b": "gloubi"}))), "contient (majuscules ignorees)")
+	check(not bool(w.vm._val(c, BlockDefs.make_rep("str_has", {"a": "Bob", "b": "x"}))), "ne contient pas")
+	check(int(w.vm._val(c, BlockDefs.make_rep("str_len", {"a": "Gloupon"}))) == 7, "longueur")
+	check(str(w.vm._val(c, BlockDefs.make_rep("str_letter", {"a": "Gloupon", "b": "1"}))) == "G", "lettre 1")
+	var m := _nearest_mob(w, b, "gloubi")
+	b.pos = m.pos + Vector2(100, 0)
+	w._regrid(b)
+	w.vm._game_exec(c, {}, B("g_target_name", {"s": m.name.substr(0, 4)}), {"s": m.name.substr(0, 4)})
+	var tid := int(c.vars.get("__cible", 0.0))
+	check(tid != 0 and (w.ents[tid] as RpgWorld.Ent).name.to_lower().contains(m.name.substr(0, 4).to_lower()), "cibler par le nom")
+	check(str(w.vm._val(c, BlockDefs.make_rep("g_target_label"))) == (w.ents[tid] as RpgWorld.Ent).name if tid != 0 else false, "nom de ma cible")
+	w.vm._game_exec(c, {}, B("g_target_name", {"s": "anab"}), {"s": "anab"})
+	check(int(c.vars.get("__cible", 0.0)) == a.id or a.pos.distance_to(b.pos) > 1500.0, "cibler un joueur par son nom")

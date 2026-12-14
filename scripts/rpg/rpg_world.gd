@@ -61,6 +61,7 @@ var invites := {}                  # cid invite -> cid qui invite
 var duels := {}                    # cid -> cid de l'adversaire (duel en cours, des deux cotes)
 var duel_asks := {}                # cid demande -> cid qui demande
 var _party_n := 0
+const FOLLOW_LOST := 1500.0
 const PARTY_MAX := 6
 const PARTY_RANGE := 700.0         # distance pour partager l'XP
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
@@ -755,6 +756,15 @@ func _tick_pc(e: Ent) -> void:
 				return
 			e.target = t.id
 			_fight(e, t)
+		"follow":
+			var t: Ent = ents.get(int(e.task["t"]))
+			if t == null or t.dead or t.pos.distance_to(e.pos) > FOLLOW_LOST or not party_members(e.cid).has(t.cid):
+				_end_task(e, false, "J'ai perdu %s de vue." % (t.name if t != null else "mon allié"))
+				return
+			if e.pos.distance_to(t.pos) > 70.0:
+				_walk(e, t.pos, 48.0)
+			else:
+				e.path = []
 		"pickup":
 			var t: Ent = ents.get(int(e.task["t"]))
 			if t == null or t.kind != "drop":
@@ -1532,6 +1542,15 @@ func command(cid: String, cmd: Dictionary) -> String:
 				return _err(e, "On ne se bat pas en ville.")
 			e.task = {"k": "attack", "t": t.id, "src": src}
 			e.path = []
+		"follow":
+			var t: Ent = ents.get(int(cmd.get("t", 0)))
+			if t == null or t.kind != "pc" or t == e or t.dead:
+				return _err(e, "Il faut choisir un autre Gloupon à suivre.")
+			if not party_members(e.cid).has(t.cid):
+				return _err(e, "On ne peut suivre qu'un membre de son groupe.")
+			e.task = {"k": "follow", "t": t.id, "src": src}
+			e.path = []
+			tell(e, "Je suis %s." % t.name, "info")
 		"pickup":
 			var t: Ent = ents.get(int(cmd.get("t", 0)))
 			if t == null or t.kind != "drop":

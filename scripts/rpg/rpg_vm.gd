@@ -235,6 +235,35 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
 				w.tell(me, "Je ne trouve pas de monstre comme ça près d'ici.", "warn")
+		"g_target_name":
+			var q := _text(c, p.get("s", "")).strip_edges().to_lower()
+			var best: RpgWorld.Ent = null
+			var bd := 1500.0
+			for o: RpgWorld.Ent in w.near_ents(me.pos, 2):
+				if o == me or o.dead or not (o.kind == "mob" or o.kind == "pc") or q == "" or not o.name.to_lower().contains(q):
+					continue
+				var d := o.pos.distance_to(me.pos)
+				if d < bd:
+					bd = d
+					best = o
+			c.vars["__cible"] = float(best.id) if best != null else 0.0
+			if best == null:
+				w.tell(me, "Je ne vois personne dont le nom contient « %s »." % q, "warn")
+		"g_follow", "g_follow_leader":
+			var o: RpgWorld.Ent = null
+			if b["t"] == "g_follow_leader":
+				o = w.pc(_leader_cid(c.owner))
+			else:
+				o = _party_pc(c, _text(c, p.get("s", "")))
+			if o == null or o == me:
+				w.tell(me, "Je ne trouve pas cet allié dans mon groupe.", "warn")
+				return "yield"
+			return _do(c, t, {"k": "follow", "t": o.id}, false)
+		"g_group_list":
+			var l := _list(c, str(p.get("l", "groupe")))
+			l.clear()
+			for m in w.party_members(c.owner):
+				l.append(_cid_name(str(m)))
 		"g_attack", "g_attack_go":
 			var tid := int(to_num(c.vars.get("__cible", 0.0)))
 			var o: RpgWorld.Ent = w.ents.get(tid)
@@ -317,6 +346,28 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		_:
 			return "?"
 	return ""
+
+
+func _cid_name(cid: String) -> String:
+	var ch: Dictionary = world().chars.get(cid, {})
+	return str(ch.get("nom", ""))
+
+
+func _leader_cid(cid: String) -> String:
+	var w := world()
+	var pid := str(w.party_of.get(cid, ""))
+	return str(w.parties[pid]["chef"]) if pid != "" else cid
+
+
+## Membre du groupe (connecte) dont le nom contient q (sans tenir compte des majuscules).
+func _party_pc(c: Ctx, q: String) -> RpgWorld.Ent:
+	q = q.strip_edges().to_lower()
+	if q == "":
+		return null
+	for m in world().party_members(c.owner):
+		if str(m) != c.owner and _cid_name(str(m)).to_lower().contains(q):
+			return world().pc(str(m))
+	return null
 
 
 func _find_mob(c: Ctx, me: RpgWorld.Ent, kind: String, p: Dictionary) -> RpgWorld.Ent:
@@ -406,6 +457,16 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_count": return float(w.count_item(c.owner, str(n.get("ob", ""))))
 		"g_free": return float(w.free_slots(c.owner))
 		"g_target": return to_num(c.vars.get("__cible", 0.0))
+		"g_target_label":
+			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
+			return o.name if o != null else ""
+		"g_group_count": return float(w.party_members(c.owner).size())
+		"g_group_name":
+			var ms := w.party_members(c.owner)
+			var i := int(_num(c, n.get("a"))) - 1
+			return _cid_name(str(ms[i])) if i >= 0 and i < ms.size() else ""
+		"g_leader_name": return _cid_name(_leader_cid(c.owner))
+		"g_my_name": return me.name
 		"g_has_target":
 			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
 			return o != null and not o.dead

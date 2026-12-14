@@ -503,6 +503,7 @@ func _build_game() -> void:
 	pc_menu.add_item("Proposer un duel amical", 1)
 	pc_menu.add_item("Le soigner (compétence de soin)", 2)
 	pc_menu.add_item("Le relever (parchemin de résurrection)", 3)
+	pc_menu.add_item("Le suivre (membre de mon groupe)", 4)
 	pc_menu.id_pressed.connect(_on_pc_menu)
 	game_root.add_child(pc_menu)
 	name_lbl = UiTheme.label("", 16, UiTheme.WARN)
@@ -1167,6 +1168,7 @@ func _open_pc_menu(id: int) -> void:
 	var dead := not r.is_empty() and int(r[8]) & 1 != 0
 	pc_menu.set_item_disabled(3, not dead)
 	pc_menu.set_item_disabled(1, dead)
+	pc_menu.set_item_disabled(4, dead)
 	pc_menu.position = Vector2i(get_viewport().get_mouse_position())
 	pc_menu.popup()
 
@@ -1182,6 +1184,7 @@ func _on_pc_menu(i: int) -> void:
 					return
 			_print("Je ne connais pas encore de compétence de soin.", "warn")
 		3: _send({"k": "revive", "t": _menu_pc})
+		4: _order({"k": "follow", "t": _menu_pc})
 
 
 func _use_skill(sid: String) -> void:
