@@ -78,6 +78,9 @@ var _sel_target := 0               # dernier monstre clique (cible des competenc
 var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
 var sell_confirm: ConfirmationDialog
 var throw_confirm: ConfirmationDialog
+var split_dlg: ConfirmationDialog
+var _split_n: LineEdit
+var _split_idx := -1
 var _throw_idx := -1
 var _sell_idx := -1
 var win_alc: PanelContainer         # fenetre d'alchimie (comme dans Silkroad)
@@ -746,6 +749,21 @@ func _build_game() -> void:
 			_play("ui_snap", -8.0)
 		_throw_idx = -1)
 	add_child(throw_confirm)
+	split_dlg = ConfirmationDialog.new()
+	split_dlg.title = "Séparer la pile"
+	split_dlg.ok_button_text = "Séparer"
+	split_dlg.cancel_button_text = "Annuler"
+	var sv := UiTheme.vbox(6)
+	split_dlg.add_child(sv)
+	sv.add_child(UiTheme.label("Combien d'objets mettre dans une nouvelle case ?", 14))
+	_split_n = LineEdit.new()
+	_split_n.custom_minimum_size.x = 120
+	_split_n.text_submitted.connect(func(_t: String) -> void:
+		split_dlg.hide()
+		_do_split())
+	sv.add_child(_split_n)
+	split_dlg.confirmed.connect(_do_split)
+	add_child(split_dlg)
 	break_confirm = ConfirmationDialog.new()
 	break_confirm.title = "Casser"
 	break_confirm.ok_button_text = "Oui, casser"
@@ -1886,6 +1904,8 @@ func _fill_char() -> void:
 		if it != null:
 			b.tooltip_text += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
 			b.tooltip_text += "\nGlisser sur une autre case : ranger · sur l'équipement : équiper · par terre : jeter"
+			if int(it.get("q", 1)) > 1:
+				b.tooltip_text += "\nCtrl + clic : séparer la pile"
 		b.set_drag_forwarding(
 			func(_p: Vector2) -> Variant:
 				if inv[idx] == null:
@@ -1910,7 +1930,9 @@ func _fill_char() -> void:
 				if ev.button_index == MOUSE_BUTTON_LEFT:
 					if ev.pressed or _dragged:
 						return
-					if _send({"k": "use", "i": idx}) == "":
+					if ev.ctrl_pressed:
+						_ask_split(idx)
+					elif _send({"k": "use", "i": idx}) == "":
 						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
 					if not (_me.get("echange", {}) as Dictionary).is_empty():
@@ -2106,8 +2128,14 @@ func _fill_npc() -> void:
 				func(_p: Vector2) -> Variant:
 					b.set_drag_preview(_drag_preview({"t": "item", "id": str(st[idx]["id"])}))
 					return {"stock": idx},
-				func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("inv"),
-				func(_p: Vector2, data: Variant) -> void: _send({"k": "stock_put", "i": int(data["inv"])}))
+				func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("stock")),
+				func(_p: Vector2, data: Variant) -> void:
+					if data.has("stock"):
+						_send({"k": "stock_move", "a": int(data["stock"]), "b": idx})
+					else:
+						_send({"k": "stock_put", "i": int(data["inv"])})
+					_play("ui_snap", -10.0))
+			b.tooltip_text += "\nClic : reprendre · Glisser sur un autre objet du coffre : changer de place"
 			g.add_child(b)
 		if st.is_empty():
 			npc_box.add_child(UiTheme.label("Le coffre est vide.", 13, UiTheme.TEXT_DIM))
@@ -2332,6 +2360,30 @@ func _fill_alc() -> void:
 			var r := _send({"k": "imbue" if tab else "enhance", "i": ie, "x": ix})
 			_play("victory" if r == "" else "hammer", -8.0)
 			_inv_sig = "", Color("7e57c2")))
+
+
+func _ask_split(i: int) -> void:
+	var inv := m_inv()
+	if i < 0 or i >= inv.size() or inv[i] == null or int(inv[i].get("q", 1)) < 2:
+		return
+	_split_idx = i
+	var q := int(inv[i]["q"])
+	split_dlg.dialog_text = ""
+	split_dlg.title = "Séparer : %s ×%d" % [RpgData.label(str(inv[i]["id"])), q]
+	_split_n.text = str(q / 2)
+	split_dlg.popup_centered()
+	_split_n.grab_focus()
+	_split_n.select_all()
+
+
+func _do_split() -> void:
+	var t := _split_n.text.strip_edges()
+	if _split_idx < 0 or not t.is_valid_int():
+		_split_idx = -1
+		return
+	if _send({"k": "inv_split", "i": _split_idx, "n": int(t)}) == "":
+		_play("ui_snap", -8.0)
+	_split_idx = -1
 
 
 func _ask_throw(i: int) -> void:

@@ -1817,6 +1817,10 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _throw(e, int(cmd.get("i", -1)))
 		"stock_take":
 			return _stock_take(e, int(cmd.get("i", -1)))
+		"stock_move":
+			return _stock_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)))
+		"inv_split":
+			return _inv_split(e, int(cmd.get("i", -1)), int(cmd.get("n", 0)))
 		"quest_accept":
 			return _quest_accept(e, str(cmd.get("q", "")))
 		"quest_done":
@@ -3241,6 +3245,52 @@ func _throw(e: Ent, i: int) -> String:
 	if store != null:
 		store.journal(e.cid, "-objet", {"id": str(it["id"]), "q": int(it.get("q", 1)), "jete": true})
 	_drop(e.pos, it, "")
+	return ""
+
+
+## Ranger le coffre : la case a va sur la case b (echange, ou regroupe une pile du meme objet).
+func _stock_move(e: Ent, a: int, b: int) -> String:
+	if near_npc(e, "stockage") == null:
+		return _err(e, "Il faut être à côté du gardien du coffre.")
+	var st: Array = chars[e.cid]["stock"]
+	if a < 0 or b < 0 or a >= st.size() or b >= st.size() or a == b or st[a] == null or st[b] == null:
+		return ""
+	var x: Dictionary = st[a]
+	var y: Dictionary = st[b]
+	var mx := RpgData.stack_max(str(x["id"]))
+	if str(y["id"]) == str(x["id"]) and mx > 1 and int(y["q"]) < mx and int(y.get("plus", 0)) == int(x.get("plus", 0)):
+		var put := mini(int(x["q"]), mx - int(y["q"]))
+		y["q"] = int(y["q"]) + put
+		x["q"] = int(x["q"]) - put
+		if int(x["q"]) <= 0:
+			st.remove_at(a)
+		return ""
+	st[a] = y
+	st[b] = x
+	return ""
+
+
+## Separer une pile du sac : n objets vont dans une case libre.
+func _inv_split(e: Ent, i: int, n: int) -> String:
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return ""
+	var it: Dictionary = inv[i]
+	if n < 1 or n >= int(it["q"]):
+		return _err(e, "Choisis un nombre entre 1 et %d." % (int(it["q"]) - 1))
+	var k := -1
+	for j in mini(bag_places(), inv.size()):
+		if inv[j] == null:
+			k = j
+			break
+	if k < 0:
+		return _err(e, "Il faut une case libre dans mon sac pour séparer la pile.")
+	var o := it.duplicate(true)
+	o["q"] = n
+	o["uid"] = int(chars[e.cid]["uid"])
+	chars[e.cid]["uid"] = int(chars[e.cid]["uid"]) + 1
+	it["q"] = int(it["q"]) - n
+	inv[k] = o
 	return ""
 
 
