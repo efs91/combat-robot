@@ -728,7 +728,7 @@ func _draw_pet(r: Array) -> void:
 		hop += absf(sin(wingbeat * 0.6)) * 4.0 * zoom
 	draw_ellipse_shadow(sp, 10.0 * zoom)
 	if tex != null:
-		var sz := 36.0 * zoom
+		var sz := (64.0 if id.begins_with("transport_") else 36.0) * zoom   # les transports sont plus gros
 		var frame := 0
 		if atlas != null:
 			if moving or flying:
@@ -813,6 +813,8 @@ func _draw_mob(r: Array) -> void:
 		_ring(sp, 24.0 * zoom * s, Color(1, 1, 1, 0.6))
 	draw_ellipse_shadow(sp, 18.0 * zoom * s)
 	var id := str(r[2])
+	if id.begins_with("bandit_"):
+		id = "bandit"   # un seul dessin pour tous les niveaux de bandits
 	var atlas := _mob_atlas(id)
 	var tex := atlas if atlas != null else _tex("res://assets/rpg/monstres/%s.png" % id)
 	var bounce := 0.0 if dead else absf(sin(_t * (9.0 if int(r[8]) & 2 else 3.0) + float(r[0]))) * 4.0 * zoom
@@ -1036,9 +1038,9 @@ func _draw_overhead(r: Array) -> void:
 	elif k == "pet":
 		if float(r[6]) > 1.0:
 			# transport : nom et vie toujours visibles
-			_text_center(sp + Vector2(0, -40 * zoom), str(r[11]), 12, Color("ffe0b2"))
+			_text_center(sp + Vector2(0, -74 * zoom), str(r[11]), 12, Color("ffe0b2"))
 			if not dead:
-				_bar(sp + Vector2(0, -36 * zoom), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("8d6e63"))
+				_bar(sp + Vector2(0, -70 * zoom), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("8d6e63"))
 		elif int(r[0]) == hover_id:
 			_text_center(sp + Vector2(0, -32 * zoom), str(r[11]), 12, Color("ffe0b2"))
 	else:
