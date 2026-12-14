@@ -115,5 +115,19 @@ func _run() -> void:
 	net._peers.erase(777)
 	net._peers.erase(778)
 	net._peers.erase(888)
+	print("Compte sans classe : monde principal")
+	var old_acc = net.accounts
+	net.accounts = Accounts.new()
+	net._peers[me] = {"role": "account", "key": "", "room": "", "acc": "u42"}
+	var lists := []
+	net.rpg_chars.connect(func(l: Array) -> void: lists.append(l))
+	net.rpg_create("classe", "Libre", "#81c784")
+	await frames(3)
+	var found := false
+	for c in mw.store.chars_of("compte_u42"):
+		found = found or str(c["nom"]) == "Libre"
+	check(found, "Gloupon cree dans le monde principal")
+	check(not bool(net.rpg.get("has_main", true)), "pas de choix de monde pour un compte sans classe")
+	net.accounts = old_acc
 	print("TESTS RPG RESEAU: " + ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
 	get_tree().quit(1 if failures > 0 else 0)

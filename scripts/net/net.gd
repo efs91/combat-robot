@@ -1908,8 +1908,8 @@ func _rpg_owner(peer: int) -> String:
 
 
 func _rpg_wid(peer: int, kind: String) -> String:
-	if kind == "main" and accounts != null:
-		return "main"
+	if accounts != null and (kind == "main" or str(_peers.get(peer, {}).get("role", "")) == "account"):
+		return "main"   # compte sans classe : toujours le monde principal
 	var room := str(_peers.get(peer, {}).get("room", ""))
 	return "classe_" + (room if room != "" else "locale").validate_filename()
 
@@ -1928,8 +1928,9 @@ func _rpg_world(wid: String) -> RpgWorld:
 	return _rpg[wid]["w"]
 
 
+## Qui peut jouer au Jeu de role : eleve ou professeur d'une classe, ou compte connecte sans classe (monde principal).
 func _rpg_ok(peer: int) -> bool:
-	return _peers.has(peer) and str(_peers[peer].get("role", "")) in ["student", "master"]
+	return _peers.has(peer) and str(_peers[peer].get("role", "")) in ["student", "master", "account"]
 
 
 func _rpg_send_list(peer: int, kind: String) -> void:
@@ -1937,7 +1938,8 @@ func _rpg_send_list(peer: int, kind: String) -> void:
 	var out: Array = []
 	for c in w.store.chars_of(_rpg_owner(peer)):
 		out.append({"id": c["id"], "nom": c["nom"], "niveau": c["niveau"], "or": c["or"], "couleur": c.get("couleur", "#ffffff")})
-	_send(peer, "s_rpg_chars", [kind, out, accounts != null])
+	# choix du monde (classe / principal) seulement pour qui est dans une classe
+	_send(peer, "s_rpg_chars", [kind, out, accounts != null and str(_peers.get(peer, {}).get("role", "")) != "account"])
 
 
 @rpc("any_peer", "call_remote", "reliable")

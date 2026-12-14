@@ -54,6 +54,7 @@ func _open_account(addr: String) -> void:
 		account_screen.address = addr
 		account_screen.back_requested.connect(_account_back)
 		account_screen.guest_requested.connect(_guest_play)
+		account_screen.free_play_requested.connect(_free_play)
 		add_child(account_screen)
 	else:
 		account_screen.visible = true
@@ -68,6 +69,40 @@ func _guest_play() -> void:
 		account_screen.visible = false
 	Net.offline_mode = ""
 	Net.start_offline("Invité", StudentScreen.load_saved_program("Invité"))
+
+
+## Compte connecte, sans professeur : course et combat en solo, strategie en solo,
+## Jeu de role dans le monde principal du serveur (la connexion au compte est gardee).
+func _free_play(mode: String) -> void:
+	var nm := str(Net.account.get("name", "Joueur"))
+	match mode:
+		"rpg":
+			account_screen.visible = false
+			var rpg := RpgScreen.new()
+			rpg.remote = true
+			rpg.kind = "main"
+			rpg.quit_requested.connect(func() -> void:
+				rpg.queue_free()
+				account_screen.visible = true
+				account_screen.connect_server()
+				Sfx.music("music_menu"))
+			add_child(rpg)
+		"rts":
+			account_screen.visible = false
+			var rts := RtsScreen.new()
+			rts.quit_requested.connect(func() -> void:
+				rts.queue_free()
+				account_screen.visible = true
+				account_screen.connect_server()
+				Sfx.music("music_menu"))
+			add_child(rts)
+		_:
+			# course / combat : partie locale (comme en invite), retour au compte ensuite
+			Net.reset()
+			_guest = true
+			account_screen.visible = false
+			Net.offline_mode = mode
+			Net.start_offline(nm, StudentScreen.load_saved_program(nm))
 
 
 func _account_back() -> void:

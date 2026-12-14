@@ -5,6 +5,7 @@ extends Control
 
 signal back_requested
 signal guest_requested   # jouer en invite : sans compte, sans groupe
+signal free_play_requested(mode: String)   # jouer librement avec son compte (sans professeur)
 
 var address := ""
 var _view := ""               # login | register | confirm | forgot | reset | classes
@@ -282,6 +283,20 @@ func _build_classes() -> void:
 	top.add_child(UiTheme.button("Se déconnecter", _do_logout, UiTheme.PANEL_LIGHT))
 	if _show_me:
 		_build_me(acc)
+
+	# jouer librement, sans professeur (le Jeu de role se joue dans le monde principal du serveur)
+	_section("Jouer librement")
+	var cards := ModeMenu.cards_row(func(m: String) -> void: free_play_requested.emit(m))
+	for card in cards.get_children():
+		# cartes compactes : image + titre (l'explication passe en info-bulle)
+		(card as Control).custom_minimum_size = Vector2(140, 170)
+		var labels := (card as Node).find_children("*", "Label", true, false)
+		if labels.size() >= 2:
+			(card as Control).tooltip_text = (labels[1] as Label).text
+			(labels[1] as Label).visible = false
+			(labels[0] as Label).add_theme_font_size_override("font_size", 18)
+	_box.add_child(cards)
+	_box.add_child(UiTheme.label("Sans professeur. Le Jeu de rôle se joue dans le monde de tous les joueurs.", 13, UiTheme.TEXT_DIM))
 
 	# messages
 	var msgs: Array = acc.get("messages", [])
