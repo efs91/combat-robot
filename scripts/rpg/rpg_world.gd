@@ -1127,7 +1127,13 @@ func _loot(m: Ent) -> void:
 
 func _drop(p: Vector2, it: Dictionary, prio: String) -> void:
 	var a := rng.randf() * TAU
-	var e := _new_ent("drop", str(it["id"]), p + Vector2(cos(a), sin(a)) * rng.randf_range(6, 26))
+	var at := p + Vector2(cos(a), sin(a)) * rng.randf_range(6, 26)
+	if not passable(tile_of(at), false):
+		# pas d'objet dans l'eau ou dans un mur : sur la case libre la plus proche
+		var q := _nearest_free(tile_of(at), false)
+		if q.x >= 0:
+			at = _center(q)
+	var e := _new_ent("drop", str(it["id"]), at)
 	e.item = it
 	e.prio = prio
 	e.prio_t = time + RpgData.num("butin", "priorite", 15.0)
