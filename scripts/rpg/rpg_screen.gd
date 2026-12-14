@@ -54,6 +54,9 @@ var quick: HBoxContainer
 var revive_btn: Button
 var prog_btn: Button
 var mini: TextureRect
+var win_map: PanelContainer        # grande carte (M)
+var big_map: TextureRect
+var big_dot: Control
 var mini_dot: Control
 var win_char: PanelContainer
 var win_quests: PanelContainer
@@ -398,6 +401,9 @@ func _apply_view(v: Dictionary) -> void:
 			_print(str(m[1]), str(m[2]))
 	for f in _vd.get("fx", []):
 		if not view.fx_seen.has(int(f["id"])) or float(view.fx_seen[int(f["id"])]) == view._t:
+			var spell: Dictionary = f.get("skill", {})
+			if spell.has("sid"):
+				Sfx.play("skill_" + str(spell["sid"]), -4.0, 0.05, 0.05)
 			match str(f["k"]):
 				"hit", "crit": Sfx.play("sword", -10.0, 0.15, 0.08)
 				"hurt": Sfx.play("hit", -10.0, 0.15, 0.08)
@@ -426,6 +432,8 @@ func _load_sectors() -> void:
 		else:
 			mini.texture = ImageTexture.create_from_image(view.mini_img)
 		_mini_dirty = false
+		if win_map != null and win_map.visible:
+			big_map.texture = mini.texture
 
 
 # ================================================================ interface de jeu
@@ -553,11 +561,19 @@ func _build_game() -> void:
 	mini_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mini_dot.draw.connect(_draw_mini)
 	mini.add_child(mini_dot)
+	var zoom_b := UiTheme.button("Carte", _toggle_map, Color(0, 0, 0, 0.55))
+	zoom_b.add_theme_font_size_override("font_size", 12)
+	zoom_b.tooltip_text = "Grande carte (M)"
+	zoom_b.focus_mode = Control.FOCUS_NONE
+	zoom_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	zoom_b.offset_left = -58
+	zoom_b.offset_bottom = 28
+	mini.add_child(zoom_b)
 	var bgrid := GridContainer.new()
 	bgrid.columns = 2
 	tr.add_child(bgrid)
 	for b in [["Personnage (C)", func() -> void: _toggle(win_char)], ["Quêtes (J)", func() -> void: _toggle(win_quests)],
-			["Compétences (K)", func() -> void: _toggle(win_skills)], ["Programme (P)", _toggle_prog], ["Quitter", _quit]]:
+			["Compétences (K)", func() -> void: _toggle(win_skills)], ["Programme (P)", _toggle_prog], ["Carte (M)", _toggle_map], ["Quitter", _quit]]:
 		var btn := UiTheme.button(str(b[0]), b[1], UiTheme.PANEL_LIGHT if str(b[0]) != "Quitter" else UiTheme.BAD.darkened(0.3))
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -674,7 +690,79 @@ func _window(title: String, w_px: float) -> Array:
 	return [p, v, t]
 
 
+func _build_map_window() -> void:
+	var wm := _window("Carte du monde", 700)
+	win_map = wm[0]
+	win_map.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	win_map.position = Vector2(200, 30)
+	big_map = TextureRect.new()
+	big_map.custom_minimum_size = Vector2(660, 660)
+	big_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	big_map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	big_map.mouse_filter = Control.MOUSE_FILTER_STOP
+	big_map.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			var p: Vector2 = ev.position / big_map.size * Vector2(view.w * view.tile, view.h * view.tile)
+			_order({"k": "move", "x": p.x, "y": p.y}))
+	wm[1].add_child(big_map)
+	big_dot = Control.new()
+	big_dot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	big_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big_dot.draw.connect(_draw_big_map)
+	big_map.add_child(big_dot)
+	var leg := UiTheme.label("Cercles : zones de monstres (vert = facile, jaune = à ma taille, rouge = dangereux, ★ = unique). Clic : y aller.", 12, UiTheme.TEXT_DIM)
+	leg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	leg.custom_minimum_size.x = 660
+	wm[1].add_child(leg)
+
+
+func _toggle_map() -> void:
+	if win_map == null:
+		return
+	win_map.visible = not win_map.visible
+	if win_map.visible:
+		big_map.texture = mini.texture
+		big_dot.queue_redraw()
+
+
+func _draw_big_map() -> void:
+	if view == null or view.w == 0:
+		return
+	var font := ThemeDB.fallback_font
+	var cell := big_map.size / Vector2(view.w, view.h)   # pixels d'ecran par case
+	var lvl := int(_me.get("niveau", 1))
+	var seen := {}
+	for z in RpgData.rules().get("zones", []):
+		var md := RpgData.monster(str(z["monstre"]))
+		var c := Vector2(float(z["x"]) + 0.5, float(z["y"]) + 0.5) * cell
+		var r := float(z["rayon"]) * cell.x
+		var ml := int(md.get("niveau", 1))
+		var col := Color("66bb6a") if ml < lvl - 3 else (Color("ffd54f") if ml <= lvl + 3 else Color("ef5350"))
+		big_dot.draw_circle(c, r, Color(col, 0.16))
+		big_dot.draw_arc(c, r, 0.0, TAU, 40, Color(col, 0.8), 1.5)
+		var key := str(z["monstre"])
+		if seen.has(key):
+			continue
+		seen[key] = true
+		var txt := "%s%s (%d)" % ["★ " if md.get("unique", false) else "", str(md.get("label", key)), ml]
+		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		big_dot.draw_string_outline(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
+		big_dot.draw_string(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	for tid in RpgData.section("villes"):
+		var t := RpgData.town(tid)
+		var p := Vector2(float(t["x"]) + 0.5, float(t["y"]) + 0.5) * cell
+		big_dot.draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), Color("ffd740"))
+		var lab := str(t["label"]) + ("  niv. " + str(t["niveaux"]) if t.has("niveaux") else "")
+		var w2 := font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		big_dot.draw_string_outline(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
+		big_dot.draw_string(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffd740"))
+	var me := view.me_pos() / float(view.tile) * cell
+	big_dot.draw_circle(me, 7.0, Color.BLACK)
+	big_dot.draw_circle(me, 5.0, Color("69f0ae"))
+
+
 func _build_windows() -> void:
+	_build_map_window()
 	# --- personnage : equipement, caracteristiques, sac
 	var wc := _window("Mon Gloupon", 640)
 	win_char = wc[0]
@@ -858,6 +946,8 @@ func _update_hud() -> void:
 	_update_party()
 	pause_lbl.visible = bool(m.get("pause", false))
 	mini_dot.queue_redraw()
+	if win_map != null and win_map.visible:
+		big_dot.queue_redraw()
 	_update_windows()
 
 
@@ -1736,6 +1826,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_C, KEY_I: _toggle(win_char)
 		KEY_J: _toggle(win_quests)
 		KEY_K: _toggle(win_skills)
+		KEY_M: _toggle_map()
 		KEY_P: _toggle_prog()
 		KEY_ESCAPE:
 			if win_prog.visible:
@@ -1745,6 +1836,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 				win_quests.visible = false
 				win_npc.visible = false
 				win_skills.visible = false
+				win_map.visible = false
 				_elixir = -1
 		_: return
 	get_viewport().set_input_as_handled()

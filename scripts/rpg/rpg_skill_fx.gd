@@ -36,6 +36,46 @@ const STYLES := {
 	"force": [Mode.AURA, Vector2(80, 107), 0.94],
 	"sagesse": [Mode.AURA, Vector2(87, 100), 1.07],
 	"vitesse": [Mode.AURA, Vector2(102, 80), 0.91],
+	"double_taille": [Mode.ARC, Vector2(106, 92), 0.68],
+	"lame_tournoyante": [Mode.ZONE, Vector2(220, 164), 1.05],
+	"cri_guerre": [Mode.AURA, Vector2(132, 105), 1.10],
+	"coup_titan": [Mode.ARC, Vector2(135, 125), 0.81],
+	"triple_estoc": [Mode.ARC, Vector2(136, 74), 0.73],
+	"ouragan_lance": [Mode.ZONE, Vector2(240, 171), 1.14],
+	"bond_dragon": [Mode.DASH, Vector2(146, 110), 0.91],
+	"lance_celeste": [Mode.ARC, Vector2(157, 89), 0.78],
+	"fleche_percante": [Mode.PROJECTILE, Vector2(96, 59), 0.76],
+	"rafale": [Mode.PROJECTILE, Vector2(105, 71), 0.87],
+	"pas_chasseur": [Mode.ZONE, Vector2(84, 55), 0.94],
+	"deluge_fleches": [Mode.ZONE, Vector2(280, 190), 1.26],
+	"coup_sournois": [Mode.ARC, Vector2(103, 91), 0.64],
+	"venin": [Mode.AURA, Vector2(92, 103), 1.19],
+	"danse_lames": [Mode.ARC, Vector2(127, 105), 0.97],
+	"assassin_ombre": [Mode.DASH, Vector2(145, 95), 0.94],
+	"flammeches": [Mode.PROJECTILE, Vector2(60, 53), 0.95],
+	"mur_feu": [Mode.ZONE, Vector2(220, 163), 1.31],
+	"coeur_ardent": [Mode.AURA, Vector2(97, 110), 1.15],
+	"pluie_meteores": [Mode.ZONE, Vector2(290, 252), 1.45],
+	"lance_glace": [Mode.PROJECTILE, Vector2(107, 71), 0.85],
+	"froid_mordant": [Mode.AURA, Vector2(95, 98), 1.07],
+	"tempete_neige": [Mode.ZONE, Vector2(270, 225), 1.40],
+	"zero_absolu": [Mode.IMPACT, Vector2(141, 156), 1.12],
+	"etincelles": [Mode.IMPACT, Vector2(86, 102), 0.90],
+	"foudre_boule": [Mode.PROJECTILE, Vector2(97, 90), 0.90],
+	"super_chaine": [Mode.CHAIN, Vector2(108, 72), 1.25],
+	"colere_ciel": [Mode.ZONE, Vector2(300, 225), 1.44],
+	"pluie_cailloux": [Mode.ZONE, Vector2(238, 164), 1.18],
+	"pic_pierre": [Mode.IMPACT, Vector2(96, 140), 0.95],
+	"sables_mouvants": [Mode.ZONE, Vector2(116, 75), 1.22],
+	"tremblement_geant": [Mode.ZONE, Vector2(340, 226), 1.43],
+	"grand_soin": [Mode.AURA, Vector2(100, 110), 1.10],
+	"bouclier_lumiere": [Mode.AURA, Vector2(96, 108), 1.12],
+	"vague_soin": [Mode.ZONE, Vector2(500, 300), 1.42],
+	"miracle": [Mode.AURA, Vector2(120, 151), 1.36],
+	"peau_dure": [Mode.AURA, Vector2(97, 105), 1.10],
+	"esprit_vif": [Mode.AURA, Vector2(91, 103), 1.08],
+	"ailes_vent": [Mode.AURA, Vector2(126, 111), 1.15],
+	"benediction": [Mode.AURA, Vector2(117, 129), 1.27],
 }
 
 var id: String
@@ -70,12 +110,24 @@ func draw(canvas: CanvasItem, tex: Texture2D, offset: Vector2, zoom: float,
 	if mode == Mode.CHAIN:
 		_draw_chain(canvas, tex, offset, zoom, age)
 		return
-	var phase := clampf(age / duration, 0.0, 0.999)
+	if links.size() > 1 and mode in [Mode.PROJECTILE, Mode.IMPACT]:
+		var stagger := 0.09
+		var span := duration - stagger * (links.size() - 1)
+		for i in links.size():
+			var phase := (age - stagger * i) / span
+			if phase >= 0.0 and phase < 1.0:
+				_draw_single(canvas, tex, offset, zoom, phase, links[i])
+		return
+	_draw_single(canvas, tex, offset, zoom, clampf(age / duration, 0.0, 0.999), focus)
+
+
+func _draw_single(canvas: CanvasItem, tex: Texture2D, offset: Vector2, zoom: float,
+		phase: float, focus: Vector2) -> void:
 	var frame := int(phase * 4.0)
 	var p := focus + Vector2.UP * 27.0
 	var angle := 0.0
 	var scale_f := 1.0
-	var direction := origin.direction_to(center)
+	var direction := origin.direction_to(focus)
 	match mode:
 		Mode.PROJECTILE, Mode.FALL:
 			var impact := focus + Vector2.UP * 20.0
@@ -104,9 +156,9 @@ func draw(canvas: CanvasItem, tex: Texture2D, offset: Vector2, zoom: float,
 			p = center - Vector2(0, extent.y * 0.13)
 			scale_f = lerpf(0.65, 1.0, minf(phase * 2.6, 1.0))
 		Mode.IMPACT:
-			p = center - Vector2(0, extent.y * 0.38)
+			p = focus - Vector2(0, extent.y * 0.38)
 		Mode.AURA:
-			if id == "soin" or id == "oeil_aigle":
+			if id in ["soin", "grand_soin", "miracle", "oeil_aigle"]:
 				p = focus + Vector2.UP * 47.0
 				scale_f = 0.81
 	var alpha := 1.0 - smoothstep(0.67, 1.0, phase)

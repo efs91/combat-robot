@@ -875,8 +875,11 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var sd := stats_of(t)
 	a.fight_t = time
 	t.fight_t = time
-	if rng.randf() < float(sd["esquive"]):
+	var dodge_rate := float(sd["esquive"])
+	var dodge_roll := rng.randf()
+	if dodge_roll < dodge_rate:
 		_fx(t.pos, "Esquive", "miss")
+		_passive_combat_fx(t, "pas_chasseur", "esquive", dodge_roll, dodge_rate)
 		return 0.0
 	if rng.randf() < float(sd["blocage"]):
 		_fx(t.pos, "Bloqué", "miss")
@@ -893,10 +896,7 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var crit := roll < critical_rate
 	if crit:
 		dmg *= 2.0
-		if a.kind == "pc" and chars[a.cid].get("competences", {}).has("oeil_aigle"):
-			var bonus := float(RpgData.skill("oeil_aigle").get("bonus", 0.0)) * rank_effect(rank_of(chars[a.cid], "oeil_aigle"))
-			if roll >= critical_rate - bonus:
-				_skill_fx("oeil_aigle", "", a.pos, a.pos, a.id)
+		_passive_combat_fx(a, "oeil_aigle", "critique", roll, critical_rate)
 	dmg = maxf(1.0, round(dmg))
 	t.hit_at = time
 	if a.kind == "pc" and t.kind == "pc":
@@ -2290,6 +2290,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 			e.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"])]
 			tell(e, "%s : %s pendant %d s." % [str(d["label"]), str(d.get("desc", "")), int(d["duree"])], "ok")
 	_skill_fx(fx_id, str(d["label"]) + (" %d" % rank if rank > 1 else ""), origin, center, follow, links)
+	fx.back()["skill"]["sid"] = sid   # pour le son de la competence
 	return ""
 
 
@@ -2683,6 +2684,20 @@ func _skill_fx(sid: String, label: String, origin: Vector2, center: Vector2,
 		follow: int, links := PackedVector2Array()) -> void:
 	_fx(origin + Vector2(0, -40), label, "skill")
 	fx.back()["skill"] = {"id": sid, "from": origin, "at": center, "follow": follow, "links": links}
+
+
+func _passive_combat_fx(e: Ent, sid: String, stat: String, roll: float, rate: float) -> void:
+	if e.kind != "pc":
+		return
+	var rank := rank_of(chars[e.cid], sid)
+	if rank == 0:
+		return
+	var skill := RpgData.skill(sid)
+	var bonus := float(skill["bonus"]) * rank_effect(rank)
+	if e.buffs.has(stat):
+		bonus *= 1.0 + float(e.buffs[stat][0])
+	if roll >= rate - bonus:
+		_skill_fx(str(skill.get("fx", sid)), "", e.pos, e.pos, e.id)
 
 
 # ============================================================ vue (ce que voit un joueur)
