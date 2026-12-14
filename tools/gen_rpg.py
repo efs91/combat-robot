@@ -3,6 +3,11 @@
 # Modifier ce fichier (pas le JSON) puis relancer.
 import json, os
 
+
+def tresor_prix(lvl):
+    """Tresor d'un monstre unique : revendu (1/4 du prix) 10 000 or au niveau 12 (Roi Gloubi), puis de plus en plus."""
+    return 4 * int(round(10000 * (lvl / 12) ** 1.3, -2))
+
 R = {}
 
 # ---------------------------------------------------------------- progression
@@ -134,6 +139,7 @@ for oid, lab, prix in [("gelee", "Gelée de gloubi", 2), ("piquant", "Piquant de
                        ("aile_bourdon", "Aile de bourdon", 5), ("croc_loupiot", "Croc de loupiot", 7), ("bave_crapouille", "Bave de crapouille", 8),
                        ("ecorce", "Écorce vivante", 10), ("couronne_gloubi", "Couronne du Roi Gloubi", 400)]:
     OBJ[oid] = {"label": lab, "type": "butin", "prix": prix, "pile": 200}
+OBJ["couronne_gloubi"].update({"prix": tresor_prix(12), "pile": 20})   # tresor du Roi Gloubi
 R["objets"] = OBJ
 
 # ---------------------------------------------------------------- arbres de competences et competences
@@ -468,7 +474,7 @@ for reg, mobs in NOUVEAUX.items():
         R["zones"].append({"monstre": mid, "x": x, "y": y, "rayon": 10, "nombre": 9})
     uid, lab, lvl, col, forme, (x, y) = UNIQUES[reg]
     deg = min(10, lvl // 10 + 1)
-    OBJ[uid + "_tresor"] = {"label": "Trésor de " + lab, "type": "butin", "prix": lvl * 40, "pile": 20}
+    OBJ[uid + "_tresor"] = {"label": "Trésor de " + lab, "type": "butin", "prix": tresor_prix(lvl), "pile": 20}
     R["monstres"][uid] = dict(mob(lab, lvl, "agressif", col, forme, 1.0, 1.0, vitesse=60, detection=220,
         butin=[[uid + "_tresor", 1.0], ["potion_vie_%d" % min(5, lvl // 12 + 1), 0.8], ["lame_%d" % deg, 0.3], ["torse_lourde_%d" % deg, 0.3],
                ["elixir_arme_%d" % deg, 0.5]], desc="Un monstre unique : il faut être nombreux !"), unique=True, reapparition=900.0)

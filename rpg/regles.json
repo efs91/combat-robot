@@ -4233,8 +4233,8 @@
   "couronne_gloubi": {
    "label": "Couronne du Roi Gloubi",
    "type": "butin",
-   "prix": 400,
-   "pile": 200
+   "prix": 40000,
+   "pile": 20
   },
   "grenouillard_trophee": {
    "label": "Patte de grenouillard",
@@ -4287,7 +4287,7 @@
   "reine_grenouille_tresor": {
    "label": "Trésor de Reine Grenouille",
    "type": "butin",
-   "prix": 1040,
+   "prix": 109200,
    "pile": 20
   },
   "scorpinou_trophee": {
@@ -4341,7 +4341,7 @@
   "pharaon_scarabee_tresor": {
    "label": "Trésor de Pharaon Scarabée",
    "type": "butin",
-   "prix": 1680,
+   "prix": 204000,
    "pile": 20
   },
   "pingouinet_trophee": {
@@ -4395,7 +4395,7 @@
   "roi_yeti_tresor": {
    "label": "Trésor de Roi Yéti",
    "type": "butin",
-   "prix": 2480,
+   "prix": 338400,
    "pile": 20
   }
  },
