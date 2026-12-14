@@ -93,5 +93,27 @@ func _run() -> void:
 	net.rpg_join("classe", cid)
 	await wait(0.5)
 	check(w.pc(cid) != null and w.pc(cid).pos.distance_to(pos) < 20.0, "Lea revient au meme endroit")
+	print("Professeur : eleves de la classe dans le monde principal")
+	var mw: RpgWorld = net._rpg_world("main")
+	var bob := RpgWorld.new_character(mw.store.new_id(), "eleve_bob", "Bob", "#ffffff", {})
+	mw.store.add_char(bob)
+	mw.join(bob)
+	var ana := RpgWorld.new_character(mw.store.new_id(), "eleve_ana", "Ana", "#ffffff", {})
+	mw.store.add_char(ana)
+	mw.join(ana)
+	net._peers[777] = {"role": "student", "key": "bob", "room": "ABC", "acc": ""}
+	net._peers[778] = {"role": "student", "key": "ana", "room": "XYZ", "acc": ""}
+	net._peers[888] = {"role": "master", "key": "", "room": "ABC", "acc": ""}
+	net._rpg_peers[777] = {"wid": "main", "cid": str(bob["id"]), "since": 0}
+	net._rpg_peers[778] = {"wid": "main", "cid": str(ana["id"]), "since": 0}
+	var rows: Array = net._rpg_master_rows(888)
+	var names := rows.map(func(r) -> String: return "%s/%s" % [r["nom"], r["monde"]])
+	check(names.has("Bob/main"), "le prof voit Bob dans le monde principal (%s)" % str(names))
+	check(not names.has("Ana/main"), "mais pas Ana, d'une autre classe")
+	net._rpg_peers.erase(777)
+	net._rpg_peers.erase(778)
+	net._peers.erase(777)
+	net._peers.erase(778)
+	net._peers.erase(888)
 	print("TESTS RPG RESEAU: " + ("OK" if failures == 0 else "%d ECHEC(S)" % failures))
 	get_tree().quit(1 if failures > 0 else 0)

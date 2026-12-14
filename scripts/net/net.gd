@@ -2007,32 +2007,76 @@ func c_rpg_join(kind: String, cid: String) -> void:
 
 ## Professeur : commandes sur le monde de sa classe.
 @rpc("any_peer", "call_remote", "reliable")
+## Gloupons des eleves de la classe du professeur qui jouent dans le monde principal.
+func _rpg_class_in_main(master: int) -> Array:
+	var out: Array = []
+	if not _rpg.has("main"):
+		return out
+	var room := str(_peers.get(master, {}).get("room", ""))
+	for peer in _rpg_peers:
+		var rp: Dictionary = _rpg_peers[peer]
+		if str(rp["wid"]) == "main" and _peers.has(peer) and str(_peers[peer].get("room", "")) == room and room != "":
+			out.append(str(rp["cid"]))
+	return out
+
+
+## Tableau de bord du professeur : le monde de la classe + ses eleves partis dans le monde principal.
+func _rpg_master_rows(master: int) -> Array:
+	var rows: Array = []
+	for r in _rpg_world(_rpg_wid(master, "classe")).admin_rows():
+		r["monde"] = "classe"
+		rows.append(r)
+	var mine := _rpg_class_in_main(master)
+	if not mine.is_empty():
+		for r in (_rpg["main"]["w"] as RpgWorld).admin_rows():
+			if mine.has(str(r["cid"])):
+				r["monde"] = "main"
+				rows.append(r)
+	return rows
+
+
 func m_rpg_ctl(op: String, arg: Dictionary) -> void:
 	var pid := _sender()
 	if not _is_master(pid):
 		return
 	var w := _rpg_world(_rpg_wid(pid, "classe"))
+	var mine := _rpg_class_in_main(pid)
+	var main_w: RpgWorld = _rpg["main"]["w"] if not mine.is_empty() else null
+	# action sur un seul Gloupon : dans le monde principal seulement s'il est a un eleve de la classe
+	var cid := str(arg.get("cid", ""))
+	var cw := w
+	if str(arg.get("monde", "classe")) == "main":
+		cw = main_w if mine.has(cid) else null
 	match op:
 		"open": pass
 		"settings": w.apply_settings(arg)
-		"home": w.send_home(str(arg.get("cid", "")))
+		"home":
+			if cw != null:
+				cw.send_home(cid)
 		"home_all":
-			for cid in w.pc_of.keys():
-				w.send_home(str(cid))
-		"say": w.teacher_say(str(arg.get("txt", "")))
+			for c in w.pc_of.keys():
+				w.send_home(str(c))
+			for c in mine:
+				main_w.send_home(str(c))
+		"say":
+			w.teacher_say(str(arg.get("txt", "")))
+			for c in mine:
+				main_w.log_to(str(c), "Professeur : " + str(arg.get("txt", "")).left(200), "warn")
+				main_w.push_event(str(c), {"k": "prof", "txt": str(arg.get("txt", "")).left(200)})
 		"stop_prog":
-			if w.vm != null:
-				w.vm.set_running(str(arg.get("cid", "")), false)
+			if cw != null and cw.vm != null:
+				cw.vm.set_running(cid, false)
 		"stop_all":
 			if w.vm != null:
-				for cid in w.pc_of.keys():
-					w.vm.set_running(str(cid), false)
+				for c in w.pc_of.keys():
+					w.vm.set_running(str(c), false)
+			for c in mine:
+				main_w.vm.set_running(str(c), false)
 		"prog":
-			var cid := str(arg.get("cid", ""))
-			if w.chars.has(cid):
-				var c: Dictionary = w.chars[cid]
+			if cw != null and cw.chars.has(cid):
+				var c: Dictionary = cw.chars[cid]
 				_send(pid, "s_rpg_prog", [cid, str(c["nom"]), (c.get("programmes", {}) as Dictionary).get(str(c.get("prog_actif", "principal")), [])])
-	_send(pid, "s_rpg_status", [w.admin_rows(), w.settings()])
+	_send(pid, "s_rpg_status", [_rpg_master_rows(pid), w.settings()])
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -2098,7 +2142,7 @@ func _rpg_process(delta: float) -> void:
 			r["status"] = 1.0
 			for pid in _peers:
 				if _peers[pid]["role"] == "master" and _rpg_wid(pid, "classe") == wid:
-					_send(pid, "s_rpg_status", [w.admin_rows(), w.settings()])
+					_send(pid, "s_rpg_status", [_rpg_master_rows(pid), w.settings()])
 		if w.pc_of.is_empty():
 			continue   # personne : le monde attend (pas de progression hors connexion)
 		r["acc"] = float(r["acc"]) + delta

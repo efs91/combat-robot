@@ -917,16 +917,17 @@ func _refresh_rpg() -> void:
 		var h := UiTheme.hbox(8)
 		p.add_child(h)
 		var who := str(r["compte"]).trim_prefix("eleve_").trim_prefix("compte_")
-		var l := UiTheme.label("%s (%s) — niv. %d · %s\nvie %d %% · %s · %d monstres · %d or · %s" % [r["nom"], who, int(r["niveau"]),
+		var monde := str(r.get("monde", "classe"))
+		var l := UiTheme.label("%s (%s)%s — niv. %d · %s\nvie %d %% · %s · %d monstres · %d or · %s" % [r["nom"], who, "  [monde principal]" if monde == "main" else "", int(r["niveau"]),
 			r["lieu"], int(r["vie"]), "K.O." if bool(r["mort"]) else str(r["tache"]), int(r["monstres"]), int(r["or"]),
 			("programme ● (%d blocs)" % int(r["blocs"])) if bool(r["prog"]) else ("programme arrêté (%d blocs)" % int(r["blocs"]))], 13)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 		var cid := str(r["cid"])
-		h.add_child(UiTheme.button("Programme", func() -> void: Net.master_cmd("m_rpg_ctl", ["prog", {"cid": cid}]), UiTheme.ACCENT))
+		h.add_child(UiTheme.button("Programme", func() -> void: Net.master_cmd("m_rpg_ctl", ["prog", {"cid": cid, "monde": monde}]), UiTheme.ACCENT))
 		if bool(r["prog"]):
-			h.add_child(UiTheme.button("Arrêter", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_prog", {"cid": cid}]), UiTheme.BAD.darkened(0.3)))
-		h.add_child(UiTheme.button("En ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home", {"cid": cid}])))
+			h.add_child(UiTheme.button("Arrêter", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_prog", {"cid": cid, "monde": monde}]), UiTheme.BAD.darkened(0.3)))
+		h.add_child(UiTheme.button("En ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home", {"cid": cid, "monde": monde}])))
 
 
 func _show_rpg_prog(_cid: String, nom: String, prog: Array) -> void:
