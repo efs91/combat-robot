@@ -237,6 +237,14 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
 				w.tell(me, "Je ne trouve pas de monstre comme ça près d'ici.", "warn")
+		"g_break_loot":
+			var inv: Array = w.chars[c.owner]["inv"]
+			for i in inv.size():
+				if inv[i] != null:
+					var d := RpgData.item(str(inv[i]["id"]))
+					if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
+						if w.command(c.owner, {"k": "break", "i": i, "src": "prog"}) != "":
+							break   # sac plein : on s'arrete
 		"save_var", "load_var", "save_list", "load_list", "forget_all":
 			_memory(c, me, str(b["t"]), p)
 		"g_untarget":

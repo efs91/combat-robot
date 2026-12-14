@@ -119,7 +119,8 @@
     "arme",
     "armure",
     "bijou"
-   ]
+   ],
+   "element": "feu"
   },
   "int": {
    "label": "Intelligence",
@@ -130,7 +131,8 @@
     "arme",
     "armure",
     "bijou"
-   ]
+   ],
+   "element": "eau"
   },
   "vie": {
    "label": "Vie",
@@ -140,7 +142,8 @@
    "pour": [
     "armure",
     "bijou"
-   ]
+   ],
+   "element": "pierre"
   },
   "mana": {
    "label": "Mana",
@@ -150,7 +153,8 @@
    "pour": [
     "armure",
     "bijou"
-   ]
+   ],
+   "element": "eau"
   },
   "degats": {
    "label": "Dégâts",
@@ -160,7 +164,8 @@
    "pct": true,
    "pour": [
     "arme"
-   ]
+   ],
+   "element": "feu"
   },
   "critique": {
    "label": "Coup critique",
@@ -171,7 +176,8 @@
    "pour": [
     "arme",
     "bijou"
-   ]
+   ],
+   "element": "vent"
   },
   "esquive": {
    "label": "Esquive",
@@ -182,7 +188,8 @@
    "pour": [
     "armure",
     "bijou"
-   ]
+   ],
+   "element": "vent"
   },
   "protection": {
    "label": "Protection",
@@ -192,7 +199,8 @@
    "pct": true,
    "pour": [
     "armure"
-   ]
+   ],
+   "element": "pierre"
   }
  },
  "alchimie": {
@@ -209,7 +217,22 @@
    0.1
   ],
   "recul_a_partir_de": 4,
-  "bonus_par_niveau": 0.08
+  "bonus_par_niveau": 0.08,
+  "tablette_chance": 0.02,
+  "tablette_chance_boss": 0.6,
+  "attribut_niveau_max": 10,
+  "attributs_max": 4,
+  "attribut_reussite": 0.9,
+  "attribut_baisse": 0.07,
+  "attribut_reussite_min": 0.2,
+  "elements_par_niveau": 5,
+  "poudre_bonus": 0.15
+ },
+ "elements": {
+  "feu": "Élément de feu",
+  "pierre": "Élément de pierre",
+  "eau": "Élément d'eau",
+  "vent": "Élément de vent"
  },
  "butin": {
   "duree_sol": 90.0,
@@ -218,7 +241,7 @@
  },
  "inventaire": {
   "places": 30,
-  "stockage": 60
+  "stockage": 200
  },
  "armes": {
   "epee": {
@@ -4234,7 +4257,107 @@
    "label": "Couronne du Roi Gloubi",
    "type": "butin",
    "prix": 40000,
-   "pile": 20
+   "pile": 20,
+   "tresor": true
+  },
+  "elem_feu": {
+   "label": "Élément de feu",
+   "type": "element",
+   "element": "feu",
+   "prix": 2,
+   "pile": 1000
+  },
+  "elem_pierre": {
+   "label": "Élément de pierre",
+   "type": "element",
+   "element": "pierre",
+   "prix": 2,
+   "pile": 1000
+  },
+  "elem_eau": {
+   "label": "Élément d'eau",
+   "type": "element",
+   "element": "eau",
+   "prix": 2,
+   "pile": 1000
+  },
+  "elem_vent": {
+   "label": "Élément de vent",
+   "type": "element",
+   "element": "vent",
+   "prix": 2,
+   "pile": 1000
+  },
+  "poudre_chance": {
+   "label": "Poudre de chance",
+   "type": "poudre",
+   "prix": 80,
+   "pile": 1000,
+   "desc": "Utilisée toute seule à l'alchimie (élixir ou tablette) : +15 % de chances."
+  },
+  "tablette_str": {
+   "label": "Tablette : force",
+   "type": "tablette",
+   "option": "str",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de feu, ajoute ou renforce « force » sur un équipement."
+  },
+  "tablette_int": {
+   "label": "Tablette : intelligence",
+   "type": "tablette",
+   "option": "int",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de eau, ajoute ou renforce « intelligence » sur un équipement."
+  },
+  "tablette_vie": {
+   "label": "Tablette : vie",
+   "type": "tablette",
+   "option": "vie",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de pierre, ajoute ou renforce « vie » sur un équipement."
+  },
+  "tablette_mana": {
+   "label": "Tablette : mana",
+   "type": "tablette",
+   "option": "mana",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de eau, ajoute ou renforce « mana » sur un équipement."
+  },
+  "tablette_degats": {
+   "label": "Tablette : dégâts",
+   "type": "tablette",
+   "option": "degats",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de feu, ajoute ou renforce « dégâts » sur un équipement."
+  },
+  "tablette_critique": {
+   "label": "Tablette : coup critique",
+   "type": "tablette",
+   "option": "critique",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de vent, ajoute ou renforce « coup critique » sur un équipement."
+  },
+  "tablette_esquive": {
+   "label": "Tablette : esquive",
+   "type": "tablette",
+   "option": "esquive",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de vent, ajoute ou renforce « esquive » sur un équipement."
+  },
+  "tablette_protection": {
+   "label": "Tablette : protection",
+   "type": "tablette",
+   "option": "protection",
+   "prix": 200,
+   "pile": 10,
+   "desc": "Avec des éléments de pierre, ajoute ou renforce « protection » sur un équipement."
   },
   "grenouillard_trophee": {
    "label": "Patte de grenouillard",
@@ -4288,7 +4411,8 @@
    "label": "Trésor de Reine Grenouille",
    "type": "butin",
    "prix": 109200,
-   "pile": 20
+   "pile": 20,
+   "tresor": true
   },
   "scorpinou_trophee": {
    "label": "Pince de scorpinou",
@@ -4342,7 +4466,8 @@
    "label": "Trésor de Pharaon Scarabée",
    "type": "butin",
    "prix": 204000,
-   "pile": 20
+   "pile": 20,
+   "tresor": true
   },
   "pingouinet_trophee": {
    "label": "Plume de pingouin",
@@ -4396,7 +4521,8 @@
    "label": "Trésor de Roi Yéti",
    "type": "butin",
    "prix": 338400,
-   "pile": 20
+   "pile": 20,
+   "tresor": true
   }
  },
  "arbres": {

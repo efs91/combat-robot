@@ -50,19 +50,24 @@ R["raretes"] = [
 # options des equipements lâchés par les monstres (comme les « options bleues » de Silkroad).
 # valeur = hasard entre min et max, multiplié par le degré de l'objet (sauf les %).
 R["options"] = {
-    "str":        {"label": "Force",         "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"]},
-    "int":        {"label": "Intelligence",  "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"]},
-    "vie":        {"label": "Vie",           "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"]},
-    "mana":       {"label": "Mana",          "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"]},
-    "degats":     {"label": "Dégâts",        "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["arme"]},
-    "critique":   {"label": "Coup critique", "min": 1,  "max": 4,  "par_degre": False, "pct": True, "pour": ["arme", "bijou"]},
-    "esquive":    {"label": "Esquive",       "min": 1,  "max": 3,  "par_degre": False, "pct": True, "pour": ["armure", "bijou"]},
-    "protection": {"label": "Protection",    "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["armure"]},
+    "str":        {"label": "Force",         "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"], "element": "feu"},
+    "int":        {"label": "Intelligence",  "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"], "element": "eau"},
+    "vie":        {"label": "Vie",           "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"], "element": "pierre"},
+    "mana":       {"label": "Mana",          "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"], "element": "eau"},
+    "degats":     {"label": "Dégâts",        "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["arme"], "element": "feu"},
+    "critique":   {"label": "Coup critique", "min": 1,  "max": 4,  "par_degre": False, "pct": True, "pour": ["arme", "bijou"], "element": "vent"},
+    "esquive":    {"label": "Esquive",       "min": 1,  "max": 3,  "par_degre": False, "pct": True, "pour": ["armure", "bijou"], "element": "vent"},
+    "protection": {"label": "Protection",    "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["armure"], "element": "pierre"},
 }
 R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1],
-                 "recul_a_partir_de": 4, "bonus_par_niveau": 0.08}
+                 "recul_a_partir_de": 4, "bonus_par_niveau": 0.08,
+                 # attributs (comme les pierres de Silkroad) : tablette + elements sur un equipement
+                 "tablette_chance": 0.02, "tablette_chance_boss": 0.6, "attribut_niveau_max": 10, "attributs_max": 4,
+                 "attribut_reussite": 0.9, "attribut_baisse": 0.07, "attribut_reussite_min": 0.2,
+                 "elements_par_niveau": 5, "poudre_bonus": 0.15}
+R["elements"] = {"feu": "Élément de feu", "pierre": "Élément de pierre", "eau": "Élément d'eau", "vent": "Élément de vent"}
 R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3}
-R["inventaire"] = {"places": 30, "stockage": 60}
+R["inventaire"] = {"places": 30, "stockage": 200}
 
 # ---------------------------------------------------------------- armes et armures
 ARMES = {
@@ -139,7 +144,15 @@ for oid, lab, prix in [("gelee", "Gelée de gloubi", 2), ("piquant", "Piquant de
                        ("aile_bourdon", "Aile de bourdon", 5), ("croc_loupiot", "Croc de loupiot", 7), ("bave_crapouille", "Bave de crapouille", 8),
                        ("ecorce", "Écorce vivante", 10), ("couronne_gloubi", "Couronne du Roi Gloubi", 400)]:
     OBJ[oid] = {"label": lab, "type": "butin", "prix": prix, "pile": 200}
-OBJ["couronne_gloubi"].update({"prix": tresor_prix(12), "pile": 20})   # tresor du Roi Gloubi
+OBJ["couronne_gloubi"].update({"prix": tresor_prix(12), "pile": 20, "tresor": True})   # tresor du Roi Gloubi
+# alchimie : elements (en cassant le butin et les equipements), poudre de chance, tablettes d'attribut
+for el, lab in R["elements"].items():
+    OBJ["elem_" + el] = {"label": lab, "type": "element", "element": el, "prix": 2, "pile": 1000}
+OBJ["poudre_chance"] = {"label": "Poudre de chance", "type": "poudre", "prix": 80, "pile": 1000,
+                        "desc": "Utilisée toute seule à l'alchimie (élixir ou tablette) : +15 % de chances."}
+for k, od in R["options"].items():
+    OBJ["tablette_" + k] = {"label": "Tablette : " + od["label"].lower(), "type": "tablette", "option": k, "prix": 200, "pile": 10,
+                           "desc": "Avec des éléments de %s, ajoute ou renforce « %s » sur un équipement." % (od["element"], od["label"].lower())}
 R["objets"] = OBJ
 
 # ---------------------------------------------------------------- arbres de competences et competences
@@ -474,7 +487,7 @@ for reg, mobs in NOUVEAUX.items():
         R["zones"].append({"monstre": mid, "x": x, "y": y, "rayon": 10, "nombre": 9})
     uid, lab, lvl, col, forme, (x, y) = UNIQUES[reg]
     deg = min(10, lvl // 10 + 1)
-    OBJ[uid + "_tresor"] = {"label": "Trésor de " + lab, "type": "butin", "prix": tresor_prix(lvl), "pile": 20}
+    OBJ[uid + "_tresor"] = {"label": "Trésor de " + lab, "type": "butin", "prix": tresor_prix(lvl), "pile": 20, "tresor": True}
     R["monstres"][uid] = dict(mob(lab, lvl, "agressif", col, forme, 1.0, 1.0, vitesse=60, detection=220,
         butin=[[uid + "_tresor", 1.0], ["potion_vie_%d" % min(5, lvl // 12 + 1), 0.8], ["lame_%d" % deg, 0.3], ["torse_lourde_%d" % deg, 0.3],
                ["elixir_arme_%d" % deg, 0.5]], desc="Un monstre unique : il faut être nombreux !"), unique=True, reapparition=900.0)

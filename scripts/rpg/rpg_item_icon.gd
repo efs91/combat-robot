@@ -105,6 +105,19 @@ func _draw() -> void:
 			"bijou":
 				draw_arc(c, s * 0.22, 0, TAU, 16, Color(1, 0.84, 0.3, a), 3)
 				draw_circle(c + Vector2(0, -s * 0.22), s * 0.08, Color(0.5, 0.9, 1.0, a))
+			"element":
+				var ec: Color = {"feu": Color("ff7043"), "pierre": Color("a1887f"), "eau": Color("4fc3f7"), "vent": Color("aed581")}.get(str(d.get("element", "")), Color.WHITE)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.32), c + Vector2(s * 0.26, 0), c + Vector2(0, s * 0.32), c + Vector2(-s * 0.26, 0)]), Color(ec, a))
+				draw_circle(c + Vector2(-s * 0.06, -s * 0.08), s * 0.07, Color(1, 1, 1, 0.6 * a))
+			"tablette":
+				draw_rect(Rect2(c - Vector2(s * 0.24, s * 0.3), Vector2(s * 0.48, s * 0.6)), Color(0.62, 0.58, 0.5, a))
+				draw_rect(Rect2(c - Vector2(s * 0.24, s * 0.3), Vector2(s * 0.48, s * 0.6)), Color(0.3, 0.26, 0.2, a), false, 2)
+				for li in 3:
+					draw_line(c + Vector2(-s * 0.14, -s * 0.14 + li * s * 0.14), c + Vector2(s * 0.14, -s * 0.14 + li * s * 0.14), Color(0.3, 0.26, 0.2, a), 2)
+			"poudre":
+				for pi in 7:
+					var ang := pi * 0.9
+					draw_circle(c + Vector2(cos(ang), sin(ang)) * s * (0.08 + 0.03 * pi), s * 0.07, Color(1, 0.85, 0.3, a))
 			"elixir":
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.3), c + Vector2(s * 0.22, s * 0.25), c + Vector2(-s * 0.22, s * 0.25)]),
 					Color(0.7, 0.4, 1.0, a))
@@ -155,7 +168,12 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	var defs := RpgData.section("options")
 	for k in opt:
 		var od: Dictionary = defs.get(k, {})
-		lines.append("★ %s +%d%s" % [od.get("label", k), int(opt[k]), " %" if od.get("pct", false) else ""])
+		lines.append("★ %s +%d%s  (niveau %d / %d)" % [od.get("label", k), int(opt[k]), " %" if od.get("pct", false) else "",
+			RpgWorld.attr_level(it, str(k)), int(RpgData.section("alchimie").get("attribut_niveau_max", 10))])
+	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre"]:
+		lines.append(str(d["desc"]))
+	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
+		lines.append("Clic droit (hors marchand) : casser pour des éléments")
 	if d.has("durabilite"):
 		lines.append("Solidité : %d / %d" % [int(it.get("dur", 0)), int(d["durabilite"])])
 	if sell >= 0:

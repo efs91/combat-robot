@@ -74,7 +74,9 @@ var _sel_target := 0               # dernier monstre clique (cible des competenc
 var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
 var sell_confirm: ConfirmationDialog
 var _sell_idx := -1
-var _elixir := -1                  # elixir choisi pour l'alchimie (case du sac)
+var _elixir := -1                  # elixir ou tablette choisi pour l'alchimie (case du sac)
+var break_confirm: ConfirmationDialog
+var _break_idx := -1
 var party_box: VBoxContainer
 var ask_box: PanelContainer
 var ask_lbl: Label
@@ -721,6 +723,15 @@ func _build_game() -> void:
 			_play("victory", -10.0)
 		_sell_idx = -1)
 	add_child(sell_confirm)
+	break_confirm = ConfirmationDialog.new()
+	break_confirm.title = "Casser"
+	break_confirm.ok_button_text = "Oui, casser"
+	break_confirm.cancel_button_text = "Non"
+	break_confirm.confirmed.connect(func() -> void:
+		if _break_idx >= 0 and _send({"k": "break", "i": _break_idx}) == "":
+			_play("hammer", -8.0)
+		_break_idx = -1)
+	add_child(break_confirm)
 	confirm = ConfirmationDialog.new()
 	confirm.title = "Action manuelle"
 	confirm.dialog_text = "Ton programme est en train de tourner.\nFaire cette action à la main ? Ton programme attendra, puis reprendra tout seul."
@@ -1741,17 +1752,19 @@ func _fill_char() -> void:
 		var b := _slot_button(it)
 		if it != null:
 			var price := RpgWorld.sell_price(it)
-			var is_elixir := str(RpgData.item(str(it["id"])).get("type", "")) == "elixir"
+			var ity := str(RpgData.item(str(it["id"])).get("type", ""))
+			var is_elixir := ity in ["elixir", "tablette"]
 			b.tooltip_text = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
 				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else \
-				("\nClic droit : choisir cet élixir, puis clic sur l'objet à améliorer" if is_elixir else "")))
+				("\nClic droit : choisir, puis clic sur l'équipement à améliorer" if is_elixir else \
+				("\nClic droit : casser (donne des éléments)" if _breakable(it) else ""))))
 			if _elixir >= 0 and i == _elixir:
 				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.6, 0.3, 0.9, 0.5), 6, 2, Color.WHITE))
-			elif _elixir >= 0 and _elixir < inv.size() and inv[_elixir] != null and \
-					str(RpgData.item(str(it["id"])).get("type", "")) == str(RpgData.item(str(inv[_elixir]["id"])).get("pour", "?")):
-				var ch := RpgWorld.enhance_chance(int(it.get("plus", 0)))
-				b.tooltip_text += "\nClic : améliorer (+%d, %d %% de chances)" % [int(it.get("plus", 0)) + 1, int(ch * 100)]
-				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.3, 0.6, 0.2, 0.45), 6, 2, Color(0.6, 1, 0.5)))
+			elif _elixir >= 0 and _elixir < inv.size() and inv[_elixir] != null:
+				var tip := _alchemy_tip(it, inv[_elixir])
+				if tip != "":
+					b.tooltip_text += "\n" + tip
+					b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.3, 0.6, 0.2, 0.45), 6, 2, Color(0.6, 1, 0.5)))
 		var idx := i
 		if it != null:
 			b.tooltip_text += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
@@ -1781,7 +1794,8 @@ func _fill_char() -> void:
 					if _elixir >= 0 and _elixir != idx:
 						var ex := _elixir
 						_elixir = -1
-						var r := _send({"k": "enhance", "i": idx, "x": ex})
+						var tab := ex < inv.size() and inv[ex] != null and str(RpgData.item(str(inv[ex]["id"])).get("type", "")) == "tablette"
+						var r := _send({"k": "imbue" if tab else "enhance", "i": idx, "x": ex})
 						_play("victory" if r == "" else "hammer", -8.0)
 						_inv_sig = ""
 					elif _elixir == idx:
@@ -1792,14 +1806,16 @@ func _fill_char() -> void:
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
 					if not (_me.get("echange", {}) as Dictionary).is_empty():
 						_send({"k": "trade_put", "i": idx})
-					elif str(RpgData.item(str(inv[idx]["id"])).get("type", "")) == "elixir" and not (win_npc.visible and RpgData.npc(_npc).has("vend")):
+					elif str(RpgData.item(str(inv[idx]["id"])).get("type", "")) in ["elixir", "tablette"] and not (win_npc.visible and RpgData.npc(_npc).has("vend")):
 						_elixir = idx
 						_inv_sig = ""
-						_print("Élixir choisi : clique sur l'objet à améliorer (dans le sac).", "info")
+						_print("%s choisi : clique sur l'équipement à améliorer (dans le sac)." % RpgData.label(str(inv[idx]["id"])), "info")
 					elif win_npc.visible and RpgData.npc(_npc).has("vend"):
 						_ask_sell(idx)
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
-						_send({"k": "stock_put", "i": idx}))
+						_send({"k": "stock_put", "i": idx})
+					elif _breakable(inv[idx]):
+						_ask_break(idx))
 		inv_grid.add_child(b)
 
 
@@ -2035,6 +2051,54 @@ func _sell_drop_on(c: Control) -> void:
 	for ch in c.get_children():
 		if ch is Control:
 			_sell_drop_on(ch)
+
+
+## Objet que l'on peut casser en elements : butin de monstre (sauf tresors) ou equipement.
+func _breakable(it) -> bool:
+	if not (it is Dictionary):
+		return false
+	var d := RpgData.item(str(it["id"]))
+	var t := str(d.get("type", ""))
+	return (t == "butin" and not d.get("tresor", false)) or t in ["arme", "armure", "bijou"]
+
+
+func _ask_break(i: int) -> void:
+	var inv := m_inv()
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return
+	var it: Dictionary = inv[i]
+	var eqp := str(RpgData.item(str(it["id"])).get("type", "")) in ["arme", "armure", "bijou"]
+	_break_idx = i
+	break_confirm.dialog_text = "Casser %s%s ?\nTu obtiendras des éléments au hasard%s.\nL'objet est détruit." % [RpgData.item_name(it),
+		(" ×%d" % int(it["q"])) if int(it.get("q", 1)) > 1 else "",
+		" (et parfois des tablettes de ses attributs, de la poudre de chance)" if eqp else ""]
+	break_confirm.popup_centered()
+
+
+## Texte d'aide quand un elixir / une tablette est choisi et que la souris passe sur un equipement ("" si ca ne va pas).
+func _alchemy_tip(it: Dictionary, tool: Dictionary) -> String:
+	var d := RpgData.item(str(it["id"]))
+	var dt := RpgData.item(str(tool["id"]))
+	var has_powder := RpgWorld.count_in(m_inv(), "poudre_chance") > 0
+	var pb := float(RpgData.section("alchimie").get("poudre_bonus", 0.15)) if has_powder else 0.0
+	match str(dt.get("type", "")):
+		"elixir":
+			if str(d.get("type", "")) != str(dt.get("pour", "?")):
+				return ""
+			var ch := RpgWorld.enhance_chance(int(it.get("plus", 0)))
+			return "Clic : améliorer (+%d, %d %% de chances%s)" % [int(it.get("plus", 0)) + 1, int(minf(1.0, ch + (pb if ch < 1.0 else 0.0)) * 100),
+				" avec la poudre" if has_powder and ch < 1.0 else ""]
+		"tablette":
+			var k := str(dt["option"])
+			var od: Dictionary = RpgData.section("options").get(k, {})
+			if not (od.get("pour", []) as Array).has(str(d.get("type", ""))):
+				return ""
+			var lvl := RpgWorld.attr_level(it, k)
+			var el := "elem_" + str(od.get("element", "feu"))
+			return "Clic : %s niveau %d (%d %% de chances%s) · coûte %d × %s (j'en ai %d)" % [od["label"], lvl + 1,
+				int(minf(1.0, RpgWorld.imbue_chance(lvl) + pb) * 100), " avec la poudre" if has_powder else "",
+				RpgWorld.imbue_cost(lvl), RpgData.label(el).to_lower(), RpgWorld.count_in(m_inv(), el)]
+	return ""
 
 
 func _ask_sell(i: int) -> void:

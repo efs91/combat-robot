@@ -1888,7 +1888,7 @@ func _leave_room(pid: int) -> void:
 
 const RPG_CMDS := ["move", "attack", "pickup", "follow", "talk", "stop", "use", "equip", "unequip", "stat", "buy", "sell", "repair",
 	"stock_put", "stock_take", "quest_accept", "quest_done", "quest_drop", "respawn", "say", "prog_set", "prog_run", "debug",
-	"mastery_up", "learn", "skill", "enhance", "party_invite", "party_accept", "party_refuse", "party_leave",
+	"mastery_up", "learn", "skill", "enhance", "imbue", "break", "party_invite", "party_accept", "party_refuse", "party_leave",
 	"duel_ask", "duel_accept", "duel_refuse", "revive", "travel", "button", "hotbar",
 	"inv_move", "party_mode", "trade_ask", "trade_accept", "trade_refuse", "trade_put", "trade_take", "trade_gold", "trade_ok", "trade_cancel"]
 const RPG_MAX_CHARS := 5

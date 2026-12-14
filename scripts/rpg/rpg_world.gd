@@ -1123,6 +1123,11 @@ func _loot(m: Ent) -> void:
 				it["rar"] = 3 if r < 0.04 else (2 if r < 0.25 else 1)
 				it["opt"] = roll_options(idf, int(it["rar"]), rng)
 			_drop(m.pos, it, best)
+	# tablette d'attribut (rare ; presque sure sur un monstre unique)
+	var alc := RpgData.section("alchimie")
+	if rng.randf() < float(alc.get("tablette_chance_boss" if d.get("unique", false) else "tablette_chance", 0.0)) * bm:
+		var keys: Array = RpgData.section("options").keys()
+		_drop(m.pos, {"id": "tablette_" + str(keys[rng.randi_range(0, keys.size() - 1)]), "q": 1, "plus": 0, "rar": 0}, best)
 
 
 func _drop(p: Vector2, it: Dictionary, prio: String) -> void:
@@ -1353,6 +1358,15 @@ func count_item(cid: String, id: String) -> int:
 	for s in _inv(cid):
 		if s != null and str(s["id"]) == id:
 			n += int(s["q"])
+	return n
+
+
+## Nombre d'objets id dans une liste de cases (sac vu par le client).
+static func count_in(inv: Array, id: String) -> int:
+	var n := 0
+	for s in inv:
+		if s is Dictionary and str(s.get("id", "")) == id:
+			n += int(s.get("q", 1))
 	return n
 
 
@@ -1676,6 +1690,10 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _skill(e, str(cmd.get("s", "")), int(cmd.get("t", 0)), src)
 		"enhance":
 			return _enhance(e, int(cmd.get("i", -1)), int(cmd.get("x", -1)))
+		"imbue":
+			return _imbue(e, int(cmd.get("i", -1)), int(cmd.get("x", -1)))
+		"break":
+			return _break(e, int(cmd.get("i", -1)))
 		"travel":
 			return _travel(e, str(cmd.get("ville", "")))
 		"hotbar":
@@ -2689,7 +2707,7 @@ func _enhance(e: Ent, i: int, x: int) -> String:
 	if plus >= 10:
 		return _err(e, "Cet objet est déjà au maximum (+10).")
 	_take(e.cid, x, 1)
-	if rng.randf() < enhance_chance(plus):
+	if rng.randf() < enhance_chance(plus) + _use_powder(e, enhance_chance(plus)):
 		it["plus"] = plus + 1
 		_quest_progress(e, "alchimie", "")
 		_fx(e.pos + Vector2(0, -30), "+%d !" % (plus + 1), "level")
@@ -2708,6 +2726,148 @@ func _enhance(e: Ent, i: int, x: int) -> String:
 	if vm != null:
 		vm.fire(e, "ev_failed", {})
 	return "rate"
+
+
+## Poudre de chance : utilisee toute seule si j'en ai. Renvoie le bonus de reussite (0 sans poudre).
+func _use_powder(e: Ent, base: float) -> float:
+	var i := find_item(e.cid, "poudre_chance")
+	if i < 0 or base >= 1.0:
+		return 0.0
+	_take(e.cid, i, 1)
+	tell(e, "Poudre de chance utilisée (+%d %%)." % int(float(RpgData.section("alchimie").get("poudre_bonus", 0.15)) * 100), "info")
+	return float(RpgData.section("alchimie").get("poudre_bonus", 0.15))
+
+
+## Retire n objets id du sac (sur plusieurs piles s'il le faut).
+func _take_id(cid: String, id: String, n: int) -> void:
+	var inv := _inv(cid)
+	for i in inv.size():
+		if n <= 0:
+			return
+		if inv[i] != null and str(inv[i]["id"]) == id:
+			var k := mini(n, int(inv[i]["q"]))
+			_take(cid, i, k)
+			n -= k
+
+
+## Niveau d'un attribut sur un objet (une option de butin compte pour le niveau 1).
+static func attr_level(it: Dictionary, k: String) -> int:
+	if not (it.get("opt", {}) as Dictionary).has(k):
+		return 0
+	return int((it.get("optn", {}) as Dictionary).get(k, 1))
+
+
+## Chance de reussite pour monter un attribut du niveau lvl (sans poudre).
+static func imbue_chance(lvl: int) -> float:
+	var a := RpgData.section("alchimie")
+	return maxf(float(a.get("attribut_reussite_min", 0.2)), float(a.get("attribut_reussite", 0.9)) - float(a.get("attribut_baisse", 0.07)) * lvl)
+
+
+## Elements necessaires pour monter un attribut du niveau lvl.
+static func imbue_cost(lvl: int) -> int:
+	return int(RpgData.section("alchimie").get("elements_par_niveau", 5)) * (lvl + 1)
+
+
+## Alchimie : tablette (case x) + elements sur l'equipement (case i) : ajoute ou renforce un attribut.
+func _imbue(e: Ent, i: int, x: int) -> String:
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null or x < 0 or x >= inv.size() or inv[x] == null:
+		return _err(e, "Il faut un équipement et une tablette dans mon sac.")
+	var it: Dictionary = inv[i]
+	var d := RpgData.item(str(it["id"]))
+	var dt := RpgData.item(str(inv[x]["id"]))
+	if str(dt.get("type", "")) != "tablette":
+		return _err(e, "Ce n'est pas une tablette.")
+	var k := str(dt["option"])
+	var od: Dictionary = RpgData.section("options").get(k, {})
+	if not (od.get("pour", []) as Array).has(str(d.get("type", ""))):
+		return _err(e, "« %s » ne va pas sur cet objet." % str(od.get("label", k)))
+	var alc := RpgData.section("alchimie")
+	var opt: Dictionary = it.get("opt", {})
+	var lvl := attr_level(it, k)
+	if lvl == 0 and opt.size() >= int(alc.get("attributs_max", 4)):
+		return _err(e, "Cet objet a déjà %d attributs : c'est le maximum." % opt.size())
+	if lvl >= int(alc.get("attribut_niveau_max", 10)):
+		return _err(e, "« %s » est déjà au niveau maximum sur cet objet." % str(od["label"]))
+	var el := "elem_" + str(od.get("element", "feu"))
+	var cost := imbue_cost(lvl)
+	if count_item(e.cid, el) < cost:
+		return _err(e, "Il me faut %d × %s (j'en ai %d)." % [cost, RpgData.label(el).to_lower(), count_item(e.cid, el)])
+	_take(e.cid, x, 1)
+	_take_id(e.cid, el, cost)
+	if rng.randf() < imbue_chance(lvl) + _use_powder(e, imbue_chance(lvl)):
+		var step := maxi(1, int(round((float(od["min"]) + float(od["max"])) / 4.0)))
+		if od.get("par_degre", false):
+			step *= maxi(1, int(d.get("degre", 1)))
+		opt[k] = int(opt.get(k, 0)) + step
+		it["opt"] = opt
+		if not it.has("optn"):
+			it["optn"] = {}
+		it["optn"][k] = lvl + 1
+		_derive(e)
+		_fx(e.pos + Vector2(0, -30), "%s niv. %d !" % [od["label"], lvl + 1], "level")
+		tell(e, "Réussi ! %s : %s +%d (niveau %d)." % [RpgData.item_name(it), od["label"], int(opt[k]), lvl + 1], "ok")
+		if store != null:
+			store.journal(e.cid, "attribut", {"id": str(it["id"]), "k": k, "niv": lvl + 1, "ok": true})
+		return ""
+	tell(e, "Raté… la tablette et les éléments sont perdus, l'objet ne change pas.", "warn")
+	if vm != null:
+		vm.fire(e, "ev_failed", {})
+	return "rate"
+
+
+## Casser un objet du sac : butin de monstre -> un peu de chaque element ;
+## equipement -> elements au hasard, parfois les tablettes de ses attributs et de la poudre de chance.
+func _break(e: Ent, i: int) -> String:
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+	var it: Dictionary = inv[i]
+	var d := RpgData.item(str(it["id"]))
+	var t := str(d.get("type", ""))
+	var gain := {}
+	var els: Array = RpgData.section("elements").keys()
+	var q := int(it.get("q", 1))
+	if t == "butin" and not d.get("tresor", false):
+		# chaque objet donne quelques elements, repartis au hasard : un peu de chaque
+		var per := 1 + int(d.get("prix", 0)) / 6
+		for n in q * per:
+			var id := "elem_" + str(els[rng.randi_range(0, els.size() - 1)])
+			gain[id] = int(gain.get(id, 0)) + 1
+	elif t in ["arme", "armure", "bijou"]:
+		var deg := maxi(1, int(d.get("degre", 1)))
+		var total := rng.randi_range(3 * deg, 6 * deg) + 2 * int(it.get("plus", 0))
+		for n in total:
+			var id := "elem_" + str(els[rng.randi_range(0, els.size() - 1)])
+			gain[id] = int(gain.get(id, 0)) + 1
+		for k in (it.get("opt", {}) as Dictionary):
+			if rng.randf() < 0.5 + 0.05 * attr_level(it, str(k)):
+				gain["tablette_" + str(k)] = int(gain.get("tablette_" + str(k), 0)) + 1
+		var pw := rng.randi_range(0, 1 + int(it.get("rar", 0)))
+		if pw > 0:
+			gain["poudre_chance"] = pw
+	elif d.get("tresor", false):
+		return _err(e, "Un trésor, ça ne se casse pas : ça se vend très cher !")
+	else:
+		return _err(e, "Ça ne se casse pas.")
+	# place : les piles existantes suffisent, sinon une case libre par nouvel objet (la case cassee se libere)
+	var need := 0
+	for id in gain:
+		if find_item(e.cid, str(id)) < 0:
+			need += 1
+	if free_slots(e.cid) + 1 < need:
+		return _err(e, "Fais un peu de place dans ton sac avant de casser.")
+	var what := RpgData.item_name(it) + (" ×%d" % q if q > 1 else "")
+	inv[i] = null
+	var parts: Array = []
+	for id in gain:
+		_add_item(e.cid, {"id": str(id), "q": int(gain[id]), "plus": 0, "rar": 0})
+		parts.append("%d %s" % [int(gain[id]), RpgData.label(str(id)).to_lower()])
+	tell(e, "Cassé : %s → %s." % [what, ", ".join(parts)], "ok")
+	_fx(e.pos + Vector2(0, -30), "Cassé !", "item")
+	if store != null:
+		store.journal(e.cid, "casse", {"id": str(it["id"]), "q": q, "gain": gain})
+	return ""
 
 
 func _err(e: Ent, msg: String) -> String:
@@ -2935,6 +3095,18 @@ func _stock_put(e: Ent, i: int) -> String:
 	var st: Array = chars[e.cid]["stock"]
 	if i < 0 or i >= inv.size() or inv[i] == null:
 		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+	# meme objet empilable deja dans le coffre : on complete la pile
+	var it: Dictionary = inv[i]
+	var mx := RpgData.stack_max(str(it["id"]))
+	if mx > 1:
+		for s in st:
+			if s != null and str(s["id"]) == str(it["id"]) and int(s.get("plus", 0)) == int(it.get("plus", 0)) and int(s["q"]) < mx:
+				var put := mini(int(it["q"]), mx - int(s["q"]))
+				s["q"] = int(s["q"]) + put
+				it["q"] = int(it["q"]) - put
+				if int(it["q"]) <= 0:
+					inv[i] = null
+					return ""
 	if st.size() >= int(RpgData.section("inventaire").get("stockage", 60)):
 		return _err(e, "Le coffre est plein.")
 	st.append(inv[i])
