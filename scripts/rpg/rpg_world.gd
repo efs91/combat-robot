@@ -461,9 +461,10 @@ func _spawn_mob(zi: int) -> void:
 	if not d.get("unique", false):
 		var roll := rng.randf()
 		var ch: Dictionary = RpgData.rules().get("variante_chance", {})
-		if roll < float(ch.get("geant", 0.0)):
+		var vx := float(d.get("variantes_x", 1.0))   # certaines especes en ont beaucoup plus
+		if roll < float(ch.get("geant", 0.0)) * vx:
 			e.variant = "geant"
-		elif roll < float(ch.get("geant", 0.0)) + float(ch.get("champion", 0.0)):
+		elif roll < (float(ch.get("geant", 0.0)) + float(ch.get("champion", 0.0))) * vx:
 			e.variant = "champion"
 	else:
 		e.variant = "unique"
@@ -1231,7 +1232,8 @@ func _tick_mob(m: Ent) -> void:
 			m.task = {}
 			m.dmg_by = {}
 		return
-	if t == null and str(d.get("comportement", "")) in ["agressif", "collectif"]:
+	# champions et geants : toujours agressifs, quelle que soit l'espece
+	if t == null and (str(d.get("comportement", "")) in ["agressif", "collectif"] or m.variant in ["champion", "geant"]):
 		var det := float(d.get("detection", 0))
 		var best: Ent = null
 		var bd := det

@@ -74,8 +74,8 @@
   }
  },
  "variante_chance": {
-  "champion": 0.06,
-  "geant": 0.015
+  "champion": 0.006,
+  "geant": 0.0015
  },
  "raretes": [
   {
@@ -6287,7 +6287,8 @@
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "variantes_x": 10
   },
   "feu_follet": {
    "label": "Feu follet",
@@ -6373,7 +6374,8 @@
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "variantes_x": 10
   },
   "reine_grenouille": {
    "label": "Reine Grenouille",
@@ -6671,7 +6673,8 @@
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "variantes_x": 10
   },
   "djinnou": {
    "label": "Djinnou",
@@ -7141,7 +7144,8 @@
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "variantes_x": 10
   },
   "roi_yeti": {
    "label": "Roi Yéti",
@@ -7353,7 +7357,8 @@
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "variantes_x": 10
   },
   "dracobraise": {
    "label": "Dracobraise",
@@ -7608,7 +7613,8 @@
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "variantes_x": 10
   },
   "sentinelle_astrale": {
    "label": "Sentinelle astrale",

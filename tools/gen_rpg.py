@@ -39,7 +39,7 @@ R["variantes"] = {
     "unique":   {"label": "Unique",    "vie": 30.0, "degats": 2.5, "xp": 40.0, "butin": 10.0, "taille": 1.9},
     "groupe":   {"label": "de groupe", "vie": 5.0, "degats": 2.0, "xp": 5.0, "butin": 3.0, "taille": 1.4},
 }
-R["variante_chance"] = {"champion": 0.06, "geant": 0.015}
+R["variante_chance"] = {"champion": 0.006, "geant": 0.0015}   # x "variantes_x" pour certaines especes
 R["raretes"] = [
     # comme Silkroad : objet normal, puis les sceaux de l'Etoile, de la Lune et du Soleil (le plus rare)
     {"id": "commun",    "label": "Normal",              "couleur": "#e0e0e0", "bonus": 0.0},
@@ -586,6 +586,10 @@ for z in R["zones"]:
     if not R["monstres"][z["monstre"]].get("unique"):
         z["rayon"] = int(round(z["rayon"] * 2.2))
         z["nombre"] = z["nombre"] * 2
+
+# especes ou l'on croise beaucoup plus de champions et de geants
+for mid in ["loup_brume", "vieille_souche", "golem_sable", "golem_glace", "basalto", "archivou"]:
+    R["monstres"][mid]["variantes_x"] = 10
 
 for dungeon in DUNGEONS:
     boss = next(z for z in R["zones"] if z["monstre"] == dungeon["boss"])
