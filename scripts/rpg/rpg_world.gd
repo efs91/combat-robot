@@ -1860,8 +1860,17 @@ func admin_rows() -> Array:
 		out.append({"cid": cid, "nom": c["nom"], "compte": c["compte"], "niveau": c["niveau"], "vie": roundf(e.hp / e.hp_max * 100.0),
 			"mort": e.dead, "lieu": zone, "tache": str(e.task.get("k", "idle")), "prog": vm != null and vm.is_running(cid),
 			"or": c["or"], "monstres": int(c["stats"].get("monstres", 0)), "x": roundf(e.pos.x), "y": roundf(e.pos.y),
-			"blocs": BlockDefs.count_blocks((c.get("programmes", {}) as Dictionary).get(str(c.get("prog_actif", "principal")), []))})
+			"blocs": BlockDefs.count_blocks((c.get("programmes", {}) as Dictionary).get(str(c.get("prog_actif", "principal")), [])),
+			"memoire": _mem_count(c)})
 	return out
+
+
+## Nombre de variables + listes sauvegardees par le programme.
+static func _mem_count(c: Dictionary) -> int:
+	var m = c.get("memoire", {})
+	if not (m is Dictionary):
+		return 0
+	return (m.get("v", {}) as Dictionary).size() + (m.get("l", {}) as Dictionary).size()
 
 
 # ============================================================ familiers

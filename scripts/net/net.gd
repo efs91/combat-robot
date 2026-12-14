@@ -2069,6 +2069,9 @@ func m_rpg_ctl(op: String, arg: Dictionary) -> void:
 			for c in mine:
 				main_w.log_to(str(c), "Professeur : " + str(arg.get("txt", "")).left(200), "warn")
 				main_w.push_event(str(c), {"k": "prof", "txt": str(arg.get("txt", "")).left(200)})
+		"forget":
+			if cw != null and cw.chars.has(cid):
+				cw.chars[cid]["memoire"] = {"v": {}, "l": {}}
 		"stop_prog":
 			if cw != null and cw.vm != null:
 				cw.vm.set_running(cid, false)

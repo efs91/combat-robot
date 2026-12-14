@@ -928,6 +928,11 @@ func _refresh_rpg() -> void:
 		if bool(r["prog"]):
 			h.add_child(UiTheme.button("Arrêter", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_prog", {"cid": cid, "monde": monde}]), UiTheme.BAD.darkened(0.3)))
 		h.add_child(UiTheme.button("En ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home", {"cid": cid, "monde": monde}])))
+		if int(r.get("memoire", 0)) > 0:
+			var fb := UiTheme.button("Effacer sa sauvegarde (%d)" % int(r["memoire"]), func() -> void:
+				Net.master_cmd("m_rpg_ctl", ["forget", {"cid": cid, "monde": monde}]), UiTheme.BAD.darkened(0.5))
+			fb.tooltip_text = "Variables et listes sauvegardées par son programme (blocs « sauvegarder »)."
+			h.add_child(fb)
 
 
 func _show_rpg_prog(_cid: String, nom: String, prog: Array) -> void:

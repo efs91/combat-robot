@@ -119,6 +119,11 @@ const DEFS := {
 	"change_var": {"cat": "variables", "text": "ajouter {n} à {v}", "p": {"n": "1", "v": "compteur"}},
 	"list_add": {"cat": "variables", "text": "ajouter {s} à {l}", "p": {"s": "truc", "l": "liste"}},
 	"list_del": {"cat": "variables", "text": "supprimer l'élément {n} de {l}", "p": {"n": "1", "l": "liste"}},
+	"save_var": {"cat": "variables", "text": "sauvegarder {v}", "p": {"v": "compteur"}},
+	"load_var": {"cat": "variables", "text": "charger {v}", "p": {"v": "compteur"}},
+	"save_list": {"cat": "variables", "text": "sauvegarder la liste {l}", "p": {"l": "liste"}},
+	"load_list": {"cat": "variables", "text": "charger la liste {l}", "p": {"l": "liste"}},
+	"forget_all": {"cat": "variables", "text": "tout oublier (effacer la sauvegarde)", "p": {}},
 	"list_clear": {"cat": "variables", "text": "supprimer tous les éléments de {l}", "p": {"l": "liste"}},
 	# ---- mode RTS (civilisation) : evenements
 	"ev_created": {"cat": "evenements", "text": "quand je suis créé", "p": {}, "shape": "hat"},
@@ -467,7 +472,8 @@ const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT
 	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
 	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
 	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"], "g_groupe": ["rpg"]}
-const BLOCK_MODES := {"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
+const BLOCK_MODES := {"save_var": ["rpg"], "load_var": ["rpg"], "save_list": ["rpg"], "load_list": ["rpg"], "forget_all": ["rpg"],
+	"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"],
 	"ev_msg": ["rts"], "ev_created": ["rts"], "ev_enemy": ["rts"], "ev_attacked": ["rts", "rpg"], "ev_depleted": ["rts"],
 	"ev_full": ["rts", "rpg"], "ev_built": ["rts"], "ev_produced": ["rts"], "ev_research": ["rts"], "ev_failed": ["rts", "rpg"],
@@ -570,6 +576,7 @@ const PALETTE := {
 		["set_var", {}], ["change_var", {}],
 		["list_add", {}], ["list_del", {}], ["list_clear", {}], ["list_set", {}],
 		["item", {"a": "1"}], ["len", {}], ["has", {"a": "truc"}],
+		["save_var", {}], ["load_var", {}], ["save_list", {}], ["load_list", {}], ["forget_all", {}],
 	],
 	"console": [
 		["print", {}], ["say", {}], ["say_for", {}],
@@ -1249,7 +1256,7 @@ static func _rename_in(node: Variant, old: String, nn: String, key: String) -> v
 ## les blocs ronds qui la lisent sont retires de leur case.
 static func delete_name(prog: Array, name: String, is_list: bool) -> void:
 	var key := "l" if is_list else "v"
-	var setters: Array = ["list_add", "list_del", "list_clear", "list_set"] if is_list else ["set_var", "change_var"]
+	var setters: Array = ["list_add", "list_del", "list_clear", "list_set", "save_list", "load_list"] if is_list else ["set_var", "change_var", "save_var", "load_var"]
 	var reps: Array = ["list", "item", "len", "has"] if is_list else ["var"]
 	for st in prog:
 		if not (st is Dictionary):

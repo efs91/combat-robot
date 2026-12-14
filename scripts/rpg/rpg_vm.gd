@@ -235,6 +235,8 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
 				w.tell(me, "Je ne trouve pas de monstre comme ça près d'ici.", "warn")
+		"save_var", "load_var", "save_list", "load_list", "forget_all":
+			_memory(c, me, str(b["t"]), p)
 		"g_untarget":
 			c.vars["__cible"] = 0.0
 		"g_stop_attack":
@@ -351,6 +353,67 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		_:
 			return "?"
 	return ""
+
+
+# ---------------------------------------------------------------- sauvegarde du programme
+# Gardee avec le Gloupon (sur le serveur) : elle survit a l'arret du programme et a la deconnexion.
+const MEM_VARS := 20       # variables sauvegardees au plus
+const MEM_LISTS := 5       # listes sauvegardees au plus
+const MEM_ITEMS := 100     # elements par liste sauvegardee
+const MEM_TEXT := 60       # caracteres par texte sauvegarde
+
+
+static func _mem_value(v: Variant) -> Variant:
+	if v is float or v is int:
+		return float(v)
+	return str(v).substr(0, MEM_TEXT)
+
+
+func _memory(c: Ctx, me: RpgWorld.Ent, k: String, p: Dictionary) -> void:
+	var w := world()
+	var ch: Dictionary = w.chars[c.owner]
+	if not (ch.get("memoire") is Dictionary):
+		ch["memoire"] = {"v": {}, "l": {}}
+	var mem: Dictionary = ch["memoire"]
+	var vs: Dictionary = mem.get("v", {})
+	var ls: Dictionary = mem.get("l", {})
+	mem["v"] = vs
+	mem["l"] = ls
+	match k:
+		"save_var":
+			var n := str(p.get("v", "")).substr(0, 30)
+			if not vs.has(n) and vs.size() >= MEM_VARS:
+				w.tell(me, "Sauvegarde pleine : %d variables au maximum (« tout oublier » pour recommencer)." % MEM_VARS, "warn")
+				return
+			vs[n] = _mem_value(c.vars.get(n, 0.0))
+		"load_var":
+			var n := str(p.get("v", ""))
+			if vs.has(n):
+				_setv(c, n, vs[n])
+			else:
+				w.tell(me, "Rien de sauvegardé pour %s." % n, "info")
+		"save_list":
+			var n := str(p.get("l", "")).substr(0, 30)
+			if not ls.has(n) and ls.size() >= MEM_LISTS:
+				w.tell(me, "Sauvegarde pleine : %d listes au maximum (« tout oublier » pour recommencer)." % MEM_LISTS, "warn")
+				return
+			var src := _list(c, n)
+			var out: Array = []
+			for x in src.slice(0, MEM_ITEMS):
+				out.append(_mem_value(x))
+			if src.size() > MEM_ITEMS:
+				w.tell(me, "Seuls les %d premiers éléments de %s sont sauvegardés." % [MEM_ITEMS, n], "warn")
+			ls[n] = out
+		"load_list":
+			var n := str(p.get("l", ""))
+			if ls.has(n):
+				var l := _list(c, n)
+				l.clear()
+				l.append_array((ls[n] as Array).duplicate())
+			else:
+				w.tell(me, "Rien de sauvegardé pour la liste %s." % n, "info")
+		"forget_all":
+			ch["memoire"] = {"v": {}, "l": {}}
 
 
 func _cid_name(cid: String) -> String:
