@@ -14,8 +14,9 @@ const TERRAIN_SHADER := preload("res://scripts/rpg/rpg_terrain.gdshader")
 const TERRAIN_PATH := "res://assets/rpg/tuiles/"
 const TERRAIN_MATERIALS := [&"herbe", &"foret", &"boue", &"sable", &"neige", &"chemin", &"pave", &"eau"]
 const TREES := [["chene", "arbre_ronde", "erable"], ["saule", "cypres", "paletuvier"],
-	["chene", "arbre_ronde", "erable"], ["sapin", "epicea", "pin_givre"]]
-const ROCKS := ["rocher", "rocher", "rocher_sable", "rocher_givre"]
+	["chene", "arbre_ronde", "erable"], ["sapin", "epicea", "pin_givre"],
+	["erable", "chene", "erable"], ["pin_givre", "epicea", "arbre_ronde"]]
+const ROCKS := ["rocher", "rocher", "rocher_sable", "rocher_givre", "rocher_sable", "rocher_givre"]
 const CELL := 192.0
 const ACTION_AGE := 15
 const ACTION_KIND := 16
@@ -99,7 +100,7 @@ func setup(p_w: int, p_h: int, p_tile: int, p_sector: int) -> void:
 	_terrain_pixels.fill(0)
 	for i in w * h:
 		_terrain_pixels[i * 2] = 255
-	var biomes := {"marais": 1, "desert": 2, "neige": 3}
+	var biomes := {"marais": 1, "desert": 2, "neige": 3, "forges": 4, "citadelle": 5}
 	for region in RpgData.rules().get("regions", []):
 		var biome := int(biomes.get(region["biome"], 0))
 		for y in range(clampi(int(region["y0"]), 0, h), clampi(int(region["y1"]), 0, h)):
@@ -526,6 +527,36 @@ func _sprite_pose(tex: Texture2D, sp: Vector2, side: float, src: Rect2, face: fl
 	draw_set_transform(Vector2.ZERO)
 
 
+# Une seule convention pour les nouvelles planches du bestiaire et du héros de profil.
+# La taille d'une case est libre. Les planches historiques gardent leurs propres poses.
+const CLIP_FRAMES := 10
+enum Clip { IDLE, MOVE, ACTION }
+
+
+static func has_clips(tex: Texture2D) -> bool:
+	return tex != null and tex.get_width() * Clip.size() == tex.get_height() * CLIP_FRAMES and tex.get_width() % CLIP_FRAMES == 0
+
+
+static func clip_cell(elapsed: float, moving: bool, phase: float, dead: bool) -> Vector2i:
+	var track := Clip.IDLE
+	var progress := 0.0
+	if not dead:
+		if phase < 1.0:
+			track = Clip.ACTION
+			progress = phase
+		else:
+			track = Clip.MOVE if moving else Clip.IDLE
+			var duration := 0.8 if moving else 1.4
+			progress = fposmod(elapsed, duration) / duration
+	var frame := clampi(int(progress * CLIP_FRAMES), 0, CLIP_FRAMES - 1)
+	return Vector2i(frame, track)
+
+
+static func clip_source(tex: Texture2D, cell: Vector2i) -> Rect2:
+	var side := float(tex.get_width()) / CLIP_FRAMES
+	return Rect2(Vector2(cell) * side, Vector2.ONE * side)
+
+
 func _pose_source(tex: Texture2D, frame: int) -> Rect2:
 	var side := float(tex.get_height())
 	return Rect2(side * frame, 0, side, side)
@@ -547,6 +578,13 @@ func _action_effect(sp: Vector2, heading: Vector2, side: float, phase: float, ac
 		var a := i * TAU / 5.0 + phase * 2.0
 		var q := c + Vector2(cos(a), sin(a) * 0.48) * side * (0.17 + phase * 0.3)
 		draw_circle(q, maxf(1.0, side * 0.025 * fade), Color(ink, fade), true, -1.0, true)
+
+
+# Indices du tableau LOOK. -1 dessine le corps entre les calques portés.
+const BODY := -1
+const LAYERS_SIDE := [3, BODY, 4, 5, 2, 1, 0]
+const LAYERS_FRONT := [BODY, 4, 5, 2, 1, 3, 0]
+const LAYERS_BACK := [0, BODY, 4, 5, 2, 1, 3]
 
 
 func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
@@ -590,24 +628,30 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 	var back := tex == GLOUPON_DIRECTIONS and col == 1   # vu de dos
 	var directions := tex == GLOUPON_DIRECTIONS
 	var src := Rect2(col * CELL, row_i * CELL, CELL, CELL)
+	# Planches RPG optionnelles par vue, indépendantes du Gloupon de l'arène.
+	var angle := ("dos" if back else "face") if directions else "profil"
+	var folder := "res://assets/rpg/animations/gloupon/" + angle + "/"
+	var sheet := _tex(folder + "gloupon.png")
+	var cell := Vector2i.ZERO
+	var body_src := src
+	if has_clips(sheet):
+		cell = clip_cell(_motion_time, moving, phase, dead)
+		tex = sheet
+		body_src = clip_source(tex, cell)
+	else:
+		folder = ""
 	var look: Array = r[LOOK] if r.size() > LOOK and r[LOOK] is Array else []
 	var body := sp + step + Vector2.UP * lift
-	var equipped := not dead and look.size() >= 5
-	if equipped and not directions:
-		_draw_worn(str(look[3]), body, sz, src, facing, mod, directions)
-	if equipped and back:
-		_draw_worn(str(look[0]), body, sz, src, facing, mod, directions)
-	_sprite_pose(tex, body, sz, src, facing, mod, Vector2.ONE, fall * PI * 0.5)
-	if equipped:
-		_draw_worn(str(look[4]), body, sz, src, facing, mod, directions)
-		if look.size() > 5:
-			_draw_worn(str(look[5]), body, sz, src, facing, mod, directions)
-		_draw_worn(str(look[2]), body, sz, src, facing, mod, directions)
-		_draw_worn(str(look[1]), body, sz, src, facing, mod, directions)
-		if directions:
-			_draw_worn(str(look[3]), body, sz, src, facing, mod, directions)
-		if not back:
-			_draw_worn(str(look[0]), body, sz, src, facing, mod, directions)
+	var layers := LAYERS_SIDE
+	if dead or look.size() < 5:
+		layers = [BODY]
+	elif directions:
+		layers = LAYERS_BACK if back else LAYERS_FRONT
+	for slot: int in layers:
+		if slot == BODY:
+			_sprite_pose(tex, body, sz, body_src, facing, mod, Vector2.ONE, fall * PI * 0.5)
+		elif slot < look.size():
+			_draw_worn(str(look[slot]), body, sz, src, facing, mod, directions, folder, cell)
 	var has_skill_fx := r.size() > ACTION_SKILL and RpgSkillFx.STYLES.has(str(r[ACTION_SKILL]))
 	if attacking and not has_skill_fx:
 		var ink := Color("a6ffc9") if action == RpgWorld.Action.HEAL else (Color("a6e3ff") if spell else Color("fff3bf"))
@@ -616,21 +660,28 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 
 ## Chaque calque porte reprend la grille du corps, y compris pour les vues de face et de dos.
 func _draw_worn(id: String, p: Vector2, side: float, src: Rect2, face: float,
-		mod: Color, directions: bool) -> void:
+		mod: Color, directions: bool, folder: String, cell: Vector2i) -> void:
 	if id == "":
 		return
-	var suffix := "_directions.png" if directions else ".png"
-	var texture := _tex("res://assets/rpg/porte/" + id + suffix)
-	if texture == null:
-		var parts := id.rsplit("_", true, 1)
-		if parts.size() != 2 or not parts[1].is_valid_int():
-			return
-		texture = _tex("res://assets/rpg/porte/" + parts[0] + suffix)
-		if texture == null:
-			return
-		var degree := clampi(int(parts[1]), 1, WORN_TINTS.size())
-		mod *= WORN_TINTS[degree - 1]
-	_sprite_pose(texture, p, side, src, face, mod)
+	var parts := id.rsplit("_", true, 1)
+	var graded := parts.size() == 2 and parts[1].is_valid_int()
+	# Chaque calque peut passer au nouveau format séparément.
+	for base: String in [folder, "res://assets/rpg/porte/"]:
+		if base.is_empty():
+			continue
+		var modern := base == folder
+		var suffix := "_directions.png" if directions and not modern else ".png"
+		var texture := _tex(base + id + suffix)
+		var generic := texture == null and graded
+		if generic:
+			texture = _tex(base + parts[0] + suffix)
+		if texture == null or (modern and not has_clips(texture)):
+			continue
+		if generic:
+			var degree := clampi(int(parts[1]), 1, WORN_TINTS.size())
+			mod *= WORN_TINTS[degree - 1]
+		_sprite_pose(texture, p, side, clip_source(texture, cell) if modern else src, face, mod)
+		return
 
 
 func draw_ellipse_shadow(c: Vector2, rx: float) -> void:
@@ -694,7 +745,12 @@ func _draw_pet(r: Array) -> void:
 
 func _draw_npc(r: Array) -> void:
 	var p := _pos(r)
-	var tex := _tex("res://assets/rpg/pnj/%s.png" % str(r[2]))
+	var npc_id := str(r[2])
+	var tex := _tex("res://assets/rpg/pnj/%s.png" % npc_id)
+	if tex == null:
+		var template := str(RpgData.npc(npc_id).get("sprite", ""))
+		if template != "":
+			tex = _tex("res://assets/rpg/pnj/%s.png" % template)
 	if tex != null:
 		var sz := 64.0 * zoom
 		var sp := to_screen(p)
@@ -722,6 +778,11 @@ func _draw_npc(r: Array) -> void:
 			Color("7e57c2"))
 
 
+func _mob_atlas(id: String) -> Texture2D:
+	var sheet := _tex("res://assets/rpg/animations/bestiaire_30/%s.png" % id)
+	return sheet if has_clips(sheet) else _tex("res://assets/rpg/animations/monstres/%s.png" % id)
+
+
 func _draw_mob(r: Array) -> void:
 	var p := _pos(r)
 	var sp := to_screen(p)
@@ -738,7 +799,7 @@ func _draw_mob(r: Array) -> void:
 		_ring(sp, 24.0 * zoom * s, Color(1, 1, 1, 0.6))
 	draw_ellipse_shadow(sp, 18.0 * zoom * s)
 	var id := str(r[2])
-	var atlas := _tex("res://assets/rpg/animations/monstres/%s.png" % id)
+	var atlas := _mob_atlas(id)
 	var tex := atlas if atlas != null else _tex("res://assets/rpg/monstres/%s.png" % id)
 	var bounce := 0.0 if dead else absf(sin(_t * (9.0 if int(r[8]) & 2 else 3.0) + float(r[0]))) * 4.0 * zoom
 	if int(r[8]) & 4:
@@ -848,6 +909,7 @@ func _draw_mob_art(r: Array, sp: Vector2, tex: Texture2D, animated: bool, data: 
 	var frame := 0
 	var phase := _age(r, ACTION_AGE, RpgWorld.ACTION_TIME) / RpgWorld.ACTION_TIME
 	var impact := 1.0 - _age(r, HIT_AGE, RpgWorld.IMPACT_TIME) / RpgWorld.IMPACT_TIME
+	var clips := has_clips(tex)
 	var cycle := fposmod(_motion_time * (4.0 if heavy else 6.0) + float(r[0]) * 0.43, 1.0)
 	var facing := -1.0 if float(r[9]) < 0.0 else 1.0
 	var dir := _direction(r)
@@ -861,6 +923,11 @@ func _draw_mob_art(r: Array, sp: Vector2, tex: Texture2D, animated: bool, data: 
 		tint = Color.WHITE.lerp(Color(0.48, 0.47, 0.55, 0.36), fall)
 		lean = fall * 0.96 * facing
 		squash.y = 1.0 - fall * 0.38
+	elif clips:
+		# La planche contient déjà les appuis, le saut et la préparation du coup.
+		squash = Vector2.ONE
+		if flying:
+			sp.y -= sz * 0.095
 	elif phase < 1.0:
 		var lunge := sin(phase * PI)
 		frame = 2 if phase >= 0.11 and phase < 0.76 else 0
@@ -879,7 +946,11 @@ func _draw_mob_art(r: Array, sp: Vector2, tex: Texture2D, animated: bool, data: 
 			lean = sin(cycle * TAU) * 0.06 * facing
 	if not dead:
 		sp.x += sin(impact * TAU * 2.0) * impact * sz * 0.035
-	_sprite_pose(tex, sp, sz, _pose_source(tex, frame if animated else 0), facing, tint, squash, lean)
+	var src := _pose_source(tex, frame if animated else 0)
+	if clips:
+		var cell := clip_cell(_motion_time + float(r[0]) * 0.43, moving, phase, dead)
+		src = clip_source(tex, cell)
+	_sprite_pose(tex, sp, sz, src, facing, tint, squash, lean)
 	if not dead and phase < 1.0:
 		_action_effect(sp, dir, sz, phase, RpgWorld.Action.ATTACK, Color.html(str(r[12])).lightened(0.57))
 

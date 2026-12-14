@@ -388,22 +388,26 @@ R["quetes"] = {
 }
 
 # ================================================================ regions 2 a 4, villes 2 a 5 (phase 7)
-R["monde"].update({"largeur": 384, "hauteur": 384, "repere_y": 192})   # les coordonnees des blocs restent celles de la region 1
+R["monde"].update({"largeur": 576, "hauteur": 384, "repere_y": 192})   # les coordonnees des blocs restent celles de la region 1
 R["regions"] = [
     {"id": "plaine", "label": "Plaine des Gloupons", "x0": 0, "y0": 0, "x1": 192, "y1": 192, "biome": "plaine", "niveaux": "1 à 12"},
     {"id": "marais", "label": "Marais Moussu", "x0": 192, "y0": 0, "x1": 384, "y1": 192, "biome": "marais", "niveaux": "12 à 25"},
     {"id": "desert", "label": "Désert Sablonnet", "x0": 0, "y0": 192, "x1": 192, "y1": 384, "biome": "desert", "niveaux": "25 à 40"},
     {"id": "neige", "label": "Monts Givrés", "x0": 192, "y0": 192, "x1": 384, "y1": 384, "biome": "neige", "niveaux": "40 à 60"},
+    {"id": "forges", "label": "Forges de Cendre", "x0": 384, "y0": 192, "x1": 576, "y1": 384, "biome": "forges", "niveaux": "64 à 90"},
+    {"id": "citadelle", "label": "Citadelle des Étoiles", "x0": 384, "y0": 0, "x1": 576, "y1": 192, "biome": "citadelle", "niveaux": "90 à 100"},
 ]
 R["villes"].update({
     "ville_2": {"label": "Bourg-Moussu", "x": 288, "y": 96, "rayon": 10, "niveaux": "12 à 25", "biome": "marais"},
     "ville_3": {"label": "Sablonnet", "x": 96, "y": 288, "rayon": 10, "niveaux": "25 à 40", "biome": "desert"},
     "ville_4": {"label": "Givreport", "x": 288, "y": 288, "rayon": 10, "niveaux": "40 à 60", "biome": "neige"},
     "ville_5": {"label": "Carrefour", "x": 192, "y": 192, "rayon": 8, "niveaux": "tous", "biome": "plaine"},
+    "ville_6": {"label": "Braisefort", "x": 480, "y": 288, "rayon": 10, "niveaux": "64 à 90", "biome": "forges", "route": "ville_4"},
+    "ville_7": {"label": "Astréa", "x": 480, "y": 100, "rayon": 10, "niveaux": "90 à 100", "biome": "citadelle", "route": "ville_6"},
 })
 R["villes"]["ville_1"]["niveaux"] = "1 à 12"
 # teleporteurs (un par ville) : prix du voyage = 20 x ecart de numero de ville
-for i, (tid, lab) in enumerate([("ville_1", "Hop-Hop"), ("ville_2", "Zip"), ("ville_3", "Zap"), ("ville_4", "Pouf"), ("ville_5", "Tournicoti")], 1):
+for i, (tid, lab) in enumerate([("ville_1", "Hop-Hop"), ("ville_2", "Zip"), ("ville_3", "Zap"), ("ville_4", "Pouf"), ("ville_5", "Tournicoti"), ("ville_6", "Étincelle"), ("ville_7", "Comète")], 1):
     R["pnj"]["teleporteur_%d" % i] = {"label": lab, "role": "Téléporteur", "ville": tid, "dx": 3 if i != 5 else 4, "dy": -7 if i == 1 else -5,
                                       "teleport": True}
 R["voyage"] = {"prix_base": 30, "prix_niveau": 4}
@@ -431,6 +435,13 @@ town_npcs(3, "ville_3", (4, 6), ["Oasis", "Sabre-Doux", "Dune", "Mirage", "Brase
 town_npcs(4, "ville_4", (6, 9), ["Flocon", "Glaçon", "Fourrure", "Givrine", "Enclume-Froide", "Igloo", "Grand Yéti", "Cristalline"])
 town_npcs(5, "ville_5", (1, 10), ["Pétillette", "Lame-Vive", "Tisseuse", "Breloque", "Martelot", "Malle", "Boussole", "Mixtou"])
 del R["pnj"]["v5_quetes"]
+town_npcs(6, "ville_6", (7, 9), ["Sève", "Cuivrin", "Braise", "Opaline", "Rivet", "Lingot", "Maître Roux", "Pépite"])
+town_npcs(7, "ville_7", (9, 10), ["Aurore", "Orion", "Lune", "Véga", "Sol", "Éclipse", "Polaris", "Nova"])
+
+# Réutiliser les portraits existants tant que les nouveaux PNJ n'ont pas leur propre sprite.
+for npc_id, npc in R["pnj"].items():
+    if npc["ville"] in ("ville_6", "ville_7"):
+        npc["sprite"] = "teleporteur_4" if npc.get("teleport") else "v4_" + npc_id.split("_", 1)[1]
 
 # monstres des nouvelles regions : (id, nom, niveau, comportement, couleur, forme, vie, degats, extra, trophee)
 NOUVEAUX = {
@@ -464,17 +475,49 @@ NOUVEAUX = {
         ("spectre_givre", "Spectre de givre", 57, "agressif", "#b3e5fc", "fantome", 1.1, 1.6, {"magie": True, "portee": 180, "vitesse": 90}, "Souffle glacé"),
         ("golem_glace", "Golem de glace", 60, "defensif", "#81d4fa", "golem", 2.8, 1.5, {"vitesse": 40}, "Cœur de glace"),
     ],
+    "forges": [
+        ("pandamine", "Pandamine", 64, "collectif", "#ef965b", "loup", 1.1, 1.0, {"vitesse": 90}, "Lampe de mineur"),
+        ("scaraforet", "Scara-Foret", 70, "agressif", "#25c6c0", "scorpion", 1.2, 1.1, {"vitesse": 105, "detection": 165}, "Éclat de mithril"),
+        ("axobraise", "Axobraise", 75, "agressif", "#ff9348", "crapaud", 0.9, 1.3, {"portee": 160, "magie": True, "detection": 190}, "Étincelle vive"),
+        ("basalto", "Basalto", 80, "defensif", "#ec9944", "golem", 2.4, 1.3, {"vitesse": 42}, "Bloc de basalte"),
+        ("dracobraise", "Dracobraise", 84, "agressif", "#f25c38", "loup", 1.2, 1.4, {"portee": 170, "magie": True, "detection": 200}, "Écaille de dragonite"),
+        ("sentinelle_forge", "Tatou de forge", 88, "collectif", "#bc7754", "boule_piquante", 1.6, 1.1, {"vitesse": 85, "detection": 145}, "Plaque de cuivre"),
+    ],
+    "citadelle": [
+        ("mantastre", "Mantastre", 90, "passif", "#55ceff", "fantome", 1.0, 1.1, {"vitesse": 100}, "Poussière de comète"),
+        ("lunapin", "Lunapin", 92, "agressif", "#bc9bff", "crapaud", 1.1, 1.2, {"vitesse": 115, "detection": 170}, "Pompon lunaire"),
+        ("archivou", "Archivou", 95, "collectif", "#9875ec", "oiseau", 1.0, 1.3, {"portee": 175, "magie": True, "detection": 180}, "Page étoilée"),
+        ("sentinelle_astrale", "Sentinelle astrale", 98, "defensif", "#59cdff", "fantome", 1.8, 1.3, {"vitesse": 80}, "Prisme céleste"),
+    ],
 }
 UNIQUES = {
     "marais": ("reine_grenouille", "Reine Grenouille", 26, "#558b2f", "crapaud", (330, 150)),
     "desert": ("pharaon_scarabee", "Pharaon Scarabée", 42, "#ffca28", "scorpion", (40, 340)),
     "neige": ("roi_yeti", "Roi Yéti", 62, "#ffffff", "golem", (350, 350)),
+    "forges": ("maitre_forges", "Maître des Forges", 90, "#ffa33d", "golem", (535, 216)),
+    "citadelle": ("coeur_celeste", "Cœur céleste", 100, "#dac4ff", "loup", (528, 32)),
+    "archives": ("sphinx_archives", "Sphinx des Archives", 94, "#ffd367", "loup", (432, 32)),
 }
+DUNGEONS = [
+    {"label": "Archives scellées", "boss": UNIQUES["archives"][0], "garde": "lunapin"},
+    {"label": "Cœur de la Citadelle", "boss": UNIQUES["citadelle"][0], "garde": "sentinelle_astrale"},
+]
 ZONES_POS = {
     "marais": [(250, 60), (320, 50), (230, 130), (350, 110), (260, 165), (330, 170), (220, 30), (365, 30)],
     "desert": [(60, 240), (140, 240), (30, 300), (150, 320), (60, 350), (120, 360), (165, 270), (20, 220)],
     "neige": [(240, 240), (330, 230), (230, 320), (350, 280), (260, 360), (320, 330), (370, 240), (220, 370)],
+    "forges": [(414, 315), (420, 254), (459, 218), (536, 264), (531, 329), (465, 355)],
+    "citadelle": [(440, 158), (528, 145), (415, 96), (544, 82)],
 }
+def add_unique(spec):
+    uid, lab, lvl, col, forme, (x, y) = spec
+    deg = min(10, lvl // 10 + 1)
+    OBJ[uid + "_tresor"] = {"label": "Trésor de " + lab, "type": "butin", "prix": tresor_prix(lvl), "pile": 20, "tresor": True}
+    R["monstres"][uid] = dict(mob(lab, lvl, "agressif", col, forme, 1.0, 1.0, vitesse=60, detection=220,
+        butin=[[uid + "_tresor", 1.0], ["potion_vie_%d" % min(5, lvl // 12 + 1), 0.8], ["lame_%d" % deg, 0.3], ["torse_lourde_%d" % deg, 0.3],
+               ["elixir_arme_%d" % deg, 0.5]], desc="Un monstre unique : il faut être nombreux !"), unique=True, reapparition=900.0)
+    R["zones"].append({"monstre": uid, "x": x, "y": y, "rayon": 3, "nombre": 1})
+
 for reg, mobs in NOUVEAUX.items():
     for i, (mid, lab, lvl, comp, col, forme, vm, dm, extra, trophee) in enumerate(mobs):
         deg = min(10, lvl // 10 + 1)
@@ -488,16 +531,11 @@ for reg, mobs in NOUVEAUX.items():
         R["monstres"][mid] = mob(lab, lvl, comp, col, forme, vm, dm, butin=butin, desc="", **extra)
         x, y = ZONES_POS[reg][i]
         R["zones"].append({"monstre": mid, "x": x, "y": y, "rayon": 10, "nombre": 9})
-    uid, lab, lvl, col, forme, (x, y) = UNIQUES[reg]
-    deg = min(10, lvl // 10 + 1)
-    OBJ[uid + "_tresor"] = {"label": "Trésor de " + lab, "type": "butin", "prix": tresor_prix(lvl), "pile": 20, "tresor": True}
-    R["monstres"][uid] = dict(mob(lab, lvl, "agressif", col, forme, 1.0, 1.0, vitesse=60, detection=220,
-        butin=[[uid + "_tresor", 1.0], ["potion_vie_%d" % min(5, lvl // 12 + 1), 0.8], ["lame_%d" % deg, 0.3], ["torse_lourde_%d" % deg, 0.3],
-               ["elixir_arme_%d" % deg, 0.5]], desc="Un monstre unique : il faut être nombreux !"), unique=True, reapparition=900.0)
-    R["zones"].append({"monstre": uid, "x": x, "y": y, "rayon": 3, "nombre": 1})
+    add_unique(UNIQUES[reg])
+add_unique(UNIQUES["archives"])
 
 # quetes des nouvelles villes
-for n, tid, reg in [(2, "ville_2", "marais"), (3, "ville_3", "desert"), (4, "ville_4", "neige")]:
+for n, tid, reg in [(2, "ville_2", "marais"), (3, "ville_3", "desert"), (4, "ville_4", "neige"), (6, "ville_6", "forges"), (7, "ville_7", "citadelle")]:
     mobs = NOUVEAUX[reg]
     lab = R["villes"][tid]["label"]
     first = mobs[0]
@@ -516,10 +554,11 @@ for n, tid, reg in [(2, "ville_2", "marais"), (3, "ville_3", "desert"), (4, "vil
                 "apres": qid, "texte": "Rapporte %d × %s." % (item_n(m[2]), m[9].lower()), "objectif": {"k": "objet", "objet": m[0] + "_trophee", "n": item_n(m[2])},
                 "recompense": more({"xp": int(12 * m[2] ** 1.5 * 20), "or": 25 * m[2], "objets": [["elixir_arme_%d" % min(10, m[2] // 10 + 1), 2]]}, item_n(m[2]), 8)}
         prev = qid
-    u = UNIQUES[reg]
-    R["quetes"]["q%d_unique" % n] = {"label": "Le défi : %s" % u[1], "type": "principale", "pnj": "v%d_quetes" % n, "niveau": u[2] - 2,
-        "apres": prev, "texte": "Bats %s avec ton groupe !" % u[1], "objectif": {"k": "tuer", "monstre": u[0], "n": 1},
-        "recompense": {"xp": int(12 * u[2] ** 1.5 * 80), "sp": int(12 * u[2] ** 1.5 * 15), "or": 60 * u[2]}}
+    for boss in (["archives", reg] if reg == "citadelle" else [reg]):
+        u = UNIQUES[boss]
+        R["quetes"]["q7_archives" if boss == "archives" else "q%d_unique" % n] = {"label": "Le défi : %s" % u[1], "type": "principale", "pnj": "v%d_quetes" % n, "niveau": u[2] - 2,
+            "apres": "q7_lunapin" if boss == "archives" else prev, "texte": "Bats %s avec ton groupe !" % u[1], "objectif": {"k": "tuer", "monstre": u[0], "n": 1},
+            "recompense": {"xp": int(12 * u[2] ** 1.5 * 80), "sp": int(12 * u[2] ** 1.5 * 15), "or": 60 * u[2]}}
 # quetes de Gloupville : une chasse par monstre de la region, des collections, puis le Roi Gloubi
 prev = "q_piquants"
 for j, (mid, objet) in enumerate([("champignard", "chapeau_champi"), ("bourdonnet", "aile_bourdon"), ("loupiot", "croc_loupiot"),
@@ -547,6 +586,12 @@ for z in R["zones"]:
     if not R["monstres"][z["monstre"]].get("unique"):
         z["rayon"] = int(round(z["rayon"] * 2.2))
         z["nombre"] = z["nombre"] * 2
+
+for dungeon in DUNGEONS:
+    boss = next(z for z in R["zones"] if z["monstre"] == dungeon["boss"])
+    boss["donjon"] = dungeon["label"]
+    R["zones"].append({"monstre": dungeon["garde"], "x": boss["x"], "y": boss["y"] + 12, "rayon": 4, "nombre": 4})
+    R["monstres"][dungeon["boss"]]["butin"].append(["poudre_chance", 0.08])
 
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)

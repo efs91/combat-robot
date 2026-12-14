@@ -4523,6 +4523,87 @@
    "prix": 338400,
    "pile": 20,
    "tresor": true
+  },
+  "pandamine_trophee": {
+   "label": "Lampe de mineur",
+   "type": "butin",
+   "prix": 100,
+   "pile": 200
+  },
+  "scaraforet_trophee": {
+   "label": "Éclat de mithril",
+   "type": "butin",
+   "prix": 109,
+   "pile": 200
+  },
+  "axobraise_trophee": {
+   "label": "Étincelle vive",
+   "type": "butin",
+   "prix": 116,
+   "pile": 200
+  },
+  "basalto_trophee": {
+   "label": "Bloc de basalte",
+   "type": "butin",
+   "prix": 124,
+   "pile": 200
+  },
+  "dracobraise_trophee": {
+   "label": "Écaille de dragonite",
+   "type": "butin",
+   "prix": 130,
+   "pile": 200
+  },
+  "sentinelle_forge_trophee": {
+   "label": "Plaque de cuivre",
+   "type": "butin",
+   "prix": 136,
+   "pile": 200
+  },
+  "maitre_forges_tresor": {
+   "label": "Trésor de Maître des Forges",
+   "type": "butin",
+   "prix": 549200,
+   "pile": 20,
+   "tresor": true
+  },
+  "mantastre_trophee": {
+   "label": "Poussière de comète",
+   "type": "butin",
+   "prix": 139,
+   "pile": 200
+  },
+  "lunapin_trophee": {
+   "label": "Pompon lunaire",
+   "type": "butin",
+   "prix": 142,
+   "pile": 200
+  },
+  "archivou_trophee": {
+   "label": "Page étoilée",
+   "type": "butin",
+   "prix": 146,
+   "pile": 200
+  },
+  "sentinelle_astrale_trophee": {
+   "label": "Prisme céleste",
+   "type": "butin",
+   "prix": 151,
+   "pile": 200
+  },
+  "coeur_celeste_tresor": {
+   "label": "Trésor de Cœur céleste",
+   "type": "butin",
+   "prix": 629600,
+   "pile": 20,
+   "tresor": true
+  },
+  "sphinx_archives_tresor": {
+   "label": "Trésor de Sphinx des Archives",
+   "type": "butin",
+   "prix": 581200,
+   "pile": 20,
+   "tresor": true
   }
  },
  "arbres": {
@@ -7101,12 +7182,570 @@
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
    "unique": true
+  },
+  "pandamine": {
+   "label": "Pandamine",
+   "niveau": 64,
+   "comportement": "collectif",
+   "couleur": "#ef965b",
+   "forme": "loup",
+   "vie": 5619,
+   "degats": 386.2,
+   "magie": false,
+   "defense": 90.6,
+   "portee": 40,
+   "vitesse": 90,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "pandamine_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "epee_7",
+     0.02
+    ],
+    [
+     "torse_lourde_7",
+     0.02
+    ],
+    [
+     "elixir_arme_7",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "scaraforet": {
+   "label": "Scara-Foret",
+   "niveau": 70,
+   "comportement": "agressif",
+   "couleur": "#25c6c0",
+   "forme": "scorpion",
+   "vie": 6851,
+   "degats": 470.4,
+   "magie": false,
+   "defense": 99.0,
+   "portee": 40,
+   "vitesse": 105,
+   "detection": 165,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "scaraforet_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "lame_8",
+     0.02
+    ],
+    [
+     "casque_intermediaire_8",
+     0.02
+    ],
+    [
+     "elixir_arme_8",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "axobraise": {
+   "label": "Axobraise",
+   "niveau": 75,
+   "comportement": "agressif",
+   "couleur": "#ff9348",
+   "forme": "crapaud",
+   "vie": 5598,
+   "degats": 601.4,
+   "magie": true,
+   "defense": 106.0,
+   "portee": 160,
+   "vitesse": 70,
+   "detection": 190,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "axobraise_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "lance_8",
+     0.02
+    ],
+    [
+     "gants_legere_8",
+     0.02
+    ],
+    [
+     "elixir_arme_8",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "basalto": {
+   "label": "Basalto",
+   "niveau": 80,
+   "comportement": "defensif",
+   "couleur": "#ec9944",
+   "forme": "golem",
+   "vie": 16174,
+   "degats": 647.4,
+   "magie": false,
+   "defense": 113.0,
+   "portee": 40,
+   "vitesse": 42,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "basalto_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "hallebarde_9",
+     0.02
+    ],
+    [
+     "bottes_lourde_9",
+     0.02
+    ],
+    [
+     "elixir_arme_9",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "dracobraise": {
+   "label": "Dracobraise",
+   "niveau": 84,
+   "comportement": "agressif",
+   "couleur": "#f25c38",
+   "forme": "loup",
+   "vie": 8593,
+   "degats": 737.1,
+   "magie": true,
+   "defense": 118.6,
+   "portee": 170,
+   "vitesse": 70,
+   "detection": 200,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "dracobraise_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "arc_9",
+     0.02
+    ],
+    [
+     "pantalon_intermediaire_9",
+     0.02
+    ],
+    [
+     "elixir_arme_9",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "sentinelle_forge": {
+   "label": "Tatou de forge",
+   "niveau": 88,
+   "comportement": "collectif",
+   "couleur": "#bc7754",
+   "forme": "boule_piquante",
+   "vie": 12139,
+   "degats": 610.7,
+   "magie": false,
+   "defense": 124.2,
+   "portee": 40,
+   "vitesse": 85,
+   "detection": 145,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "sentinelle_forge_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "dagues_9",
+     0.02
+    ],
+    [
+     "epaules_legere_9",
+     0.02
+    ],
+    [
+     "elixir_arme_9",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "maitre_forges": {
+   "label": "Maître des Forges",
+   "niveau": 90,
+   "comportement": "agressif",
+   "couleur": "#ffa33d",
+   "forme": "golem",
+   "vie": 7802,
+   "degats": 569.6,
+   "magie": false,
+   "defense": 127.0,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 220,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "maitre_forges_tresor",
+     1.0
+    ],
+    [
+     "potion_vie_5",
+     0.8
+    ],
+    [
+     "lame_10",
+     0.3
+    ],
+    [
+     "torse_lourde_10",
+     0.3
+    ],
+    [
+     "elixir_arme_10",
+     0.5
+    ]
+   ],
+   "reapparition": 900.0,
+   "desc": "Un monstre unique : il faut être nombreux !",
+   "unique": true
+  },
+  "mantastre": {
+   "label": "Mantastre",
+   "niveau": 90,
+   "comportement": "passif",
+   "couleur": "#55ceff",
+   "forme": "fantome",
+   "vie": 7802,
+   "degats": 626.6,
+   "magie": false,
+   "defense": 127.0,
+   "portee": 40,
+   "vitesse": 100,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "mantastre_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "epee_10",
+     0.02
+    ],
+    [
+     "torse_lourde_10",
+     0.02
+    ],
+    [
+     "elixir_arme_10",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "lunapin": {
+   "label": "Lunapin",
+   "niveau": 92,
+   "comportement": "agressif",
+   "couleur": "#bc9bff",
+   "forme": "crapaud",
+   "vie": 8820,
+   "degats": 700.9,
+   "magie": false,
+   "defense": 129.8,
+   "portee": 40,
+   "vitesse": 115,
+   "detection": 170,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "lunapin_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "lame_10",
+     0.02
+    ],
+    [
+     "casque_intermediaire_10",
+     0.02
+    ],
+    [
+     "elixir_arme_10",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "archivou": {
+   "label": "Archivou",
+   "niveau": 95,
+   "comportement": "collectif",
+   "couleur": "#9875ec",
+   "forme": "oiseau",
+   "vie": 8344,
+   "degats": 787.7,
+   "magie": true,
+   "defense": 134.0,
+   "portee": 175,
+   "vitesse": 70,
+   "detection": 180,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "archivou_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "lance_10",
+     0.02
+    ],
+    [
+     "gants_legere_10",
+     0.02
+    ],
+    [
+     "elixir_arme_10",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "sentinelle_astrale": {
+   "label": "Sentinelle astrale",
+   "niveau": 98,
+   "comportement": "defensif",
+   "couleur": "#59cdff",
+   "forme": "fantome",
+   "vie": 15612,
+   "degats": 816.2,
+   "magie": false,
+   "defense": 138.2,
+   "portee": 40,
+   "vitesse": 80,
+   "detection": 0,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "sentinelle_astrale_trophee",
+     0.5
+    ],
+    [
+     "potion_vie_5",
+     0.12
+    ],
+    [
+     "potion_mana_5",
+     0.08
+    ],
+    [
+     "hallebarde_10",
+     0.02
+    ],
+    [
+     "bottes_lourde_10",
+     0.02
+    ],
+    [
+     "elixir_arme_10",
+     0.02
+    ]
+   ],
+   "reapparition": 20.0,
+   "desc": ""
+  },
+  "coeur_celeste": {
+   "label": "Cœur céleste",
+   "niveau": 100,
+   "comportement": "agressif",
+   "couleur": "#dac4ff",
+   "forme": "loup",
+   "vie": 8894,
+   "degats": 642.5,
+   "magie": false,
+   "defense": 141.0,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 220,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "coeur_celeste_tresor",
+     1.0
+    ],
+    [
+     "potion_vie_5",
+     0.8
+    ],
+    [
+     "lame_10",
+     0.3
+    ],
+    [
+     "torse_lourde_10",
+     0.3
+    ],
+    [
+     "elixir_arme_10",
+     0.5
+    ],
+    [
+     "poudre_chance",
+     0.08
+    ]
+   ],
+   "reapparition": 900.0,
+   "desc": "Un monstre unique : il faut être nombreux !",
+   "unique": true
+  },
+  "sphinx_archives": {
+   "label": "Sphinx des Archives",
+   "niveau": 94,
+   "comportement": "agressif",
+   "couleur": "#ffd367",
+   "forme": "loup",
+   "vie": 8235,
+   "degats": 598.6,
+   "magie": false,
+   "defense": 132.6,
+   "portee": 40,
+   "vitesse": 60,
+   "detection": 220,
+   "cadence": 1.6,
+   "butin": [
+    [
+     "sphinx_archives_tresor",
+     1.0
+    ],
+    [
+     "potion_vie_5",
+     0.8
+    ],
+    [
+     "lame_10",
+     0.3
+    ],
+    [
+     "torse_lourde_10",
+     0.3
+    ],
+    [
+     "elixir_arme_10",
+     0.5
+    ],
+    [
+     "poudre_chance",
+     0.08
+    ]
+   ],
+   "reapparition": 900.0,
+   "desc": "Un monstre unique : il faut être nombreux !",
+   "unique": true
   }
  },
  "monde": {
   "tuile": 32,
   "secteur": 32,
-  "largeur": 384,
+  "largeur": 576,
   "hauteur": 384,
   "graine": 7,
   "ville_depart": "ville_1",
@@ -7152,6 +7791,24 @@
    "rayon": 8,
    "niveaux": "tous",
    "biome": "plaine"
+  },
+  "ville_6": {
+   "label": "Braisefort",
+   "x": 480,
+   "y": 288,
+   "rayon": 10,
+   "niveaux": "64 à 90",
+   "biome": "forges",
+   "route": "ville_4"
+  },
+  "ville_7": {
+   "label": "Astréa",
+   "x": 480,
+   "y": 100,
+   "rayon": 10,
+   "niveaux": "90 à 100",
+   "biome": "citadelle",
+   "route": "ville_6"
   }
  },
  "pnj": {
@@ -7343,6 +8000,24 @@
    "dx": 4,
    "dy": -5,
    "teleport": true
+  },
+  "teleporteur_6": {
+   "label": "Étincelle",
+   "role": "Téléporteur",
+   "ville": "ville_6",
+   "dx": 3,
+   "dy": -5,
+   "teleport": true,
+   "sprite": "teleporteur_4"
+  },
+  "teleporteur_7": {
+   "label": "Comète",
+   "role": "Téléporteur",
+   "ville": "ville_7",
+   "dx": 3,
+   "dy": -5,
+   "teleport": true,
+   "sprite": "teleporteur_4"
   },
   "v2_potions": {
    "label": "Tante Grenouille",
@@ -8303,6 +8978,347 @@
    "dx": -3,
    "dy": -5,
    "alchimie": true
+  },
+  "v6_potions": {
+   "label": "Sève",
+   "role": "Marchande de potions",
+   "ville": "ville_6",
+   "dx": -5,
+   "dy": -3,
+   "vend": [
+    "potion_vie_1",
+    "potion_vie_2",
+    "potion_vie_3",
+    "potion_vie_4",
+    "potion_vie_5",
+    "potion_mana_1",
+    "potion_mana_2",
+    "potion_mana_3",
+    "potion_mana_4",
+    "potion_mana_5",
+    "parchemin_retour",
+    "parchemin_resurrection"
+   ],
+   "sprite": "v4_potions"
+  },
+  "v6_armes": {
+   "label": "Cuivrin",
+   "role": "Marchand d'armes",
+   "ville": "ville_6",
+   "dx": 5,
+   "dy": -3,
+   "vend": [
+    "epee_7",
+    "lame_7",
+    "lance_7",
+    "hallebarde_7",
+    "arc_7",
+    "dagues_7",
+    "baton_7",
+    "sceptre_7",
+    "epee_8",
+    "lame_8",
+    "lance_8",
+    "hallebarde_8",
+    "arc_8",
+    "dagues_8",
+    "baton_8",
+    "sceptre_8",
+    "epee_9",
+    "lame_9",
+    "lance_9",
+    "hallebarde_9",
+    "arc_9",
+    "dagues_9",
+    "baton_9",
+    "sceptre_9",
+    "bouclier_7",
+    "bouclier_8",
+    "bouclier_9"
+   ],
+   "sprite": "v4_armes"
+  },
+  "v6_armures": {
+   "label": "Braise",
+   "role": "Marchande d'armures",
+   "ville": "ville_6",
+   "dx": 5,
+   "dy": 3,
+   "vend": [
+    "casque_lourde_7",
+    "epaules_lourde_7",
+    "torse_lourde_7",
+    "gants_lourde_7",
+    "pantalon_lourde_7",
+    "bottes_lourde_7",
+    "casque_intermediaire_7",
+    "epaules_intermediaire_7",
+    "torse_intermediaire_7",
+    "gants_intermediaire_7",
+    "pantalon_intermediaire_7",
+    "bottes_intermediaire_7",
+    "casque_legere_7",
+    "epaules_legere_7",
+    "torse_legere_7",
+    "gants_legere_7",
+    "pantalon_legere_7",
+    "bottes_legere_7",
+    "casque_lourde_8",
+    "epaules_lourde_8",
+    "torse_lourde_8",
+    "gants_lourde_8",
+    "pantalon_lourde_8",
+    "bottes_lourde_8",
+    "casque_intermediaire_8",
+    "epaules_intermediaire_8",
+    "torse_intermediaire_8",
+    "gants_intermediaire_8",
+    "pantalon_intermediaire_8",
+    "bottes_intermediaire_8",
+    "casque_legere_8",
+    "epaules_legere_8",
+    "torse_legere_8",
+    "gants_legere_8",
+    "pantalon_legere_8",
+    "bottes_legere_8",
+    "casque_lourde_9",
+    "epaules_lourde_9",
+    "torse_lourde_9",
+    "gants_lourde_9",
+    "pantalon_lourde_9",
+    "bottes_lourde_9",
+    "casque_intermediaire_9",
+    "epaules_intermediaire_9",
+    "torse_intermediaire_9",
+    "gants_intermediaire_9",
+    "pantalon_intermediaire_9",
+    "bottes_intermediaire_9",
+    "casque_legere_9",
+    "epaules_legere_9",
+    "torse_legere_9",
+    "gants_legere_9",
+    "pantalon_legere_9",
+    "bottes_legere_9"
+   ],
+   "sprite": "v4_armures"
+  },
+  "v6_bijoux": {
+   "label": "Opaline",
+   "role": "Marchande de bijoux",
+   "ville": "ville_6",
+   "dx": -5,
+   "dy": 3,
+   "vend": [
+    "collier_7",
+    "boucles_7",
+    "anneau_7",
+    "collier_8",
+    "boucles_8",
+    "anneau_8",
+    "collier_9",
+    "boucles_9",
+    "anneau_9",
+    "elixir_arme_7",
+    "elixir_armure_7",
+    "elixir_bijou_7",
+    "elixir_arme_8",
+    "elixir_armure_8",
+    "elixir_bijou_8",
+    "elixir_arme_9",
+    "elixir_armure_9",
+    "elixir_bijou_9"
+   ],
+   "sprite": "v4_bijoux"
+  },
+  "v6_forgeron": {
+   "label": "Rivet",
+   "role": "Forgeron (réparations)",
+   "ville": "ville_6",
+   "dx": 0,
+   "dy": -5,
+   "repare": true,
+   "sprite": "v4_forgeron"
+  },
+  "v6_coffre": {
+   "label": "Lingot",
+   "role": "Gardien du coffre",
+   "ville": "ville_6",
+   "dx": 0,
+   "dy": 5,
+   "stockage": true,
+   "sprite": "v4_coffre"
+  },
+  "v6_quetes": {
+   "label": "Maître Roux",
+   "role": "Maître des quêtes",
+   "ville": "ville_6",
+   "dx": -2,
+   "dy": 0,
+   "quetes": true,
+   "sprite": "v4_quetes"
+  },
+  "v6_alchimiste": {
+   "label": "Pépite",
+   "role": "Alchimiste",
+   "ville": "ville_6",
+   "dx": -3,
+   "dy": -5,
+   "alchimie": true,
+   "sprite": "v4_alchimiste"
+  },
+  "v7_potions": {
+   "label": "Aurore",
+   "role": "Marchande de potions",
+   "ville": "ville_7",
+   "dx": -5,
+   "dy": -3,
+   "vend": [
+    "potion_vie_1",
+    "potion_vie_2",
+    "potion_vie_3",
+    "potion_vie_4",
+    "potion_vie_5",
+    "potion_mana_1",
+    "potion_mana_2",
+    "potion_mana_3",
+    "potion_mana_4",
+    "potion_mana_5",
+    "parchemin_retour",
+    "parchemin_resurrection"
+   ],
+   "sprite": "v4_potions"
+  },
+  "v7_armes": {
+   "label": "Orion",
+   "role": "Marchand d'armes",
+   "ville": "ville_7",
+   "dx": 5,
+   "dy": -3,
+   "vend": [
+    "epee_9",
+    "lame_9",
+    "lance_9",
+    "hallebarde_9",
+    "arc_9",
+    "dagues_9",
+    "baton_9",
+    "sceptre_9",
+    "epee_10",
+    "lame_10",
+    "lance_10",
+    "hallebarde_10",
+    "arc_10",
+    "dagues_10",
+    "baton_10",
+    "sceptre_10",
+    "bouclier_9",
+    "bouclier_10"
+   ],
+   "sprite": "v4_armes"
+  },
+  "v7_armures": {
+   "label": "Lune",
+   "role": "Marchande d'armures",
+   "ville": "ville_7",
+   "dx": 5,
+   "dy": 3,
+   "vend": [
+    "casque_lourde_9",
+    "epaules_lourde_9",
+    "torse_lourde_9",
+    "gants_lourde_9",
+    "pantalon_lourde_9",
+    "bottes_lourde_9",
+    "casque_intermediaire_9",
+    "epaules_intermediaire_9",
+    "torse_intermediaire_9",
+    "gants_intermediaire_9",
+    "pantalon_intermediaire_9",
+    "bottes_intermediaire_9",
+    "casque_legere_9",
+    "epaules_legere_9",
+    "torse_legere_9",
+    "gants_legere_9",
+    "pantalon_legere_9",
+    "bottes_legere_9",
+    "casque_lourde_10",
+    "epaules_lourde_10",
+    "torse_lourde_10",
+    "gants_lourde_10",
+    "pantalon_lourde_10",
+    "bottes_lourde_10",
+    "casque_intermediaire_10",
+    "epaules_intermediaire_10",
+    "torse_intermediaire_10",
+    "gants_intermediaire_10",
+    "pantalon_intermediaire_10",
+    "bottes_intermediaire_10",
+    "casque_legere_10",
+    "epaules_legere_10",
+    "torse_legere_10",
+    "gants_legere_10",
+    "pantalon_legere_10",
+    "bottes_legere_10"
+   ],
+   "sprite": "v4_armures"
+  },
+  "v7_bijoux": {
+   "label": "Véga",
+   "role": "Marchande de bijoux",
+   "ville": "ville_7",
+   "dx": -5,
+   "dy": 3,
+   "vend": [
+    "collier_9",
+    "boucles_9",
+    "anneau_9",
+    "collier_10",
+    "boucles_10",
+    "anneau_10",
+    "elixir_arme_9",
+    "elixir_armure_9",
+    "elixir_bijou_9",
+    "elixir_arme_10",
+    "elixir_armure_10",
+    "elixir_bijou_10"
+   ],
+   "sprite": "v4_bijoux"
+  },
+  "v7_forgeron": {
+   "label": "Sol",
+   "role": "Forgeron (réparations)",
+   "ville": "ville_7",
+   "dx": 0,
+   "dy": -5,
+   "repare": true,
+   "sprite": "v4_forgeron"
+  },
+  "v7_coffre": {
+   "label": "Éclipse",
+   "role": "Gardien du coffre",
+   "ville": "ville_7",
+   "dx": 0,
+   "dy": 5,
+   "stockage": true,
+   "sprite": "v4_coffre"
+  },
+  "v7_quetes": {
+   "label": "Polaris",
+   "role": "Maître des quêtes",
+   "ville": "ville_7",
+   "dx": -2,
+   "dy": 0,
+   "quetes": true,
+   "sprite": "v4_quetes"
+  },
+  "v7_alchimiste": {
+   "label": "Nova",
+   "role": "Alchimiste",
+   "ville": "ville_7",
+   "dx": -3,
+   "dy": -5,
+   "alchimie": true,
+   "sprite": "v4_alchimiste"
   }
  },
  "zones": [
@@ -8557,6 +9573,113 @@
    "y": 350,
    "rayon": 3,
    "nombre": 1
+  },
+  {
+   "monstre": "pandamine",
+   "x": 414,
+   "y": 315,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "scaraforet",
+   "x": 420,
+   "y": 254,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "axobraise",
+   "x": 459,
+   "y": 218,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "basalto",
+   "x": 536,
+   "y": 264,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "dracobraise",
+   "x": 531,
+   "y": 329,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "sentinelle_forge",
+   "x": 465,
+   "y": 355,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "maitre_forges",
+   "x": 535,
+   "y": 216,
+   "rayon": 3,
+   "nombre": 1
+  },
+  {
+   "monstre": "mantastre",
+   "x": 440,
+   "y": 158,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "lunapin",
+   "x": 528,
+   "y": 145,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "archivou",
+   "x": 415,
+   "y": 96,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "sentinelle_astrale",
+   "x": 544,
+   "y": 82,
+   "rayon": 22,
+   "nombre": 18
+  },
+  {
+   "monstre": "coeur_celeste",
+   "x": 528,
+   "y": 32,
+   "rayon": 3,
+   "nombre": 1,
+   "donjon": "Cœur de la Citadelle"
+  },
+  {
+   "monstre": "sphinx_archives",
+   "x": 432,
+   "y": 32,
+   "rayon": 3,
+   "nombre": 1,
+   "donjon": "Archives scellées"
+  },
+  {
+   "monstre": "lunapin",
+   "x": 432,
+   "y": 44,
+   "rayon": 4,
+   "nombre": 4
+  },
+  {
+   "monstre": "sentinelle_astrale",
+   "x": 528,
+   "y": 44,
+   "rayon": 4,
+   "nombre": 4
   }
  ],
  "quetes": {
@@ -9349,6 +10472,385 @@
     "or": 3720
    }
   },
+  "q6_arrivee": {
+   "label": "Bienvenue à Braisefort",
+   "type": "principale",
+   "pnj": "v6_quetes",
+   "niveau": 62,
+   "texte": "Parle au téléporteur de Braisefort pour pouvoir revenir ici quand tu veux.",
+   "objectif": {
+    "k": "parler",
+    "pnj": "teleporteur_6"
+   },
+   "recompense": {
+    "xp": 10800,
+    "or": 600
+   }
+  },
+  "q6_pandamine": {
+   "label": "Chasse : pandamine",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 64,
+   "apres": "q6_arrivee",
+   "texte": "Bats 150 pandamine.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "pandamine",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 594890,
+    "sp": 95182,
+    "or": 3718
+   }
+  },
+  "q6_scaraforet": {
+   "label": "Chasse : scara-foret",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 70,
+   "apres": "q6_pandamine",
+   "texte": "Bats 150 scara-foret.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "scaraforet",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 680475,
+    "sp": 108873,
+    "or": 4066
+   }
+  },
+  "q6_scaraforet_trophee": {
+   "label": "Collection : éclat de mithril",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 70,
+   "apres": "q6_scaraforet",
+   "texte": "Rapporte 75 × éclat de mithril.",
+   "objectif": {
+    "k": "objet",
+    "objet": "scaraforet_trophee",
+    "n": 75
+   },
+   "recompense": {
+    "xp": 430369,
+    "or": 5358,
+    "objets": [
+     [
+      "elixir_arme_8",
+      2
+     ]
+    ]
+   }
+  },
+  "q6_axobraise": {
+   "label": "Chasse : axobraise",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 75,
+   "apres": "q6_scaraforet",
+   "texte": "Bats 150 axobraise.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "axobraise",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 754670,
+    "sp": 120744,
+    "or": 4357
+   }
+  },
+  "q6_basalto": {
+   "label": "Chasse : basalto",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 80,
+   "apres": "q6_axobraise",
+   "texte": "Bats 150 basalto.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "basalto",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 831382,
+    "sp": 133021,
+    "or": 4647
+   }
+  },
+  "q6_basalto_trophee": {
+   "label": "Collection : bloc de basalte",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 80,
+   "apres": "q6_basalto",
+   "texte": "Rapporte 75 × bloc de basalte.",
+   "objectif": {
+    "k": "objet",
+    "objet": "basalto_trophee",
+    "n": 75
+   },
+   "recompense": {
+    "xp": 525813,
+    "or": 6123,
+    "objets": [
+     [
+      "elixir_arme_9",
+      2
+     ]
+    ]
+   }
+  },
+  "q6_dracobraise": {
+   "label": "Chasse : dracobraise",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 84,
+   "apres": "q6_basalto",
+   "texte": "Bats 150 dracobraise.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "dracobraise",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 894508,
+    "sp": 143118,
+    "or": 4879
+   }
+  },
+  "q6_sentinelle_forge": {
+   "label": "Chasse : tatou de forge",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 88,
+   "apres": "q6_dracobraise",
+   "texte": "Bats 150 tatou de forge.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "sentinelle_forge",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 959155,
+    "sp": 153463,
+    "or": 5112
+   }
+  },
+  "q6_sentinelle_forge_trophee": {
+   "label": "Collection : plaque de cuivre",
+   "type": "secondaire",
+   "pnj": "v6_quetes",
+   "niveau": 88,
+   "apres": "q6_sentinelle_forge",
+   "texte": "Rapporte 75 × plaque de cuivre.",
+   "objectif": {
+    "k": "objet",
+    "objet": "sentinelle_forge_trophee",
+    "n": 75
+   },
+   "recompense": {
+    "xp": 606625,
+    "or": 6736,
+    "objets": [
+     [
+      "elixir_arme_9",
+      2
+     ]
+    ]
+   }
+  },
+  "q6_unique": {
+   "label": "Le défi : Maître des Forges",
+   "type": "principale",
+   "pnj": "v6_quetes",
+   "niveau": 88,
+   "apres": "q6_sentinelle_forge",
+   "texte": "Bats Maître des Forges avec ton groupe !",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "maitre_forges",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 819662,
+    "sp": 153686,
+    "or": 5400
+   }
+  },
+  "q7_arrivee": {
+   "label": "Bienvenue à Astréa",
+   "type": "principale",
+   "pnj": "v7_quetes",
+   "niveau": 88,
+   "texte": "Parle au téléporteur de Astréa pour pouvoir revenir ici quand tu veux.",
+   "objectif": {
+    "k": "parler",
+    "pnj": "teleporteur_7"
+   },
+   "recompense": {
+    "xp": 14700,
+    "or": 700
+   }
+  },
+  "q7_mantastre": {
+   "label": "Chasse : mantastre",
+   "type": "secondaire",
+   "pnj": "v7_quetes",
+   "niveau": 90,
+   "apres": "q7_arrivee",
+   "texte": "Bats 150 mantastre.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "mantastre",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 992041,
+    "sp": 158726,
+    "or": 5228
+   }
+  },
+  "q7_lunapin": {
+   "label": "Chasse : lunapin",
+   "type": "secondaire",
+   "pnj": "v7_quetes",
+   "niveau": 92,
+   "apres": "q7_mantastre",
+   "texte": "Bats 150 lunapin.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "lunapin",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 1025291,
+    "sp": 164044,
+    "or": 5344
+   }
+  },
+  "q7_lunapin_trophee": {
+   "label": "Collection : pompon lunaire",
+   "type": "secondaire",
+   "pnj": "v7_quetes",
+   "niveau": 92,
+   "apres": "q7_lunapin",
+   "texte": "Rapporte 75 × pompon lunaire.",
+   "objectif": {
+    "k": "objet",
+    "objet": "lunapin_trophee",
+    "n": 75
+   },
+   "recompense": {
+    "xp": 648450,
+    "or": 7042,
+    "objets": [
+     [
+      "elixir_arme_10",
+      2
+     ]
+    ]
+   }
+  },
+  "q7_archivou": {
+   "label": "Chasse : archivou",
+   "type": "secondaire",
+   "pnj": "v7_quetes",
+   "niveau": 95,
+   "apres": "q7_lunapin",
+   "texte": "Bats 150 archivou.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "archivou",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 1075848,
+    "sp": 172134,
+    "or": 5519
+   }
+  },
+  "q7_sentinelle_astrale": {
+   "label": "Chasse : sentinelle astrale",
+   "type": "secondaire",
+   "pnj": "v7_quetes",
+   "niveau": 98,
+   "apres": "q7_archivou",
+   "texte": "Bats 150 sentinelle astrale.",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "sentinelle_astrale",
+    "n": 150
+   },
+   "recompense": {
+    "xp": 1127212,
+    "sp": 180353,
+    "or": 5693
+   }
+  },
+  "q7_sentinelle_astrale_trophee": {
+   "label": "Collection : prisme céleste",
+   "type": "secondaire",
+   "pnj": "v7_quetes",
+   "niveau": 98,
+   "apres": "q7_sentinelle_astrale",
+   "texte": "Rapporte 75 × prisme céleste.",
+   "objectif": {
+    "k": "objet",
+    "objet": "sentinelle_astrale_trophee",
+    "n": 75
+   },
+   "recompense": {
+    "xp": 712911,
+    "or": 7501,
+    "objets": [
+     [
+      "elixir_arme_10",
+      2
+     ]
+    ]
+   }
+  },
+  "q7_archives": {
+   "label": "Le défi : Sphinx des Archives",
+   "type": "principale",
+   "pnj": "v7_quetes",
+   "niveau": 92,
+   "apres": "q7_lunapin",
+   "texte": "Bats Sphinx des Archives avec ton groupe !",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "sphinx_archives",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 874909,
+    "sp": 164045,
+    "or": 5640
+   }
+  },
+  "q7_unique": {
+   "label": "Le défi : Cœur céleste",
+   "type": "principale",
+   "pnj": "v7_quetes",
+   "niveau": 98,
+   "apres": "q7_sentinelle_astrale",
+   "texte": "Bats Cœur céleste avec ton groupe !",
+   "objectif": {
+    "k": "tuer",
+    "monstre": "coeur_celeste",
+    "n": 1
+   },
+   "recompense": {
+    "xp": 960000,
+    "sp": 180000,
+    "or": 6000
+   }
+  },
   "q1_champignard": {
    "label": "Chasse : champignard",
    "type": "secondaire",
@@ -9630,6 +11132,26 @@
    "y1": 384,
    "biome": "neige",
    "niveaux": "40 à 60"
+  },
+  {
+   "id": "forges",
+   "label": "Forges de Cendre",
+   "x0": 384,
+   "y0": 192,
+   "x1": 576,
+   "y1": 384,
+   "biome": "forges",
+   "niveaux": "64 à 90"
+  },
+  {
+   "id": "citadelle",
+   "label": "Citadelle des Étoiles",
+   "x0": 384,
+   "y0": 0,
+   "x1": 576,
+   "y1": 192,
+   "biome": "citadelle",
+   "niveaux": "90 à 100"
   }
  ],
  "voyage": {

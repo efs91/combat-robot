@@ -13,6 +13,8 @@ func check(ok: bool, what: String) -> void:
 func _init() -> void:
 	_test_world()
 	_test_manual()
+	_test_clips()
+	_test_new_mobs()
 	_test_animation_states()
 	_test_program()
 	_test_save()
@@ -89,6 +91,63 @@ func _test_manual() -> void:
 		if o.kind == "drop":
 			drops += 1
 	check(drops > 0, "butin au sol (%d)" % drops)
+
+
+func _test_clips() -> void:
+	var view := RpgView.new()
+	var old := view._mob_atlas("gloubi")
+	check(old != null and not RpgView.has_clips(old), "ancien atlas conservé")
+	var ok := true
+	for i in 10:
+		var t := (i + 0.5) / 10.0
+		ok = ok and RpgView.clip_cell(t * 1.4, false, 1.0, false) == Vector2i(i, 0)
+		ok = ok and RpgView.clip_cell(t * 0.8, true, 1.0, false) == Vector2i(i, 1)
+		ok = ok and RpgView.clip_cell(0.0, true, t, false) == Vector2i(i, 2)
+	check(ok, "dix poses par état, priorité à l'action")
+	check(RpgView.clip_cell(0.5, true, 0.4, true) == Vector2i.ZERO, "K.O. prioritaire")
+	for id in RpgData.section("monstres"):
+		if int(RpgData.monster(id)["niveau"]) < 64:
+			continue
+		var atlas := view._mob_atlas(id)
+		check(RpgView.has_clips(atlas) and RpgView.clip_source(atlas, Vector2i(9, 2)).end == atlas.get_size(),
+			"planche complète : " + str(id))
+	view.free()
+
+
+func _test_new_mobs() -> void:
+	var w := new_world()
+	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
+	c["niveau"] = 64
+	c["or"] = 5000
+	var hero: RpgWorld.Ent = w.ents[w.join(c)]
+	for tid in ["ville_6", "ville_7"]:
+		var tp: RpgWorld.Ent = w.ents[w.npc_ids["teleporteur_1" if tid == "ville_6" else "teleporteur_6"]]
+		hero.pos = tp.pos
+		w._regrid(hero)
+		check(w.command("p1", {"k": "travel", "ville": tid}) == "" and w.town_at(hero.pos) == tid,
+			"voyage vers " + str(RpgData.town(tid)["label"]))
+	var panda: RpgWorld.Ent
+	for o in w.ents.values():
+		if o.type == "pandamine":
+			panda = o
+			break
+	check(panda != null, "Pandamine présent dans le monde")
+	if panda == null:
+		return
+	hero.pos = panda.pos
+	w._regrid(hero)
+	_equip_first(w, c)
+	panda.fight_t = w.time  # éviter la régénération hors combat avant le premier coup
+	panda.hp = 1.0
+	c["programmes"] = {"principal": [BlockDefs.make_stack([B("start"), B("g_target_type", {"mo": panda.type}), B("g_attack")], 0, 0)]}
+	w.vm.load_program("p1")
+	run(w, 1.0)
+	check(panda.dead and int(c["xp"]) > 0, "ciblage et gain d'XP par les blocs existants")
+	var zone: Dictionary = w.zones[panda.zone]
+	var count := int(zone["vivants"])
+	panda.dead_t = 0.0
+	w._tick_mob(panda)
+	check(not w.ents.has(panda.id) and int(zone["vivants"]) == count, "réapparition dans la même zone")
 
 
 func _test_animation_states() -> void:
@@ -437,7 +496,15 @@ func _test_regions() -> void:
 			var b := w.biome_at(w.tile_of(e.pos).x, w.tile_of(e.pos).y)
 			per[b] = int(per.get(b, 0)) + 1
 	print("   monstres par region : %s" % str(per))
-	check(per.size() == 4, "des monstres dans les 4 regions")
+	for region in RpgData.rules()["regions"]:
+		check(per.has(region["biome"]), "monstres présents dans %s" % region["label"])
+	for z in w.zones:
+		if not z.has("donjon"):
+			continue
+		var center := Vector2i(int(z["x"]), int(z["y"]))
+		var path := w.find_path(w._town_spawn("ville_7"), w._center(center))
+		check(not path.is_empty() and w.tile_of(path.back()) == center and w.passable(center, true),
+			"donjon accessible depuis Astréa : " + str(z["donjon"]))
 	for tid in RpgData.section("villes"):
 		var t := RpgData.town(tid)
 		check(w.in_town(w._center(Vector2i(int(t["x"]), int(t["y"])))), "ville %s" % t["label"])

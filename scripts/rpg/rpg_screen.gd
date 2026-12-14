@@ -657,7 +657,7 @@ func _build_game() -> void:
 	var mp_panel := UiTheme.panel(Color(UiTheme.PANEL, 0.92), 4)
 	tr.add_child(mp_panel)
 	mini = TextureRect.new()
-	mini.custom_minimum_size = Vector2(252, 252)
+	mini.custom_minimum_size = Vector2(252, 168)
 	mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mini.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mini.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -834,12 +834,12 @@ func _window(title: String, w_px: float) -> Array:
 
 
 func _build_map_window() -> void:
-	var wm := _window("Carte du monde", 700)
+	var wm := _window("Carte du monde", 920)
 	win_map = wm[0]
 	win_map.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	win_map.position = Vector2(200, 30)
+	win_map.position = Vector2(160, 12)
 	big_map = TextureRect.new()
-	big_map.custom_minimum_size = Vector2(660, 660)
+	big_map.custom_minimum_size = Vector2(900, 600)
 	big_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big_map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	big_map.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -888,7 +888,14 @@ func _draw_big_map() -> void:
 			continue
 		seen[key] = true
 		var txt := "%s%s (%d)" % ["★ " if md.get("unique", false) else "", str(md.get("label", key)), ml]
+		if z.has("donjon"):
+			var title := str(z["donjon"])
+			var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var start := c - Vector2(width * 0.5, 12)
+			big_dot.draw_string_outline(font, start, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
+			big_dot.draw_string(font, start, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("9eeaff"))
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		c.x = clampf(c.x, w * 0.5 + 2, big_map.size.x - w * 0.5 - 2)
 		big_dot.draw_string_outline(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
 		big_dot.draw_string(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 	for tid in RpgData.section("villes"):

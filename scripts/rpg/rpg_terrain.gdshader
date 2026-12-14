@@ -31,6 +31,17 @@ ivec2 case_carte(ivec2 p, ivec2 dimensions) {
 }
 
 vec3 sol(ivec2 cell, vec2 uv) {
+	if (cell.y == 4 || cell.y == 5) {
+		bool forge = cell.y == 4;
+		if (cell.x == CHEMIN || cell.x == VILLE || cell.x == MUR) {
+			vec3 pierre = texture(pave, uv * 1.48).rgb;
+			return mix(pierre, forge ? vec3(0.82, 0.45, 0.24) : vec3(0.92, 0.84, 0.99), 0.51);
+		}
+		if (forge) {
+			return texture(sable, uv * 0.82).rgb * vec3(0.72, 0.49, 0.46) + vec3(0.08, 0.04, 0.09);
+		}
+		return mix(texture(neige, uv * 0.71).rgb, vec3(0.40, 0.35, 0.77), 0.56);
+	}
 	if (cell.x == VILLE || cell.x == MUR) {
 		vec3 pierre = texture(pave, uv * 1.48).rgb;
 		vec3 ton = cell.y == 3 ? vec3(0.72, 0.72, 0.76) : vec3(0.79, 0.67, 0.49);
@@ -87,9 +98,12 @@ vec3 surface(ivec2 a, ivec2 b, ivec2 c, ivec2 d, vec4 poids, vec2 p) {
 		float froid = couverture(ivec4(a.y, b.y, c.y, d.y), poids, 3);
 		lac = mix(lac, lac * vec3(0.83, 1.05, 0.77), marais * 0.72);
 		lac = mix(lac, lac * vec3(0.80, 0.98, 1.24) + vec3(0.08, 0.07, 0.10), froid * 0.70);
+		float lave = couverture(ivec4(a.y, b.y, c.y, d.y), poids, 4);
+		lac = mix(lac, vec3(1.0, 0.12 + lac.b * 0.46, 0.025), lave);
 		float bord = smoothstep(0.41, 0.51, mouille) * (1.0 - smoothstep(0.55, 0.91, mouille));
 		float clapot = 0.57 + 0.43 * sin(dot(p, vec2(1.75, 1.16)) + temps * 1.5);
 		vec3 ecume = mix(vec3(0.60, 0.89, 0.72), vec3(0.74, 0.93, 1.0), froid);
+		ecume = mix(ecume, vec3(1.0, 0.84, 0.28), lave);
 		vec3 rive = mix(lac, ecume, bord * (0.39 + 0.26 * clapot));
 		terrain = mix(terrain, rive, smoothstep(0.40, 0.62, mouille));
 	}

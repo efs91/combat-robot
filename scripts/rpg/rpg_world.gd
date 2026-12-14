@@ -189,6 +189,14 @@ func _generate(s: int) -> void:
 					lake_t = 0.6
 					block = T_ROCK
 					block_t = 0.4
+				"forges":
+					ground = T_SAND
+					block = T_ROCK
+					block_t = 0.39
+				"citadelle":
+					ground = T_SNOW
+					lake_t = 0.37
+					block_t = 0.43
 				"neige":
 					ground = T_SNOW
 					lake_t = 0.5
@@ -208,7 +216,7 @@ func _generate(s: int) -> void:
 				terr[i] = T_ROCK
 	# les zones de monstres sont des clairieres
 	for z in RpgData.rules().get("zones", []):
-		var gt := {"marais": T_MUD, "desert": T_SAND, "neige": T_SNOW}.get(biome_at(int(z["x"]), int(z["y"])), T_GRASS) as int
+		var gt := {"marais": T_MUD, "desert": T_SAND, "neige": T_SNOW, "forges": T_SAND, "citadelle": T_SNOW}.get(biome_at(int(z["x"]), int(z["y"])), T_GRASS) as int
 		_clear_disc(Vector2i(int(z["x"]), int(z["y"])), mini(int(z["rayon"]), 9) + 1, gt)   # clairiere au centre, foret autour
 	# villes : pavees, entourees d'un mur avec 4 portes, chemins vers les bords et vers chaque zone
 	var hub := Vector2i(-1, -1)
@@ -224,7 +232,10 @@ func _generate(s: int) -> void:
 			var zc := Vector2i(int(z["x"]), int(z["y"]))
 			if biome_at(zc.x, zc.y) == biome_at(c.x, c.y) and Vector2(zc - c).length() < 150.0:
 				_road(c, zc)
-		if hub.x >= 0 and hub != c:
+		if t.has("route"):
+			var dest := RpgData.town(str(t["route"]))
+			_road(c, Vector2i(int(dest["x"]), int(dest["y"])))
+		elif hub.x >= 0 and hub != c:
 			_road(c, hub)
 		if towns.size() == 1:
 			_road(c, Vector2i(c.x, 3))
@@ -249,6 +260,25 @@ func _generate(s: int) -> void:
 					terr[_ti(p)] = T_ROAD if gate else T_WALL
 					if gate:
 						town_of[_ti(p)] = 1
+
+
+	for z in RpgData.rules().get("zones", []):
+		if z.has("donjon"):
+			_dungeon(Vector2i(int(z["x"]), int(z["y"])))
+
+
+## Enceinte publique, sans zone sûre. La route arrive par le sud.
+func _dungeon(center: Vector2i) -> void:
+	for y in range(-10, 21):
+		for x in range(-13, 14):
+			var cell := center + Vector2i(x, y)
+			if not _in(cell):
+				continue
+			var wall := absi(x) == 13 or y == -10 or (y == 20 and absi(x) > 2)
+			# Deux salles reliées par une arche, gardes devant et boss au fond.
+			if y == 7 and absi(x) > 2:
+				wall = true
+			terr[_ti(cell)] = T_WALL if wall else T_ROAD
 
 
 ## Biome d'une case (regions du fichier de regles ; plaine par defaut).

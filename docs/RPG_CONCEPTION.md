@@ -219,7 +219,7 @@ Chaque étape se termine par une version jouable, des tests logiques sans affich
 
 **Phase 8, outils du professeur (faite)** : onglet « Jeu de rôle » de l'écran professeur : multiplicateurs XP / SP / or / butin, commandes libres ou programmes seulement, pause du monde, tout le monde en ville, arrêt des programmes, message à la classe, liste des Gloupons connectés (lieu, vie, tâche, programme) avec lecture du programme de chaque élève. Réglages sauvegardés avec le monde.
 
-**Phase 7, contenu (faite en partie)** : carte 384 × 384 en 4 régions (plaine 1-12, marais 12-25, désert 25-40, neige 40-60), 5 villes (Gloupville, Bourg-Moussu, Sablonnet, Givreport et Carrefour au centre) avec marchands, forgeron, coffre et téléporteur (voyage payant, bloc « voyager jusqu'à »), 35 monstres dont 4 uniques, trophées à revendre, ~30 quêtes. Les coordonnées des blocs gardent le repère de la région 1 (y négatif au sud).
+**Phase 7, contenu** — La carte de 576 × 384 cases compte six régions. La Plaine des Gloupons, le Marais Moussu, le Désert Sablonnet et les Monts Givrés conservent leurs coordonnées. À l’est, les Forges de Cendre (64 à 90, Braisefort) relient Givreport à la Citadelle des Étoiles (90 à 100, Astréa). Les sept villes proposent le voyage par téléporteur. Les Archives scellées et le Cœur de la Citadelle sont des donjons publics accessibles par le sud. Leurs gardes et leurs boss utilisent les mêmes règles que les autres monstres. Le monde compte 48 espèces dont 7 uniques, et 73 quêtes.
 
 **Phases 6 et 9** : commerce (caravanes, métiers), finitions. Chacune se termine par ses scénarios du §42.
 
@@ -245,6 +245,8 @@ Les sprites sont des PNG à fond transparent, en vue de dessus légèrement de f
 | `assets/rpg/monstres/` | `<id du monstre>.png` (`gloubi`, `piquerat`, `champignard`, `bourdonnet`, `loupiot`, `crapouille`, `souchebou`, `roi_gloubi`, `grenouillard`, `moustiquet`, `vasard`, `serpenteau`, `champimoisi`, `loup_brume`, `feu_follet`, `vieille_souche`, `reine_grenouille`, `scorpinou`, `cactouille`, `vautouri`, `serpent_sable`, `momiot`, `golem_sable`, `djinnou`, `scarabouille`, `pharaon_scarabee`, `pingouinet`, `bonhomme_neige`, `loup_givre`, `cristallin`, `yetiot`, `chouette_neige`, `spectre_givre`, `golem_glace`, `roi_yeti`) | 128 × 128 | Le monstre seul, les pieds en bas au centre, tourné vers la droite |
 | `assets/rpg/pnj/` | `<id du PNJ>.png` (`marchand_potions`, `marchand_armes`, `marchand_armures`, `marchand_bijoux`, `forgeron`, `stockage`, `entraineur`, `maitre_quetes`, `teleporteur_1`, `teleporteur_2`, `teleporteur_3`, `teleporteur_4`, `teleporteur_5`, `v2_potions`, `v2_armes`, `v2_armures`, `v2_bijoux`, `v2_forgeron`, `v2_coffre`, `v2_quetes`, `v3_potions`, `v3_armes`, `v3_armures`, `v3_bijoux`, `v3_forgeron`, `v3_coffre`, `v3_quetes`, `v4_potions`, `v4_armes`, `v4_armures`, `v4_bijoux`, `v4_forgeron`, `v4_coffre`, `v4_quetes`, `v5_potions`, `v5_armes`, `v5_armures`, `v5_bijoux`, `v5_forgeron`, `v5_coffre`) | 128 × 128 | Un Gloupon habillé selon son métier |
 | `assets/rpg/familiers/` | `fouineur.png`, `luciole.png` | 64 × 64 | Le petit animal seul, tourné vers la droite |
+| `assets/rpg/animations/bestiaire_30/` | `<id du monstre>.png` | 1920 × 576 | 10 colonnes, 3 lignes dans l’ordre repos, déplacement, action |
+| `assets/rpg/animations/gloupon/<vue>/` | `gloupon.png` et calques d’équipement | 1920 × 576 | Même grille, une planche par vue |
 | `assets/rpg/animations/monstres/` | `<id du monstre>.png` | 384 × 128 | Trois cases horizontales : repos, déplacement, attaque |
 | `assets/rpg/animations/familiers/` | `<id du familier>.png` | 192 × 64 | Trois cases horizontales : repos, déplacement 1, déplacement 2 |
 | `assets/rpg/effets/` | `<id de la compétence>.png` | 512 × 128 | Quatre cases de 128 × 128. Pour les projectiles, les deux premières représentent le vol et les deux dernières l’impact |
@@ -253,6 +255,12 @@ Les sprites sont des PNG à fond transparent, en vue de dessus légèrement de f
 | `assets/rpg/tuiles/` | Arbres, rochers, remparts, fleurs et petits décors | PNG transparents, taille variable | Les arbres, rochers et remparts se superposent aux personnages selon leur profondeur |
 
 La liste complète des identifiants est dans `rpg/regles.json` (sections `monstres`, `pnj`, `objets`).
+
+**Migration progressive des animations**
+
+Pour migrer un monstre, déposer son PNG transparent dans `bestiaire_30/` sous son identifiant actuel et laisser Godot l’importer. Si la planche est absente ou si la grille ne convient pas, le jeu conserve l’ancienne animation puis l’image fixe en secours. Chaque case est carrée, avec un point d’appui stable. Le repos boucle en 1,4 s et le déplacement en 0,8 s. L’action suit la durée du serveur, sans modifier la cadence de combat.
+
+Pour le héros RPG, ajouter `gloupon.png` séparément dans les dossiers `profil/`, `face/` et `dos/` sous `assets/rpg/animations/gloupon/`. Pour chaque vue migrée, placer les calques dans le même dossier avec le nom de l’objet, par exemple `epee_7.png` ou `epee.png` pour la version teintée selon le degré. Les calques manquants conservent leurs poses d’origine. Vérifier leur alignement pendant la transition. Les sprites de l’arène restent indépendants.
 
 Dans les planches d'animation, les pieds sont alignés à environ 90 % de la hauteur de chaque case. Le jeu retourne le profil vers la gauche selon la direction. Le serveur transmet le moment du coup, du sort, du soin et du ramassage. Les PNJ restent en place, avec une respiration au repos et un geste d'accueil quand on leur parle.
 
