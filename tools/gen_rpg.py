@@ -317,6 +317,27 @@ R["zones"] = [
     {"monstre": "roi_gloubi", "x": 150, "y": 160, "rayon": 3, "nombre": 1},
 ]
 
+# nombre a eliminer / a rapporter selon le niveau de la quete (niveau 1 : petit ; ensuite de plus en plus)
+def kill_n(lv):
+    for lim, n in [(1, 10), (4, 20), (8, 30), (14, 40), (20, 50), (28, 70), (36, 100), (45, 120)]:
+        if lv <= lim:
+            return n
+    return 150
+
+
+def item_n(lv):
+    for lim, n in [(1, 6), (4, 10), (8, 15), (14, 20), (20, 25), (28, 35), (36, 50), (45, 60)]:
+        if lv <= lim:
+            return n
+    return 75
+
+
+def more(r, n, base):
+    """Recompense un peu plus grosse quand on en demande plus (racine du rapport)."""
+    k = (n / base) ** 0.5
+    return {key: (int(v * k) if key in ("xp", "sp", "or") else v) for key, v in r.items()}
+
+
 # ---------------------------------------------------------------- quetes (debut)
 R["quetes"] = {
     "q_bienvenue": {"label": "Bienvenue à Gloupville", "type": "principale", "pnj": "maitre_quetes", "niveau": 1,
@@ -329,8 +350,8 @@ R["quetes"] = {
         "apres": "q_bienvenue", "texte": "Écris un programme qui attaque tout seul 5 monstres (sans cliquer).",
         "objectif": {"k": "tuer_programme", "n": 5}, "recompense": {"xp": 300, "sp": 100, "or": 100}},
     "q_piquants": {"label": "Des piquants pour Bob", "type": "secondaire", "pnj": "maitre_quetes", "niveau": 2, "apres": "q_gloubis",
-        "texte": "Rapporte 5 piquants de piquerat.", "objectif": {"k": "objet", "objet": "piquant", "n": 5},
-        "recompense": {"xp": 350, "sp": 80, "or": 120, "objets": [["epee_1", 1]]}},
+        "texte": "Rapporte %d piquants de piquerat." % item_n(2), "objectif": {"k": "objet", "objet": "piquant", "n": item_n(2)},
+        "recompense": more({"xp": 350, "sp": 80, "or": 120, "objets": [["epee_1", 1]]}, item_n(2), 5)},
     "q_potion_auto": {"label": "La potion magique", "type": "programmation", "pnj": "maitre_quetes", "niveau": 3,
         "apres": "q_premier_programme", "texte": "Programme ton Gloupon pour boire une potion tout seul quand sa vie descend sous 40 %.",
         "objectif": {"k": "potion_programme", "n": 1}, "recompense": {"xp": 400, "sp": 120, "or": 150}},
@@ -465,13 +486,13 @@ for n, tid, reg in [(2, "ville_2", "marais"), (3, "ville_3", "desert"), (4, "vil
     for j, m in enumerate(mobs[:6]):
         qid = "q%d_%s" % (n, m[0])
         R["quetes"][qid] = {"label": "Chasse : %s" % m[1].lower(), "type": "secondaire", "pnj": "v%d_quetes" % n, "niveau": m[2],
-            "apres": prev, "texte": "Bats 10 %s." % m[1].lower(), "objectif": {"k": "tuer", "monstre": m[0], "n": 10},
-            "recompense": {"xp": int(12 * m[2] ** 1.5 * 25), "sp": int(12 * m[2] ** 1.5 * 4), "or": 15 * m[2]}}
+            "apres": prev, "texte": "Bats %d %s." % (kill_n(m[2]), m[1].lower()), "objectif": {"k": "tuer", "monstre": m[0], "n": kill_n(m[2])},
+            "recompense": more({"xp": int(12 * m[2] ** 1.5 * 25), "sp": int(12 * m[2] ** 1.5 * 4), "or": 15 * m[2]}, kill_n(m[2]), 10)}
         if j % 2 == 1:
             tq = "q%d_%s_trophee" % (n, m[0])
             R["quetes"][tq] = {"label": "Collection : %s" % m[9].lower(), "type": "secondaire", "pnj": "v%d_quetes" % n, "niveau": m[2],
-                "apres": qid, "texte": "Rapporte 8 × %s." % m[9].lower(), "objectif": {"k": "objet", "objet": m[0] + "_trophee", "n": 8},
-                "recompense": {"xp": int(12 * m[2] ** 1.5 * 20), "or": 25 * m[2], "objets": [["elixir_arme_%d" % min(10, m[2] // 10 + 1), 2]]}}
+                "apres": qid, "texte": "Rapporte %d × %s." % (item_n(m[2]), m[9].lower()), "objectif": {"k": "objet", "objet": m[0] + "_trophee", "n": item_n(m[2])},
+                "recompense": more({"xp": int(12 * m[2] ** 1.5 * 20), "or": 25 * m[2], "objets": [["elixir_arme_%d" % min(10, m[2] // 10 + 1), 2]]}, item_n(m[2]), 8)}
         prev = qid
     u = UNIQUES[reg]
     R["quetes"]["q%d_unique" % n] = {"label": "Le défi : %s" % u[1], "type": "principale", "pnj": "v%d_quetes" % n, "niveau": u[2] - 2,
@@ -485,12 +506,12 @@ for j, (mid, objet) in enumerate([("champignard", "chapeau_champi"), ("bourdonne
     lv = m["niveau"]
     qid = "q1_" + mid
     R["quetes"][qid] = {"label": "Chasse : %s" % m["label"].lower(), "type": "secondaire", "pnj": "maitre_quetes", "niveau": max(1, lv - 1),
-        "apres": prev, "texte": "Bats 10 %s." % m["label"].lower(), "objectif": {"k": "tuer", "monstre": mid, "n": 10},
-        "recompense": {"xp": int(12 * lv ** 1.5 * 25), "sp": int(12 * lv ** 1.5 * 4), "or": 15 * lv}}
+        "apres": prev, "texte": "Bats %d %s." % (kill_n(lv), m["label"].lower()), "objectif": {"k": "tuer", "monstre": mid, "n": kill_n(lv)},
+        "recompense": more({"xp": int(12 * lv ** 1.5 * 25), "sp": int(12 * lv ** 1.5 * 4), "or": 15 * lv}, kill_n(lv), 10)}
     tq = qid + "_collection"
     R["quetes"][tq] = {"label": "Collection : %s" % OBJ[objet]["label"].lower(), "type": "secondaire", "pnj": "maitre_quetes", "niveau": lv,
-        "apres": qid, "texte": "Rapporte 6 × %s." % OBJ[objet]["label"].lower(), "objectif": {"k": "objet", "objet": objet, "n": 6},
-        "recompense": {"xp": int(12 * lv ** 1.5 * 20), "or": 25 * lv, "objets": [["elixir_arme_1", 2]]}}
+        "apres": qid, "texte": "Rapporte %d × %s." % (item_n(lv), OBJ[objet]["label"].lower()), "objectif": {"k": "objet", "objet": objet, "n": item_n(lv)},
+        "recompense": more({"xp": int(12 * lv ** 1.5 * 20), "or": 25 * lv, "objets": [["elixir_arme_1", 2]]}, item_n(lv), 6)}
     prev = qid
 R["quetes"]["q1_unique"] = {"label": "Le défi : Roi Gloubi", "type": "principale", "pnj": "maitre_quetes", "niveau": 10,
     "apres": prev, "texte": "Bats le Roi Gloubi avec ton groupe !", "objectif": {"k": "tuer", "monstre": "roi_gloubi", "n": 1},

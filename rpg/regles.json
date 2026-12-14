@@ -8456,16 +8456,16 @@
    "pnj": "maitre_quetes",
    "niveau": 2,
    "apres": "q_gloubis",
-   "texte": "Rapporte 5 piquants de piquerat.",
+   "texte": "Rapporte 10 piquants de piquerat.",
    "objectif": {
     "k": "objet",
     "objet": "piquant",
-    "n": 5
+    "n": 10
    },
    "recompense": {
-    "xp": 350,
-    "sp": 80,
-    "or": 120,
+    "xp": 494,
+    "sp": 113,
+    "or": 169,
     "objets": [
      [
       "epee_1",
@@ -8574,16 +8574,16 @@
    "pnj": "v2_quetes",
    "niveau": 12,
    "apres": "q2_arrivee",
-   "texte": "Bats 10 grenouillard.",
+   "texte": "Bats 40 grenouillard.",
    "objectif": {
     "k": "tuer",
     "monstre": "grenouillard",
-    "n": 10
+    "n": 40
    },
    "recompense": {
-    "xp": 12470,
-    "sp": 1995,
-    "or": 180
+    "xp": 24940,
+    "sp": 3990,
+    "or": 360
    }
   },
   "q2_moustiquet": {
@@ -8592,16 +8592,16 @@
    "pnj": "v2_quetes",
    "niveau": 13,
    "apres": "q2_grenouillard",
-   "texte": "Bats 10 moustiquet.",
+   "texte": "Bats 40 moustiquet.",
    "objectif": {
     "k": "tuer",
     "monstre": "moustiquet",
-    "n": 10
+    "n": 40
    },
    "recompense": {
-    "xp": 14061,
-    "sp": 2249,
-    "or": 195
+    "xp": 28122,
+    "sp": 4498,
+    "or": 390
    }
   },
   "q2_moustiquet_trophee": {
@@ -8610,15 +8610,15 @@
    "pnj": "v2_quetes",
    "niveau": 13,
    "apres": "q2_moustiquet",
-   "texte": "Rapporte 8 × dard de moustiquet.",
+   "texte": "Rapporte 20 × dard de moustiquet.",
    "objectif": {
     "k": "objet",
     "objet": "moustiquet_trophee",
-    "n": 8
+    "n": 20
    },
    "recompense": {
-    "xp": 11249,
-    "or": 325,
+    "xp": 17786,
+    "or": 513,
     "objets": [
      [
       "elixir_arme_2",
@@ -8633,16 +8633,16 @@
    "pnj": "v2_quetes",
    "niveau": 15,
    "apres": "q2_moustiquet",
-   "texte": "Bats 10 vasard.",
+   "texte": "Bats 50 vasard.",
    "objectif": {
     "k": "tuer",
     "monstre": "vasard",
-    "n": 10
+    "n": 50
    },
    "recompense": {
-    "xp": 17428,
-    "sp": 2788,
-    "or": 225
+    "xp": 38970,
+    "sp": 6234,
+    "or": 503
    }
   },
   "q2_serpenteau": {
@@ -8651,16 +8651,16 @@
    "pnj": "v2_quetes",
    "niveau": 17,
    "apres": "q2_vasard",
-   "texte": "Bats 10 serpenteau.",
+   "texte": "Bats 50 serpenteau.",
    "objectif": {
     "k": "tuer",
     "monstre": "serpenteau",
-    "n": 10
+    "n": 50
    },
    "recompense": {
-    "xp": 21027,
-    "sp": 3364,
-    "or": 255
+    "xp": 47017,
+    "sp": 7522,
+    "or": 570
    }
   },
   "q2_serpenteau_trophee": {
@@ -8669,15 +8669,15 @@
    "pnj": "v2_quetes",
    "niveau": 17,
    "apres": "q2_serpenteau",
-   "texte": "Rapporte 8 × écaille verte.",
+   "texte": "Rapporte 25 × écaille verte.",
    "objectif": {
     "k": "objet",
     "objet": "serpenteau_trophee",
-    "n": 8
+    "n": 25
    },
    "recompense": {
-    "xp": 16822,
-    "or": 425,
+    "xp": 29737,
+    "or": 751,
     "objets": [
      [
       "elixir_arme_2",
@@ -8692,16 +8692,16 @@
    "pnj": "v2_quetes",
    "niveau": 19,
    "apres": "q2_serpenteau",
-   "texte": "Bats 10 champimoisi.",
+   "texte": "Bats 50 champimoisi.",
    "objectif": {
     "k": "tuer",
     "monstre": "champimoisi",
-    "n": 10
+    "n": 50
    },
    "recompense": {
-    "xp": 24845,
-    "sp": 3975,
-    "or": 285
+    "xp": 55555,
+    "sp": 8888,
+    "or": 637
    }
   },
   "q2_loup_brume": {
@@ -8710,16 +8710,16 @@
    "pnj": "v2_quetes",
    "niveau": 21,
    "apres": "q2_champimoisi",
-   "texte": "Bats 10 loup des brumes.",
+   "texte": "Bats 70 loup des brumes.",
    "objectif": {
     "k": "tuer",
     "monstre": "loup_brume",
-    "n": 10
+    "n": 70
    },
    "recompense": {
-    "xp": 28870,
-    "sp": 4619,
-    "or": 315
+    "xp": 76382,
+    "sp": 12220,
+    "or": 833
    }
   },
   "q2_loup_brume_trophee": {
@@ -8728,15 +8728,15 @@
    "pnj": "v2_quetes",
    "niveau": 21,
    "apres": "q2_loup_brume",
-   "texte": "Rapporte 8 × fourrure brumeuse.",
+   "texte": "Rapporte 35 × fourrure brumeuse.",
    "objectif": {
     "k": "objet",
     "objet": "loup_brume_trophee",
-    "n": 8
+    "n": 35
    },
    "recompense": {
-    "xp": 23096,
-    "or": 525,
+    "xp": 48308,
+    "or": 1098,
     "objets": [
      [
       "elixir_arme_3",
@@ -8784,16 +8784,16 @@
    "pnj": "v3_quetes",
    "niveau": 26,
    "apres": "q3_arrivee",
-   "texte": "Bats 10 scorpinou.",
+   "texte": "Bats 70 scorpinou.",
    "objectif": {
     "k": "tuer",
     "monstre": "scorpinou",
-    "n": 10
+    "n": 70
    },
    "recompense": {
-    "xp": 39772,
-    "sp": 6363,
-    "or": 390
+    "xp": 105226,
+    "sp": 16834,
+    "or": 1031
    }
   },
   "q3_cactouille": {
@@ -8802,16 +8802,16 @@
    "pnj": "v3_quetes",
    "niveau": 28,
    "apres": "q3_scorpinou",
-   "texte": "Bats 10 cactouille.",
+   "texte": "Bats 70 cactouille.",
    "objectif": {
     "k": "tuer",
     "monstre": "cactouille",
-    "n": 10
+    "n": 70
    },
    "recompense": {
-    "xp": 44448,
-    "sp": 7111,
-    "or": 420
+    "xp": 117598,
+    "sp": 18813,
+    "or": 1111
    }
   },
   "q3_cactouille_trophee": {
@@ -8820,15 +8820,15 @@
    "pnj": "v3_quetes",
    "niveau": 28,
    "apres": "q3_cactouille",
-   "texte": "Rapporte 8 × épine de cactus.",
+   "texte": "Rapporte 35 × épine de cactus.",
    "objectif": {
     "k": "objet",
     "objet": "cactouille_trophee",
-    "n": 8
+    "n": 35
    },
    "recompense": {
-    "xp": 35558,
-    "or": 700,
+    "xp": 74374,
+    "or": 1464,
     "objets": [
      [
       "elixir_arme_3",
@@ -8843,16 +8843,16 @@
    "pnj": "v3_quetes",
    "niveau": 30,
    "apres": "q3_cactouille",
-   "texte": "Bats 10 vautouri.",
+   "texte": "Bats 100 vautouri.",
    "objectif": {
     "k": "tuer",
     "monstre": "vautouri",
-    "n": 10
+    "n": 100
    },
    "recompense": {
-    "xp": 49295,
-    "sp": 7887,
-    "or": 450
+    "xp": 155884,
+    "sp": 24940,
+    "or": 1423
    }
   },
   "q3_serpent_sable": {
@@ -8861,16 +8861,16 @@
    "pnj": "v3_quetes",
    "niveau": 32,
    "apres": "q3_vautouri",
-   "texte": "Bats 10 serpent des sables.",
+   "texte": "Bats 100 serpent des sables.",
    "objectif": {
     "k": "tuer",
     "monstre": "serpent_sable",
-    "n": 10
+    "n": 100
    },
    "recompense": {
-    "xp": 54305,
-    "sp": 8688,
-    "or": 480
+    "xp": 171727,
+    "sp": 27473,
+    "or": 1517
    }
   },
   "q3_serpent_sable_trophee": {
@@ -8879,15 +8879,15 @@
    "pnj": "v3_quetes",
    "niveau": 32,
    "apres": "q3_serpent_sable",
-   "texte": "Rapporte 8 × écaille dorée.",
+   "texte": "Rapporte 50 × écaille dorée.",
    "objectif": {
     "k": "objet",
     "objet": "serpent_sable_trophee",
-    "n": 8
+    "n": 50
    },
    "recompense": {
-    "xp": 43444,
-    "or": 800,
+    "xp": 108610,
+    "or": 2000,
     "objets": [
      [
       "elixir_arme_4",
@@ -8902,16 +8902,16 @@
    "pnj": "v3_quetes",
    "niveau": 34,
    "apres": "q3_serpent_sable",
-   "texte": "Bats 10 momiot.",
+   "texte": "Bats 100 momiot.",
    "objectif": {
     "k": "tuer",
     "monstre": "momiot",
-    "n": 10
+    "n": 100
    },
    "recompense": {
-    "xp": 59475,
-    "sp": 9516,
-    "or": 510
+    "xp": 188076,
+    "sp": 30092,
+    "or": 1612
    }
   },
   "q3_golem_sable": {
@@ -8920,16 +8920,16 @@
    "pnj": "v3_quetes",
    "niveau": 36,
    "apres": "q3_momiot",
-   "texte": "Bats 10 golem de sable.",
+   "texte": "Bats 100 golem de sable.",
    "objectif": {
     "k": "tuer",
     "monstre": "golem_sable",
-    "n": 10
+    "n": 100
    },
    "recompense": {
-    "xp": 64800,
-    "sp": 10368,
-    "or": 540
+    "xp": 204915,
+    "sp": 32786,
+    "or": 1707
    }
   },
   "q3_golem_sable_trophee": {
@@ -8938,15 +8938,15 @@
    "pnj": "v3_quetes",
    "niveau": 36,
    "apres": "q3_golem_sable",
-   "texte": "Rapporte 8 × cœur de sable.",
+   "texte": "Rapporte 50 × cœur de sable.",
    "objectif": {
     "k": "objet",
     "objet": "golem_sable_trophee",
-    "n": 8
+    "n": 50
    },
    "recompense": {
-    "xp": 51840,
-    "or": 900,
+    "xp": 129600,
+    "or": 2250,
     "objets": [
      [
       "elixir_arme_4",
@@ -8994,16 +8994,16 @@
    "pnj": "v4_quetes",
    "niveau": 41,
    "apres": "q4_arrivee",
-   "texte": "Bats 10 pingouinet.",
+   "texte": "Bats 120 pingouinet.",
    "objectif": {
     "k": "tuer",
     "monstre": "pingouinet",
-    "n": 10
+    "n": 120
    },
    "recompense": {
-    "xp": 78758,
-    "sp": 12601,
-    "or": 615
+    "xp": 272825,
+    "sp": 43651,
+    "or": 2130
    }
   },
   "q4_bonhomme_neige": {
@@ -9012,16 +9012,16 @@
    "pnj": "v4_quetes",
    "niveau": 43,
    "apres": "q4_pingouinet",
-   "texte": "Bats 10 bonhomme de neige.",
+   "texte": "Bats 120 bonhomme de neige.",
    "objectif": {
     "k": "tuer",
     "monstre": "bonhomme_neige",
-    "n": 10
+    "n": 120
    },
    "recompense": {
-    "xp": 84590,
-    "sp": 13534,
-    "or": 645
+    "xp": 293028,
+    "sp": 46883,
+    "or": 2234
    }
   },
   "q4_bonhomme_neige_trophee": {
@@ -9030,15 +9030,15 @@
    "pnj": "v4_quetes",
    "niveau": 43,
    "apres": "q4_bonhomme_neige",
-   "texte": "Rapporte 8 × carotte gelée.",
+   "texte": "Rapporte 60 × carotte gelée.",
    "objectif": {
     "k": "objet",
     "objet": "bonhomme_neige_trophee",
-    "n": 8
+    "n": 60
    },
    "recompense": {
-    "xp": 67672,
-    "or": 1075,
+    "xp": 185327,
+    "or": 2944,
     "objets": [
      [
       "elixir_arme_5",
@@ -9053,16 +9053,16 @@
    "pnj": "v4_quetes",
    "niveau": 45,
    "apres": "q4_bonhomme_neige",
-   "texte": "Bats 10 loup de givre.",
+   "texte": "Bats 120 loup de givre.",
    "objectif": {
     "k": "tuer",
     "monstre": "loup_givre",
-    "n": 10
+    "n": 120
    },
    "recompense": {
-    "xp": 90560,
-    "sp": 14489,
-    "or": 675
+    "xp": 313709,
+    "sp": 50191,
+    "or": 2338
    }
   },
   "q4_cristallin": {
@@ -9071,16 +9071,16 @@
    "pnj": "v4_quetes",
    "niveau": 48,
    "apres": "q4_loup_givre",
-   "texte": "Bats 10 cristallin.",
+   "texte": "Bats 150 cristallin.",
    "objectif": {
     "k": "tuer",
     "monstre": "cristallin",
-    "n": 10
+    "n": 150
    },
    "recompense": {
-    "xp": 99766,
-    "sp": 15962,
-    "or": 720
+    "xp": 386392,
+    "sp": 61820,
+    "or": 2788
    }
   },
   "q4_cristallin_trophee": {
@@ -9089,15 +9089,15 @@
    "pnj": "v4_quetes",
    "niveau": 48,
    "apres": "q4_cristallin",
-   "texte": "Rapporte 8 × éclat de cristal.",
+   "texte": "Rapporte 75 × éclat de cristal.",
    "objectif": {
     "k": "objet",
     "objet": "cristallin_trophee",
-    "n": 8
+    "n": 75
    },
    "recompense": {
-    "xp": 79812,
-    "or": 1200,
+    "xp": 244373,
+    "or": 3674,
     "objets": [
      [
       "elixir_arme_5",
@@ -9112,16 +9112,16 @@
    "pnj": "v4_quetes",
    "niveau": 51,
    "apres": "q4_cristallin",
-   "texte": "Bats 10 yétiot.",
+   "texte": "Bats 150 yétiot.",
    "objectif": {
     "k": "tuer",
     "monstre": "yetiot",
-    "n": 10
+    "n": 150
    },
    "recompense": {
-    "xp": 109263,
-    "sp": 17482,
-    "or": 765
+    "xp": 423173,
+    "sp": 67707,
+    "or": 2962
    }
   },
   "q4_chouette_neige": {
@@ -9130,16 +9130,16 @@
    "pnj": "v4_quetes",
    "niveau": 54,
    "apres": "q4_yetiot",
-   "texte": "Bats 10 chouette des neiges.",
+   "texte": "Bats 150 chouette des neiges.",
    "objectif": {
     "k": "tuer",
     "monstre": "chouette_neige",
-    "n": 10
+    "n": 150
    },
    "recompense": {
-    "xp": 119045,
-    "sp": 19047,
-    "or": 810
+    "xp": 461059,
+    "sp": 73768,
+    "or": 3137
    }
   },
   "q4_chouette_neige_trophee": {
@@ -9148,15 +9148,15 @@
    "pnj": "v4_quetes",
    "niveau": 54,
    "apres": "q4_chouette_neige",
-   "texte": "Rapporte 8 × plume givrée.",
+   "texte": "Rapporte 75 × plume givrée.",
    "objectif": {
     "k": "objet",
     "objet": "chouette_neige_trophee",
-    "n": 8
+    "n": 75
    },
    "recompense": {
-    "xp": 95236,
-    "or": 1350,
+    "xp": 291599,
+    "or": 4133,
     "objets": [
      [
       "elixir_arme_6",
@@ -9189,16 +9189,16 @@
    "pnj": "maitre_quetes",
    "niveau": 2,
    "apres": "q_piquants",
-   "texte": "Bats 10 champignard.",
+   "texte": "Bats 20 champignard.",
    "objectif": {
     "k": "tuer",
     "monstre": "champignard",
-    "n": 10
+    "n": 20
    },
    "recompense": {
-    "xp": 1558,
-    "sp": 249,
-    "or": 45
+    "xp": 2203,
+    "sp": 352,
+    "or": 63
    }
   },
   "q1_champignard_collection": {
@@ -9207,15 +9207,15 @@
    "pnj": "maitre_quetes",
    "niveau": 3,
    "apres": "q1_champignard",
-   "texte": "Rapporte 6 × chapeau de champi.",
+   "texte": "Rapporte 10 × chapeau de champi.",
    "objectif": {
     "k": "objet",
     "objet": "chapeau_champi",
-    "n": 6
+    "n": 10
    },
    "recompense": {
-    "xp": 1247,
-    "or": 75,
+    "xp": 1609,
+    "or": 96,
     "objets": [
      [
       "elixir_arme_1",
@@ -9230,16 +9230,16 @@
    "pnj": "maitre_quetes",
    "niveau": 3,
    "apres": "q1_champignard",
-   "texte": "Bats 10 bourdonnet.",
+   "texte": "Bats 20 bourdonnet.",
    "objectif": {
     "k": "tuer",
     "monstre": "bourdonnet",
-    "n": 10
+    "n": 20
    },
    "recompense": {
-    "xp": 2400,
-    "sp": 384,
-    "or": 60
+    "xp": 3394,
+    "sp": 543,
+    "or": 84
    }
   },
   "q1_bourdonnet_collection": {
@@ -9248,15 +9248,15 @@
    "pnj": "maitre_quetes",
    "niveau": 4,
    "apres": "q1_bourdonnet",
-   "texte": "Rapporte 6 × aile de bourdon.",
+   "texte": "Rapporte 10 × aile de bourdon.",
    "objectif": {
     "k": "objet",
     "objet": "aile_bourdon",
-    "n": 6
+    "n": 10
    },
    "recompense": {
-    "xp": 1920,
-    "or": 100,
+    "xp": 2478,
+    "or": 129,
     "objets": [
      [
       "elixir_arme_1",
@@ -9271,16 +9271,16 @@
    "pnj": "maitre_quetes",
    "niveau": 5,
    "apres": "q1_bourdonnet",
-   "texte": "Bats 10 loupiot.",
+   "texte": "Bats 30 loupiot.",
    "objectif": {
     "k": "tuer",
     "monstre": "loupiot",
-    "n": 10
+    "n": 30
    },
    "recompense": {
-    "xp": 4409,
-    "sp": 705,
-    "or": 90
+    "xp": 7636,
+    "sp": 1221,
+    "or": 155
    }
   },
   "q1_loupiot_collection": {
@@ -9289,15 +9289,15 @@
    "pnj": "maitre_quetes",
    "niveau": 6,
    "apres": "q1_loupiot",
-   "texte": "Rapporte 6 × croc de loupiot.",
+   "texte": "Rapporte 15 × croc de loupiot.",
    "objectif": {
     "k": "objet",
     "objet": "croc_loupiot",
-    "n": 6
+    "n": 15
    },
    "recompense": {
-    "xp": 3527,
-    "or": 150,
+    "xp": 5576,
+    "or": 237,
     "objets": [
      [
       "elixir_arme_1",
@@ -9312,16 +9312,16 @@
    "pnj": "maitre_quetes",
    "niveau": 7,
    "apres": "q1_loupiot",
-   "texte": "Bats 10 crapouille.",
+   "texte": "Bats 30 crapouille.",
    "objectif": {
     "k": "tuer",
     "monstre": "crapouille",
-    "n": 10
+    "n": 30
    },
    "recompense": {
-    "xp": 6788,
-    "sp": 1086,
-    "or": 120
+    "xp": 11757,
+    "sp": 1881,
+    "or": 207
    }
   },
   "q1_crapouille_collection": {
@@ -9330,15 +9330,15 @@
    "pnj": "maitre_quetes",
    "niveau": 8,
    "apres": "q1_crapouille",
-   "texte": "Rapporte 6 × bave de crapouille.",
+   "texte": "Rapporte 15 × bave de crapouille.",
    "objectif": {
     "k": "objet",
     "objet": "bave_crapouille",
-    "n": 6
+    "n": 15
    },
    "recompense": {
-    "xp": 5430,
-    "or": 200,
+    "xp": 8585,
+    "or": 316,
     "objets": [
      [
       "elixir_arme_1",
@@ -9353,16 +9353,16 @@
    "pnj": "maitre_quetes",
    "niveau": 9,
    "apres": "q1_crapouille",
-   "texte": "Bats 10 souchebou.",
+   "texte": "Bats 40 souchebou.",
    "objectif": {
     "k": "tuer",
     "monstre": "souchebou",
-    "n": 10
+    "n": 40
    },
    "recompense": {
-    "xp": 9486,
-    "sp": 1517,
-    "or": 150
+    "xp": 18972,
+    "sp": 3034,
+    "or": 300
    }
   },
   "q1_souchebou_collection": {
@@ -9371,15 +9371,15 @@
    "pnj": "maitre_quetes",
    "niveau": 10,
    "apres": "q1_souchebou",
-   "texte": "Rapporte 6 × écorce vivante.",
+   "texte": "Rapporte 20 × écorce vivante.",
    "objectif": {
     "k": "objet",
     "objet": "ecorce",
-    "n": 6
+    "n": 20
    },
    "recompense": {
-    "xp": 7589,
-    "or": 250,
+    "xp": 13855,
+    "or": 456,
     "objets": [
      [
       "elixir_arme_1",
