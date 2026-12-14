@@ -2401,7 +2401,7 @@ static func skill_mana(c: Dictionary, sid: String) -> float:
 
 
 ## Apprendre une competence, ou monter son rang si elle est deja connue. "" si possible.
-func can_learn(c: Dictionary, sid: String) -> String:
+static func can_learn(c: Dictionary, sid: String) -> String:
 	var d := RpgData.skill(sid)
 	if d.is_empty():
 		return "Je ne connais pas cette compétence."

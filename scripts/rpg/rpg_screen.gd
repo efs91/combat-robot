@@ -64,6 +64,7 @@ var win_quests: PanelContainer
 var win_npc: PanelContainer
 var win_prog: Control
 var win_skills: PanelContainer
+var skills_btn: Button             # bouton "Competences (K)" : marque si une competence peut monter
 var win_trade: PanelContainer       # echange avec un autre joueur
 var trade_box: VBoxContainer
 var _trade_sig := ""
@@ -670,6 +671,8 @@ func _build_game() -> void:
 		bgrid.add_child(btn)
 		if str(b[0]).begins_with("Programme"):
 			prog_btn = btn
+		if str(b[0]).begins_with("Compétences"):
+			skills_btn = btn
 	# quetes en cours (suivi permanent)
 	var tp := UiTheme.panel(Color(UiTheme.PANEL, 0.8), 6)
 	tr.add_child(tp)
@@ -1454,6 +1457,10 @@ func _update_windows() -> void:
 	if sig == _inv_sig:
 		return
 	_inv_sig = sig
+	if skills_btn != null:
+		var ups := _ups_in(false, "") + _ups_in(true, "")
+		skills_btn.text = "Compétences (K)" + ("  ▲%d" % ups if ups > 0 else "")
+		skills_btn.add_theme_color_override("font_color", Color("69f0ae") if ups > 0 else UiTheme.TEXT)
 	if win_char.visible:
 		_fill_char()
 	if win_quests.visible:
@@ -1478,7 +1485,7 @@ func _fill_skills() -> void:
 	skills_box.add_child(tabs_h)
 	for cat in [["armes", "Armes"], ["magie", "Magie"]]:
 		var cc: String = cat[0]
-		var tb := UiTheme.button(cat[1], func() -> void:
+		var tb := UiTheme.button(str(cat[1]) + ("  ▲" if _ups_in(cc == "magie", "") > 0 else ""), func() -> void:
 			_sk_cat = cc
 			_sk_tree = ""
 			_inv_sig = "", UiTheme.ACCENT if _sk_cat == cc else UiTheme.PANEL_LIGHT)
@@ -1496,7 +1503,7 @@ func _fill_skills() -> void:
 	for a in trees:
 		var aa: String = a
 		var col := Color(str(arbres[a]["couleur"]))
-		var sb := UiTheme.button("%s  %d" % [arbres[a]["label"], int(mast.get(a, 0))], func() -> void:
+		var sb := UiTheme.button("%s  %d%s" % [arbres[a]["label"], int(mast.get(a, 0)), "  ▲" if _ups_in(false, aa) > 0 else ""], func() -> void:
 			_sk_tree = aa
 			_inv_sig = "", col.darkened(0.25) if _sk_tree == aa else col.darkened(0.7))
 		sb.add_theme_font_size_override("font_size", 13)
@@ -1548,6 +1555,15 @@ func _fill_skills() -> void:
 		var rmax := int(d.get("rangs", 1))
 		var open := n >= RpgWorld.rank_mastery(d, rank + 1) and rank < rmax
 		var ib := _skill_icon(sid, 60, has or open, has)
+		if RpgWorld.can_learn(_me, sid) == "":
+			# ameliorable maintenant (maitrise et SP suffisants) : cadre et fleche verts
+			ib.add_theme_stylebox_override("normal", UiTheme.box(Color(0.15, 0.45, 0.2, 0.55), 6, 3, Color("69f0ae")))
+			var upl := UiTheme.label("▲", 16, Color("69f0ae"))
+			upl.position = Vector2(4, 0)
+			upl.add_theme_color_override("font_outline_color", Color.BLACK)
+			upl.add_theme_constant_override("outline_size", 4)
+			upl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ib.add_child(upl)
 		var info := "%s%s\n%s\n%s" % [d["label"], ("  (rang %d / %d)" % [rank, rmax]) if has else "", d.get("desc", ""),
 			("Toujours active" if str(d["type"]) == "passif" else
 			"Mana %d · recharge %s s" % [int(RpgWorld.skill_mana(_me, sid) if has else float(d["mana"])), str(d["recharge"])])]
@@ -1584,6 +1600,19 @@ func _fill_skills() -> void:
 	f1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(f1)
 	foot.add_child(UiTheme.label("Total des maîtrises : %d / %d" % [total, int(RpgData.num("progression", "maitrise_totale", 300))], 15, UiTheme.WARN))
+
+
+## Nombre de competences ameliorables maintenant : dans une maitrise (tree), ou dans la famille Armes / Magie.
+func _ups_in(magic: bool, tree: String) -> int:
+	var arbres := RpgData.section("arbres")
+	var n := 0
+	for sid in RpgData.section("competences"):
+		var a := str(RpgData.skill(sid)["arbre"])
+		if (tree != "" and a != tree) or (tree == "" and bool(arbres.get(a, {}).get("magie", false)) != magic):
+			continue
+		if RpgWorld.can_learn(_me, sid) == "":
+			n += 1
+	return n
 
 
 ## Icone de competence (ou de maitrise si id commence par "arbre:") : image assets/rpg/competences/<id>.png
