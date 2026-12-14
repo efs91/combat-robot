@@ -240,6 +240,7 @@ const DEFS := {
 	"g_attack_id": {"cat": "g_combat", "text": "attaquer le n° {id}", "p": {"id": "1"}},
 	"g_revive": {"cat": "g_combat", "text": "revenir en ville après un K.O.", "p": {}},
 	"g_use": {"cat": "g_sac", "text": "utiliser {ob}", "p": {"ob": "potion_vie_1"}},
+	"g_throw": {"cat": "g_sac", "text": "jeter {ob} par terre", "p": {"ob": "potion_vie_1"}},
 	"g_break_loot": {"cat": "g_sac", "text": "casser tout le butin de monstres de mon sac", "p": {}},
 	"g_skill": {"cat": "g_comp", "text": "utiliser la compétence {sk}", "p": {"sk": "coup_puissant"}},
 	"g_follow": {"cat": "g_groupe", "text": "suivre ma cible", "p": {}},
@@ -425,7 +426,7 @@ static func _make_choices() -> Dictionary:
 	var seen := {}
 	for id in RpgData.section("objets"):
 		var t := str(RpgData.item(id).get("type", ""))
-		if t in ["potion", "parchemin", "butin"]:
+		if t in ["potion", "parchemin", "butin", "element", "poudre", "tablette"]:
 			ob.append([id, RpgData.label(id)])
 			seen[id] = true
 	for n in RpgData.section("pnj"):
@@ -625,7 +626,7 @@ const PALETTE := {
 	"g_moi": [["g_button_add", {}], ["g_button_del", {}], ["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
 		["g_level", {}], ["g_xp_pct", {}], ["g_sp", {}], ["g_points", {}], ["g_gold", {}], ["g_x", {}], ["g_y", {}],
 		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}]],
-	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_break_loot", {}], ["g_repair", {}],
+	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_break_loot", {}], ["g_throw", {}], ["g_repair", {}],
 		["g_count", {"ob": "potion_vie_1"}], ["g_free", {}], ["g_drops", {}], ["g_worn", {}]],
 	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
 	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],

@@ -73,6 +73,8 @@ var skills_box: VBoxContainer
 var _sel_target := 0               # dernier monstre clique (cible des competences)
 var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
 var sell_confirm: ConfirmationDialog
+var throw_confirm: ConfirmationDialog
+var _throw_idx := -1
 var _sell_idx := -1
 var win_alc: PanelContainer         # fenetre d'alchimie (comme dans Silkroad)
 var alc_box: VBoxContainer
@@ -93,6 +95,7 @@ var _sk_tree := ""                  # maitrise affichee
 var _drag_off := Vector2.ZERO
 var _menu_pc := 0
 var inv_grid: GridContainer
+var poche_grid: GridContainer       # sacoche d'alchimie : elements et poudre (cases reservees)
 var eq_grid: GridContainer
 var stats_box: VBoxContainer
 var quests_box: VBoxContainer
@@ -539,6 +542,10 @@ func _build_game() -> void:
 	game_root.add_child(view)
 	view.clicked_ground.connect(func(p: Vector2) -> void: _order({"k": "move", "x": p.x, "y": p.y}))
 	view.clicked_ent.connect(_on_click_ent)
+	# objet du sac lache sur le monde (pas sur une fenetre) : on le jette par terre
+	view.set_drag_forwarding(Callable(),
+		func(_p: Vector2, data: Variant) -> bool: return not watch and data is Dictionary and data.has("inv"),
+		func(_p: Vector2, data: Variant) -> void: _ask_throw(int(data["inv"])))
 	# --- haut gauche : portrait et barres
 	var top := UiTheme.panel(Color(UiTheme.PANEL, 0.92), 8)
 	top.position = Vector2(8, 8)
@@ -726,6 +733,15 @@ func _build_game() -> void:
 			_play("victory", -10.0)
 		_sell_idx = -1)
 	add_child(sell_confirm)
+	throw_confirm = ConfirmationDialog.new()
+	throw_confirm.title = "Jeter par terre"
+	throw_confirm.ok_button_text = "Oui, jeter"
+	throw_confirm.cancel_button_text = "Non"
+	throw_confirm.confirmed.connect(func() -> void:
+		if _throw_idx >= 0 and _send({"k": "throw", "i": _throw_idx}) == "":
+			_play("ui_snap", -8.0)
+		_throw_idx = -1)
+	add_child(throw_confirm)
 	break_confirm = ConfirmationDialog.new()
 	break_confirm.title = "Casser"
 	break_confirm.ok_button_text = "Oui, casser"
@@ -888,6 +904,10 @@ func _build_windows() -> void:
 	inv_grid = GridContainer.new()
 	inv_grid.columns = 6
 	right.add_child(inv_grid)
+	right.add_child(UiTheme.label("Sacoche d'alchimie (éléments et poudre de chance)", 14, UiTheme.TEXT_DIM))
+	poche_grid = GridContainer.new()
+	poche_grid.columns = 6
+	right.add_child(poche_grid)
 	# --- echange avec un joueur
 	var wt := _window("Échange", 470)
 	win_trade = wt[0]
@@ -1759,7 +1779,7 @@ func _fill_char() -> void:
 	stats_box.add_child(UiTheme.label("Protection : %d physique, %d magique" % [int(st.get("def_phys", 0)), int(st.get("def_mag", 0))], 13, UiTheme.TEXT_DIM))
 	stats_box.add_child(UiTheme.label("Absorption (bijoux) : %.1f %% physique, %.1f %% magique" % [float(st.get("abs_phys", 0)), float(st.get("abs_mag", 0))], 13, UiTheme.TEXT_DIM))
 	stats_box.add_child(UiTheme.label("Portée : %d · coup toutes les %s s" % [int(st.get("portee", 0)), str(st.get("cadence", 0))], 13, UiTheme.TEXT_DIM))
-	for c in inv_grid.get_children():
+	for c in inv_grid.get_children() + poche_grid.get_children():
 		c.queue_free()
 	var inv: Array = m_inv()
 	var shop := win_npc.visible and RpgData.npc(_npc).has("vend")
@@ -1781,7 +1801,7 @@ func _fill_char() -> void:
 		var idx := i
 		if it != null:
 			b.tooltip_text += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
-			b.tooltip_text += "\nGlisser sur une autre case : ranger · sur l'équipement : équiper"
+			b.tooltip_text += "\nGlisser sur une autre case : ranger · sur l'équipement : équiper · par terre : jeter"
 		b.set_drag_forwarding(
 			func(_p: Vector2) -> Variant:
 				if inv[idx] == null:
@@ -1819,7 +1839,22 @@ func _fill_char() -> void:
 						pass
 					elif _breakable(inv[idx]):
 						_ask_break(idx))
-		inv_grid.add_child(b)
+		if i >= RpgWorld.bag_places():
+			var k := i - RpgWorld.bag_places()
+			if k >= RpgWorld.POCHE.size():
+				b.queue_free()
+				continue
+			b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.25, 0.15, 0.35, 0.45), 6, 2, Color(0.8, 0.6, 1, 0.35)))
+			if it == null:
+				var ghost := RpgItemIcon.new({"id": RpgWorld.POCHE[k], "q": 1})
+				ghost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				ghost.modulate = Color(1, 1, 1, 0.25)
+				ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b.add_child(ghost)
+				b.tooltip_text = "Case réservée : %s" % RpgData.label(RpgWorld.POCHE[k])
+			poche_grid.add_child(b)
+		else:
+			inv_grid.add_child(b)
 
 
 func _quest_progress_text(q: String, st: Dictionary) -> String:
@@ -2213,6 +2248,18 @@ func _fill_alc() -> void:
 			var r := _send({"k": "imbue" if tab else "enhance", "i": ie, "x": ix})
 			_play("victory" if r == "" else "hammer", -8.0)
 			_inv_sig = "", Color("7e57c2")))
+
+
+func _ask_throw(i: int) -> void:
+	var inv := m_inv()
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return
+	var it: Dictionary = inv[i]
+	var q := int(it.get("q", 1))
+	_throw_idx = i
+	throw_confirm.dialog_text = "Jeter %s%s par terre ?\nN'importe qui pourra le ramasser, et il disparaît au bout de %d secondes." % [
+		RpgData.item_name(it), (" ×%d" % q) if q > 1 else "", int(RpgData.num("butin", "duree_sol", 90.0))]
+	throw_confirm.popup_centered()
 
 
 func _ask_sell(i: int) -> void:

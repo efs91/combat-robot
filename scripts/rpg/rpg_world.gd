@@ -6,6 +6,8 @@ extends RefCounted
 ## Toutes les actions (souris, programmes, bots) passent par command() : memes regles pour tous.
 
 const DT := 0.1
+## Sacoche d'alchimie : 5 cases reservees a la fin du sac (apres les places normales), une par objet.
+const POCHE := ["elem_feu", "elem_eau", "elem_pierre", "elem_vent", "poudre_chance"]
 const ACTION_TIME := 0.45
 const IMPACT_TIME := 0.30
 enum Action { ATTACK, SPELL, GATHER, HEAL }
@@ -451,7 +453,7 @@ func _spawn_mob(zi: int) -> void:
 static func new_character(cid: String, account: String, cname: String, color: String, look: Dictionary) -> Dictionary:
 	var st := RpgData.section("stats")
 	var inv: Array = []
-	inv.resize(int(RpgData.section("inventaire").get("places", 30)))
+	inv.resize(bag_places() + POCHE.size())
 	var c := {"id": cid, "compte": account, "nom": cname.strip_edges().left(16), "couleur": color, "apparence": look,
 		"niveau": 1, "xp": 0, "sp": 0, "str": int(st.get("str_depart", 10)), "int": int(st.get("int_depart", 10)), "points": 0,
 		"maitrises": {}, "competences": {}, "eq": {}, "inv": inv, "stock": [], "or": 50,
@@ -465,7 +467,7 @@ static func new_character(cid: String, account: String, cname: String, color: St
 ## Objet neuf dans un personnage hors du monde (creation uniquement).
 static func _give_new(c: Dictionary, id: String, q: int) -> void:
 	var inv: Array = c["inv"]
-	for i in inv.size():
+	for i in bag_places():
 		if inv[i] == null:
 			var d := RpgData.item(id)
 			inv[i] = {"id": id, "q": q, "uid": int(c["uid"]), "plus": 0, "rar": 0, "dur": float(d.get("durabilite", 0))}
@@ -479,6 +481,7 @@ func join(c: Dictionary) -> int:
 	if pc_of.has(cid):
 		return int(pc_of[cid])
 	chars[cid] = c
+	fix_bag(c)
 	var pos := Vector2.ZERO
 	var pa: Array = c.get("pos", [])
 	if pa.size() >= 2:
@@ -1345,10 +1348,64 @@ func _inv(cid: String) -> Array:
 	return chars[cid]["inv"]
 
 
+## Places normales du sac (sans la sacoche d'alchimie).
+static func bag_places() -> int:
+	return int(RpgData.section("inventaire").get("places", 30))
+
+
+## La case i peut-elle recevoir l'objet id ? (les cases de la sacoche n'acceptent que leur objet)
+static func slot_accepts(i: int, id: String) -> bool:
+	var k := i - bag_places()
+	return k < 0 or (k < POCHE.size() and POCHE[k] == id)
+
+
+## Ancien sac : ajoute la sacoche, et y range les elements / la poudre deja dans le sac.
+static func fix_bag(c: Dictionary) -> void:
+	var inv: Array = c["inv"]
+	var n := bag_places()
+	var extra: Array = []
+	for i in range(n, inv.size()):
+		if inv[i] != null and not slot_accepts(i, str(inv[i]["id"])):
+			extra.append(inv[i])
+			inv[i] = null
+	if inv.size() < n + POCHE.size():
+		inv.resize(n + POCHE.size())
+	for k in POCHE.size():
+		for i in n:
+			var s = inv[i]
+			if s == null or str(s["id"]) != POCHE[k]:
+				continue
+			var p = inv[n + k]
+			if p == null:
+				inv[n + k] = s
+				inv[i] = null
+			elif int(p["q"]) + int(s["q"]) <= RpgData.stack_max(POCHE[k]):
+				p["q"] = int(p["q"]) + int(s["q"])
+				inv[i] = null
+	for it in extra:
+		for i in n:
+			if inv[i] == null:
+				inv[i] = it
+				break
+
+
+## Case libre pour l'objet id (sa case de sacoche d'abord), ou -1.
+func _free_slot_for(cid: String, id: String) -> int:
+	var inv := _inv(cid)
+	var k := POCHE.find(id)
+	if k >= 0 and bag_places() + k < inv.size() and inv[bag_places() + k] == null:
+		return bag_places() + k
+	for i in mini(bag_places(), inv.size()):
+		if inv[i] == null:
+			return i
+	return -1
+
+
 func free_slots(cid: String) -> int:
 	var n := 0
-	for s in _inv(cid):
-		if s == null:
+	var inv := _inv(cid)
+	for i in mini(bag_places(), inv.size()):
+		if inv[i] == null:
 			n += 1
 	return n
 
@@ -1391,7 +1448,10 @@ func _add_item(cid: String, it: Dictionary) -> int:
 				var put := mini(left, mx - int(s["q"]))
 				s["q"] = int(s["q"]) + put
 				left -= put
-	for i in inv.size():
+	var order: Array = range(mini(bag_places(), inv.size()))
+	if POCHE.has(id) and bag_places() + POCHE.find(id) < inv.size():
+		order.push_front(bag_places() + POCHE.find(id))
+	for i in order:
 		if left <= 0:
 			break
 		if inv[i] == null:
@@ -1417,6 +1477,8 @@ func _inv_move(e: Ent, a: int, b: int) -> String:
 		return ""
 	var x: Dictionary = inv[a]
 	var y = inv[b]
+	if not slot_accepts(b, str(x["id"])) or (y != null and str(y["id"]) != str(x["id"]) and not slot_accepts(a, str(y["id"]))):
+		return _err(e, "Cette case de la sacoche est réservée à : %s." % RpgData.label(POCHE[(b if not slot_accepts(b, str(x["id"])) else a) - bag_places()]))
 	var mx := RpgData.stack_max(str(x["id"]))
 	if y != null and str(y["id"]) == str(x["id"]) and mx > 1 and int(y["q"]) < mx \
 			and int(y.get("plus", 0)) == int(x.get("plus", 0)):
@@ -1746,6 +1808,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _repair(e)
 		"stock_put":
 			return _stock_put(e, int(cmd.get("i", -1)))
+		"throw":
+			return _throw(e, int(cmd.get("i", -1)))
 		"stock_take":
 			return _stock_take(e, int(cmd.get("i", -1)))
 		"quest_accept":
@@ -2232,8 +2296,13 @@ func _trade_do(a: String, b: String) -> String:
 			_trade_end(a, "Pas assez d'or : échange annulé.")
 			return "Pas assez d'or : échange annulé."
 	# place dans les sacs (les cases donnees se liberent)
-	if free_slots(a) + (slots[a] as Array).size() < (slots[b] as Array).size() \
-			or free_slots(b) + (slots[b] as Array).size() < (slots[a] as Array).size():
+	var freed := {a: 0, b: 0}
+	for cid in [a, b]:
+		for i in slots[cid]:
+			if int(i) < bag_places():
+				freed[cid] = int(freed[cid]) + 1
+	if free_slots(a) + int(freed[a]) < (slots[b] as Array).size() \
+			or free_slots(b) + int(freed[b]) < (slots[a] as Array).size():
 		_trade_end(a, "Un des sacs est trop plein : échange annulé.")
 		return "Sac trop plein."
 	var give := {a: [], b: []}
@@ -2853,7 +2922,7 @@ func _break(e: Ent, i: int) -> String:
 	# place : les piles existantes suffisent, sinon une case libre par nouvel objet (la case cassee se libere)
 	var need := 0
 	for id in gain:
-		if find_item(e.cid, str(id)) < 0:
+		if find_item(e.cid, str(id)) < 0 and not POCHE.has(str(id)):
 			need += 1
 	if free_slots(e.cid) + 1 < need:
 		return _err(e, "Fais un peu de place dans ton sac avant de casser.")
@@ -2980,18 +3049,20 @@ func _unequip(e: Ent, slot: String, to := -1) -> String:
 		return _err(e, "Rien n'est équipé ici.")
 	var inv := _inv(e.cid)
 	if to >= 0 and to < inv.size():
+		if not slot_accepts(to, str(eq[slot]["id"])):
+			return _err(e, "Cette case est réservée à la sacoche d'alchimie.")
 		if inv[to] == null:
 			inv[to] = eq[slot]
 			eq.erase(slot)
 			_derive(e)
 			return ""
 		return _equip(e, to, slot)   # case occupee : on echange si l'objet convient a cet emplacement
-	for i in inv.size():
-		if inv[i] == null:
-			inv[i] = eq[slot]
-			eq.erase(slot)
-			_derive(e)
-			return ""
+	var fi := _free_slot_for(e.cid, str(eq[slot]["id"]))
+	if fi >= 0:
+		inv[fi] = eq[slot]
+		eq.erase(slot)
+		_derive(e)
+		return ""
 	return _err(e, "Mon inventaire est plein.")
 
 
@@ -3114,6 +3185,21 @@ func _stock_put(e: Ent, i: int) -> String:
 	return ""
 
 
+## Jeter un objet du sac par terre : il tombe a mes pieds (tout le monde peut le ramasser) et disparait comme un butin.
+func _throw(e: Ent, i: int) -> String:
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+	if e.dead:
+		return _err(e, "Je suis K.O.")
+	var it: Dictionary = inv[i]
+	inv[i] = null
+	if store != null:
+		store.journal(e.cid, "-objet", {"id": str(it["id"]), "q": int(it.get("q", 1)), "jete": true})
+	_drop(e.pos, it, "")
+	return ""
+
+
 func _stock_take(e: Ent, i: int) -> String:
 	if near_npc(e, "stockage") == null:
 		return _err(e, "Il faut être à côté du gardien du coffre.")
@@ -3121,11 +3207,19 @@ func _stock_take(e: Ent, i: int) -> String:
 	if i < 0 or i >= st.size():
 		return _err(e, "Il n'y a rien à cet endroit du coffre.")
 	var inv := _inv(e.cid)
-	for k in inv.size():
-		if inv[k] == null:
-			inv[k] = st[i]
-			st.remove_at(i)
-			return ""
+	var sid := str(st[i]["id"])
+	var mx := RpgData.stack_max(sid)
+	if mx > 1:   # complete d'abord une pile du sac (la sacoche par exemple)
+		for s in inv:
+			if s != null and str(s["id"]) == sid and int(s.get("plus", 0)) == int(st[i].get("plus", 0)) and int(s["q"]) + int(st[i]["q"]) <= mx:
+				s["q"] = int(s["q"]) + int(st[i]["q"])
+				st.remove_at(i)
+				return ""
+	var k := _free_slot_for(e.cid, sid)
+	if k >= 0:
+		inv[k] = st[i]
+		st.remove_at(i)
+		return ""
 	return _err(e, "Mon inventaire est plein.")
 
 

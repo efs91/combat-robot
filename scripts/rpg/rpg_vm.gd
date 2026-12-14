@@ -305,6 +305,12 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				t["wait"] = {"k": "potion", "ob": str(p.get("ob", ""))}
 				return ""
 			w.command(c.owner, {"k": "use", "i": i, "src": "prog"})
+		"g_throw":
+			var ti := w.find_item(c.owner, str(p.get("ob", "")))
+			if ti < 0:
+				w.tell(me, "Je n'ai pas de %s." % RpgData.label(str(p.get("ob", ""))), "warn")
+			else:
+				w.command(c.owner, {"k": "throw", "i": ti, "src": "prog"})
 		"g_skill":
 			var sid := str(p.get("sk", ""))
 			var d := RpgData.skill(sid)
