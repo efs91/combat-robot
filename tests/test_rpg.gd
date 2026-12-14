@@ -29,6 +29,7 @@ func _init() -> void:
 	_test_skill_ranks()
 	_test_two_potions()
 	_test_follow_strings()
+	_test_trade_inv()
 	print("TESTS RPG: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
 	quit(1 if fails > 0 else 0)
 
@@ -633,3 +634,45 @@ func _test_follow_strings() -> void:
 	check(str(w.vm._val(c, BlockDefs.make_rep("g_target_label"))) == (w.ents[tid] as RpgWorld.Ent).name if tid != 0 else false, "nom de ma cible")
 	w.vm._game_exec(c, {}, B("g_target_name", {"s": "anab"}), {"s": "anab"})
 	check(int(c.vars.get("__cible", 0.0)) == a.id or a.pos.distance_to(b.pos) > 1500.0, "cibler un joueur par son nom")
+
+
+func _test_trade_inv() -> void:
+	print("Sac et echange")
+	var w := new_world()
+	var ca := RpgWorld.new_character("pa", "a", "Ana", "#ff0000", {})
+	var cb := RpgWorld.new_character("pb", "b", "Bob", "#00ff00", {})
+	var a: RpgWorld.Ent = w.ents[w.join(ca)]
+	var b: RpgWorld.Ent = w.ents[w.join(cb)]
+	b.pos = a.pos + Vector2(40, 0)
+	w._regrid(b)
+	var inv: Array = ca["inv"]
+	var first = inv[0]
+	w.command("pa", {"k": "inv_move", "a": 0, "b": 20})
+	check(inv[0] == null and inv[20] == first, "deplacer dans le sac")
+	w.command("pa", {"k": "equip", "i": 20})
+	check(ca["eq"].has("arme"), "equipe")
+	w.command("pa", {"k": "unequip", "slot": "arme", "to": 7})
+	check(inv[7] != null and not ca["eq"].has("arme"), "desequiper vers une case choisie")
+	# echange
+	check(w.command("pa", {"k": "trade_ask", "t": b.id}) == "", "proposition")
+	check(w.command("pb", {"k": "trade_accept"}) == "", "acceptee")
+	w.command("pa", {"k": "trade_put", "i": 7})
+	w.command("pa", {"k": "trade_gold", "n": 20})
+	w.command("pb", {"k": "trade_gold", "n": 5})
+	check(w.command("pb", {"k": "trade_ok"}) != "", "Bob ne peut pas confirmer en premier")
+	var gid := str(inv[7]["id"])
+	w.command("pa", {"k": "trade_ok"})
+	check(w.command("pb", {"k": "trade_ok"}) == "", "Bob confirme ensuite")
+	check(inv[7] == null and w.count_item("pb", gid) >= 1, "objet transfere (%s)" % gid)
+	check(int(ca["or"]) == 50 - 20 + 5 and int(cb["or"]) == 50 + 20 - 5, "or transfere (%d / %d)" % [int(ca["or"]), int(cb["or"])])
+	check(w.trades.is_empty(), "echange termine")
+	# changer l'offre annule la confirmation
+	w.command("pa", {"k": "trade_ask", "t": b.id})
+	w.command("pb", {"k": "trade_accept"})
+	w.command("pa", {"k": "trade_ok"})
+	w.command("pb", {"k": "trade_gold", "n": 1})
+	check(not bool(w.trades["pa"]["ok"]), "offre changee : il faut reconfirmer")
+	b.pos = a.pos + Vector2(2000, 0)
+	w._regrid(b)
+	run(w, 1.0)
+	check(w.trades.is_empty(), "trop loin : echange annule")

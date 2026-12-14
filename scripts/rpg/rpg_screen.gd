@@ -64,6 +64,10 @@ var win_quests: PanelContainer
 var win_npc: PanelContainer
 var win_prog: Control
 var win_skills: PanelContainer
+var win_trade: PanelContainer       # echange avec un autre joueur
+var trade_box: VBoxContainer
+var _trade_sig := ""
+var _trade_gold: SpinBox
 var skills_box: VBoxContainer
 var _sel_target := 0               # dernier monstre clique (cible des competences)
 var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
@@ -586,6 +590,7 @@ func _build_game() -> void:
 	pc_menu.add_item("Le soigner (compétence de soin)", 2)
 	pc_menu.add_item("Le relever (parchemin de résurrection)", 3)
 	pc_menu.add_item("Le suivre (membre de mon groupe)", 4)
+	pc_menu.add_item("Échanger / vendre", 5)
 	pc_menu.id_pressed.connect(_on_pc_menu)
 	game_root.add_child(pc_menu)
 	name_lbl = UiTheme.label("", 16, UiTheme.WARN)
@@ -866,6 +871,15 @@ func _build_windows() -> void:
 	inv_grid = GridContainer.new()
 	inv_grid.columns = 6
 	right.add_child(inv_grid)
+	# --- echange avec un joueur
+	var wt := _window("Échange", 470)
+	win_trade = wt[0]
+	win_trade.position = Vector2(700, 110)
+	trade_box = UiTheme.vbox(8)
+	wt[1].add_child(trade_box)
+	win_trade.visibility_changed.connect(func() -> void:
+		if not win_trade.visible and not (_me.get("echange", {}) as Dictionary).is_empty():
+			_send({"k": "trade_cancel"}))
 	# --- quetes
 	var wq := _window("Quêtes", 420)
 	win_quests = wq[0]
@@ -1055,6 +1069,8 @@ func _update_quick() -> void:
 			sig += "%d|" % ceili(float(cds.get(str(sl["id"]), 0.0)))
 	if quick.get_meta("sig", "") == sig:
 		return
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
+		return   # clic en cours sur la barre : on attend qu'il soit fini
 	quick.set_meta("sig", sig)
 	for c in quick.get_children():
 		c.queue_free()
@@ -1228,7 +1244,12 @@ func _update_party() -> void:
 			party_box.add_child(UiTheme.button("Quitter le groupe", func() -> void: _send({"k": "party_leave"}), UiTheme.BAD.darkened(0.4)))
 	var inv := str(_me.get("invite", ""))
 	var duel := str(_me.get("duel_demande", ""))
-	if inv != "" and not ask_box.visible:
+	var trade := str(_me.get("echange_demande", ""))
+	if trade != "" and not ask_box.visible:
+		ask_kind = "trade"
+		ask_lbl.text = "%s te propose un échange.\nChacun peut déposer jusqu'à 5 objets et de l'or." % trade
+		ask_box.visible = true
+	elif inv != "" and not ask_box.visible:
 		ask_kind = "party"
 		ask_lbl.text = "%s t'invite dans son groupe.\nOn partage l'XP des monstres (+10 %% par membre) !" % inv
 		ask_box.visible = true
@@ -1236,7 +1257,7 @@ func _update_party() -> void:
 		ask_kind = "duel"
 		ask_lbl.text = "%s te propose un duel amical.\nLe premier à 1 point de vie a perdu (personne n'est K.O.)." % duel
 		ask_box.visible = true
-	elif inv == "" and duel == "":
+	elif inv == "" and duel == "" and trade == "":
 		ask_box.visible = false
 
 
@@ -1251,6 +1272,7 @@ func _open_pc_menu(id: int) -> void:
 	pc_menu.set_item_disabled(3, not dead)
 	pc_menu.set_item_disabled(1, dead)
 	pc_menu.set_item_disabled(4, dead)
+	pc_menu.set_item_disabled(5, dead)
 	pc_menu.position = Vector2i(get_viewport().get_mouse_position())
 	pc_menu.popup()
 
@@ -1267,6 +1289,7 @@ func _on_pc_menu(i: int) -> void:
 			_print("Je ne connais pas encore de compétence de soin.", "warn")
 		3: _send({"k": "revive", "t": _menu_pc})
 		4: _order({"k": "follow", "t": _menu_pc})
+		5: _send({"k": "trade_ask", "t": _menu_pc})
 
 
 func _use_skill(sid: String) -> void:
@@ -1296,7 +1319,96 @@ func _first_prefix(inv: Array, k: String) -> int:
 	return -1
 
 
+func _update_trade() -> void:
+	var t: Dictionary = _me.get("echange", {})
+	if t.is_empty():
+		_trade_sig = ""
+		if win_trade.visible:
+			win_trade.visible = false
+		return
+	var sig := JSON.stringify(t)
+	if sig == _trade_sig:
+		return
+	if _trade_sig == "":
+		win_char.visible = true   # le sac ouvert, pour deposer des objets
+		_inv_sig = ""
+	_trade_sig = sig
+	win_trade.visible = true
+	for c in trade_box.get_children():
+		c.queue_free()
+	var other := str(t.get("avec", "?"))
+	var mine: Dictionary = t.get("moi", {})
+	var his: Dictionary = t.get("lui", {})
+	var cols := UiTheme.hbox(16)
+	trade_box.add_child(cols)
+	for side in [["Mon offre", mine, true], ["Offre de " + other, his, false]]:
+		var v := UiTheme.vbox(6)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(v)
+		var d: Dictionary = side[1]
+		var head := UiTheme.label(str(side[0]) + ("  ✔" if bool(d.get("ok", false)) else ""), 15,
+			UiTheme.GOOD if bool(d.get("ok", false)) else UiTheme.TEXT)
+		v.add_child(head)
+		var g := GridContainer.new()
+		g.columns = 5
+		v.add_child(g)
+		var its: Array = d.get("items", [])
+		for i in RpgWorld.TRADE_MAX:
+			var it = its[i] if i < its.size() else null
+			var b := _slot_button(it, 46)
+			if it != null:
+				b.tooltip_text = RpgItemIcon.tooltip(it) + ("\nClic : reprendre" if side[2] else "")
+				if side[2]:
+					var uid := int(it.get("uid", 0))
+					b.pressed.connect(func() -> void: _send({"k": "trade_take", "u": uid}))
+			elif side[2]:
+				b.tooltip_text = "Glisse ici un objet de ton sac (ou clic droit dessus)"
+			if side[2]:
+				b.set_drag_forwarding(Callable(),
+					func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("inv"),
+					func(_p: Vector2, data: Variant) -> void: _send({"k": "trade_put", "i": int(data["inv"])}))
+			g.add_child(b)
+		if side[2]:
+			var h := UiTheme.hbox(6)
+			v.add_child(h)
+			h.add_child(UiTheme.label("Or :", 14))
+			_trade_gold = SpinBox.new()
+			_trade_gold.max_value = float(_me.get("or", 0))
+			_trade_gold.value = float(d.get("or", 0))
+			_trade_gold.custom_minimum_size.x = 110
+			h.add_child(_trade_gold)
+			h.add_child(UiTheme.button("Mettre", func() -> void:
+				_send({"k": "trade_gold", "n": int(_trade_gold.value)}), UiTheme.PANEL_LIGHT))
+		else:
+			v.add_child(UiTheme.label("Or : %d" % int(d.get("or", 0)), 14, UiTheme.WARN))
+	# confirmation : celui qui a propose d'abord, puis l'autre
+	var init := bool(t.get("init", false))
+	var i_ok := bool(mine.get("ok", false))
+	var he_ok := bool(his.get("ok", false))
+	var msg := ""
+	var can := false
+	if init:
+		can = not i_ok
+		msg = "Prépare ton offre puis confirme en premier." if not i_ok else "Tu as confirmé : %s doit confirmer à son tour." % other
+	else:
+		can = he_ok
+		msg = "Attends que %s confirme en premier." % other if not he_ok else "%s a confirmé : vérifie son offre et confirme !" % other
+	var ml := UiTheme.label(msg, 14, UiTheme.TEXT_DIM)
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trade_box.add_child(ml)
+	var bh := UiTheme.hbox(10)
+	bh.alignment = BoxContainer.ALIGNMENT_CENTER
+	trade_box.add_child(bh)
+	var okb := UiTheme.button("Confirmer l'échange", func() -> void: _send({"k": "trade_ok"}), UiTheme.GOOD.darkened(0.2))
+	okb.disabled = not can
+	bh.add_child(okb)
+	bh.add_child(UiTheme.button("Annuler", func() -> void: _send({"k": "trade_cancel"}), UiTheme.BAD.darkened(0.3)))
+
+
 func _update_windows() -> void:
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
+		return   # un clic est en cours : on reconstruit apres (sinon le bouton disparait sous la souris)
+	_update_trade()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
 		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _elixir])
@@ -1512,6 +1624,19 @@ func _fill_char() -> void:
 		b.tooltip_text = (RpgItemIcon.tooltip(it) + "\nClic : enlever") if it != null else str(labels.get(slot, slot))
 		var s: String = slot
 		b.pressed.connect(func() -> void: _send({"k": "unequip", "slot": s}))
+		var has_it: bool = it != null
+		b.set_drag_forwarding(
+			func(_p: Vector2) -> Variant:
+				if not has_it:
+					return null
+				b.set_drag_preview(_drag_preview({"t": "item", "id": str(it["id"])}))
+				return {"eq": s},
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("inv"),
+			func(_p: Vector2, data: Variant) -> void:
+				if _send({"k": "equip", "i": int(data["inv"]), "slot": s}) == "":
+					_play("ui_snap", -8.0))
+		if it != null:
+			b.tooltip_text += "\nGlisser : vers une case du sac"
 		v.add_child(b)
 		var l := UiTheme.label(str(labels.get(slot, slot)), 10, UiTheme.TEXT_DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1561,13 +1686,23 @@ func _fill_char() -> void:
 				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.3, 0.6, 0.2, 0.45), 6, 2, Color(0.6, 1, 0.5)))
 		var idx := i
 		if it != null:
-			var hid := str(it["id"])
 			b.tooltip_text += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
-			b.set_drag_forwarding(func(_p: Vector2) -> Variant:
+			b.tooltip_text += "\nGlisser sur une autre case : ranger · sur l'équipement : équiper"
+		b.set_drag_forwarding(
+			func(_p: Vector2) -> Variant:
+				if inv[idx] == null:
+					return null
 				_dragged = true
-				var hs := {"t": "item", "id": hid}
+				var hs := {"t": "item", "id": str(inv[idx]["id"])}
 				b.set_drag_preview(_drag_preview(hs))
-				return {"hot": hs, "inv": idx}, Callable(), Callable())
+				return {"hot": hs, "inv": idx},
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq")),
+			func(_p: Vector2, data: Variant) -> void:
+				if data.has("eq"):
+					_send({"k": "unequip", "slot": str(data["eq"]), "to": idx})
+				else:
+					_send({"k": "inv_move", "a": int(data["inv"]), "b": idx})
+				_play("ui_snap", -10.0))
 		b.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
 				_dragged = false
@@ -1587,7 +1722,9 @@ func _fill_char() -> void:
 					elif _send({"k": "use", "i": idx}) == "":
 						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
-					if str(RpgData.item(str(inv[idx]["id"])).get("type", "")) == "elixir" and not (win_npc.visible and RpgData.npc(_npc).has("vend")):
+					if not (_me.get("echange", {}) as Dictionary).is_empty():
+						_send({"k": "trade_put", "i": idx})
+					elif str(RpgData.item(str(inv[idx]["id"])).get("type", "")) == "elixir" and not (win_npc.visible and RpgData.npc(_npc).has("vend")):
 						_elixir = idx
 						_inv_sig = ""
 						_print("Élixir choisi : clique sur l'objet à améliorer (dans le sac).", "info")

@@ -62,6 +62,10 @@ var duels := {}                    # cid -> cid de l'adversaire (duel en cours, 
 var duel_asks := {}                # cid demande -> cid qui demande
 var _party_n := 0
 const FOLLOW_LOST := 1500.0
+var trade_asks := {}               # cid sollicite -> cid qui propose un echange
+var trades := {}                   # cid -> {with, init, items: [uid], or, ok} (une entree par joueur)
+const TRADE_MAX := 5
+const TRADE_RANGE := 300.0
 var _told := {}                    # id -> [dernier message, heure] (anti-repetition de tell)
 const PARTY_MAX := 6
 const PARTY_RANGE := 700.0         # distance pour partager l'XP
@@ -514,6 +518,8 @@ func leave(cid: String) -> void:
 	_duel_end(cid, "")
 	invites.erase(cid)
 	duel_asks.erase(cid)
+	trade_asks.erase(cid)
+	_trade_end(cid, "L'autre joueur est parti : échange annulé.")
 	if store != null and chars.has(cid):
 		store.save_char(chars[cid])
 	chars.erase(cid)
@@ -687,6 +693,8 @@ func step() -> void:
 	_tick_n += 1
 	_paths_left = 60
 	_active = {}
+	if _tick_n % 5 == 0 and not trades.is_empty():
+		_check_trades()
 	for cid in pc_of:
 		var p := pc(cid)
 		if p == null:
@@ -1352,6 +1360,27 @@ func _add_item(cid: String, it: Dictionary) -> int:
 	return left
 
 
+## Ranger le sac : deplacer la case a vers b (echange, ou regroupe une pile).
+func _inv_move(e: Ent, a: int, b: int) -> String:
+	var inv := _inv(e.cid)
+	if a < 0 or b < 0 or a >= inv.size() or b >= inv.size() or a == b or inv[a] == null:
+		return ""
+	var x: Dictionary = inv[a]
+	var y = inv[b]
+	var mx := RpgData.stack_max(str(x["id"]))
+	if y != null and str(y["id"]) == str(x["id"]) and mx > 1 and int(y["q"]) < mx \
+			and int(y.get("plus", 0)) == int(x.get("plus", 0)):
+		var put := mini(int(x["q"]), mx - int(y["q"]))
+		y["q"] = int(y["q"]) + put
+		x["q"] = int(x["q"]) - put
+		if int(x["q"]) <= 0:
+			inv[a] = null
+		return ""
+	inv[a] = y
+	inv[b] = x
+	return ""
+
+
 ## Retire n objets de la case i.
 func _take(cid: String, i: int, n: int) -> void:
 	var inv := _inv(cid)
@@ -1573,9 +1602,26 @@ func command(cid: String, cmd: Dictionary) -> String:
 		"use":
 			return _use(e, int(cmd.get("i", -1)), src)
 		"equip":
-			return _equip(e, int(cmd.get("i", -1)))
+			return _equip(e, int(cmd.get("i", -1)), str(cmd.get("slot", "")))
 		"unequip":
-			return _unequip(e, str(cmd.get("slot", "")))
+			return _unequip(e, str(cmd.get("slot", "")), int(cmd.get("to", -1)))
+		"inv_move":
+			return _inv_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)))
+		"trade_ask":
+			return _trade_ask(e, ents.get(int(cmd.get("t", 0))))
+		"trade_accept":
+			return _trade_accept(e)
+		"trade_refuse":
+			var from := str(trade_asks.get(cid, ""))
+			trade_asks.erase(cid)
+			if pc(from) != null:
+				tell(pc(from), "%s ne veut pas échanger." % e.name, "warn")
+		"trade_put", "trade_take", "trade_gold":
+			return _trade_change(e, str(cmd["k"]), cmd)
+		"trade_ok":
+			return _trade_ok(e)
+		"trade_cancel":
+			_trade_end(cid, "%s a annulé l'échange." % e.name)
 		"stat":
 			var s := str(cmd.get("s", ""))
 			var n := clampi(int(cmd.get("n", 1)), 1, 100)
@@ -1957,6 +2003,180 @@ func _party_leave(cid: String) -> void:
 		parties.erase(pid)
 	elif str(parties[pid]["chef"]) == cid:
 		parties[pid]["chef"] = mem[0]
+
+
+# ============================================================ echange entre joueurs (comme Silkroad)
+# Chacun depose jusqu'a 5 objets et de l'or. Celui qui a propose confirme d'abord, puis l'autre : l'echange se fait.
+
+func _trade_ask(e: Ent, t: Ent) -> String:
+	if t == null or t.kind != "pc" or t == e or t.dead:
+		return _err(e, "Il faut choisir un autre Gloupon.")
+	if trades.has(e.cid) or trades.has(t.cid):
+		return _err(e, "Un échange est déjà en cours.")
+	if e.pos.distance_to(t.pos) > TRADE_RANGE:
+		return _err(e, "Approche-toi de %s pour échanger." % t.name)
+	trade_asks[t.cid] = e.cid
+	tell(e, "Proposition d'échange envoyée à %s." % t.name, "info")
+	tell(t, "%s te propose un échange." % e.name, "ok")
+	push_event(t.cid, {"k": "trade", "from": e.name})
+	return ""
+
+
+func _trade_accept(e: Ent) -> String:
+	var from := str(trade_asks.get(e.cid, ""))
+	trade_asks.erase(e.cid)
+	var o := pc(from)
+	if o == null or o.dead or e.dead or trades.has(from) or trades.has(e.cid):
+		return _err(e, "Cette proposition n'est plus valable.")
+	if o.pos.distance_to(e.pos) > TRADE_RANGE:
+		return _err(e, "%s est trop loin pour échanger." % o.name)
+	trades[from] = {"with": e.cid, "init": true, "items": [], "or": 0, "ok": false}
+	trades[e.cid] = {"with": from, "init": false, "items": [], "or": 0, "ok": false}
+	tell(o, "%s accepte l'échange." % e.name, "ok")
+	return ""
+
+
+func _trade_change(e: Ent, k: String, cmd: Dictionary) -> String:
+	if not trades.has(e.cid):
+		return _err(e, "Aucun échange en cours.")
+	var me: Dictionary = trades[e.cid]
+	var items: Array = me["items"]
+	match k:
+		"trade_put":
+			var inv := _inv(e.cid)
+			var i := int(cmd.get("i", -1))
+			if i < 0 or i >= inv.size() or inv[i] == null:
+				return ""
+			if not inv[i].has("uid"):   # ancien objet sans numero : on lui en donne un
+				inv[i]["uid"] = int(chars[e.cid]["uid"])
+				chars[e.cid]["uid"] = int(chars[e.cid]["uid"]) + 1
+			var uid := int(inv[i]["uid"])
+			if items.has(uid):
+				return ""
+			if items.size() >= TRADE_MAX:
+				return _err(e, "%d objets au maximum dans un échange." % TRADE_MAX)
+			items.append(uid)
+		"trade_take":
+			items.erase(int(cmd.get("u", 0)))
+		"trade_gold":
+			me["or"] = clampi(int(cmd.get("n", 0)), 0, int(chars[e.cid]["or"]))
+	# l'offre a change : les deux doivent confirmer a nouveau
+	me["ok"] = false
+	trades[str(me["with"])]["ok"] = false
+	return ""
+
+
+func _trade_ok(e: Ent) -> String:
+	if not trades.has(e.cid):
+		return _err(e, "Aucun échange en cours.")
+	var me: Dictionary = trades[e.cid]
+	var oc := str(me["with"])
+	var other: Dictionary = trades[oc]
+	var o := pc(oc)
+	if bool(me["init"]):
+		me["ok"] = true
+		if o != null:
+			tell(o, "%s a confirmé l'échange : à toi de confirmer." % e.name, "ok")
+		return ""
+	if not bool(other["ok"]):
+		return _err(e, "Attends que %s confirme d'abord." % (o.name if o != null else "l'autre joueur"))
+	me["ok"] = true
+	return _trade_do(oc, e.cid)
+
+
+## Case du sac qui contient l'objet uid, ou -1.
+func _uid_slot(cid: String, uid: int) -> int:
+	var inv := _inv(cid)
+	for i in inv.size():
+		if inv[i] != null and int(inv[i].get("uid", -1)) == uid:
+			return i
+	return -1
+
+
+func _trade_do(a: String, b: String) -> String:
+	var ta: Dictionary = trades[a]
+	var tb: Dictionary = trades[b]
+	var slots := {a: [], b: []}
+	for side in [[a, ta], [b, tb]]:
+		for uid in side[1]["items"]:
+			var i := _uid_slot(side[0], int(uid))
+			if i < 0:
+				_trade_end(a, "Un objet a bougé : échange annulé.")
+				return "Un objet a bougé : échange annulé."
+			slots[side[0]].append(i)
+		if int(chars[side[0]]["or"]) < int(side[1]["or"]):
+			_trade_end(a, "Pas assez d'or : échange annulé.")
+			return "Pas assez d'or : échange annulé."
+	# place dans les sacs (les cases donnees se liberent)
+	if free_slots(a) + (slots[a] as Array).size() < (slots[b] as Array).size() \
+			or free_slots(b) + (slots[b] as Array).size() < (slots[a] as Array).size():
+		_trade_end(a, "Un des sacs est trop plein : échange annulé.")
+		return "Sac trop plein."
+	var give := {a: [], b: []}
+	for cid in [a, b]:
+		var inv := _inv(cid)
+		for i in slots[cid]:
+			give[cid].append(inv[i])
+			inv[i] = null
+	for it in give[a]:
+		_add_item(b, it)
+	for it in give[b]:
+		_add_item(a, it)
+	var ga := int(ta["or"])
+	var gb := int(tb["or"])
+	chars[a]["or"] = int(chars[a]["or"]) - ga + gb
+	chars[b]["or"] = int(chars[b]["or"]) - gb + ga
+	if store != null:
+		store.journal(a, "echange", {"avec": b, "donne": give[a].size(), "recoit": give[b].size(), "or": gb - ga})
+		store.journal(b, "echange", {"avec": a, "donne": give[b].size(), "recoit": give[a].size(), "or": ga - gb})
+	trades.erase(a)
+	trades.erase(b)
+	for cid in [a, b]:
+		var e := pc(cid)
+		if e != null:
+			tell(e, "Échange réussi !", "ok")
+			_derive(e)
+	return ""
+
+
+func _trade_end(cid: String, why: String) -> void:
+	if not trades.has(cid):
+		return
+	var oc := str(trades[cid]["with"])
+	trades.erase(cid)
+	trades.erase(oc)
+	for c in [cid, oc]:
+		var e := pc(c)
+		if e != null:
+			tell(e, why, "warn")
+
+
+## Echange annule si l'un s'eloigne, meurt ou quitte le monde.
+func _check_trades() -> void:
+	for cid in trades.keys():
+		if not trades.has(cid):
+			continue
+		var e := pc(str(cid))
+		var o := pc(str(trades[cid]["with"]))
+		if e == null or o == null or e.dead or o.dead or e.pos.distance_to(o.pos) > TRADE_RANGE * 2.0:
+			_trade_end(str(cid), "Trop loin : échange annulé.")
+
+
+func _trade_view(cid: String) -> Dictionary:
+	if not trades.has(cid):
+		return {}
+	var me: Dictionary = trades[cid]
+	var oc := str(me["with"])
+	var out := {"avec": str(chars.get(oc, {}).get("nom", "?")), "init": me["init"]}
+	for side in [["moi", cid], ["lui", oc]]:
+		var t: Dictionary = trades[side[1]]
+		var its: Array = []
+		for uid in t["items"]:
+			var i := _uid_slot(side[1], int(uid))
+			if i >= 0:
+				its.append(_inv(side[1])[i])
+		out[side[0]] = {"items": its, "or": t["or"], "ok": t["ok"]}
+	return out
 
 
 func is_duel(a: Ent, b: Ent) -> bool:
@@ -2456,7 +2676,7 @@ func _slot_for(e: Ent, d: Dictionary) -> String:
 	return s
 
 
-func _equip(e: Ent, i: int) -> String:
+func _equip(e: Ent, i: int, want := "") -> String:
 	var c: Dictionary = chars[e.cid]
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
@@ -2464,6 +2684,12 @@ func _equip(e: Ent, i: int) -> String:
 	var it: Dictionary = inv[i]
 	var d := RpgData.item(str(it["id"]))
 	var slot := _slot_for(e, d)
+	if want != "" and want != slot:
+		# glisser sur un emplacement precis : seulement s'il convient (les deux anneaux sont interchangeables)
+		if str(d.get("slot", "")) == "anneau" and want in ["anneau1", "anneau2"]:
+			slot = want
+		else:
+			return _err(e, "Ça ne va pas à cet endroit.")
 	if slot == "" or not (RpgData.rules()["emplacements"] as Array).has(slot):
 		return _err(e, "Ça ne s'équipe pas.")
 	if int(c["niveau"]) < int(d.get("niveau", 1)):
@@ -2482,11 +2708,18 @@ func _equip(e: Ent, i: int) -> String:
 	return ""
 
 
-func _unequip(e: Ent, slot: String) -> String:
+func _unequip(e: Ent, slot: String, to := -1) -> String:
 	var eq: Dictionary = chars[e.cid]["eq"]
 	if not eq.has(slot):
 		return _err(e, "Rien n'est équipé ici.")
 	var inv := _inv(e.cid)
+	if to >= 0 and to < inv.size():
+		if inv[to] == null:
+			inv[to] = eq[slot]
+			eq.erase(slot)
+			_derive(e)
+			return ""
+		return _equip(e, to, slot)   # case occupee : on echange si l'objet convient a cet emplacement
 	for i in inv.size():
 		if inv[i] == null:
 			inv[i] = eq[slot]
@@ -2769,6 +3002,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"buffs": _buff_view(e), "pause": paused, "barre": hotbar_of(c), "boutons": vm.buttons.get(cid, []) if vm != null else [], "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
+			"echange": _trade_view(cid), "echange_demande": str(chars.get(str(trade_asks.get(cid, "")), {}).get("nom", "")),
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
 			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid),
