@@ -62,6 +62,7 @@ var duels := {}                    # cid -> cid de l'adversaire (duel en cours, 
 var duel_asks := {}                # cid demande -> cid qui demande
 var _party_n := 0
 const FOLLOW_LOST := 1500.0
+var _told := {}                    # id -> [dernier message, heure] (anti-repetition de tell)
 const PARTY_MAX := 6
 const PARTY_RANGE := 700.0         # distance pour partager l'XP
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
@@ -2659,10 +2660,11 @@ func _quest_finish(e: Ent, q: String) -> String:
 
 # ============================================================ messages et effets
 
+## Message du jeu pour le joueur : dans la console seulement (pas de bulle), sans repeter le meme en boucle.
 func tell(e: Ent, txt: String, lvl := "info") -> void:
-	if e.say != txt or e.say_t <= 0.0:
-		e.say = txt
-		e.say_t = 3.0
+	var last: Array = _told.get(e.id, ["", -99.0])
+	if str(last[0]) != txt or time - float(last[1]) >= 3.0:
+		_told[e.id] = [txt, time]
 		log_to(e.cid, txt, lvl)
 
 
