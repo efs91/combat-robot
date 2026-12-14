@@ -166,6 +166,8 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		lines.append("Rend %d %s" % [int(d["valeur"]), "points de vie" if str(d["effet"]) == "vie" else "points de mana"])
 	var opt: Dictionary = it.get("opt", {})
 	var defs := RpgData.section("options")
+	if str(d.get("type", "")) in ["arme", "armure", "bijou"]:
+		lines.append("Attributs : %d / %d" % [opt.size(), int(RpgData.section("alchimie").get("attributs_max", 4))])
 	for k in opt:
 		var od: Dictionary = defs.get(k, {})
 		lines.append("★ %s +%d%s  (niveau %d / %d)" % [od.get("label", k), int(opt[k]), " %" if od.get("pct", false) else "",
