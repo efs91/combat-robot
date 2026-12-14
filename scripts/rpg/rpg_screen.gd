@@ -62,6 +62,10 @@ var mini: TextureRect
 var win_map: PanelContainer        # grande carte (M)
 var big_map: TextureRect
 var big_dot: Control
+var map_frame: Control              # cadre de la grande carte (coupe ce qui depasse quand on zoome)
+var _map_zoom := 1.0
+var _map_drag := false
+var _pings: Array = []              # points places sur la carte : {x, y, nom, t}
 var mini_dot: Control
 var win_char: PanelContainer
 var win_quests: PanelContainer
@@ -519,7 +523,16 @@ func _apply_view(v: Dictionary) -> void:
 
 func _load_sectors() -> void:
 	var changed := false
-	for q in view.missing_sectors(view.me_pos(), 2):
+	var need := view.missing_sectors(view.me_pos(), 2)
+	if win_map != null and win_map.visible:
+		# carte du monde ouverte : on charge tout le terrain, quelques secteurs a la fois
+		var asked: Dictionary = {}
+		if watch:
+			asked = Net.rpg_watch.get("asked", {})
+		elif remote:
+			asked = Net.rpg.get("asked", {})
+		need.append_array(view.all_missing_sectors(12, asked))
+	for q in need:
 		if watch:
 			Net.rpg_wsector(q.x, q.y)
 		elif remote:
@@ -838,25 +851,90 @@ func _build_map_window() -> void:
 	win_map = wm[0]
 	win_map.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	win_map.position = Vector2(160, 12)
+	map_frame = Control.new()
+	map_frame.custom_minimum_size = Vector2(900, 600)
+	map_frame.clip_contents = true
+	map_frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_frame.gui_input.connect(_map_input)
+	map_frame.resized.connect(_map_fit)
+	wm[1].add_child(map_frame)
 	big_map = TextureRect.new()
-	big_map.custom_minimum_size = Vector2(900, 600)
 	big_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	big_map.stretch_mode = TextureRect.STRETCH_SCALE
 	big_map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	big_map.mouse_filter = Control.MOUSE_FILTER_STOP
-	big_map.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			var p: Vector2 = ev.position / big_map.size * Vector2(view.w * view.tile, view.h * view.tile)
-			_order({"k": "move", "x": p.x, "y": p.y}))
-	wm[1].add_child(big_map)
+	big_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_frame.add_child(big_map)
 	big_dot = Control.new()
 	big_dot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	big_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	big_dot.draw.connect(_draw_big_map)
 	big_map.add_child(big_dot)
-	var leg := UiTheme.label("Cercles : zones de monstres (vert = facile, jaune = à ma taille, rouge = dangereux, ★ = unique). Clic : y aller.", 12, UiTheme.TEXT_DIM)
+	var leg := UiTheme.label("Molette : zoomer · clic gauche glissé : déplacer la carte · clic droit : y aller · clic molette : placer un point pour mon groupe.\nCercles : zones de monstres (vert = facile, jaune = à ma taille, rouge = dangereux, ★ = unique).", 12, UiTheme.TEXT_DIM)
 	leg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	leg.custom_minimum_size.x = 660
 	wm[1].add_child(leg)
+
+
+## Taille de base de la carte (tout le monde visible dans le cadre), puis zoom et decalage.
+func _map_base() -> Vector2:
+	if view == null or view.w == 0:
+		return map_frame.size
+	var k := minf(map_frame.size.x / float(view.w), map_frame.size.y / float(view.h))
+	return Vector2(view.w, view.h) * k
+
+
+func _map_fit() -> void:
+	if big_map == null:
+		return
+	big_map.size = _map_base() * _map_zoom
+	_map_clamp()
+
+
+## La carte reste dans le cadre (centree si elle est plus petite).
+func _map_clamp() -> void:
+	var p := big_map.position
+	for a in 2:
+		if big_map.size[a] <= map_frame.size[a]:
+			p[a] = (map_frame.size[a] - big_map.size[a]) * 0.5
+		else:
+			p[a] = clampf(p[a], map_frame.size[a] - big_map.size[a], 0.0)
+	big_map.position = p
+	big_dot.queue_redraw()
+
+
+## Point du monde (pixels) sous la souris.
+func _map_world(at: Vector2) -> Vector2:
+	var u := (at - big_map.position) / big_map.size
+	return Vector2(clampf(u.x, 0.0, 1.0), clampf(u.y, 0.0, 1.0)) * Vector2(view.w * view.tile, view.h * view.tile)
+
+
+func _map_input(ev: InputEvent) -> void:
+	if view == null or view.w == 0:
+		return
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_map_drag = mb.pressed
+		elif not mb.pressed:
+			pass
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			var z := clampf(_map_zoom * (1.25 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 1.0, 10.0)
+			var u := (mb.position - big_map.position) / big_map.size
+			_map_zoom = z
+			big_map.size = _map_base() * z
+			big_map.position = mb.position - u * big_map.size
+			_map_clamp()
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			var p := _map_world(mb.position)
+			_order({"k": "move", "x": p.x, "y": p.y})
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+			var p := _map_world(mb.position)
+			_order({"k": "ping", "x": p.x, "y": p.y})
+		map_frame.accept_event()
+	elif ev is InputEventMouseMotion and _map_drag:
+		big_map.position += (ev as InputEventMouseMotion).relative
+		_map_clamp()
+		map_frame.accept_event()
 
 
 func _toggle_map() -> void:
@@ -865,6 +943,7 @@ func _toggle_map() -> void:
 	win_map.visible = not win_map.visible
 	if win_map.visible:
 		big_map.texture = mini.texture
+		_map_fit()
 		big_dot.queue_redraw()
 
 
@@ -906,6 +985,17 @@ func _draw_big_map() -> void:
 		var w2 := font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		big_dot.draw_string_outline(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
 		big_dot.draw_string(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffd740"))
+	var now := Time.get_ticks_msec() / 1000.0
+	_pings = _pings.filter(func(pg: Dictionary) -> bool: return now - float(pg["t"]) < 60.0)
+	for pg in _pings:
+		var pp := Vector2(float(pg["x"]), float(pg["y"])) / float(view.tile) * cell
+		var pulse := 8.0 + 6.0 * absf(sin((now - float(pg["t"])) * 3.0))
+		big_dot.draw_arc(pp, pulse, 0.0, TAU, 24, Color("ff4081"), 2.5)
+		big_dot.draw_circle(pp, 4.0, Color("ff4081"))
+		var pn := str(pg["nom"])
+		var pw := font.get_string_size(pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		big_dot.draw_string_outline(font, pp + Vector2(-pw / 2.0, -18), pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+		big_dot.draw_string(font, pp + Vector2(-pw / 2.0, -18), pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ff80ab"))
 	var me := view.me_pos() / float(view.tile) * cell
 	big_dot.draw_circle(me, 7.0, Color.BLACK)
 	big_dot.draw_circle(me, 5.0, Color("69f0ae"))
@@ -2425,6 +2515,13 @@ func _on_event(ev: Dictionary) -> void:
 		if win_prog.visible and editor != null:
 			editor.set_program(_prog_cache.duplicate(true))
 		return
+	if str(ev.get("k", "")) == "ping":
+		_pings = _pings.filter(func(pg: Dictionary) -> bool: return str(pg["nom"]) != str(ev.get("nom", "")))
+		_pings.append({"x": float(ev.get("x", 0)), "y": float(ev.get("y", 0)), "nom": str(ev.get("nom", "")), "t": Time.get_ticks_msec() / 1000.0})
+		_print("📍 %s a placé un point sur la carte (M)." % str(ev.get("nom", "")), "info")
+		if win_map != null and win_map.visible:
+			big_dot.queue_redraw()
+		return
 	if str(ev.get("k", "")) == "prof":
 		_toast("Message du professeur :\n" + str(ev.get("txt", "")))
 		return
@@ -2475,6 +2572,8 @@ func _input(ev: InputEvent) -> void:
 		return
 	if game_root != null and not win_prog.visible and ev is InputEventMouseButton and ev.pressed \
 			and ev.button_index == MOUSE_BUTTON_MIDDLE:
+		if win_map != null and win_map.visible and map_frame.get_global_rect().has_point(ev.position):
+			return
 		_hot_use(9)
 		get_viewport().set_input_as_handled()
 

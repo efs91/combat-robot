@@ -1151,6 +1151,11 @@ func _loot(m: Ent) -> void:
 			var it := {"id": str(row[0]), "q": 1, "plus": 0, "rar": 0}
 			var idf := RpgData.item(str(row[0]))
 			if str(idf.get("type", "")) in ["arme", "armure", "bijou"]:
+				# equipement : n'importe quelle arme, armure ou bijou du meme degre (pas toujours la meme piece)
+				var pool := equip_pool(int(idf.get("degre", 1)))
+				if not pool.is_empty():
+					it["id"] = str(pool[rng.randi_range(0, pool.size() - 1)])
+					idf = RpgData.item(str(it["id"]))
 				# objet de monstre : toujours avec des attributs (Normal 1, Etoile 2, Lune 3, Soleil 4)
 				var r := rng.randf()
 				it["rar"] = 3 if r < 0.05 else (2 if r < 0.17 else (1 if r < 0.45 else 0))
@@ -1164,6 +1169,21 @@ func _loot(m: Ent) -> void:
 	if rng.randf() < float(alc.get("tablette_chance_boss" if d.get("unique", false) else "tablette_chance", 0.0)) * bm:
 		var keys: Array = RpgData.section("options").keys()
 		_drop(m.pos, {"id": "tablette_" + str(keys[rng.randi_range(0, keys.size() - 1)]), "q": 1, "plus": 0, "rar": 0}, best)
+
+
+static var _equip_pools := {}
+
+## Tous les equipements (armes, armures, bijoux) d'un degre.
+static func equip_pool(deg: int) -> Array:
+	if not _equip_pools.has(deg):
+		var out: Array = []
+		var objs: Dictionary = RpgData.section("objets")
+		for k in objs:
+			var o: Dictionary = objs[k]
+			if str(o.get("type", "")) in ["arme", "armure", "bijou"] and int(o.get("degre", 0)) == deg:
+				out.append(str(k))
+		_equip_pools[deg] = out
+	return _equip_pools[deg]
 
 
 func _drop(p: Vector2, it: Dictionary, prio: String) -> void:
@@ -1820,6 +1840,13 @@ func command(cid: String, cmd: Dictionary) -> String:
 			invites.erase(cid)
 			if pc(from) != null:
 				tell(pc(from), "%s ne veut pas rejoindre le groupe." % e.name, "info")
+		"ping":
+			# point sur la carte du monde : vu par moi et par mon groupe
+			var ev := {"k": "ping", "x": clampf(float(cmd.get("x", 0)), 0.0, float(w * tile)),
+				"y": clampf(float(cmd.get("y", 0)), 0.0, float(h * tile)), "nom": e.name}
+			for m in party_members(cid):
+				push_event(str(m), ev)
+			return ""
 		"party_leave":
 			_party_leave(cid)
 		"party_mode":

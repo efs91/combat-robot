@@ -147,6 +147,20 @@ func missing_sectors(p: Vector2, ring := 1) -> Array:
 	return out
 
 
+## Secteurs pas encore recus, sur tout le monde (pour la carte du monde), au plus `limit`.
+func all_missing_sectors(limit: int, skip: Dictionary = {}) -> Array:
+	var out: Array = []
+	var sw := (w + sector - 1) / sector
+	var sh := (h + sector - 1) / sector
+	for sy in sh:
+		for sx in sw:
+			if not has_sector(sx, sy) and not skip.has("%d,%d" % [sx, sy]):
+				out.append(Vector2i(sx, sy))
+				if out.size() >= limit:
+					return out
+	return out
+
+
 func set_view(v: Dictionary) -> void:
 	rows = v.get("e", [])
 	var stamp := float(v.get("t", _snapshot_time))
