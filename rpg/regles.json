@@ -80,32 +80,32 @@
  "raretes": [
   {
    "id": "commun",
-   "label": "Commun",
+   "label": "Normal",
    "couleur": "#e0e0e0",
    "bonus": 0.0
   },
   {
    "id": "petillant",
-   "label": "Pétillant",
+   "label": "Sceau de l'Étoile",
    "couleur": "#64b5f6",
    "bonus": 0.15
   },
   {
    "id": "etoile",
-   "label": "Étoilé",
-   "couleur": "#ffd54f",
+   "label": "Sceau de la Lune",
+   "couleur": "#ce93d8",
    "bonus": 0.3
   },
   {
    "id": "lunaire",
-   "label": "Lunaire",
-   "couleur": "#ce93d8",
+   "label": "Sceau du Soleil",
+   "couleur": "#ffb300",
    "bonus": 0.5
   },
   {
    "id": "solaire",
-   "label": "Solaire",
-   "couleur": "#ff8a65",
+   "label": "Sceau du Soleil ✦",
+   "couleur": "#ff7043",
    "bonus": 0.8
   }
  ],

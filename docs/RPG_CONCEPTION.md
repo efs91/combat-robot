@@ -174,7 +174,7 @@ Les blocs génériques (contrôle, opérateurs, variables, listes, fonctions, zo
 | Partage en groupe (§17) | XP répartie selon le niveau² des membres proches (< 600 px) ; un membre de plus de 15 niveaux sous le monstre ne reçoit que 10 % de sa part (anti power-leveling) ; bonus de groupe +10 % par membre |
 | Alchimie (§10) | réussite +1 à +10 : 100, 90, 80, 65, 50, 40, 30, 20, 15, 10 % ; échec à partir de +4 : retour au niveau −1 ; jamais de destruction |
 
-Noms de rareté originaux (§9, à valider) : **Commun, Pétillant, Étoilé, Lunaire, Solaire**.
+Noms de rareté (comme Silkroad) : **Normal, Sceau de l'Étoile, Sceau de la Lune, Sceau du Soleil** (les drops de monstres : Étoile 75 %, Lune 21 %, Soleil 4 %).
 
 ## 11. Règles commerciales (phase 6)
 

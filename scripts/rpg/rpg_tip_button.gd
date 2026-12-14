@@ -41,8 +41,8 @@ static func colorize(text: String, it: Dictionary) -> String:
 			out.append("[font_size=17][b][color=%s]%s[/color][/b][/font_size]" % [rc, l])
 		elif l.begins_with("★"):
 			out.append("[b][color=#64b5f6]%s[/color][/b]" % l)
-		elif l.begins_with("Rareté"):
-			out.append("[color=%s]%s[/color]" % [rc, l])
+		elif l.begins_with("Sceau") or l.begins_with("Rareté"):
+			out.append("[b][color=%s]%s[/color][/b]" % [rc, l])
 		elif l.begins_with("Revente") or l.begins_with("Prix"):
 			out.append("[color=#ffd54f]%s[/color]" % l)
 		elif l.begins_with("Clic") or l.begins_with("Glisse") or l.begins_with("Glisser"):
