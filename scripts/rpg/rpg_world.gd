@@ -62,6 +62,7 @@ var duels := {}                    # cid -> cid de l'adversaire (duel en cours, 
 var duel_asks := {}                # cid demande -> cid qui demande
 var _party_n := 0
 const FOLLOW_LOST := 1500.0
+var unreachable := {}              # cid -> {id d'entite: heure de fin} : cibles impossibles a atteindre (eau...)
 var trade_asks := {}               # cid sollicite -> cid qui propose un echange
 var trades := {}                   # cid -> {with, init, items: [uid], or, ok} (une entree par joueur)
 const TRADE_MAX := 5
@@ -520,6 +521,7 @@ func leave(cid: String) -> void:
 	invites.erase(cid)
 	duel_asks.erase(cid)
 	trade_asks.erase(cid)
+	unreachable.erase(cid)
 	_trade_end(cid, "L'autre joueur est parti : échange annulé.")
 	if store != null and chars.has(cid):
 		store.save_char(chars[cid])
@@ -808,6 +810,20 @@ func _tick_pc(e: Ent) -> void:
 				_end_task(e, true)
 
 
+## Cible impossible a atteindre : la tache s'arrete et les programmes l'evitent 30 s.
+func _give_up(e: Ent) -> void:
+	var tid := int(e.task.get("t", 0))
+	if tid != 0:
+		if not unreachable.has(e.cid):
+			unreachable[e.cid] = {}
+		unreachable[e.cid][tid] = time + 30.0
+	_end_task(e, false, "Je ne peux pas aller là-bas : je laisse tomber.")
+
+
+func is_unreachable(cid: String, id: int) -> bool:
+	return time < float(unreachable.get(cid, {}).get(id, -1.0))
+
+
 func _end_task(e: Ent, ok: bool, why := "") -> void:
 	var was := str(e.task.get("k", "idle"))
 	e.task = {"k": "idle"}
@@ -823,6 +839,18 @@ func _walk(e: Ent, p: Vector2, arrive: float) -> bool:
 	if e.pos.distance_to(p) <= arrive:
 		e.path = []
 		return true
+	# joueur bloque (eau, obstacle) : s'il ne se rapproche plus pendant 4 s, il abandonne
+	if e.kind == "pc" and str(e.task.get("k", "")) in ["move", "pickup", "attack", "skill", "talk"]:
+		var dist := e.pos.distance_to(p)
+		if time - float(e.task.get("_walk_t", -99.0)) > 0.5:
+			e.task.erase("_best")   # nouvelle marche (ex. le monstre s'est eloigne en plein combat) : on repart de zero
+		e.task["_walk_t"] = time
+		if dist < float(e.task.get("_best", INF)) - tile * 0.5 or not e.task.has("_best"):
+			e.task["_best"] = dist
+			e.task["_best_t"] = time
+		elif time - float(e.task.get("_best_t", time)) > 4.0:
+			_give_up(e)
+			return false
 	var mob := e.kind == "mob"
 	var need: bool = e.path.is_empty() or e.task.get("_dest", Vector2.INF) != p
 	if need and time < e.repath_t and e.path.is_empty():

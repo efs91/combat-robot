@@ -437,7 +437,7 @@ func _find_mob(c: Ctx, me: RpgWorld.Ent, kind: String, p: Dictionary) -> RpgWorl
 	var lo := _num(c, p.get("a", "1"))
 	var hi := _num(c, p.get("b", "100"))
 	for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
-		if o.kind != "mob" or o.dead or w.in_town(o.pos):
+		if o.kind != "mob" or o.dead or w.in_town(o.pos) or w.is_unreachable(c.owner, o.id):
 			continue
 		if kind == "g_target_type" and o.type != mt:
 			continue
@@ -466,7 +466,7 @@ func _find_drop(c: Ctx, me: RpgWorld.Ent, filter: String) -> RpgWorld.Ent:
 	var best: RpgWorld.Ent = null
 	var bd := 320.0
 	for o: RpgWorld.Ent in world().near_ents(me.pos, 1):
-		if o.kind != "drop" or not _drop_ok(o, filter):
+		if o.kind != "drop" or not _drop_ok(o, filter) or world().is_unreachable(c.owner, o.id):
 			continue
 		if o.prio != "" and o.prio != c.owner and world().time < o.prio_t:
 			continue
