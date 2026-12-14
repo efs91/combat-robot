@@ -15,6 +15,10 @@ var watch := false                  # professeur : ecran d'un eleve regarde (lec
 var kind := "classe"                # en ligne : "classe" (monde de la classe) ou "main" (monde principal)
 var account := "solo"
 var _prog_cache: Array = []
+var progs_dlg: AcceptDialog          # programmes sauvegardes du compte
+var progs_box: VBoxContainer
+var _progs_name: LineEdit
+var _progs_sig := ""
 var _joined := false
 var world: RpgWorld = null
 var store: RpgStore = null
@@ -979,7 +983,34 @@ func _build_windows() -> void:
 	dbg_box.add_child(UiTheme.button("Pause", func() -> void: _send({"k": "debug", "op": "pause"}), UiTheme.PANEL_LIGHT))
 	dbg_box.add_child(UiTheme.button("Pas à pas", func() -> void: _send({"k": "debug", "op": "step"}), UiTheme.PANEL_LIGHT))
 	dbg_box.add_child(UiTheme.button("Reprendre", func() -> void: _send({"k": "debug", "op": "resume"}), UiTheme.PANEL_LIGHT))
+	ph.add_child(UiTheme.button("💾 Mes programmes", _open_progs, Color("7e57c2")))
 	ph.add_child(UiTheme.button("Retour au jeu (P)", _toggle_prog, UiTheme.ACCENT))
+	progs_dlg = AcceptDialog.new()
+	progs_dlg.title = "Mes programmes sauvegardés"
+	progs_dlg.ok_button_text = "Fermer"
+	var pdv := UiTheme.vbox(8)
+	pdv.custom_minimum_size = Vector2(460, 0)
+	progs_dlg.add_child(pdv)
+	var help := UiTheme.label("Sauvegarde ton programme pour le recharger plus tard, même sur un autre personnage.", 13, UiTheme.TEXT_DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pdv.add_child(help)
+	var sh := UiTheme.hbox(6)
+	pdv.add_child(sh)
+	_progs_name = LineEdit.new()
+	_progs_name.placeholder_text = "Nom du programme (ex : chasse + soin)"
+	_progs_name.max_length = 30
+	_progs_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_progs_name.text_submitted.connect(func(_t: String) -> void: _save_prog())
+	sh.add_child(_progs_name)
+	sh.add_child(UiTheme.button("Sauvegarder", _save_prog, UiTheme.GOOD.darkened(0.2)))
+	var psc := ScrollContainer.new()
+	psc.custom_minimum_size = Vector2(440, 260)
+	psc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pdv.add_child(psc)
+	progs_box = UiTheme.vbox(4)
+	progs_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	psc.add_child(progs_box)
+	add_child(progs_dlg)
 	editor = BlockEditor.new()
 	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1021,6 +1052,53 @@ func _toggle_prog() -> void:
 	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
 	win_prog.visible = true
 	_update_prog_state()
+
+
+func _open_progs() -> void:
+	_progs_sig = ""
+	_fill_progs()
+	progs_dlg.popup_centered()
+	_progs_name.grab_focus()
+
+
+func _save_prog() -> void:
+	var nom := _progs_name.text.strip_edges()
+	if nom == "":
+		_toast("Donne un nom à ton programme.")
+		return
+	_flush_program()
+	if _send({"k": "prog_save", "nom": nom}) == "":
+		_play("deposit", -8.0)
+		_progs_name.text = ""
+
+
+func _fill_progs() -> void:
+	var names: Array = _me.get("progs_saves", [])
+	var sig := JSON.stringify(names)
+	if sig == _progs_sig:
+		return
+	_progs_sig = sig
+	for ch in progs_box.get_children():
+		ch.queue_free()
+	if names.is_empty():
+		progs_box.add_child(UiTheme.label("Aucun programme sauvegardé pour l'instant.", 14, UiTheme.TEXT_DIM))
+		return
+	progs_box.add_child(UiTheme.label("« Charger » remplace le programme actuel de ce personnage.", 12, UiTheme.TEXT_DIM))
+	names.sort()
+	for n in names:
+		var nom := str(n)
+		var h := UiTheme.hbox(6)
+		progs_box.add_child(h)
+		var l := UiTheme.label(nom, 15)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		h.add_child(UiTheme.button("Charger", func() -> void:
+			if _send({"k": "prog_load", "nom": nom}) == "":
+				_play("ui_snap", -8.0), UiTheme.ACCENT))
+		h.add_child(UiTheme.button("Écraser", func() -> void:
+			_flush_program()
+			_send({"k": "prog_save", "nom": nom}), UiTheme.PANEL_LIGHT))
+		h.add_child(UiTheme.button("✕", func() -> void: _send({"k": "prog_del", "nom": nom}), UiTheme.BAD.darkened(0.4)))
 
 
 func _flush_program() -> void:
@@ -1496,6 +1574,8 @@ func _update_windows() -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
 		return   # un clic est en cours : on reconstruit apres (sinon le bouton disparait sous la souris)
 	_update_trade()
+	if progs_dlg != null and progs_dlg.visible:
+		_fill_progs()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
 		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible])
@@ -2277,6 +2357,11 @@ func _ask_sell(i: int) -> void:
 # ================================================================ evenements
 
 func _on_event(ev: Dictionary) -> void:
+	if str(ev.get("k", "")) == "prog_loaded":
+		_prog_cache = BlockDefs.sanitize(ev.get("prog", []))
+		if win_prog.visible and editor != null:
+			editor.set_program(_prog_cache.duplicate(true))
+		return
 	if str(ev.get("k", "")) == "prof":
 		_toast("Message du professeur :\n" + str(ev.get("txt", "")))
 		return

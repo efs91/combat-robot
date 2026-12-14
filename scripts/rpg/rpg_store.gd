@@ -91,6 +91,30 @@ func save_char(c: Dictionary) -> void:
 	_write(dir + "/persos/%s.json" % str(c["id"]).validate_filename(), JSON.stringify(c))
 
 
+## Programmes sauvegardes d'un compte (communs a tous ses personnages et a tous les mondes) :
+## <dir>/../programmes/<compte>.json = {nom: programme}
+var _progs := {}
+
+
+func _progs_path(account: String) -> String:
+	return dir.get_base_dir().path_join("programmes").path_join(account.validate_filename() + ".json")
+
+
+func progs(account: String) -> Dictionary:
+	if not _progs.has(account):
+		var d = null
+		var f := FileAccess.open(_progs_path(account), FileAccess.READ)
+		if f != null:
+			d = JSON.parse_string(f.get_as_text())
+		_progs[account] = d if d is Dictionary else {}
+	return _progs[account]
+
+
+func save_progs(account: String) -> void:
+	DirAccess.make_dir_recursive_absolute(_progs_path(account).get_base_dir())
+	_write(_progs_path(account), JSON.stringify(progs(account)))
+
+
 func journal(cid: String, what: String, data: Dictionary) -> void:
 	var f := FileAccess.open(dir + "/journal.log", FileAccess.READ_WRITE)
 	if f == null:

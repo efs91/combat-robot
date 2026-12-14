@@ -1651,6 +1651,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 			if vm != null and vm.is_running(cid):
 				vm.load_program(cid)
 			return ""
+		"prog_save", "prog_load", "prog_del":
+			return _prog_saves(e, c, k, str(cmd.get("nom", "")).strip_edges().left(30))
 		"prog_run":
 			if vm != null:
 				vm.set_running(cid, bool(cmd.get("on", true)))
@@ -3337,6 +3339,43 @@ func _announce(txt: String) -> void:
 		log_to(cid, txt, "ok")
 
 
+## Programmes sauvegardes du compte : sauvegarder le programme actuel, en charger un, en supprimer un.
+const PROG_SAVES_MAX := 20
+
+
+func _prog_saves(e: Ent, c: Dictionary, k: String, nom: String) -> String:
+	if store == null:
+		return _err(e, "Sauvegarde impossible ici.")
+	if nom == "":
+		return _err(e, "Il faut donner un nom au programme.")
+	var acc := str(c.get("compte", ""))
+	var saves := store.progs(acc)
+	var cur := str(c.get("prog_actif", "principal"))
+	if not c.has("programmes"):
+		c["programmes"] = {}
+	match k:
+		"prog_save":
+			if not saves.has(nom) and saves.size() >= PROG_SAVES_MAX:
+				return _err(e, "Pas plus de %d programmes sauvegardés : supprimes-en un." % PROG_SAVES_MAX)
+			saves[nom] = (c["programmes"].get(cur, []) as Array).duplicate(true)
+			store.save_progs(acc)
+			tell(e, "Programme sauvegardé : « %s »." % nom, "ok")
+		"prog_load":
+			if not saves.has(nom):
+				return _err(e, "Je n'ai pas de programme « %s »." % nom)
+			var prog: Array = BlockDefs.sanitize(saves[nom])
+			c["programmes"][cur] = prog
+			if vm != null and vm.is_running(e.cid):
+				vm.load_program(e.cid)
+			push_event(e.cid, {"k": "prog_loaded", "prog": prog})
+			tell(e, "Programme chargé : « %s »." % nom, "ok")
+		"prog_del":
+			saves.erase(nom)
+			store.save_progs(acc)
+			tell(e, "Programme supprimé : « %s »." % nom, "info")
+	return ""
+
+
 func push_event(cid: String, ev: Dictionary) -> void:
 	if logs.has(cid):
 		_log_seq += 1
@@ -3421,6 +3460,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
 			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid),
+			"progs_saves": store.progs(str(c.get("compte", ""))).keys() if store != null else [],
 			"prog": vm != null and vm.is_running(cid), "prog_pause": vm != null and vm.ctxs.has(cid) and vm.ctxs[cid].paused,
 			"debug": vm.debug.get(cid, {}) if vm != null else {}, "control": control,
 			"dbg": vm.info(vm.ctxs[cid]) if vm != null and vm.ctxs.has(cid) else {}}}
