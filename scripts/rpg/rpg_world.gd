@@ -1158,8 +1158,10 @@ func _loot(m: Ent) -> void:
 					it["id"] = str(pool[rng.randi_range(0, pool.size() - 1)])
 					idf = RpgData.item(str(it["id"]))
 				# objet de monstre : toujours avec des attributs (Normal 1, Etoile 2, Lune 3, Soleil 4)
-				var r := rng.randf()
-				it["rar"] = 3 if r < 0.05 else (2 if r < 0.17 else (1 if r < 0.45 else 0))
+				# sceaux tres rares (par equipement tombe) : Soleil 1/5000, Lune 1/1500, Etoile 1/300
+				# (5 fois plus sur un monstre unique)
+				var r := rng.randf() / (5.0 if m.variant == "unique" else 1.0)
+				it["rar"] = 3 if r < 0.0002 else (2 if r < 0.000867 else (1 if r < 0.0042 else 0))
 				it["opt"] = roll_options(idf, mini(4, int(it["rar"]) + 1), rng)
 				it["bs"] = roll_base(idf, int(it["rar"]), rng)
 			if idf.has("durabilite"):
