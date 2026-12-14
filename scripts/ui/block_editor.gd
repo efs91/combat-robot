@@ -1112,6 +1112,19 @@ func _notification(what: int) -> void:
 		_rep_drag = {}
 
 
+## Vrai si la souris est sur la partie dessinee du bloc (un C n'occupe pas tout son rectangle).
+func _in_shape(w: Control) -> bool:
+	if not w.has_meta("mouths"):
+		return true
+	var mouths: Array = []
+	for m in w.get_meta("mouths"):
+		var mc := m as Control
+		var r := Rect2(mc.position + (mc.get_parent() as Control).position, mc.size)
+		mouths.append([r.position.x + BODY_ARM, r.position.y, r.end.y])
+	var pts := PuzzleStyle.c_shape(w.size, mouths, bool(w.get_meta("cap", false)))
+	return Geometry2D.is_point_in_polygon(w.get_local_mouse_position(), pts)
+
+
 func _draw_c(panel: PanelContainer) -> void:
 	var mouths: Array = []
 	for m in panel.get_meta("mouths"):
@@ -1314,6 +1327,8 @@ func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
 	if read_only or not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
+	if mb.pressed and not _in_shape(w):
+		return   # zone vide d'un "repeter" / "si" (a droite des blocs) : le clic va au plan de travail
 	if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 		# le clic remonte aux blocs parents : seul le premier (le plus a l'interieur) compte
 		if _menu_frame == Engine.get_process_frames():
