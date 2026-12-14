@@ -69,6 +69,7 @@ const TRADE_RANGE := 300.0
 var _told := {}                    # id -> [dernier message, heure] (anti-repetition de tell)
 const PARTY_MAX := 6
 const PARTY_RANGE := 700.0         # distance pour partager l'XP
+const FULL_RANGE := 1500.0         # groupe "Full Share" : partage (XP, or, objets) plus loin
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
 var control := "libre"             # libre (souris + programmes) ou programmes (programmation exclusive)
 var paused := false                # monde mis en pause par le professeur
@@ -1027,7 +1028,7 @@ func _reward(m: Ent, killer: Ent) -> void:
 			mult = 1.5   # monstre bien plus fort : bonus plafonne
 		var xp := int(round(base * share * mult * float(rules_mult["xp"])))
 		c["stats"]["monstres"] = int(c["stats"].get("monstres", 0)) + 1
-		var mates := party_near(e)
+		var mates := party_near(e, FULL_RANGE if is_full_share(e.cid) else PARTY_RANGE)
 		if mates.size() > 1:
 			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
 			var each := int(round(xp * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()))
@@ -1403,6 +1404,8 @@ func _gold(cid: String, delta: int, why: String) -> void:
 func _pickup(e: Ent, d: Ent) -> String:
 	if d.prio != "" and d.prio != e.cid and time < d.prio_t:
 		return "Cet objet est réservé à un autre joueur pour quelques secondes."
+	if is_full_share(e.cid) and _share_pickup(e, d):
+		return ""
 	if str(d.item["id"]) == "or":
 		_gold(e.cid, int(d.item["q"]), "ramasse")
 		_fx(e.pos + Vector2(0, -24), "+%d or" % int(d.item["q"]), "gold")
@@ -1670,6 +1673,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 				tell(pc(from), "%s ne veut pas rejoindre le groupe." % e.name, "info")
 		"party_leave":
 			_party_leave(cid)
+		"party_mode":
+			return _party_mode(e, str(cmd.get("mode", "normal")))
 		"duel_ask":
 			return _duel_ask(e, ents.get(int(cmd.get("t", 0))))
 		"duel_accept":
@@ -1924,14 +1929,14 @@ func _tick_pet(p: Ent) -> void:
 # ============================================================ groupes, duels, entraide
 
 ## Membres du groupe de e vivants et proches (e compris).
-func party_near(e: Ent) -> Array:
+func party_near(e: Ent, rng := PARTY_RANGE) -> Array:
 	var pid := str(party_of.get(e.cid, ""))
 	if pid == "":
 		return [e]
 	var out: Array = []
 	for m in parties[pid]["membres"]:
 		var o := pc(str(m))
-		if o != null and not o.dead and o.pos.distance_to(e.pos) <= PARTY_RANGE:
+		if o != null and not o.dead and o.pos.distance_to(e.pos) <= rng:
 			out.append(o)
 	if not out.has(e):
 		out.append(e)
@@ -1983,6 +1988,62 @@ func _party_accept(e: Ent) -> String:
 		if pc(str(m)) != null:
 			tell(pc(str(m)), "%s rejoint le groupe !" % e.name, "ok")
 	return ""
+
+
+## Groupe en "Full Share" : XP partagee plus loin, or et objets ramasses repartis entre tous.
+func is_full_share(cid: String) -> bool:
+	var pid := str(party_of.get(cid, ""))
+	return pid != "" and str(parties[pid].get("partage", "normal")) == "full"
+
+
+func _party_mode(e: Ent, mode: String) -> String:
+	var pid := str(party_of.get(e.cid, ""))
+	if pid == "" or str(parties[pid]["chef"]) != e.cid:
+		return _err(e, "Seul le chef du groupe choisit le partage.")
+	parties[pid]["partage"] = "full" if mode == "full" else "normal"
+	var txt := "Partage du groupe : Full Share (XP, or et objets répartis entre tous)" if mode == "full" \
+		else "Partage du groupe : Normal (XP partagée, chacun garde ce qu'il ramasse)"
+	for m in parties[pid]["membres"]:
+		if pc(str(m)) != null:
+			tell(pc(str(m)), txt, "ok")
+	return ""
+
+
+## Full Share : l'or est divise, l'objet va au membre suivant (a tour de role). Vrai si c'est fait.
+func _share_pickup(e: Ent, d: Ent) -> bool:
+	var mates := party_near(e, FULL_RANGE)
+	if mates.size() < 2:
+		return false
+	var it: Dictionary = d.item
+	if str(it["id"]) == "or":
+		var q := int(it["q"])
+		var each := q / mates.size()
+		for o: Ent in mates:
+			var g := each + (q - each * mates.size() if o == e else 0)
+			if g > 0:
+				_gold(o.cid, g, "partage")
+				_fx(o.pos + Vector2(0, -24), "+%d or" % g, "gold")
+		_remove(d)
+		return true
+	var pid := str(party_of[e.cid])
+	var n := mates.size()
+	var start := int(parties[pid].get("tour", 0))
+	for k in n:
+		var o: Ent = mates[(start + k) % n]
+		var before := int(it.get("q", 1))
+		var left := _add_item(o.cid, it)
+		if left >= before:
+			continue   # sac plein : au suivant
+		var what := RpgData.item_name(it) + (" ×%d" % (before - left) if before > 1 else "")
+		for m: Ent in mates:
+			log_to(m.cid, ("Je reçois : %s (partage)" % what) if m == o else ("%s reçoit : %s (partage)" % [o.name, what]), "info")
+		_fx(o.pos + Vector2(0, -24), RpgData.item_name(it), "item")
+		if left == 0:
+			parties[pid]["tour"] = start + k + 1
+			_remove(d)
+			return true
+		it["q"] = left   # une partie seulement : le reste va au suivant
+	return false   # tous les sacs sont pleins : ramassage normal
 
 
 func _party_leave(cid: String) -> void:
@@ -2999,6 +3060,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),
 			"buffs": _buff_view(e), "pause": paused, "barre": hotbar_of(c), "boutons": vm.buttons.get(cid, []) if vm != null else [], "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,
+			"partage": str(parties.get(str(party_of.get(cid, "")), {}).get("partage", "normal")),
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"echange": _trade_view(cid), "echange_demande": str(chars.get(str(trade_asks.get(cid, "")), {}).get("nom", "")),

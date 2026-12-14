@@ -1217,13 +1217,14 @@ func _drag_preview(sl: Dictionary) -> Control:
 
 func _update_party() -> void:
 	var g: Array = _me.get("groupe", [])
-	var sig := JSON.stringify(g)
+	var full := str(_me.get("partage", "normal")) == "full"
+	var sig := JSON.stringify(g) + str(full) + str(_me.get("chef", false))
 	if party_box.get_meta("sig", "") != sig:
 		party_box.set_meta("sig", sig)
 		for c in party_box.get_children():
 			c.queue_free()
 		if not g.is_empty():
-			party_box.add_child(UiTheme.label("Mon groupe", 13, UiTheme.WARN))
+			party_box.add_child(UiTheme.label("Mon groupe · " + ("Full Share" if full else "Normal"), 13, UiTheme.WARN))
 			for m in g:
 				var p := UiTheme.panel(Color(UiTheme.PANEL, 0.85), 4)
 				p.custom_minimum_size.x = 200
@@ -1241,6 +1242,12 @@ func _update_party() -> void:
 				p.gui_input.connect(func(ev: InputEvent) -> void:
 					if ev is InputEventMouseButton and ev.pressed:
 						_open_pc_menu(mid))
+			if bool(_me.get("chef", false)):
+				var mb := UiTheme.button("Passer en Normal" if full else "Passer en Full Share", func() -> void:
+					_send({"k": "party_mode", "mode": "normal" if full else "full"}), UiTheme.ACCENT.darkened(0.3))
+				mb.tooltip_text = "Normal : l'XP est partagée entre les membres proches, chacun garde ce qu'il ramasse.\n" + \
+					"Full Share : l'XP est partagée plus loin, l'or ramassé est divisé\net les objets sont donnés à tour de rôle à chaque membre."
+				party_box.add_child(mb)
 			party_box.add_child(UiTheme.button("Quitter le groupe", func() -> void: _send({"k": "party_leave"}), UiTheme.BAD.darkened(0.4)))
 	var inv := str(_me.get("invite", ""))
 	var duel := str(_me.get("duel_demande", ""))
