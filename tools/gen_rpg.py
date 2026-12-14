@@ -148,11 +148,11 @@ for oid, lab, prix in [("gelee", "Gelée de gloubi", 2), ("piquant", "Piquant de
 OBJ["couronne_gloubi"].update({"prix": tresor_prix(12), "pile": 20, "tresor": True})   # tresor du Roi Gloubi
 # alchimie : elements (en cassant le butin et les equipements), poudre de chance, tablettes d'attribut
 for el, lab in R["elements"].items():
-    OBJ["elem_" + el] = {"label": lab, "type": "element", "element": el, "prix": 2, "pile": 1000}
+    OBJ["elem_" + el] = {"label": lab, "type": "element", "element": el, "prix": 2, "pile": 5000}
 OBJ["poudre_chance"] = {"label": "Poudre de chance", "type": "poudre", "prix": 80, "pile": 1000,
                         "desc": "Utilisée toute seule à l'alchimie (élixir ou tablette) : +15 % de chances."}
 for k, od in R["options"].items():
-    OBJ["tablette_" + k] = {"label": "Tablette : " + od["label"].lower(), "type": "tablette", "option": k, "prix": 200, "pile": 10,
+    OBJ["tablette_" + k] = {"label": "Tablette : " + od["label"].lower(), "type": "tablette", "option": k, "prix": 200, "pile": 50,
                            "desc": "Avec des éléments de %s, ajoute ou renforce « %s » sur un équipement." % (od["element"], od["label"].lower())}
 R["objets"] = OBJ
 

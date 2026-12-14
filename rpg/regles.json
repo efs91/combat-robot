@@ -4265,28 +4265,28 @@
    "type": "element",
    "element": "feu",
    "prix": 2,
-   "pile": 1000
+   "pile": 5000
   },
   "elem_pierre": {
    "label": "Élément de pierre",
    "type": "element",
    "element": "pierre",
    "prix": 2,
-   "pile": 1000
+   "pile": 5000
   },
   "elem_eau": {
    "label": "Élément d'eau",
    "type": "element",
    "element": "eau",
    "prix": 2,
-   "pile": 1000
+   "pile": 5000
   },
   "elem_vent": {
    "label": "Élément de vent",
    "type": "element",
    "element": "vent",
    "prix": 2,
-   "pile": 1000
+   "pile": 5000
   },
   "poudre_chance": {
    "label": "Poudre de chance",
@@ -4300,7 +4300,7 @@
    "type": "tablette",
    "option": "str",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de feu, ajoute ou renforce « force » sur un équipement."
   },
   "tablette_int": {
@@ -4308,7 +4308,7 @@
    "type": "tablette",
    "option": "int",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de eau, ajoute ou renforce « intelligence » sur un équipement."
   },
   "tablette_vie": {
@@ -4316,7 +4316,7 @@
    "type": "tablette",
    "option": "vie",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de pierre, ajoute ou renforce « vie » sur un équipement."
   },
   "tablette_mana": {
@@ -4324,7 +4324,7 @@
    "type": "tablette",
    "option": "mana",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de eau, ajoute ou renforce « mana » sur un équipement."
   },
   "tablette_degats": {
@@ -4332,7 +4332,7 @@
    "type": "tablette",
    "option": "degats",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de feu, ajoute ou renforce « dégâts » sur un équipement."
   },
   "tablette_critique": {
@@ -4340,7 +4340,7 @@
    "type": "tablette",
    "option": "critique",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de vent, ajoute ou renforce « coup critique » sur un équipement."
   },
   "tablette_esquive": {
@@ -4348,7 +4348,7 @@
    "type": "tablette",
    "option": "esquive",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de vent, ajoute ou renforce « esquive » sur un équipement."
   },
   "tablette_protection": {
@@ -4356,7 +4356,7 @@
    "type": "tablette",
    "option": "protection",
    "prix": 200,
-   "pile": 10,
+   "pile": 50,
    "desc": "Avec des éléments de pierre, ajoute ou renforce « protection » sur un équipement."
   },
   "grenouillard_trophee": {
