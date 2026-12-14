@@ -13,7 +13,7 @@ R = {}
 # ---------------------------------------------------------------- progression
 R["progression"] = {
     "niveau_max": 100,
-    "xp_base": 80, "xp_exp": 1.9,            # xp pour passer de n a n+1 = base * n^exp
+    "xp_base": 80, "xp_exp": 2.55,           # xp pour passer de n a n+1 = base * n^exp
     "xp_mob_base": 24, "xp_mob_exp": 1.5,    # xp d'un monstre de niveau m
     "sp_div": 6,                             # sp = xp / sp_div
     "points_par_niveau": 3,
