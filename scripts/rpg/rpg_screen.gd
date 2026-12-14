@@ -11,6 +11,7 @@ const COLORS := ["#4fc3f7", "#81c784", "#ffb74d", "#e57373", "#ba68c8", "#fff176
 const NEAR_NPC := 110.0
 
 var remote := false
+var watch := false                  # professeur : ecran d'un eleve regarde (lecture seule, sans son)
 var kind := "classe"                # en ligne : "classe" (monde de la classe) ou "main" (monde principal)
 var account := "solo"
 var _prog_cache: Array = []
@@ -99,6 +100,8 @@ func _ready() -> void:
 	bg.color = UiTheme.BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	if watch:
+		return   # la suite quand le serveur envoie l'ecran de l'eleve (_process)
 	Sfx.music("music_rts")
 	if remote:
 		Net.rpg_chars.connect(_build_select)
@@ -122,6 +125,9 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if watch:
+		Net.rpg_watch_stop()
+		return
 	if world != null and cid != "":
 		_flush_program()
 		world.leave(cid)
@@ -287,13 +293,15 @@ func _on_joined() -> void:
 
 
 func _send(cmd: Dictionary) -> String:
+	if watch:
+		return ""
 	if remote:
 		Net.rpg_cmd(cmd)
 		return ""
 	if world != null:
 		var err := world.command(cid, cmd)
 		if err != "":
-			Sfx.play("ui_error", -8.0)
+			_play("ui_error", -8.0)
 		return err
 	return ""
 
@@ -308,6 +316,9 @@ func _order(cmd: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if watch:
+		_process_watch()
+		return
 	if game_root == null:
 		return
 	if remote:
@@ -335,6 +346,75 @@ func _process(delta: float) -> void:
 		_refresh()   # une vue par pas de simulation : mouvement regulier
 
 
+## Professeur : l'ecran de l'eleve arrive par Net.rpg_watch.
+func _process_watch() -> void:
+	var src: Dictionary = Net.rpg_watch
+	if src.is_empty() or (src["info"] as Dictionary).is_empty():
+		return
+	if src.get("fresh", false):
+		src["fresh"] = false
+		var info: Dictionary = src["info"]
+		cid = str(info["cid"])
+		_prog_cache = info.get("prog", [])
+		_log_since = 0
+		if game_root == null:
+			_build_game()
+		view.setup(int(info["w"]), int(info["h"]), int(info["tile"]), int(info["sector"]))
+		_mini_dirty = true
+	if game_root == null:
+		return
+	for sct in src["sectors"]:
+		view.set_sector(int(sct[0]), int(sct[1]), sct[2])
+		_mini_dirty = true
+	src["sectors"] = []
+	if src.get("new", false):
+		src["new"] = false
+		_apply_view(src["view"])
+
+
+## Fenetres ouvertes chez l'eleve (envoyees au professeur avec la souris).
+func mirror_state() -> Dictionary:
+	if game_root == null:
+		return {"scr": "rpg"}
+	var wins: Array = []
+	for pair in _mirror_windows():
+		if (pair[1] as Control).visible:
+			wins.append(pair[0])
+	return {"scr": "rpg", "win": wins}
+
+
+func apply_mirror_state(st: Dictionary) -> void:
+	if game_root == null:
+		return
+	var wins: Array = st.get("win", [])
+	for pair in _mirror_windows():
+		var p: Control = pair[1]
+		var on := wins.has(pair[0])
+		if p.visible == on:
+			continue
+		match str(pair[0]):
+			"map": _toggle_map()
+			"prog":
+				if on:
+					_toggle_prog()
+				else:
+					p.visible = false
+			_: _toggle(p)
+
+
+func _mirror_windows() -> Array:
+	var out: Array = []
+	for pair in [["char", win_char], ["quests", win_quests], ["skills", win_skills], ["map", win_map], ["prog", win_prog]]:
+		if pair[1] != null:
+			out.append(pair)
+	return out
+
+
+func _play(name: String, vol: float = 0.0, pitch_var: float = 0.08, gap: float = 0.06) -> void:
+	if not watch:
+		Sfx.play(name, vol, pitch_var, gap)
+
+
 func _refresh() -> void:
 	if world == null:
 		return
@@ -351,7 +431,7 @@ func _update_music() -> void:
 		return
 	_music_at = now
 	var key := music_for(Vector2(float(r[3]), float(r[4])) / float(view.tile), _music_key)
-	if key != _music_key:
+	if key != _music_key and not watch:
 		_music_key = key
 		Sfx.music(key, 2.5)
 
@@ -403,12 +483,12 @@ func _apply_view(v: Dictionary) -> void:
 		if not view.fx_seen.has(int(f["id"])) or float(view.fx_seen[int(f["id"])]) == view._t:
 			var spell: Dictionary = f.get("skill", {})
 			if spell.has("sid"):
-				Sfx.play("skill_" + str(spell["sid"]), -4.0, 0.05, 0.05)
+				_play("skill_" + str(spell["sid"]), -4.0, 0.05, 0.05)
 			match str(f["k"]):
-				"hit", "crit": Sfx.play("sword", -10.0, 0.15, 0.08)
-				"hurt": Sfx.play("hit", -10.0, 0.15, 0.08)
-				"level": Sfx.play("research", -4.0)
-				"gold": Sfx.play("deposit", -10.0, 0.1, 0.1)
+				"hit", "crit": _play("sword", -10.0, 0.15, 0.08)
+				"hurt": _play("hit", -10.0, 0.15, 0.08)
+				"level": _play("research", -4.0)
+				"gold": _play("deposit", -10.0, 0.1, 0.1)
 	if win_npc.visible and _npc_id != 0:
 		var r := view.row(_npc_id)
 		if r.is_empty() or Vector2(float(r[3]), float(r[4])).distance_to(view.me_pos()) > NEAR_NPC * 1.6:
@@ -420,7 +500,9 @@ func _apply_view(v: Dictionary) -> void:
 func _load_sectors() -> void:
 	var changed := false
 	for q in view.missing_sectors(view.me_pos(), 2):
-		if remote:
+		if watch:
+			Net.rpg_wsector(q.x, q.y)
+		elif remote:
 			Net.rpg_sector(q.x, q.y)
 		elif world != null:
 			view.set_sector(q.x, q.y, world.sector_data(q.x, q.y))
@@ -628,7 +710,7 @@ func _build_game() -> void:
 	sell_confirm.cancel_button_text = "Non"
 	sell_confirm.confirmed.connect(func() -> void:
 		if _sell_idx >= 0 and _send({"k": "sell", "i": _sell_idx, "n": 0}) == "":
-			Sfx.play("victory", -10.0)
+			_play("victory", -10.0)
 		_sell_idx = -1)
 	add_child(sell_confirm)
 	confirm = ConfirmationDialog.new()
@@ -863,7 +945,7 @@ func _drag_input(p: Control, ev: InputEvent) -> void:
 func _toggle(p: Control) -> void:
 	p.visible = not p.visible
 	if p.visible:
-		Sfx.play("ui_open", -8.0)
+		_play("ui_open", -8.0)
 		_inv_sig = ""
 		_update_windows()
 
@@ -1045,7 +1127,7 @@ func _update_quick() -> void:
 		var bn: String = str(nm)
 		var pb := UiTheme.button(bn, func() -> void:
 			if _send({"k": "button", "b": bn}) == "":
-				Sfx.play("ui_snap", -6.0), UiTheme.ACCENT)
+				_play("ui_snap", -6.0), UiTheme.ACCENT)
 		pb.custom_minimum_size = Vector2(80, 58)
 		pb.focus_mode = Control.FOCUS_NONE
 		pb.add_theme_font_size_override("font_size", 13)
@@ -1100,7 +1182,7 @@ func _hot_use(i: int) -> void:
 		_print("Je n'ai plus de %s." % RpgData.label(id).to_lower(), "warn")
 		return
 	if _send({"k": "use", "i": idx}) == "":
-		Sfx.play("forage", -6.0)
+		_play("forage", -6.0)
 
 
 func _drag_preview(sl: Dictionary) -> Control:
@@ -1287,7 +1369,7 @@ func _fill_skills() -> void:
 	var tt: String = _sk_tree
 	var up := UiTheme.button("▲", func() -> void:
 		if _send({"k": "mastery_up", "a": tt}) == "":
-			Sfx.play("research", -8.0), UiTheme.GOOD.darkened(0.2))
+			_play("research", -8.0), UiTheme.GOOD.darkened(0.2))
 	up.custom_minimum_size = Vector2(44, 44)
 	up.disabled = sp < cost or n >= lvl
 	up.tooltip_text = "Monter la maîtrise au niveau %d : %d SP" % [n + 1, cost] + ("\n(une maîtrise ne dépasse pas mon niveau)" if n >= lvl else "")
@@ -1339,7 +1421,7 @@ func _fill_skills() -> void:
 		ib.pressed.connect(func() -> void:
 			detail.text = txt.replace("\n", " — ")
 			if open and _send({"k": "learn", "s": ss}) == "":
-				Sfx.play("victory", -10.0))
+				_play("victory", -10.0))
 		grid.add_child(ib)
 	skills_box.add_child(detail)
 	var total := 0
@@ -1497,13 +1579,13 @@ func _fill_char() -> void:
 						var ex := _elixir
 						_elixir = -1
 						var r := _send({"k": "enhance", "i": idx, "x": ex})
-						Sfx.play("victory" if r == "" else "hammer", -8.0)
+						_play("victory" if r == "" else "hammer", -8.0)
 						_inv_sig = ""
 					elif _elixir == idx:
 						_elixir = -1
 						_inv_sig = ""
 					elif _send({"k": "use", "i": idx}) == "":
-						Sfx.play("ui_snap", -8.0)
+						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
 					if str(RpgData.item(str(inv[idx]["id"])).get("type", "")) == "elixir" and not (win_npc.visible and RpgData.npc(_npc).has("vend")):
 						_elixir = idx
@@ -1653,18 +1735,18 @@ func _fill_npc() -> void:
 			var sid := str(id)
 			h.add_child(UiTheme.button("Acheter", func() -> void:
 				if _send({"k": "buy", "it": sid, "n": 1}) == "":
-					Sfx.play("deposit", -6.0), UiTheme.GOOD.darkened(0.3)))
+					_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3)))
 			if RpgData.stack_max(sid) > 1:
 				h.add_child(UiTheme.button("×10", func() -> void:
 					if _send({"k": "buy", "it": sid, "n": 10}) == "":
-						Sfx.play("deposit", -6.0), UiTheme.GOOD.darkened(0.4)))
+						_play("deposit", -6.0), UiTheme.GOOD.darkened(0.4)))
 	if d.get("repare", false):
 		var cost := int(_me.get("reparation", 0))
 		npc_box.add_child(UiTheme.label("Réparer tout mon équipement : %d or" % cost if cost > 0 else "Ton équipement est en parfait état.", 15))
 		if cost > 0:
 			npc_box.add_child(UiTheme.button("Réparer", func() -> void:
 				if _send({"k": "repair"}) == "":
-					Sfx.play("hammer", -6.0), UiTheme.GOOD.darkened(0.2)))
+					_play("hammer", -6.0), UiTheme.GOOD.darkened(0.2)))
 	if d.get("stockage", false):
 		npc_box.add_child(UiTheme.label("Clic droit sur un objet du sac pour le ranger. Clic ici pour le reprendre.", 13, UiTheme.TEXT_DIM))
 		var g := GridContainer.new()
@@ -1698,7 +1780,7 @@ func _fill_npc() -> void:
 			var tt: String = tid
 			var b := UiTheme.button("Voyager", func() -> void:
 				if _send({"k": "travel", "ville": tt}) == "":
-					Sfx.play("victory", -10.0)
+					_play("victory", -10.0)
 					win_npc.visible = false, UiTheme.ACCENT)
 			b.disabled = int(_me.get("or", 0)) < price
 			h.add_child(b)
@@ -1719,7 +1801,7 @@ func _fill_npc() -> void:
 			var qq := str(q)
 			h.add_child(UiTheme.button("Rendre", func() -> void:
 				if _send({"k": "quest_done", "q": qq}) == "":
-					Sfx.play("victory", -8.0), UiTheme.GOOD))
+					_play("victory", -8.0), UiTheme.GOOD))
 		for q in _me.get("dispo", []):
 			var qd := RpgData.quest(str(q))
 			if str(qd.get("pnj", "")) != _npc:
@@ -1774,7 +1856,7 @@ func _on_event(ev: Dictionary) -> void:
 		view.play_greeting(_npc_id)
 		win_npc.visible = true
 		_inv_sig = ""
-		Sfx.play("ui_open", -8.0)
+		_play("ui_open", -8.0)
 		if RpgData.npc(_npc).has("vend") or RpgData.npc(_npc).get("stockage", false):
 			win_char.visible = true
 
@@ -1786,7 +1868,7 @@ func _on_click_ent(id: int, kind: String) -> void:
 			var r := view.row(id)
 			if _sel_target != id:
 				_sel_target = id
-				Sfx.play("ui_snap", -12.0)
+				_play("ui_snap", -12.0)
 				_update_hud()
 			elif int(r[8]) & 1 == 0:
 				_order({"k": "attack", "t": id})
@@ -1806,6 +1888,8 @@ func _print(txt: String, lvl: String) -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	if watch:
+		return
 	if game_root != null and not win_prog.visible and ev is InputEventMouseButton and ev.pressed \
 			and ev.button_index == MOUSE_BUTTON_MIDDLE:
 		_hot_use(9)
@@ -1813,6 +1897,8 @@ func _input(ev: InputEvent) -> void:
 
 
 func _unhandled_key_input(ev: InputEvent) -> void:
+	if watch:
+		return
 	if game_root == null or not (ev is InputEventKey) or not ev.pressed or win_prog.visible and ev.keycode != KEY_ESCAPE:
 		return
 	# chiffres : touche physique (en AZERTY, la rangee du haut donne & é " ' …) ou pave numerique

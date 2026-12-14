@@ -12,6 +12,7 @@ var key := ""
 var live := false             # true = rafraichi a chaque image (vue agrandie)
 var vp: SubViewport
 var screen: StudentScreen
+var rpg: RpgScreen = null         # vue agrandie d'un eleve en Jeu de role : son ecran RPG en direct
 var tex: TextureRect
 var overlay: Control
 var _t := 0.0
@@ -48,11 +49,35 @@ func _ready() -> void:
 	add_child(overlay)
 	Net.ui_changed.connect(_on_ui_changed)
 	Net.lobby_changed.connect(overlay.queue_redraw)
+	_check_mode()
 
 
 func _on_ui_changed(k: String) -> void:
 	if k == key:
+		_check_mode()
 		overlay.queue_redraw()
+
+
+func _in_rpg() -> bool:
+	return str(Net.ui_states.get(key, {}).get("scr", "")) == "rpg"
+
+
+## L'eleve entre / sort du Jeu de role : on remplace l'ecran reconstruit.
+func _check_mode() -> void:
+	var on := _in_rpg()
+	screen.visible = not on
+	if not live:
+		return
+	if on and rpg == null:
+		rpg = RpgScreen.new()
+		rpg.watch = true
+		vp.add_child(rpg)
+		Net.rpg_watch_start(key)
+	elif not on and rpg != null:
+		rpg.queue_free()
+		rpg = null
+	if rpg != null:
+		rpg.apply_mirror_state(Net.ui_states.get(key, {}))
 
 
 func _process(delta: float) -> void:
@@ -83,6 +108,16 @@ func _draw_overlay() -> void:
 		overlay.draw_rect(r, Color(0, 0, 0, 0.55))
 		overlay.draw_string(ThemeDB.fallback_font, r.get_center() + Vector2(-50, 0), "déconnecté",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.8))
+		return
+	if _in_rpg() and not live:
+		overlay.draw_rect(r, Color(0.08, 0.12, 0.1, 1.0))
+		var f := ThemeDB.fallback_font
+		var fs := int(clampf(r.size.x / 14.0, 11.0, 22.0))
+		for i in 2:
+			var tx := ["Jeu de rôle", "clique pour regarder"][i] as String
+			var tw := f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - i * 3).x
+			overlay.draw_string(f, r.get_center() + Vector2(-tw * 0.5, i * (fs + 4)), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - i * 3,
+				Color(0.85, 1.0, 0.85) if i == 0 else Color(1, 1, 1, 0.6))
 		return
 	if not st.has("m"):
 		return

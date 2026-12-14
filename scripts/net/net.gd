@@ -55,6 +55,8 @@ var rpg := {}                  # mode Jeu de role (cote client) : info, view, se
 var rpg_status := {}           # professeur : {"rows": [...], "settings": {...}, "open": bool}
 var _rpg := {}                 # (serveur) mondes persistants : id -> {w, peers, acc, push}
 var _rpg_peers := {}           # (serveur) connexion -> {wid, cid, since}
+var _rpg_watchers := {}        # (serveur) professeur -> {key, wid, cid, since} : il regarde l'ecran RPG d'un eleve
+var rpg_watch := {}            # (client professeur) ecran RPG d'un eleve regarde : info, view, sectors
 var _data_dir := "user://"
 var _pending_hello: Array = []
 var _link_mode := false
@@ -480,6 +482,7 @@ func _on_peer_disconnected(pid: int) -> void:
 	if not multiplayer.is_server():
 		return
 	_rpg_drop(pid)
+	_rpg_watchers.erase(pid)
 	if _peers.has(pid):
 		var p: Dictionary = _peers[pid]
 		_use_room(p.get("room", ""))
@@ -2123,6 +2126,66 @@ func c_rpg_sector(sx: int, sy: int) -> void:
 	_send(peer, "s_rpg_sector", [sx, sy, w.sector_data(sx, sy).compress(FileAccess.COMPRESSION_DEFLATE)])
 
 
+## Professeur : regarder l'ecran de Jeu de role d'un eleve de sa classe (key vide = arreter).
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_watch(key: String) -> void:
+	var pid := _sender()
+	if not _is_master(pid):
+		return
+	if key == "":
+		_rpg_watchers.erase(pid)
+	else:
+		_rpg_watchers[pid] = {"key": key.substr(0, 64), "wid": "", "cid": "", "since": 0}
+
+
+## Connexion RPG ({wid, cid}) de l'eleve regarde par ce professeur (meme classe), ou {}.
+func _rpg_watch_target(master: int) -> Dictionary:
+	var wt: Dictionary = _rpg_watchers.get(master, {})
+	var room := str(_peers.get(master, {}).get("room", ""))
+	if wt.is_empty():
+		return {}
+	for peer in _rpg_peers:
+		var p: Dictionary = _peers.get(peer, {})
+		# monde de la classe ou monde principal : on cherche l'eleve dans tous les mondes
+		if room != "" and str(p.get("key", "")) == str(wt["key"]) and str(p.get("room", "")) == room:
+			return _rpg_peers[peer]
+	return {}
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rpg_wsector(sx: int, sy: int) -> void:
+	var pid := _sender()
+	var rp := _rpg_watch_target(pid)
+	if rp.is_empty() or not _rpg.has(rp["wid"]):
+		return
+	var w: RpgWorld = _rpg[rp["wid"]]["w"]
+	var sw := (w.w + w.sector - 1) / w.sector
+	var sh := (w.h + w.sector - 1) / w.sector
+	if sx < 0 or sy < 0 or sx >= sw or sy >= sh:
+		return
+	_send(pid, "s_rpg_wsector", [sx, sy, w.sector_data(sx, sy).compress(FileAccess.COMPRESSION_DEFLATE)])
+
+
+func _rpg_push_watchers(wid: String, w: RpgWorld) -> void:
+	for mp in _rpg_watchers:
+		var wt: Dictionary = _rpg_watchers[mp]
+		var rp := _rpg_watch_target(mp)
+		if rp.is_empty() or str(rp["wid"]) != wid:
+			continue
+		if str(wt["cid"]) != str(rp["cid"]) or str(wt["wid"]) != wid:
+			wt["cid"] = str(rp["cid"])
+			wt["wid"] = wid
+			wt["since"] = 0
+			var c: Dictionary = w.chars.get(wt["cid"], {})
+			var progs: Dictionary = c.get("programmes", {})
+			_send(mp, "s_rpg_wjoined", [{"key": wt["key"], "cid": wt["cid"], "w": w.w, "h": w.h, "tile": w.tile, "sector": w.sector,
+				"prog": progs.get(str(c.get("prog_actif", "principal")), [])}])
+		var v := w.view(str(wt["cid"]), int(wt["since"]))
+		for m in v.get("log", []):
+			wt["since"] = maxi(int(wt["since"]), int(m[0]))
+		_send(mp, "s_rpg_wview", [v])
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func c_rpg_cmd(cmd: Dictionary) -> void:
 	var peer := _sender()
@@ -2166,6 +2229,7 @@ func _rpg_process(delta: float) -> void:
 				for m in v.get("log", []):
 					rp["since"] = maxi(int(rp["since"]), int(m[0]))
 				_send(peer, "s_rpg_view", [v])
+			_rpg_push_watchers(wid, w)
 
 
 # ---------------------------------------------------------------- Jeu de role : cote client
@@ -2202,6 +2266,57 @@ func rpg_sector(sx: int, sy: int) -> void:
 
 func rpg_cmd(cmd: Dictionary) -> void:
 	_to_server("c_rpg_cmd", [cmd])
+
+
+func rpg_watch_start(key: String) -> void:
+	rpg_watch = {"info": {}, "fresh": false, "view": {}, "new": false, "sectors": [], "asked": {}}
+	_to_server("c_rpg_watch", [key])
+
+
+func rpg_watch_stop() -> void:
+	rpg_watch = {}
+	_to_server("c_rpg_watch", [""])
+
+
+func rpg_wsector(sx: int, sy: int) -> void:
+	var k := "%d,%d" % [sx, sy]
+	if rpg_watch.is_empty() or rpg_watch["asked"].has(k):
+		return
+	rpg_watch["asked"][k] = true
+	_to_server("c_rpg_wsector", [sx, sy])
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_wjoined(info: Dictionary) -> void:
+	if not _from_server() or rpg_watch.is_empty():
+		return
+	rpg_watch["info"] = info
+	rpg_watch["fresh"] = true
+	rpg_watch["asked"] = {}
+	rpg_watch["sectors"] = []
+	rpg_watch["view"] = {}
+	rpg_watch["new"] = false
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rpg_wsector(sx: int, sy: int, data: PackedByteArray) -> void:
+	if not _from_server() or rpg_watch.is_empty() or rpg_watch["info"].is_empty():
+		return
+	var sz := int(rpg_watch["info"].get("sector", 32))
+	rpg_watch["sectors"].append([sx, sy, data.decompress(sz * sz, FileAccess.COMPRESSION_DEFLATE)])
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func s_rpg_wview(v: Dictionary) -> void:
+	if not _from_server() or rpg_watch.is_empty():
+		return
+	var logs: Array = []
+	if rpg_watch.get("new", false):
+		logs = rpg_watch["view"].get("log", [])
+	logs.append_array(v.get("log", []))
+	v["log"] = logs
+	rpg_watch["view"] = v
+	rpg_watch["new"] = true
 
 
 @rpc("authority", "call_remote", "reliable")
