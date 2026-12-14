@@ -235,6 +235,11 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
 				w.tell(me, "Je ne trouve pas de monstre comme ça près d'ici.", "warn")
+		"g_untarget":
+			c.vars["__cible"] = 0.0
+		"g_stop_attack":
+			if str(me.task.get("k", "")) in ["attack", "skill"]:
+				return _do(c, t, {"k": "stop"}, false)
 		"g_target_name":
 			var q := _text(c, p.get("s", "")).strip_edges().to_lower()
 			var best: RpgWorld.Ent = null
