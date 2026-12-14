@@ -461,47 +461,47 @@ Format : PNG 128 × 128, fond transparent ou carré aux coins arrondis, style ca
 - `ailes_vent.png` : Ailes du vent (maîtrise 60, buff) — +45 % de vitesse.
 - `benediction.png` : Bénédiction (maîtrise 80, buff) — Trois fois plus d'esquive.
 
-### Animations des nouvelles compétences (facultatif)
+### Animations des compétences avancées
 
-Même format que les 30 premières (`assets/rpg/effets/<id>.png`, 512 × 128, quatre cases). En attendant, chaque nouvelle compétence réutilise l’animation indiquée entre parenthèses. Quand une planche est ajoutée : ajouter l’id dans `RpgSkillFx.STYLES` (scripts/rpg/rpg_skill_fx.gd), puis relancer `python tools/gen_rpg.py` (le lien vers l’ancienne animation disparaît tout seul).
+Les 40 planches ci-dessous sont dans `assets/rpg/effets/<id>.png`, au format 512 × 128 avec quatre cases de 128 × 128. Pour ajouter une planche, ajoutez son identifiant à `RpgSkillFx.STYLES` dans `scripts/rpg/rpg_skill_fx.gd`, puis relancez `python tools/gen_rpg.py`. Le générateur retire le lien de secours dès que le PNG existe.
 
-- `double_taille.png` : Double taille (multi) — pour l’instant : `coup_puissant`
-- `lame_tournoyante.png` : Lame tournoyante (zone) — pour l’instant : `tourbillon`
-- `cri_guerre.png` : Cri de guerre (buff) — pour l’instant : `garde`
-- `coup_titan.png` : Coup du titan (attaque) — pour l’instant : `coup_puissant`
-- `triple_estoc.png` : Triple estoc (multi) — pour l’instant : `perce`
-- `ouragan_lance.png` : Ouragan de lance (zone) — pour l’instant : `balayage`
-- `bond_dragon.png` : Bond du dragon (elan) — pour l’instant : `charge`
-- `lance_celeste.png` : Lance céleste (attaque) — pour l’instant : `perce`
-- `fleche_percante.png` : Flèche perçante (attaque) — pour l’instant : `fleche_double`
-- `rafale.png` : Tir en rafale (multi) — pour l’instant : `fleche_double`
-- `pas_chasseur.png` : Pas du chasseur (passif) — pour l’instant : `oeil_aigle`
-- `deluge_fleches.png` : Déluge de flèches (zone) — pour l’instant : `pluie_fleches`
-- `coup_sournois.png` : Coup sournois (attaque) — pour l’instant : `pique`
-- `venin.png` : Venin (debuff) — pour l’instant : `poison`
-- `danse_lames.png` : Danse des lames (multi) — pour l’instant : `pique`
-- `assassin_ombre.png` : Assassin de l'ombre (elan) — pour l’instant : `ombre`
-- `flammeches.png` : Flammèches (multi) — pour l’instant : `boule_feu`
-- `mur_feu.png` : Mur de feu (zone) — pour l’instant : `brasier`
-- `coeur_ardent.png` : Cœur ardent (buff) — pour l’instant : `brasier`
-- `pluie_meteores.png` : Pluie de météores (zone) — pour l’instant : `meteore`
-- `lance_glace.png` : Lance de glace (attaque) — pour l’instant : `eclat_glace`
-- `froid_mordant.png` : Froid mordant (debuff) — pour l’instant : `eclat_glace`
-- `tempete_neige.png` : Tempête de neige (zone) — pour l’instant : `blizzard`
-- `zero_absolu.png` : Zéro absolu (attaque) — pour l’instant : `eclat_glace`
-- `etincelles.png` : Étincelles (multi) — pour l’instant : `eclair`
-- `foudre_boule.png` : Foudre en boule (attaque) — pour l’instant : `eclair`
-- `super_chaine.png` : Super chaîne (multi) — pour l’instant : `chaine`
-- `colere_ciel.png` : Colère du ciel (zone) — pour l’instant : `orage`
-- `pluie_cailloux.png` : Pluie de cailloux (zone) — pour l’instant : `seisme`
-- `pic_pierre.png` : Pic de pierre (attaque) — pour l’instant : `rocher`
-- `sables_mouvants.png` : Sables mouvants (debuff) — pour l’instant : `seisme`
-- `tremblement_geant.png` : Tremblement géant (zone) — pour l’instant : `seisme`
-- `grand_soin.png` : Grand soin (soin) — pour l’instant : `soin`
-- `bouclier_lumiere.png` : Bouclier de lumière (buff) — pour l’instant : `regeneration`
-- `vague_soin.png` : Vague de soin (soin) — pour l’instant : `soin_zone`
-- `miracle.png` : Miracle (soin) — pour l’instant : `soin`
-- `peau_dure.png` : Peau dure (buff) — pour l’instant : `force`
-- `esprit_vif.png` : Esprit vif (buff) — pour l’instant : `sagesse`
-- `ailes_vent.png` : Ailes du vent (buff) — pour l’instant : `vitesse`
-- `benediction.png` : Bénédiction (buff) — pour l’instant : `force`
+- `double_taille.png` : Double taille (multi)
+- `lame_tournoyante.png` : Lame tournoyante (zone)
+- `cri_guerre.png` : Cri de guerre (buff)
+- `coup_titan.png` : Coup du titan (attaque)
+- `triple_estoc.png` : Triple estoc (multi)
+- `ouragan_lance.png` : Ouragan de lance (zone)
+- `bond_dragon.png` : Bond du dragon (elan)
+- `lance_celeste.png` : Lance céleste (attaque)
+- `fleche_percante.png` : Flèche perçante (attaque)
+- `rafale.png` : Tir en rafale (multi)
+- `pas_chasseur.png` : Pas du chasseur (passif)
+- `deluge_fleches.png` : Déluge de flèches (zone)
+- `coup_sournois.png` : Coup sournois (attaque)
+- `venin.png` : Venin (debuff)
+- `danse_lames.png` : Danse des lames (multi)
+- `assassin_ombre.png` : Assassin de l'ombre (elan)
+- `flammeches.png` : Flammèches (multi)
+- `mur_feu.png` : Mur de feu (zone)
+- `coeur_ardent.png` : Cœur ardent (buff)
+- `pluie_meteores.png` : Pluie de météores (zone)
+- `lance_glace.png` : Lance de glace (attaque)
+- `froid_mordant.png` : Froid mordant (debuff)
+- `tempete_neige.png` : Tempête de neige (zone)
+- `zero_absolu.png` : Zéro absolu (attaque)
+- `etincelles.png` : Étincelles (multi)
+- `foudre_boule.png` : Foudre en boule (attaque)
+- `super_chaine.png` : Super chaîne (multi)
+- `colere_ciel.png` : Colère du ciel (zone)
+- `pluie_cailloux.png` : Pluie de cailloux (zone)
+- `pic_pierre.png` : Pic de pierre (attaque)
+- `sables_mouvants.png` : Sables mouvants (debuff)
+- `tremblement_geant.png` : Tremblement géant (zone)
+- `grand_soin.png` : Grand soin (soin)
+- `bouclier_lumiere.png` : Bouclier de lumière (buff)
+- `vague_soin.png` : Vague de soin (soin)
+- `miracle.png` : Miracle (soin)
+- `peau_dure.png` : Peau dure (buff)
+- `esprit_vif.png` : Esprit vif (buff)
+- `ailes_vent.png` : Ailes du vent (buff)
+- `benediction.png` : Bénédiction (buff)
