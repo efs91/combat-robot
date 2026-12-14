@@ -2119,7 +2119,10 @@ func _trade_change(e: Ent, k: String, cmd: Dictionary) -> String:
 		"trade_take":
 			items.erase(int(cmd.get("u", 0)))
 		"trade_gold":
-			me["or"] = clampi(int(cmd.get("n", 0)), 0, int(chars[e.cid]["or"]))
+			var want := int(cmd.get("n", 0))
+			if want > int(chars[e.cid]["or"]):
+				return _err(e, "Je n'ai que %d pièces d'or." % int(chars[e.cid]["or"]))
+			me["or"] = maxi(0, want)
 	# l'offre a change : les deux doivent confirmer a nouveau
 	me["ok"] = false
 	trades[str(me["with"])]["ok"] = false

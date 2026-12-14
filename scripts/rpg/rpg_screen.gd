@@ -67,7 +67,7 @@ var win_skills: PanelContainer
 var win_trade: PanelContainer       # echange avec un autre joueur
 var trade_box: VBoxContainer
 var _trade_sig := ""
-var _trade_gold: SpinBox
+var _trade_gold: LineEdit
 var skills_box: VBoxContainer
 var _sel_target := 0               # dernier monstre clique (cible des competences)
 var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
@@ -1344,6 +1344,11 @@ func _update_trade() -> void:
 	for c in trade_box.get_children():
 		c.queue_free()
 	var other := str(t.get("avec", "?"))
+	var help := UiTheme.label("1. Glisse des objets de ton sac dans « Mon offre » et/ou tape une somme d'or.\n" +
+		("2. Tu confirmes en premier, puis %s : l'échange se fait." % other if bool(t.get("init", false)) \
+		else "2. %s confirme en premier, puis toi : l'échange se fait." % other), 13, UiTheme.TEXT_DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trade_box.add_child(help)
 	var mine: Dictionary = t.get("moi", {})
 	var his: Dictionary = t.get("lui", {})
 	var cols := UiTheme.hbox(16)
@@ -1379,13 +1384,17 @@ func _update_trade() -> void:
 			var h := UiTheme.hbox(6)
 			v.add_child(h)
 			h.add_child(UiTheme.label("Or :", 14))
-			_trade_gold = SpinBox.new()
-			_trade_gold.max_value = float(_me.get("or", 0))
-			_trade_gold.value = float(d.get("or", 0))
-			_trade_gold.custom_minimum_size.x = 110
+			var typed := _trade_gold.text if _trade_gold != null and is_instance_valid(_trade_gold) and _trade_gold.has_focus() else ""
+			_trade_gold = LineEdit.new()
+			_trade_gold.text = typed if typed != "" else str(int(d.get("or", 0)))
+			_trade_gold.custom_minimum_size.x = 100
+			_trade_gold.tooltip_text = "Tape la somme puis Entrée (ou clique sur Confirmer)"
+			_trade_gold.text_submitted.connect(func(_t: String) -> void: _send_trade_gold())
 			h.add_child(_trade_gold)
-			h.add_child(UiTheme.button("Mettre", func() -> void:
-				_send({"k": "trade_gold", "n": int(_trade_gold.value)}), UiTheme.PANEL_LIGHT))
+			if typed != "":
+				_trade_gold.grab_focus.call_deferred()
+				_trade_gold.caret_column = typed.length()
+			h.add_child(UiTheme.label("(j'ai %d or)" % int(_me.get("or", 0)), 12, UiTheme.TEXT_DIM))
 		else:
 			v.add_child(UiTheme.label("Or : %d" % int(d.get("or", 0)), 14, UiTheme.WARN))
 	# confirmation : celui qui a propose d'abord, puis l'autre
@@ -1406,10 +1415,33 @@ func _update_trade() -> void:
 	var bh := UiTheme.hbox(10)
 	bh.alignment = BoxContainer.ALIGNMENT_CENTER
 	trade_box.add_child(bh)
-	var okb := UiTheme.button("Confirmer l'échange", func() -> void: _send({"k": "trade_ok"}), UiTheme.GOOD.darkened(0.2))
+	var okb := UiTheme.button("Confirmer l'échange", func() -> void:
+		if _send_trade_gold():
+			_send({"k": "trade_ok"}), UiTheme.GOOD.darkened(0.2))
 	okb.disabled = not can
 	bh.add_child(okb)
 	bh.add_child(UiTheme.button("Annuler", func() -> void: _send({"k": "trade_cancel"}), UiTheme.BAD.darkened(0.3)))
+
+
+## Envoie la somme tapee si elle a change. Faux si elle est invalide.
+func _send_trade_gold() -> bool:
+	if _trade_gold == null or not is_instance_valid(_trade_gold):
+		return true
+	var txt := _trade_gold.text.strip_edges().replace(" ", "")
+	if txt == "":
+		txt = "0"
+	if not txt.is_valid_int() or int(txt) < 0:
+		_print("Tape un nombre de pièces d'or.", "warn")
+		return false
+	var cur := int(((_me.get("echange", {}) as Dictionary).get("moi", {}) as Dictionary).get("or", 0))
+	if int(txt) == cur:
+		return true
+	if int(txt) > int(_me.get("or", 0)):
+		_print("Je n'ai que %d pièces d'or." % int(_me.get("or", 0)), "warn")
+		return false
+	_send({"k": "trade_gold", "n": int(txt)})
+	_trade_gold.release_focus()
+	return true
 
 
 func _update_windows() -> void:
