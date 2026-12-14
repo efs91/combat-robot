@@ -132,7 +132,9 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	var lines: PackedStringArray = [RpgData.item_name(it)]
 	if int(it.get("rar", 0)) > 0:
 		lines.append("Rareté : %s" % RpgData.rarity(int(it["rar"]))["label"])
-	if d.has("niveau") and int(d["niveau"]) > 1:
+	if d.has("degre"):
+		lines.append("Niveau %d (degré %d)" % [maxi(1, int(d.get("niveau", 1))), int(d["degre"])])
+	elif d.has("niveau") and int(d["niveau"]) > 1:
 		lines.append("Niveau requis : %d" % int(d["niveau"]))
 	if float(d.get("degats", 0)) > 0:
 		lines.append("Dégâts : %s" % d["degats"])
