@@ -3693,6 +3693,9 @@ func sector_data(sx: int, sy: int) -> PackedByteArray:
 
 # ============================================================ commerce : metiers, transports, marchandises, bandits
 
+const CART_FAR := 450.0   # au-dela, le transport s'arrete et attend son maitre (environ 14 cases)
+
+
 func job_of(cid: String) -> String:
 	return str(chars.get(cid, {}).get("metier", ""))
 
@@ -3828,7 +3831,7 @@ func _cart_near(e: Ent) -> String:
 	var p: Ent = ents.get(e.cart)
 	if p == null:
 		return "Il me faut un transport (chez le vendeur de transports)."
-	if p.pos.distance_to(e.pos) > 400.0:
+	if p.pos.distance_to(e.pos) > CART_FAR:
 		return "Mon transport est trop loin."
 	return ""
 
@@ -3884,16 +3887,22 @@ func _tick_cart(p: Ent) -> void:
 	p.speed = float(RpgData.section("transports").get(p.type, {}).get("vitesse", 85))
 	if dist > 220.0:
 		p.speed = maxf(p.speed, speed_of(o) * 1.15)
-	if dist > 900.0 and not loaded:
-		p.pos = o.pos + Vector2(-34, 12)   # vide : il rejoint son maitre (teleporteur, retour en ville)
+	if dist > 900.0 and not loaded and in_town(o.pos):
+		p.pos = o.pos + Vector2(-34, 12)   # vide : il rejoint son maitre en ville (teleporteur, retour en ville)
 		p.path = []
 		_regrid(p)
-	elif dist > 900.0 or o.dead:
-		p.path = []   # charge : il attend que son maitre revienne le chercher
+	elif dist > CART_FAR or o.dead:
+		p.path = []   # maitre trop loin (ou K.O.) : il s'arrete et attend qu'il revienne
+		if not p.task.get("arret", false):
+			p.task["arret"] = true
+			if not o.dead:
+				tell(o, "Mon transport s'est arrêté : je suis trop loin, je dois aller le chercher.", "warn")
 	elif dist > 80.0:
 		_walk(p, o.pos, 70.0)
 	else:
 		p.path = []
+	if dist <= CART_FAR and not o.dead:
+		p.task.erase("arret")
 	# il regarde vers son maitre (donc vers la ou ils vont)
 	if absf(o.pos.x - p.pos.x) > 12.0:
 		p.facing = signf(o.pos.x - p.pos.x)
@@ -4264,7 +4273,7 @@ func _cart_view(e: Ent) -> Dictionary:
 		return {}
 	var p: Ent = ents.get(e.cart)
 	return {"type": str(tr.get("type", "")), "vie": snappedf(p.hp, 1.0) if p != null else 0.0, "vie_max": p.hp_max if p != null else 1.0,
-		"cargo": _cargo(e.cid), "caisses": cargo_cap(e.cid), "loin": p == null or p.pos.distance_to(e.pos) > 400.0, "id": e.cart}
+		"cargo": _cargo(e.cid), "caisses": cargo_cap(e.cid), "loin": p == null or p.pos.distance_to(e.pos) > CART_FAR, "id": e.cart}
 
 
 ## Prix de vente de ma cargaison ici (ville ou repaire du receleur).
