@@ -361,6 +361,9 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			w.command(c.owner, {"k": "repair", "src": "prog"})
 		"g_suit_on", "g_suit_off":
 			w.command(c.owner, {"k": "job_suit", "on": str(b["t"]) == "g_suit_on", "src": "prog"})
+		"g_ride", "g_unride":
+			var up := str(b["t"]) == "g_ride"
+			return _do(c, t, {"k": "cart_ride", "on": up}, up)
 		"g_goods_buy":
 			w.command(c.owner, {"k": "goods_buy", "g": str(p.get("ma", "")), "n": int(_num(c, p.get("n", "1"))), "src": "prog"})
 		"g_goods_sell":
@@ -642,6 +645,7 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 			return roundf(p.hp / maxf(1.0, p.hp_max) * 100.0) if p != null else 0.0
 		"g_job_lvl": return float(w.job_level(c.owner))
 		"g_has_cart": return w.ents.has(me.cart)
+		"g_riding": return w.is_riding(me)
 		"g_suited": return w.suited(me)
 		"g_x": return roundf(me.pos.x)
 		"g_y": return roundf(w.block_y(me.pos.y))

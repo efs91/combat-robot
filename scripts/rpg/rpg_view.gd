@@ -25,6 +25,8 @@ const HIT_AGE := 18
 const FALL_AGE := 19
 const LOOK := 20                   # equipement visible (personnages)
 const ACTION_SKILL := 21
+const MOUNT := 23                  # transport chevauche (0 : a pied)
+const RIDE_HEIGHT := 24.0          # hauteur du cavalier au-dessus du sol
 const JOB := 22                    # metier du personnage en tenue ("" sinon)
 const SKILL_FX_PATH := "res://assets/rpg/effets/"
 const WORN_TINTS := [Color("c39466"), Color("ef9a6b"), Color("dcb56b"),
@@ -724,7 +726,24 @@ func _draw_pc(r: Array) -> void:
 	var p := _pos(r)
 	if int(r[0]) == target_id or int(r[0]) == me_id:
 		_ring(to_screen(p), 22.0 * zoom, Color("69f0ae") if int(r[0]) == me_id else Color("ffd740"))
+	if _rides(r):
+		# assis sur son transport : plus haut, et sans marcher
+		r = r.duplicate()
+		r[8] = int(r[8]) & ~2
+		p.y -= RIDE_HEIGHT
 	_draw_gloupon(p, r, Color.html(str(r[12])), 1.0)
+
+
+func _rides(r: Array) -> bool:
+	return r.size() > MOUNT and int(r[MOUNT]) != 0
+
+
+## Ce transport a-t-il un cavalier ?
+func _ridden(id: int) -> bool:
+	for r in rows:
+		if _rides(r) and int(r[MOUNT]) == id:
+			return true
+	return false
 
 
 func _draw_pet(r: Array) -> void:
@@ -1047,6 +1066,8 @@ func _draw_overhead(r: Array) -> void:
 	var sp := to_screen(_pos(r))
 	var s := _size_of(r)
 	var top := sp + Vector2(0, (-62.0 if k != "mob" else -55.0 * s) * zoom)
+	if k == "pc" and _rides(r):
+		top.y -= RIDE_HEIGHT * zoom
 	if k == "drop":
 		if int(r[0]) == hover_id or RpgWorld.is_goods(str(r[2])):
 			_text_center(sp + Vector2(0, -16), str(r[11]), 13, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))
@@ -1063,7 +1084,10 @@ func _draw_overhead(r: Array) -> void:
 	elif k == "npc":
 		_text_center(top, str(r[11]), 14, Color("ffe082"))
 	elif k == "pet":
-		if float(r[6]) > 1.0:
+		if float(r[6]) > 1.0 and _ridden(int(r[0])):
+			# chevauche : seulement la vie, sous le transport (le nom du cavalier est deja au-dessus)
+			_bar(sp + Vector2(0, 8 * zoom), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("8d6e63"))
+		elif float(r[6]) > 1.0:
 			# transport : nom et vie toujours visibles
 			_text_center(sp + Vector2(0, -74 * zoom), str(r[11]), 12, Color("ffe0b2"))
 			if not dead:

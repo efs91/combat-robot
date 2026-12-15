@@ -129,6 +129,7 @@ class Ent:
 	var owner := 0                 # familier : entite du maitre
 	var pet := 0                   # personnage : entite de son familier
 	var cart := 0                  # personnage : entite de son transport (commerce)
+	var riding := false            # personnage : assis sur son transport
 	var bandit_of := 0             # bandit : transport qu'il attaque
 	var ambush := 0.0              # transport charge : distance a parcourir avant la prochaine attaque
 
@@ -723,6 +724,8 @@ func stats_of(e: Ent) -> Dictionary:
 
 ## Vitesse effective (bonus et ralentissements).
 func speed_of(e: Ent) -> float:
+	if is_riding(e):
+		return (ents[e.cart] as Ent).speed
 	if e.buffs.has("vitesse"):
 		return e.speed * maxf(0.2, 1.0 + float(e.buffs["vitesse"][0]))
 	return e.speed
@@ -874,6 +877,14 @@ func _tick_pc(e: Ent) -> void:
 				return
 			var err := _cast(e, sid, t)
 			_end_task(e, err == "", err)
+		"ride":
+			var cart: Ent = ents.get(e.cart)
+			if cart == null:
+				_end_task(e, false, "Je n'ai plus de transport.")
+				return
+			if _walk(e, cart.pos, 45.0):
+				e.riding = true
+				_end_task(e, true)
 		"talk":
 			var t: Ent = ents.get(int(e.task["t"]))
 			if t == null:
@@ -1800,10 +1811,12 @@ func command(cid: String, cmd: Dictionary) -> String:
 	if e.dead and k != "respawn":
 		return "Je suis K.O. : il faut revenir en ville."
 	var src := str(cmd.get("src", "mouse"))
-	if src != "prog" and k in ["move", "attack", "pickup", "talk", "skill"] and vm != null and vm.is_running(cid):
+	if src != "prog" and k in ["move", "attack", "pickup", "talk", "skill", "cart_ride"] and vm != null and vm.is_running(cid):
 		if control == "programmes":
 			return _err(e, "Dans ce monde, mon Gloupon n'obéit qu'à ses programmes.")
 		vm.pause_for_manual(cid)   # le programme attend la fin de l'action manuelle
+	if k in ["attack", "skill"]:
+		e.riding = false   # on descend du transport pour se battre
 	match k:
 		"move":
 			var p := Vector2(float(cmd.get("x", 0)), float(cmd.get("y", 0)))
@@ -1922,6 +1935,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 			invites.erase(cid)
 			if pc(from) != null:
 				tell(pc(from), "%s ne veut pas rejoindre le groupe." % e.name, "info")
+		"cart_ride":
+			return _cart_ride(e, bool(cmd.get("on", true)), src)
 		"job_set":
 			return _job_set(e, str(cmd.get("m", "")))
 		"job_suit":
@@ -3648,7 +3663,7 @@ func view(cid: String, since := 0) -> Dictionary:
 				minf(time - o.hit_at, IMPACT_TIME), minf(time - o.fallen_at, ACTION_TIME)])
 		if o.kind == "pc":
 			rows.back().append_array([_look(o), o.action_skill if time - o.action_at < ACTION_TIME else "",
-				job_of(o.cid) if suited(o) else ""])
+				job_of(o.cid) if suited(o) else "", o.cart if is_riding(o) else 0])
 	var fxs: Array = []
 	for f in fx:
 		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:
@@ -3836,7 +3851,27 @@ func _cart_near(e: Ent) -> String:
 	return ""
 
 
+## Assis sur son transport ?
+func is_riding(e: Ent) -> bool:
+	return e.riding and ents.has(e.cart)
+
+
+## Monter sur mon transport (en allant jusqu'a lui si besoin) ou en descendre.
+func _cart_ride(e: Ent, on: bool, src: String) -> String:
+	if not on:
+		e.riding = false
+		return ""
+	if is_riding(e):
+		return ""
+	if not ents.has(e.cart):
+		return _err(e, "Je n'ai pas de transport.")
+	e.task = {"k": "ride", "src": src}
+	e.path = []
+	return ""
+
+
 func _spawn_cart(e: Ent) -> void:
+	e.riding = false
 	var c: Dictionary = chars[e.cid]
 	var tr: Dictionary = c["transport"]
 	var d: Dictionary = RpgData.section("transports").get(str(tr.get("type", "")), {})
@@ -3883,10 +3918,17 @@ func _tick_cart(p: Ent) -> void:
 	var loaded := cargo_count(o.cid) > 0
 	var dist := p.pos.distance_to(o.pos)
 	var from := p.pos
-	# il presse le pas quand son maitre prend de l'avance, pour ne pas etre seme en route
-	p.speed = float(RpgData.section("transports").get(p.type, {}).get("vitesse", 85))
-	if dist > 220.0:
-		p.speed = maxf(p.speed, speed_of(o) * 1.15)
+	if o.dead:
+		o.riding = false
+	if is_riding(o):
+		# chevauche : il avance avec son maitre (a la vitesse du transport, voir speed_of)
+		p.pos = o.pos + Vector2(0, -1)   # juste derriere, pour etre dessine sous le cavalier
+		p.path = []
+		p.moved_at = o.moved_at
+		p.direction = o.direction
+		p.facing = o.facing
+		_regrid(p)
+		dist = 0.0
 	if dist > 900.0 and not loaded and in_town(o.pos):
 		p.pos = o.pos + Vector2(-34, 12)   # vide : il rejoint son maitre en ville (teleporteur, retour en ville)
 		p.path = []
@@ -4273,7 +4315,7 @@ func _cart_view(e: Ent) -> Dictionary:
 		return {}
 	var p: Ent = ents.get(e.cart)
 	return {"type": str(tr.get("type", "")), "vie": snappedf(p.hp, 1.0) if p != null else 0.0, "vie_max": p.hp_max if p != null else 1.0,
-		"cargo": _cargo(e.cid), "caisses": cargo_cap(e.cid), "loin": p == null or p.pos.distance_to(e.pos) > CART_FAR, "id": e.cart}
+		"cargo": _cargo(e.cid), "caisses": cargo_cap(e.cid), "monte": is_riding(e), "loin": p == null or p.pos.distance_to(e.pos) > CART_FAR, "id": e.cart}
 
 
 ## Prix de vente de ma cargaison ici (ville ou repaire du receleur).

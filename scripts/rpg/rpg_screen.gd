@@ -57,6 +57,8 @@ var job_lbl: Label                  # metier (commerce) sous les barres
 var job_btn: Button
 var cart_bar: ProgressBar           # vie et chargement de mon transport
 var cart_lbl: Label
+var top_panel: Control              # portrait et barres (sa hauteur change avec le metier et le transport)
+var ride_btn: Button                # monter sur mon transport / en descendre
 var target_bar: ProgressBar
 var console: RichTextLabel
 var quick: HBoxContainer
@@ -574,6 +576,7 @@ func _build_game() -> void:
 	var top := UiTheme.panel(Color(UiTheme.PANEL, 0.92), 8)
 	top.position = Vector2(8, 8)
 	game_root.add_child(top)
+	top_panel = top
 	var th := UiTheme.hbox(10)
 	top.add_child(th)
 	var pic := TextureRect.new()
@@ -657,6 +660,12 @@ func _build_game() -> void:
 	job_btn.add_theme_font_size_override("font_size", 12)
 	job_btn.focus_mode = Control.FOCUS_NONE
 	jh.add_child(job_btn)
+	ride_btn = UiTheme.button("Monter", _toggle_ride, UiTheme.ACCENT.darkened(0.3))
+	ride_btn.add_theme_font_size_override("font_size", 12)
+	ride_btn.focus_mode = Control.FOCUS_NONE
+	ride_btn.tooltip_text = "Monter sur mon transport : j'avance à sa vitesse.\nJ'en descends tout seul pour me battre."
+	ride_btn.visible = false
+	bars.add_child(ride_btn)
 	var cr := _bar_row(bars, Color("8d6e63"))
 	cart_bar = cr[0]
 	cart_lbl = cr[1]
@@ -2172,6 +2181,10 @@ func _shop_group(id: String) -> String:
 	return "Tout"
 
 
+func _toggle_ride() -> void:
+	_order({"k": "cart_ride", "on": not bool((_me.get("transport", {}) as Dictionary).get("monte", false))})
+
+
 ## Metier et transport sous les barres de vie.
 func _update_job() -> void:
 	var job := str(_me.get("metier", ""))
@@ -2188,6 +2201,12 @@ func _update_job() -> void:
 		job_btn.tooltip_text = "En tenue, le combat entre joueurs est possible :\nvoleur contre marchand ou chasseur (jamais en ville)."
 	var tr: Dictionary = _me.get("transport", {})
 	cart_bar.get_parent().visible = not tr.is_empty()
+	ride_btn.visible = not tr.is_empty()
+	# le groupe se place sous le panneau, quelle que soit sa hauteur
+	var high := top_panel.get_combined_minimum_size().y
+	top_panel.size.y = high
+	party_box.position.y = maxf(120.0, high + 16.0)
+	ride_btn.text = "Descendre du transport" if bool(tr.get("monte", false)) else "Monter sur le transport"
 	if not tr.is_empty():
 		var n := 0
 		for g in tr.get("cargo", {}):
@@ -2691,8 +2710,12 @@ func _on_click_ent(id: int, kind: String) -> void:
 				_open_pc_menu(id)
 		"pet":
 			# transport d'un autre joueur : on l'attaque (le serveur dit si c'est permis)
+			# le mien : on monte dessus (pour descendre : le bouton, sinon un clic a cote de soi ferait descendre)
 			var cr := view.row(id)
-			if not cr.is_empty() and float(cr[6]) > 1.0 and id != int((_me.get("transport", {}) as Dictionary).get("id", 0)):
+			if id == int((_me.get("transport", {}) as Dictionary).get("id", 0)) and id != 0:
+				if not bool((_me.get("transport", {}) as Dictionary).get("monte", false)):
+					_toggle_ride()
+			elif not cr.is_empty() and float(cr[6]) > 1.0 and id != int((_me.get("transport", {}) as Dictionary).get("id", 0)):
 				_sel_target = id
 				_order({"k": "attack", "t": id})
 		"npc": _order({"k": "talk", "t": id})
