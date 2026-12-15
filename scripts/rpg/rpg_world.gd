@@ -792,7 +792,7 @@ func step() -> void:
 				else:
 					_tick_pet(e)
 			"mob":
-				if e.dead or _active.has(_sector_xy(e.sector)) or not e.task.is_empty():
+				if e.dead or e.bandit_of != 0 or _active.has(_sector_xy(e.sector)) or not e.task.is_empty():
 					_tick_mob(e)
 			"drop":
 				if time >= e.expire:
@@ -1289,7 +1289,10 @@ func _tick_mob(m: Ent) -> void:
 	if m.bandit_of != 0:
 		# bandit : il ne lache pas le transport ; il repart quand le transport n'est plus la
 		var cart: Ent = ents.get(m.bandit_of)
-		if cart == null or (m.target == 0 and time > m.expire):
+		if cart == null or in_town(cart.pos) or (m.target == 0 and time > m.expire):
+			# transport arrive en ville (ou detruit) : les bandits s'enfuient
+			_drop_aggro(m.id)
+			_fx(m.pos + Vector2(0, -30), "Pouf !", "skill")
 			_remove(m)
 			return
 		m.home = m.pos
