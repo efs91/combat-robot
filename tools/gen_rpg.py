@@ -615,8 +615,13 @@ R["commerce"] = {
     "part_chasseur": 0.10,         # chaque chasseur du groupe touche 10 % du benefice du marchand
     "ecart_niveau": 10,            # pas d'attaque sur un joueur qui a plus de 10 niveaux de moins
     "protection": 120.0,           # secondes de protection apres un K.O. de metier
-    "bandits_chance": 0.15,        # chance toutes les 10 s, multipliee par le remplissage du transport
-    "bandits_max": 6,
+    # bandits : le danger (0 a 1) depend de la valeur de la cargaison et du nombre de caisses
+    "bandits_max": 6,              # nombre de bandits avec la cargaison la plus dangereuse (1 au minimum)
+    "danger_valeur": [500, 180000],   # valeur (or) : danger nul / danger maximum
+    "danger_caisses": 80,          # nombre de caisses : danger maximum
+    "bandits_niveau_min": 0.8,     # petite cargaison : bandits a 80 % du niveau du convoi ; grosse : 100 %
+    "bandits_route": [4000, 2200], # pixels parcourus hors des villes entre deux attaques (danger nul / maximum)
+    "duree_caisses": 1200.0,       # les caisses restent 20 minutes par terre
     "perte_caisses": 0.5,          # part de la cargaison qui tombe quand le transport est detruit
 }
 R["transports"] = {

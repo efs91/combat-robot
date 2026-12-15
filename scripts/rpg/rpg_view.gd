@@ -25,6 +25,7 @@ const HIT_AGE := 18
 const FALL_AGE := 19
 const LOOK := 20                   # equipement visible (personnages)
 const ACTION_SKILL := 21
+const JOB := 22                    # metier du personnage en tenue ("" sinon)
 const SKILL_FX_PATH := "res://assets/rpg/effets/"
 const WORN_TINTS := [Color("c39466"), Color("ef9a6b"), Color("dcb56b"),
 	Color("a1aec4"), Color("c2d4eb"), Color("f0edf5"), Color("73dcff"),
@@ -596,6 +597,10 @@ func _action_effect(sp: Vector2, heading: Vector2, side: float, phase: float, ac
 
 # Indices du tableau LOOK. -1 dessine le corps entre les calques portés.
 const BODY := -1
+# Tenue de metier : pieces portees a la place de l'armure [casque, torse, bottes, pantalon] (indices de LOOK).
+const SUIT_SLOTS := {1: "casque", 2: "torse", 4: "bottes", 5: "pantalon"}
+const SUIT_CUT := {"marchand": "legere", "chasseur": "intermediaire", "voleur": "legere"}
+const SUIT_TINTS := {"marchand": Color(1.75, 1.3, 0.45), "chasseur": Color(0.5, 1.15, 1.75), "voleur": Color(1.35, 0.35, 0.4)}
 const LAYERS_SIDE := [3, BODY, 4, 5, 2, 1, 0]
 const LAYERS_FRONT := [BODY, 4, 5, 2, 1, 3, 0]
 const LAYERS_BACK := [0, BODY, 4, 5, 2, 1, 3]
@@ -655,6 +660,7 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 	else:
 		folder = ""
 	var look: Array = r[LOOK] if r.size() > LOOK and r[LOOK] is Array else []
+	var suit := str(r[JOB]) if r.size() > JOB and SUIT_CUT.has(str(r[JOB])) else ""
 	var body := sp + step + Vector2.UP * lift
 	var layers := LAYERS_SIDE
 	if dead or look.size() < 5:
@@ -664,6 +670,14 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 	for slot: int in layers:
 		if slot == BODY:
 			_sprite_pose(tex, body, sz, body_src, facing, mod, Vector2.ONE, fall * PI * 0.5)
+		elif suit != "" and SUIT_SLOTS.has(slot):
+			# dessin dedie s'il existe (porte/tenue_marchand_torse.png...), sinon vetement simple aux couleurs du metier
+			var piece := str(SUIT_SLOTS[slot])
+			var own := "tenue_%s_%s" % [suit, piece]
+			if _tex("res://assets/rpg/porte/%s%s.png" % [own, "_directions" if directions else ""]) != null:
+				_draw_worn(own, body, sz, src, facing, mod, directions, folder, cell)
+			else:
+				_draw_worn("%s_%s" % [piece, SUIT_CUT[suit]], body, sz, src, facing, mod * (SUIT_TINTS[suit] as Color), directions, folder, cell)
 		elif slot < look.size():
 			_draw_worn(str(look[slot]), body, sz, src, facing, mod, directions, folder, cell)
 	var has_skill_fx := r.size() > ACTION_SKILL and RpgSkillFx.STYLES.has(str(r[ACTION_SKILL]))
@@ -739,7 +753,20 @@ func _draw_pet(r: Array) -> void:
 		if flying:
 			draw_circle(sp + Vector2.UP * (hop + sz * 0.45), sz * 0.44, Color(ink, 0.12 + 0.08 * sin(wingbeat)))
 		var face := -1.0 if float(r[9]) < 0.0 else 1.0
-		_sprite_pose(tex, sp + Vector2.UP * hop, sz, _pose_source(tex, frame), face, Color.WHITE)
+		var src := _pose_source(tex, frame)
+		var tilt := 0.0
+		if id.begins_with("transport_") and moving:
+			# il monte ou il descend : vue de face / de dos si elle est dessinee, sinon il s'incline vers sa route
+			var heading := _direction(r)
+			var views := _tex("res://assets/rpg/animations/familiers/%s_directions.png" % id)
+			if absf(heading.y) > absf(heading.x) and views != null:
+				var cut := views.get_height() / 2.0
+				tex = views
+				src = Rect2(cut * frame, 0.0 if heading.y > 0.0 else cut, cut, cut)
+				face = 1.0
+			else:
+				tilt = heading.y * 0.35 * face
+		_sprite_pose(tex, sp + Vector2.UP * hop, sz, src, face, Color.WHITE, Vector2.ONE, tilt)
 		if phase < 1.0:
 			_action_effect(sp, _direction(r), sz * 0.95, phase, _action_kind(r), Color("a6ffc9") if flying else ink)
 		return
@@ -1021,7 +1048,7 @@ func _draw_overhead(r: Array) -> void:
 	var s := _size_of(r)
 	var top := sp + Vector2(0, (-62.0 if k != "mob" else -55.0 * s) * zoom)
 	if k == "drop":
-		if int(r[0]) == hover_id:
+		if int(r[0]) == hover_id or RpgWorld.is_goods(str(r[2])):
 			_text_center(sp + Vector2(0, -16), str(r[11]), 13, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))
 		return
 	var dead := int(r[8]) & 1 != 0

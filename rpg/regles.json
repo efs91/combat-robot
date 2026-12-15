@@ -12044,8 +12044,18 @@
   "part_chasseur": 0.1,
   "ecart_niveau": 10,
   "protection": 120.0,
-  "bandits_chance": 0.15,
   "bandits_max": 6,
+  "danger_valeur": [
+   500,
+   180000
+  ],
+  "danger_caisses": 80,
+  "bandits_niveau_min": 0.8,
+  "bandits_route": [
+   4000,
+   2200
+  ],
+  "duree_caisses": 1200.0,
   "perte_caisses": 0.5
  },
  "transports": {

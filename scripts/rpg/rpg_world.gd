@@ -130,6 +130,7 @@ class Ent:
 	var pet := 0                   # personnage : entite de son familier
 	var cart := 0                  # personnage : entite de son transport (commerce)
 	var bandit_of := 0             # bandit : transport qu'il attaque
+	var ambush := 0.0              # transport charge : distance a parcourir avant la prochaine attaque
 
 
 # ============================================================ creation du monde
@@ -1256,7 +1257,7 @@ func _drop(p: Vector2, it: Dictionary, prio: String) -> void:
 	e.item = it
 	e.prio = prio
 	e.prio_t = time + RpgData.num("butin", "priorite", 15.0)
-	e.expire = time + RpgData.num("butin", "duree_sol", 90.0)
+	e.expire = time + (RpgData.num("commerce", "duree_caisses", 1200.0) if is_goods(str(it["id"])) else RpgData.num("butin", "duree_sol", 90.0))
 	if vm != null and prio != "":
 		var o := pc(prio)
 		if o != null:
@@ -1281,8 +1282,14 @@ func _tick_mob(m: Ent) -> void:
 			_remove(m)
 			return
 		m.home = m.pos
-		if m.target == 0 and not in_town(cart.pos):
-			m.target = cart.id
+		# d'abord le maitre du transport ; le transport seulement s'il est K.O., en ville ou trop loin
+		if m.target == 0 or m.target == cart.id or m.target == cart.owner:
+			var boss: Ent = ents.get(cart.owner)
+			var reach := 700.0 if m.target == cart.owner else 500.0
+			if boss != null and not boss.dead and not in_town(boss.pos) and boss.pos.distance_to(m.pos) < reach:
+				m.target = boss.id
+			else:
+				m.target = 0 if in_town(cart.pos) else cart.id
 		if m.target != 0:
 			m.expire = time + 60.0
 	var d := RpgData.monster(m.type)
@@ -3631,6 +3638,8 @@ func view(cid: String, since := 0) -> Dictionary:
 		var label := o.name
 		if o.kind == "drop":
 			label = ("%d or" % int(o.item["q"])) if str(o.item["id"]) == "or" else RpgData.item_name(o.item)
+			if is_goods(str(o.item["id"])):
+				label = "%d × %s" % [int(o.item.get("q", 1)), label]
 		rows.append([o.id, o.kind, o.type, snappedf(o.pos.x, 0.1), snappedf(o.pos.y, 0.1), snappedf(o.hp, 0.1),
 			snappedf(o.hp_max, 0.1), o.level, fl, o.facing, o.say, label, o.color, o.variant,
 			int(o.item.get("rar", 0)) if o.kind == "drop" else 0])
@@ -3870,6 +3879,11 @@ func _tick_cart(p: Ent) -> void:
 		p.hp = minf(p.hp_max, p.hp + p.hp_max * 0.001)   # ~1 %/s hors combat
 	var loaded := cargo_count(o.cid) > 0
 	var dist := p.pos.distance_to(o.pos)
+	var from := p.pos
+	# il presse le pas quand son maitre prend de l'avance, pour ne pas etre seme en route
+	p.speed = float(RpgData.section("transports").get(p.type, {}).get("vitesse", 85))
+	if dist > 220.0:
+		p.speed = maxf(p.speed, speed_of(o) * 1.15)
 	if dist > 900.0 and not loaded:
 		p.pos = o.pos + Vector2(-34, 12)   # vide : il rejoint son maitre (teleporteur, retour en ville)
 		p.path = []
@@ -3877,14 +3891,39 @@ func _tick_cart(p: Ent) -> void:
 	elif dist > 900.0 or o.dead:
 		p.path = []   # charge : il attend que son maitre revienne le chercher
 	elif dist > 80.0:
-		_walk(p, o.pos + Vector2(-40.0 * o.facing, 10), 30.0)
+		_walk(p, o.pos, 70.0)
 	else:
 		p.path = []
-	# les marchandises attirent les bandits (hors des villes)
-	if loaded and (_tick_n + p.id) % 100 == 0 and not in_town(p.pos):
-		var fill := float(cargo_count(o.cid)) / maxf(1.0, float(cargo_cap(o.cid)))
-		if rng.randf() < float(RpgData.num("commerce", "bandits_chance", 0.15)) * fill:
+	# il regarde vers son maitre (donc vers la ou ils vont)
+	if absf(o.pos.x - p.pos.x) > 12.0:
+		p.facing = signf(o.pos.x - p.pos.x)
+	# les marchandises attirent les bandits sur la route (hors des villes)
+	if not loaded:
+		p.ambush = 0.0
+	elif not in_town(p.pos):
+		if p.ambush <= 0.0:
+			p.ambush = _ambush_dist(o.cid)
+		p.ambush -= from.distance_to(p.pos)
+		if p.ambush <= 0.0:
 			_spawn_bandits(p, o)
+
+
+## Danger du chargement, de 0 (presque rien) a 1 (80 caisses tres cheres).
+func cargo_danger(cid: String) -> float:
+	var value := 0.0
+	var cargo := _cargo(cid)
+	for g in cargo:
+		value += float(RpgData.item(str(g)).get("prix", 0)) * int(cargo[g])
+	var com := RpgData.section("commerce")
+	var lim: Array = com.get("danger_valeur", [500, 180000])
+	var by_value := clampf(log(maxf(1.0, value) / float(lim[0])) / log(float(lim[1]) / float(lim[0])), 0.0, 1.0)
+	var by_count := clampf(cargo_count(cid) / float(com.get("danger_caisses", 80)), 0.0, 1.0)
+	return (by_value + by_count) * 0.5
+
+
+func _ambush_dist(cid: String) -> float:
+	var r: Array = RpgData.section("commerce").get("bandits_route", [4000, 2200])
+	return lerpf(float(r[0]), float(r[1]), cargo_danger(cid)) * rng.randf_range(0.6, 1.0)
 
 
 func _spawn_bandits(p: Ent, o: Ent) -> void:
@@ -3892,20 +3931,22 @@ func _spawn_bandits(p: Ent, o: Ent) -> void:
 	for x: Ent in near_ents(p.pos, 1):
 		if x.kind == "mob" and x.bandit_of == p.id and not x.dead:
 			alive += 1
-	var room := int(RpgData.num("commerce", "bandits_max", 6)) - alive
-	if room <= 0:
+	var danger := cargo_danger(o.cid)
+	var most := int(RpgData.num("commerce", "bandits_max", 6))
+	var count := mini(clampi(int(danger * most), 1, most), most - alive)
+	if count <= 0:
 		return
 	# niveau : celui du membre du convoi (en tenue) le plus fort
 	var lvl := int(chars[o.cid]["niveau"])
 	for m: Ent in party_near(o):
 		if suited(m):
 			lvl = maxi(lvl, int(chars[m.cid]["niveau"]))
-	var tier := clampi(roundi(lvl / 5.0), 1, 20)
+	var tier := clampi(roundi(lvl * lerpf(RpgData.num("commerce", "bandits_niveau_min", 0.8), 1.0, danger) / 5.0), 1, 20)
 	var id := "bandit_%d" % tier
 	var d := RpgData.monster(id)
 	if d.is_empty():
 		return
-	for i in mini(room, 2 + rng.randi_range(0, 1)):
+	for i in count:
 		var a := rng.randf() * TAU
 		var at := p.pos + Vector2(cos(a), sin(a)) * rng.randf_range(220.0, 300.0)
 		var q := tile_of(at)
@@ -3923,10 +3964,9 @@ func _spawn_bandits(p: Ent, o: Ent) -> void:
 		m.name = str(d["label"])
 		m.color = str(d.get("couleur", "#6d4c41"))
 		m.bandit_of = p.id
-		m.target = p.id
-		m.expire = time + 60.0
+		m.expire = time + 60.0   # sa cible est choisie dans _tick_mob : le maitre d'abord
 	for m: Ent in party_near(o):
-		tell(m, "Des bandits attaquent le transport de %s !" % o.name, "bad")
+		tell(m, ("%d bandits attaquent le convoi de %s !" % [count, o.name]) if count > 1 else "Un bandit attaque le convoi de %s !" % o.name, "bad")
 	if vm != null:
 		vm.fire(o, "ev_bandits", {})
 
@@ -3950,14 +3990,18 @@ func _cart_destroyed(p: Ent, killer: Ent) -> void:
 		var prio := killer.cid if killer != null and killer.kind == "pc" else ""
 		var loss := float(RpgData.num("commerce", "perte_caisses", 0.5))
 		for g in cargo:
-			var n := int(floor(int(cargo[g]) * loss))
+			var n := ceili(int(cargo[g]) * loss)
 			if n > 0:
-				_drop(p.pos, {"id": str(g), "q": n, "plus": 0, "rar": 0}, prio)
+				# prix paye par caisse : pour que le benefice reste juste si le proprietaire les recupere
+				var paid: Dictionary = chars[o.cid].get("achats", {})
+				_drop(p.pos, {"id": str(g), "q": n, "plus": 0, "rar": 0, "de": o.cid,
+					"paye": int(paid.get(g, 0)) / maxi(1, int(cargo[g]))}, prio)
 		chars[o.cid].erase("transport")
 		chars[o.cid].erase("achats")
 		o.cart = 0
 		_dirty[o.cid] = true
-		tell(o, "Mon transport est détruit ! Une partie des marchandises est tombée par terre.", "bad")
+		tell(o, "Mon transport est détruit ! La moitié des caisses est par terre pour %d minutes : je peux revenir les charger avec un nouveau transport." \
+			% int(RpgData.num("commerce", "duree_caisses", 1200.0) / 60.0), "bad")
 		if killer != null and killer.kind == "pc":
 			tell(killer, "J'ai détruit le transport de %s : vite, je ramasse les caisses !" % o.name, "ok")
 		if vm != null:
@@ -3966,7 +4010,26 @@ func _cart_destroyed(p: Ent, killer: Ent) -> void:
 	_remove(p)
 
 
+## Charge les caisses cliquees, et toutes celles qui sont juste a cote, dans mon transport.
 func _pickup_goods(e: Ent, d: Ent) -> String:
+	var why := _load_crate(e, d)
+	if why != "":
+		return why
+	for x: Ent in near_ents(d.pos, 1):
+		if x != d and x.kind == "drop" and is_goods(str(x.item["id"])) and x.pos.distance_to(d.pos) < 120.0 \
+				and (x.prio == "" or x.prio == e.cid or time >= x.prio_t):
+			why = _load_crate(e, x)
+			if why != "":
+				return why
+	return ""
+
+
+## Puis-je charger des caisses maintenant ? (les programmes ignorent celles que je ne peux pas prendre)
+func can_load(e: Ent) -> bool:
+	return job_of(e.cid) in ["marchand", "voleur"] and _cart_near(e) == "" and cargo_count(e.cid) < cargo_cap(e.cid)
+
+
+func _load_crate(e: Ent, d: Ent) -> String:
 	var job := job_of(e.cid)
 	if job != "marchand" and job != "voleur":
 		return "Seuls les marchands et les voleurs peuvent emporter des marchandises."
@@ -3980,6 +4043,12 @@ func _pickup_goods(e: Ent, d: Ent) -> String:
 	var n := mini(room, int(d.item.get("q", 1)))
 	var cargo := _cargo(e.cid)
 	cargo[g] = int(cargo.get(g, 0)) + n
+	if str(d.item.get("de", "")) == e.cid:
+		var c: Dictionary = chars[e.cid]
+		if not c.get("achats", null) is Dictionary:
+			c["achats"] = {}
+		c["achats"][g] = int(c["achats"].get(g, 0)) + n * int(d.item.get("paye", 0))
+	_dirty[e.cid] = true
 	_suit_on(e)
 	_fx(e.pos + Vector2(0, -24), "+%d %s" % [n, RpgData.label(g)], "item")
 	d.item["q"] = int(d.item.get("q", 1)) - n

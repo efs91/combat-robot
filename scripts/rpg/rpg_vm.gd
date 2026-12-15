@@ -490,6 +490,8 @@ func _find_mob(c: Ctx, me: RpgWorld.Ent, kind: String, p: Dictionary) -> RpgWorl
 func _drop_ok(d: RpgWorld.Ent, filter: String) -> bool:
 	var id := str(d.item["id"])
 	var it := RpgData.item(id)
+	if filter == "marchandises":
+		return RpgWorld.is_goods(id)
 	match filter:
 		"or": return id == "or"
 		"potions": return str(it.get("type", "")) == "potion"
@@ -505,6 +507,8 @@ func _find_drop(c: Ctx, me: RpgWorld.Ent, filter: String) -> RpgWorld.Ent:
 	for o: RpgWorld.Ent in world().near_ents(me.pos, 1):
 		if o.kind != "drop" or not _drop_ok(o, filter) or world().is_unreachable(c.owner, o.id):
 			continue
+		if RpgWorld.is_goods(str(o.item["id"])) and not world().can_load(me):
+			continue   # pas de transport (ou plein) : on ne s'acharne pas sur des caisses impossibles a prendre
 		if o.prio != "" and o.prio != c.owner and world().time < o.prio_t:
 			continue
 		var d := o.pos.distance_to(me.pos)

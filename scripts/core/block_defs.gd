@@ -485,7 +485,8 @@ static func _make_choices() -> Dictionary:
 	c["bf"] = [["phys", "force"], ["mag", "sagesse"], ["def_phys", "protection"], ["def_mag", "protection magique"],
 		["vitesse", "vitesse"], ["regen", "régénération"]]
 	c["fi"] = [["tout", "tout"], ["or", "l'or"], ["potions", "les potions"], ["equipement", "les équipements"],
-		["rare", "les objets rares"], ["butin", "le butin à revendre"]]
+		["rare", "les objets rares"], ["butin", "le butin à revendre"],
+		["marchandises", "les caisses de marchandises"]]
 	return c
 
 
