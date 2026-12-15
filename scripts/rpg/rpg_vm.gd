@@ -233,10 +233,11 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		"g_stop":
 			return _do(c, t, {"k": "stop"}, false)
 		"g_target_near", "g_target_type", "g_target_lvl":
-			var best := _find_mob(c, me, str(b["t"]), p)
+			var who := str(p.get("cq", "monstre")) if str(b["t"]) == "g_target_near" else "monstre"
+			var best := _find_mob(c, me, str(b["t"]), p) if who == "monstre" else _find_who(c, me, who)
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
-				w.tell(me, "Je ne trouve pas de monstre comme ça près d'ici.", "warn")
+				w.tell(me, "Je ne trouve pas ça près d'ici : %s." % BlockDefs.CHOICES["cq"][maxi(0, BlockDefs.choice_index("cq", who))][1], "warn")
 		"g_break_loot":
 			var inv: Array = w.chars[c.owner]["inv"]
 			for i in inv.size():
@@ -487,6 +488,43 @@ func _find_mob(c: Ctx, me: RpgWorld.Ent, kind: String, p: Dictionary) -> RpgWorl
 	return best
 
 
+## o correspond-il au choix « cq » (monstre, bandit de convoi, joueur d'un metier, joueur ennemi, transport...) ?
+func _is_who(me: RpgWorld.Ent, o: RpgWorld.Ent, who: String) -> bool:
+	var w := world()
+	if o == me:
+		return false
+	match who:
+		"monstre": return o.kind == "mob"
+		"bandit": return o.kind == "mob" and o.bandit_of != 0
+		"voleur", "marchand", "chasseur": return w.suited(o) and w.job_of(o.cid) == who
+		"pvp": return o.kind == "pc" and w.can_hit(me, o)
+		"transport": return o.kind == "pet" and w.can_hit(me, o)
+		"ennemi": return w.can_hit(me, o)
+	return false
+
+
+## Le plus proche qui correspond au choix. Ceux que je peux attaquer passent avant les autres
+## (un marchand peut cibler un chasseur ami, pour le suivre).
+func _find_who(c: Ctx, me: RpgWorld.Ent, who: String) -> RpgWorld.Ent:
+	var w := world()
+	var best: RpgWorld.Ent = null
+	var bd := INF
+	for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
+		if o.dead or w.is_unreachable(c.owner, o.id) or not _is_who(me, o, who):
+			continue
+		if o.kind == "mob" and w.in_town(o.pos):
+			continue
+		var d := o.pos.distance_to(me.pos)
+		if d > 900.0:
+			continue
+		if not w.can_hit(me, o):
+			d += 10000.0
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+
 func _drop_ok(d: RpgWorld.Ent, filter: String) -> bool:
 	var id := str(d.item["id"])
 	var it := RpgData.item(id)
@@ -570,6 +608,9 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_has_target":
 			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
 			return o != null and not o.dead
+		"g_target_is":
+			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
+			return o != null and _is_who(me, o, str(n.get("cq", "monstre")))
 		"g_target_dead":
 			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
 			return o == null or o.dead
