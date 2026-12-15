@@ -361,6 +361,21 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			w.command(c.owner, {"k": "repair", "src": "prog"})
 		"g_suit_on", "g_suit_off":
 			w.command(c.owner, {"k": "job_suit", "on": str(b["t"]) == "g_suit_on", "src": "prog"})
+		"g_cart_out":
+			if not w.ents.has(me.cart):
+				var bag: Array = w.chars[c.owner]["inv"]
+				var slot := -1
+				for i in bag.size():
+					if bag[i] != null and str(RpgData.item(str(bag[i]["id"])).get("type", "")) == "transport":
+						slot = i
+						break
+				if slot < 0:
+					w.tell(me, "Je n'ai pas de carte de transport dans mon sac.", "warn")
+				else:
+					w.command(c.owner, {"k": "use", "i": slot, "src": "prog"})
+		"g_cart_in":
+			if w.ents.has(me.cart):
+				w.command(c.owner, {"k": "cart_dismiss", "src": "prog"})
 		"g_ride", "g_unride":
 			var up := str(b["t"]) == "g_ride"
 			return _do(c, t, {"k": "cart_ride", "on": up}, up)

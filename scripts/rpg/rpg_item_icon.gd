@@ -52,6 +52,10 @@ func _draw() -> void:
 	if int(item.get("rar", 0)) > 0:
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(rc, 0.25 * a))
 	var path := image_path(id)
+	if str(d.get("type", "")) == "transport":
+		# fond de carte, pour ne pas confondre avec un familier
+		draw_rect(Rect2(Vector2(4, 4), size - Vector2(8, 8)), Color(0.93, 0.85, 0.65, a))
+		draw_rect(Rect2(Vector2(4, 4), size - Vector2(8, 8)), Color(0.55, 0.38, 0.2, a), false, 2.0)
 	if path != "":
 		var tex: Texture2D = _tex_cache.get(path) if _tex_cache.has(path) else load(path)
 		if tex == null:
@@ -192,7 +196,7 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		var od: Dictionary = defs.get(k, {})
 		lines.append("★ %s +%d%s  (niveau %d / %d)" % [od.get("label", k), int(opt[k]), " %" if od.get("pct", false) else "",
 			RpgWorld.attr_level(it, str(k)), int(RpgData.section("alchimie").get("attribut_niveau_max", 10))])
-	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre"]:
+	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport"]:
 		lines.append(str(d["desc"]))
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
 		lines.append("Clic droit (hors marchand) : casser pour des éléments")
@@ -222,6 +226,11 @@ static func image_path(id: String) -> String:
 	var p := "res://assets/rpg/objets/%s.png" % id
 	if ResourceLoader.exists(p):
 		out = p
+	elif id.begins_with("carte_transport_"):
+		# carte de transport : le dessin du transport, tant qu'elle n'a pas sa propre image
+		p = "res://assets/rpg/familiers/%s.png" % id.trim_prefix("carte_")
+		if ResourceLoader.exists(p):
+			out = p
 	else:
 		var parts := id.rsplit("_", true, 1)
 		if parts.size() == 2 and parts[1].is_valid_int():

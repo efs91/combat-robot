@@ -230,6 +230,8 @@ const DEFS := {
 	"ev_cart_lost": {"cat": "evenements", "text": "quand mon transport est détruit", "p": {}, "shape": "hat"},
 	"g_suit_on": {"cat": "g_metier", "text": "mettre ma tenue de métier", "p": {}},
 	"g_suit_off": {"cat": "g_metier", "text": "enlever ma tenue de métier", "p": {}},
+	"g_cart_out": {"cat": "g_metier", "text": "sortir mon transport", "p": {}},
+	"g_cart_in": {"cat": "g_metier", "text": "ranger mon transport dans mon sac", "p": {}},
 	"g_ride": {"cat": "g_metier", "text": "monter sur mon transport", "p": {}},
 	"g_unride": {"cat": "g_metier", "text": "descendre de mon transport", "p": {}},
 	"g_goods_buy": {"cat": "g_metier", "text": "charger {n} caisses de {ma}", "p": {"n": "10", "ma": "m_gelee_sucree"}},
@@ -368,7 +370,7 @@ const REPORTERS := {
 	"g_cargo_free": {"cat": "g_metier", "shape": "value", "text": "places libres dans mon transport", "k": {}},
 	"g_cart_hp": {"cat": "g_metier", "shape": "value", "text": "vie de mon transport (%)", "k": {}},
 	"g_job_lvl": {"cat": "g_metier", "shape": "value", "text": "mon niveau de métier", "k": {}},
-	"g_has_cart": {"cat": "g_metier", "shape": "bool", "text": "j'ai un transport ?", "k": {}},
+	"g_has_cart": {"cat": "g_metier", "shape": "bool", "text": "mon transport est dehors ?", "k": {}},
 	"g_riding": {"cat": "g_metier", "shape": "bool", "text": "je suis sur mon transport ?", "k": {}},
 	"g_suited": {"cat": "g_metier", "shape": "bool", "text": "je porte ma tenue de métier ?", "k": {}},
 	"g_target_dead": {"cat": "g_combat", "shape": "bool", "text": "ma cible est K.O. ?", "k": {}},
@@ -446,7 +448,7 @@ static func _make_choices() -> Dictionary:
 	var seen := {}
 	for id in RpgData.section("objets"):
 		var t := str(RpgData.item(id).get("type", ""))
-		if t in ["potion", "parchemin", "butin", "element", "poudre", "tablette"]:
+		if t in ["potion", "parchemin", "butin", "element", "poudre", "tablette", "transport"]:
 			ob.append([id, RpgData.label(id)])
 			seen[id] = true
 	for n in RpgData.section("pnj"):
@@ -665,7 +667,7 @@ const PALETTE := {
 		["g_skill_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
 	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_group_list", {}], ["g_group_count", {}],
 		["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],
-	"g_metier": [["g_suit_on", {}], ["g_suit_off", {}], ["g_ride", {}], ["g_unride", {}], ["g_goods_buy", {}], ["g_goods_sell", {}], ["g_attack_cart", {}], ["g_attack_job", {}],
+	"g_metier": [["g_suit_on", {}], ["g_suit_off", {}], ["g_cart_out", {}], ["g_cart_in", {}], ["g_ride", {}], ["g_unride", {}], ["g_goods_buy", {}], ["g_goods_sell", {}], ["g_attack_cart", {}], ["g_attack_job", {}],
 		["g_cargo", {}], ["g_cargo_free", {}], ["g_cart_hp", {}], ["g_job_lvl", {}], ["g_has_cart", {}], ["g_riding", {}], ["g_suited", {}]],
 }
 

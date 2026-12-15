@@ -643,6 +643,10 @@ MARCHANDISES = {
     "ville_6": (1200, [("lingots_cuivre", "Lingots de cuivre"), ("braises", "Braises éternelles"), ("outils", "Outils forgés")]),
     "ville_7": (1800, [("poussiere_etoile", "Poussière d'étoile"), ("lentilles", "Lentilles célestes"), ("parchemins_astraux", "Parchemins astraux")]),
 }
+# carte de transport : se range dans le sac ; l'utiliser fait sortir le transport
+for tid, td in R["transports"].items():
+    OBJ["carte_" + tid] = {"label": "Carte : " + td["label"], "type": "transport", "transport": tid, "prix": td["prix"], "pile": 1,
+                           "desc": "%s %d caisses. Clic : sortir le transport (marchand ou voleur de niveau %d)." % (td["desc"], td["caisses"], td["niveau_metier"])}
 for tid, (base, goods) in MARCHANDISES.items():
     for j, (gid, lab) in enumerate(goods):
         OBJ["m_" + gid] = {"label": lab, "type": "marchandise", "ville": tid, "prix": int(base * [0.8, 1.0, 1.25][j]), "pile": 1,

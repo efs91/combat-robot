@@ -3163,6 +3163,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 				tell(e, "Hop ! Me voilà en ville.", "ok")
 			else:
 				return _err(e, "Ce parchemin sert à ressusciter un autre Gloupon.")
+		"transport":
+			return _cart_out(e, i)
 		"arme", "armure", "bijou":
 			return _equip(e, i)
 		"familier":
@@ -3848,7 +3850,7 @@ func cargo_cap(cid: String) -> int:
 func _cart_near(e: Ent) -> String:
 	var p: Ent = ents.get(e.cart)
 	if p == null:
-		return "Il me faut un transport (chez le vendeur de transports)."
+		return "Il me faut un transport dehors (sa carte est dans mon sac, ou chez le vendeur de transports)."
 	if p.pos.distance_to(e.pos) > CART_FAR:
 		return "Mon transport est trop loin."
 	return ""
@@ -4156,45 +4158,79 @@ func _job_suit(e: Ent, on: bool) -> String:
 	return ""
 
 
+## Acheter un transport : on recoit sa carte dans le sac.
 func _cart_buy(e: Ent, t: String) -> String:
 	if near_npc(e, "transports") == null:
 		return _err(e, "Il faut être à côté du vendeur de transports.")
-	var d: Dictionary = RpgData.section("transports").get(t, {})
-	if d.is_empty():
-		return _err(e, "Ce transport n'existe pas.")
-	var job := job_of(e.cid)
-	if job != "marchand" and job != "voleur":
-		return _err(e, "Il faut être marchand ou voleur pour avoir un transport.")
-	if job_level(e.cid) < int(d.get("niveau_metier", 1)):
-		return _err(e, "Il faut être %s de niveau %d." % [job, int(d["niveau_metier"])])
-	if cargo_count(e.cid) > 0:
-		return _err(e, "Mon transport est chargé : je dois d'abord vendre mes marchandises.")
+	var why := _cart_allowed(e, t)
+	if why != "":
+		return _err(e, why)
+	var d: Dictionary = RpgData.section("transports")[t]
 	var c: Dictionary = chars[e.cid]
 	if int(c["or"]) < int(d["prix"]):
 		return _err(e, "Il me manque %d pièces d'or." % (int(d["prix"]) - int(c["or"])))
+	if _add_item(e.cid, {"id": "carte_" + t, "q": 1, "plus": 0, "rar": 0}) > 0:
+		return _err(e, "Mon inventaire est plein.")
 	_gold(e.cid, -int(d["prix"]), "transport")
-	if ents.has(e.cart):
-		_drop_aggro(e.cart)
-		_remove(ents[e.cart])
-	c["transport"] = {"type": t, "vie": -1.0, "cargo": {}}
-	_spawn_cart(e)
 	_dirty[e.cid] = true
-	tell(e, "Voici mon %s : %d caisses !" % [str(d["label"]).to_lower(), int(d["caisses"])], "ok")
+	tell(e, "J'ai la carte « %s » dans mon sac : je clique dessus pour le faire sortir." % str(d["label"]), "ok")
 	return ""
 
 
+## Ai-je le metier et le niveau pour ce transport ? ("" : oui)
+func _cart_allowed(e: Ent, t: String) -> String:
+	var d: Dictionary = RpgData.section("transports").get(t, {})
+	if d.is_empty():
+		return "Ce transport n'existe pas."
+	var job := job_of(e.cid)
+	if job != "marchand" and job != "voleur":
+		return "Il faut être marchand ou voleur pour avoir un transport."
+	if job_level(e.cid) < int(d.get("niveau_metier", 1)):
+		return "Il faut être %s de niveau %d." % [job, int(d["niveau_metier"])]
+	return ""
+
+
+## Sortir le transport de sa carte (case i du sac) : la carte quitte le sac tant qu'il est dehors.
+func _cart_out(e: Ent, i: int) -> String:
+	var it: Dictionary = _inv(e.cid)[i]
+	var t := str(RpgData.item(str(it["id"])).get("transport", ""))
+	var c: Dictionary = chars[e.cid]
+	if c.get("transport", null) is Dictionary:
+		return _err(e, "J'ai déjà un transport dehors : je dois d'abord le ranger.")
+	var why := _cart_allowed(e, t)
+	if why != "":
+		return _err(e, why)
+	var hp := float(it.get("vie", -1.0))   # il garde ses blessures
+	_take(e.cid, i, 1)
+	c["transport"] = {"type": t, "vie": hp, "cargo": {}}
+	_spawn_cart(e)
+	_dirty[e.cid] = true
+	tell(e, "Voici mon transport : %s !" % str(RpgData.section("transports")[t]["label"]), "ok")
+	return ""
+
+
+## Ranger le transport (vide) : il redevient une carte dans le sac.
 func _cart_dismiss(e: Ent) -> String:
-	if not chars[e.cid].get("transport", null) is Dictionary:
-		return _err(e, "Je n'ai pas de transport.")
+	var c: Dictionary = chars[e.cid]
+	if not c.get("transport", null) is Dictionary:
+		return _err(e, "Je n'ai pas de transport dehors.")
 	if cargo_count(e.cid) > 0:
 		return _err(e, "Mon transport est chargé : je dois d'abord vendre mes marchandises.")
-	if ents.has(e.cart):
-		_drop_aggro(e.cart)
-		_remove(ents[e.cart])
+	var why := _cart_near(e)
+	if why != "":
+		return _err(e, why)
+	var p: Ent = ents[e.cart]
+	if time - p.fight_t < 5.0:
+		return _err(e, "Pas pendant un combat !")
+	if _add_item(e.cid, {"id": "carte_" + str(c["transport"]["type"]), "q": 1, "plus": 0, "rar": 0, "vie": snappedf(p.hp, 0.1)}) > 0:
+		return _err(e, "Mon inventaire est plein.")
+	_drop_aggro(p.id)
+	_remove(p)
 	e.cart = 0
-	chars[e.cid].erase("transport")
+	e.riding = false
+	c.erase("transport")
 	_dirty[e.cid] = true
-	tell(e, "Mon transport rentre à l'écurie.", "info")
+	tell(e, "Mon transport est rangé dans mon sac.", "info")
 	return ""
 
 

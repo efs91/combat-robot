@@ -4605,6 +4605,38 @@
    "pile": 20,
    "tresor": true
   },
+  "carte_transport_1": {
+   "label": "Carte : Chariot-limace",
+   "type": "transport",
+   "transport": "transport_1",
+   "prix": 300,
+   "pile": 1,
+   "desc": "Un petit chariot tiré par une limace courageuse. 20 caisses. Clic : sortir le transport (marchand ou voleur de niveau 1)."
+  },
+  "carte_transport_2": {
+   "label": "Carte : Scarabée porteur",
+   "type": "transport",
+   "transport": "transport_2",
+   "prix": 3000,
+   "pile": 1,
+   "desc": "Un gros scarabée qui porte des caisses sur son dos. 35 caisses. Clic : sortir le transport (marchand ou voleur de niveau 2)."
+  },
+  "carte_transport_3": {
+   "label": "Carte : Tortue des sables",
+   "type": "transport",
+   "transport": "transport_3",
+   "prix": 20000,
+   "pile": 1,
+   "desc": "Lente mais très solide. 55 caisses. Clic : sortir le transport (marchand ou voleur de niveau 4)."
+  },
+  "carte_transport_4": {
+   "label": "Carte : Grand bousier",
+   "type": "transport",
+   "transport": "transport_4",
+   "prix": 80000,
+   "pile": 1,
+   "desc": "Le transport des grands marchands. 80 caisses. Clic : sortir le transport (marchand ou voleur de niveau 6)."
+  },
   "m_gelee_sucree": {
    "label": "Gelée sucrée",
    "type": "marchandise",

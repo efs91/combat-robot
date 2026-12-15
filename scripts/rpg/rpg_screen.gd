@@ -61,6 +61,7 @@ var top_panel: Control              # portrait et barres (sa hauteur change avec
 var run_lbl: Label                  # etat du programme, avec ses boutons demarrer / arreter
 var run_btn: Button
 var halt_btn: Button
+var stow_btn: Button                # ranger mon transport dans le sac
 var ride_btn: Button                # monter sur mon transport / en descendre
 var target_bar: ProgressBar
 var console: RichTextLabel
@@ -668,7 +669,15 @@ func _build_game() -> void:
 	ride_btn.focus_mode = Control.FOCUS_NONE
 	ride_btn.tooltip_text = "Monter sur mon transport : j'avance à sa vitesse.\nJ'en descends tout seul pour me battre."
 	ride_btn.visible = false
-	bars.add_child(ride_btn)
+	var rr := UiTheme.hbox(6)
+	bars.add_child(rr)
+	rr.add_child(ride_btn)
+	stow_btn = UiTheme.button("Ranger", func() -> void: _send({"k": "cart_dismiss"}), UiTheme.PANEL_LIGHT)
+	stow_btn.add_theme_font_size_override("font_size", 12)
+	stow_btn.focus_mode = Control.FOCUS_NONE
+	stow_btn.tooltip_text = "Ranger mon transport (vide) dans mon sac"
+	stow_btn.visible = false
+	rr.add_child(stow_btn)
 	var cr := _bar_row(bars, Color("8d6e63"))
 	cart_bar = cr[0]
 	cart_lbl = cr[1]
@@ -2228,11 +2237,12 @@ func _update_job() -> void:
 	var tr: Dictionary = _me.get("transport", {})
 	cart_bar.get_parent().visible = not tr.is_empty()
 	ride_btn.visible = not tr.is_empty()
+	stow_btn.visible = not tr.is_empty()
 	# le groupe se place sous le panneau, quelle que soit sa hauteur
 	var high := top_panel.get_combined_minimum_size().y
 	top_panel.size.y = high
 	party_box.position.y = maxf(120.0, high + 16.0)
-	ride_btn.text = "Descendre du transport" if bool(tr.get("monte", false)) else "Monter sur le transport"
+	ride_btn.text = "Descendre" if bool(tr.get("monte", false)) else "Monter dessus"
 	if not tr.is_empty():
 		var n := 0
 		for g in tr.get("cargo", {}):
@@ -2271,7 +2281,7 @@ func _fill_trade_npc(d: Dictionary) -> void:
 		if job != "":
 			npc_box.add_child(UiTheme.button("Quitter mon métier", func() -> void: _send({"k": "job_set", "m": ""}), UiTheme.BAD.darkened(0.4)))
 	if d.get("transports", false):
-		npc_box.add_child(UiTheme.label("Un transport porte les caisses de marchandises (pas ton sac). Il suit son maître.\n"
+		npc_box.add_child(UiTheme.label("Tu achètes une carte : elle va dans ton sac. Clique dessus pour sortir le transport, qui porte les caisses et te suit.\n"
 			+ "Chargé, il attire les bandits, et il ne passe pas par les téléporteurs.", 13, UiTheme.TEXT_DIM))
 		for t in RpgData.section("transports"):
 			var td: Dictionary = RpgData.section("transports")[t]
@@ -2285,7 +2295,7 @@ func _fill_trade_npc(d: Dictionary) -> void:
 			var tt := str(t)
 			h.add_child(UiTheme.button("Acheter", func() -> void: _send({"k": "cart_buy", "t": tt}), UiTheme.GOOD.darkened(0.3)))
 		if not tr.is_empty():
-			npc_box.add_child(UiTheme.button("Renvoyer mon transport", func() -> void: _send({"k": "cart_dismiss"}), UiTheme.BAD.darkened(0.4)))
+			npc_box.add_child(UiTheme.button("Ranger mon transport dans mon sac", func() -> void: _send({"k": "cart_dismiss"}), UiTheme.BAD.darkened(0.4)))
 	if d.get("comptoir", false):
 		var here := str(d.get("ville", ""))
 		npc_box.add_child(UiTheme.label("Marchandises de %s (pour les marchands, à charger dans ton transport) :" % str(RpgData.town(here).get("label", "")), 13, UiTheme.TEXT_DIM))
