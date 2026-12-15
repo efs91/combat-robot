@@ -58,6 +58,9 @@ var job_btn: Button
 var cart_bar: ProgressBar           # vie et chargement de mon transport
 var cart_lbl: Label
 var top_panel: Control              # portrait et barres (sa hauteur change avec le metier et le transport)
+var run_lbl: Label                  # etat du programme, avec ses boutons demarrer / arreter
+var run_btn: Button
+var halt_btn: Button
 var ride_btn: Button                # monter sur mon transport / en descendre
 var target_bar: ProgressBar
 var console: RichTextLabel
@@ -732,6 +735,24 @@ func _build_game() -> void:
 			prog_btn = btn
 		if str(b[0]).begins_with("Compétences"):
 			skills_btn = btn
+	# demarrer / arreter le programme sans ouvrir l'editeur
+	run_lbl = UiTheme.label("", 13, UiTheme.TEXT_DIM)
+	run_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tr.add_child(run_lbl)
+	var rh := UiTheme.hbox(4)
+	tr.add_child(rh)
+	run_btn = UiTheme.button("▶ Démarrer", func() -> void:
+		if win_prog.visible:
+			_flush_program()   # editeur ferme : le programme est deja enregistre
+		_send({"k": "prog_run", "on": true}), UiTheme.GOOD.darkened(0.2))
+	run_btn.tooltip_text = "Démarrer mon programme"
+	halt_btn = UiTheme.button("■ Arrêter", func() -> void: _send({"k": "prog_run", "on": false}), UiTheme.BAD.darkened(0.3))
+	halt_btn.tooltip_text = "Arrêter mon programme"
+	for btn: Button in [run_btn, halt_btn]:
+		btn.add_theme_font_size_override("font_size", 13)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
+		rh.add_child(btn)
 	# quetes en cours (suivi permanent)
 	var tp := UiTheme.panel(Color(UiTheme.PANEL, 0.8), 6)
 	tr.add_child(tp)
@@ -1292,7 +1313,12 @@ func _update_hud() -> void:
 	gold_lbl.text = "%d or" % int(m["or"])
 	sp_lbl.text = "%d SP%s" % [int(m["sp"]), ("   %d point(s) à répartir !" % int(m["points"])) if int(m["points"]) > 0 else ""]
 	revive_btn.visible = bool(m.get("dead", false))
-	prog_btn.text = "Programme (P)" + (" ●" if bool(m.get("prog", false)) else "")
+	var running := bool(m.get("prog", false))
+	prog_btn.text = "Programme (P)" + (" ●" if running else "")
+	run_lbl.text = "● Mon programme tourne" if running else "○ Mon programme est arrêté"
+	run_lbl.add_theme_color_override("font_color", UiTheme.GOOD if running else UiTheme.TEXT_DIM)
+	run_btn.disabled = running
+	halt_btn.disabled = not running
 	# cible
 	var tid := int(m.get("target", 0))
 	var sr := view.row(_sel_target)
