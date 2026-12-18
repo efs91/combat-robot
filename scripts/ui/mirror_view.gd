@@ -13,6 +13,8 @@ var live := false             # true = rafraichi a chaque image (vue agrandie)
 var vp: SubViewport
 var screen: StudentScreen
 var rpg: RpgScreen = null         # vue agrandie d'un eleve en Jeu de role : son ecran RPG en direct
+var rts: RtsScreen = null         # vue agrandie d'un eleve en Strategie : la partie de la classe vue comme lui
+var _rts_followed := false
 var tex: TextureRect
 var overlay: Control
 var _t := 0.0
@@ -49,6 +51,8 @@ func _ready() -> void:
 	add_child(overlay)
 	Net.ui_changed.connect(_on_ui_changed)
 	Net.lobby_changed.connect(overlay.queue_redraw)
+	Net.rts_started.connect(_on_ui_changed.bind(key))
+	Net.rts_ended.connect(_on_ui_changed.bind(key))
 	_check_mode()
 
 
@@ -62,12 +66,36 @@ func _in_rpg() -> bool:
 	return str(Net.ui_states.get(key, {}).get("scr", "")) == "rpg"
 
 
+func _in_rts() -> bool:
+	return str(Net.ui_states.get(key, {}).get("scr", "")) == "rts"
+
+
+## Partie de strategie de la classe (sur le serveur) : on peut la regarder.
+## Une partie seule tourne sur l'ordinateur de l'eleve : on ne la voit pas.
+func _rts_visible() -> bool:
+	return _in_rts() and not bool(Net.ui_states.get(key, {}).get("solo", false)) and not Net.rts.is_empty()
+
+
+func _exit_tree() -> void:
+	if rts != null and _rts_followed:
+		Net.master_cmd("m_rts_ctl", ["follow", -1.0])
+
+
 ## L'eleve entre / sort du Jeu de role : on remplace l'ecran reconstruit.
 func _check_mode() -> void:
 	var on := _in_rpg()
-	screen.visible = not on
+	screen.visible = not on and not _in_rts()
 	if not live:
 		return
+	var want_rts := _rts_visible()
+	if want_rts and rts == null:
+		rts = RtsScreen.new()
+		_rts_followed = false
+		vp.add_child(rts)
+		rts.start_remote.call_deferred()
+	elif not want_rts and rts != null:
+		rts.queue_free()
+		rts = null
 	if on and rpg == null:
 		rpg = RpgScreen.new()
 		rpg.watch = true
@@ -81,6 +109,9 @@ func _check_mode() -> void:
 
 
 func _process(delta: float) -> void:
+	if rts != null and not _rts_followed and rts.remote:
+		var nm := str(Net.lobby["students"].get(key, {}).get("name", ""))
+		_rts_followed = nm != "" and rts.follow_name(nm)
 	if not live:
 		_t -= delta
 		if _t <= 0.0 and is_visible_in_tree():
@@ -109,12 +140,17 @@ func _draw_overlay() -> void:
 		overlay.draw_string(ThemeDB.fallback_font, r.get_center() + Vector2(-50, 0), "déconnecté",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.8))
 		return
-	if _in_rpg() and not live:
-		overlay.draw_rect(r, Color(0.08, 0.12, 0.1, 1.0))
+	var rts_txt := ""
+	if _in_rts() and not _rts_visible():
+		rts_txt = "partie seule (sur son ordinateur)" if bool(st.get("solo", false)) else "en attente de la partie"
+	elif _in_rts() and not live:
+		rts_txt = "clique pour regarder"
+	if (_in_rpg() and not live) or rts_txt != "":
+		overlay.draw_rect(r, Color(0.08, 0.12, 0.1, 1.0) if rts_txt == "" else Color(0.1, 0.1, 0.14, 1.0))
 		var f := ThemeDB.fallback_font
 		var fs := int(clampf(r.size.x / 14.0, 11.0, 22.0))
 		for i in 2:
-			var tx := ["Jeu de rôle", "clique pour regarder"][i] as String
+			var tx := (["Jeu de rôle", "clique pour regarder"] if rts_txt == "" else ["Stratégie", rts_txt])[i] as String
 			var tw := f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - i * 3).x
 			overlay.draw_string(f, r.get_center() + Vector2(-tw * 0.5, i * (fs + 4)), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - i * 3,
 				Color(0.85, 1.0, 0.85) if i == 0 else Color(1, 1, 1, 0.6))

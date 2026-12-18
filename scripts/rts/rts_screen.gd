@@ -761,6 +761,23 @@ func _on_follow(i: int) -> void:
 	Net.rts["fog_new"] = true
 
 
+## Ce que l'eleve envoie au professeur pour son ecran miroir.
+func mirror_state() -> Dictionary:
+	return {"scr": "rts", "solo": not remote}
+
+
+## (professeur, ecran miroir) regarder la partie comme ce joueur. false = pas encore connu.
+func follow_name(n: String) -> bool:
+	var pls: Array = _vd.get("pl", [])
+	for i in pls.size():
+		if str(pls[i][1]) == n:
+			_fill_follow()
+			follow_opt.select(i + 1)
+			_on_follow(i + 1)
+			return true
+	return false
+
+
 func _fill_follow() -> void:
 	if follow_opt.item_count == (_vd.get("pl", []) as Array).size() + 1:
 		return

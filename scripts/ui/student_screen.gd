@@ -455,8 +455,8 @@ func _process(delta: float) -> void:
 			st["m"] = Vector2(roundf(mp.x), roundf(mp.y))
 			st["map"] = map_select.selected
 			for ch in get_children():
-				if ch is RpgScreen and not (ch as RpgScreen).is_queued_for_deletion():
-					st.merge((ch as RpgScreen).mirror_state(), true)
+				if (ch is RpgScreen or ch is RtsScreen) and not ch.is_queued_for_deletion():
+					st.merge(ch.mirror_state(), true)
 			if st != _last_ui:
 				_last_ui = st
 				Net.send_ui(st)
