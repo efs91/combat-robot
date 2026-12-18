@@ -462,8 +462,14 @@ func _draw_texts(off: Vector2, s: float) -> void:
 	draw_string(_font, tpos, tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 
 
+## Course : chacun ne voit que son Gloupon pendant le compte a rebours,
+## puis tout le monde voit les autres coureurs une fois la course partie.
 func _show_robot(meta: Dictionary) -> bool:
-	return _map["mode"] != "race" or focus_id.is_empty() or meta["id"] == focus_id
+	if _map["mode"] != "race" or focus_id.is_empty() or meta["id"] == focus_id:
+		return true
+	if mid < 0 or not Net.sims.has(mid):
+		return false
+	return str(Net.sims[mid]["snap"].get("ph", "")) in ["running", "ended"]
 
 
 func _next_checkpoint() -> int:
