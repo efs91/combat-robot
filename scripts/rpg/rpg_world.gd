@@ -1105,6 +1105,7 @@ func _die(t: Ent, killer: Ent) -> void:
 		return
 	if t.kind == "mob":
 		t.dead_t = float(RpgData.monster(t.type).get("reapparition", 20.0))
+		_reward(t, killer)
 		if t.bandit_of != 0 and killer != null and killer.kind == "pc" and suited(killer) and job_of(killer.cid) == "chasseur":
 			_job_points(killer, t.level * 10)
 		_loot(t)
