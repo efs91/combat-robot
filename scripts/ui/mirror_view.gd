@@ -122,6 +122,9 @@ func _check_mode() -> void:
 			rts.mirror_key = key
 			Net.rts_solo_watch(key)
 		vp.add_child(rts)
+	vp.gui_disable_input = rts == null   # strategie : le professeur peut cliquer (Programme, choix du programme...)
+	if rts != null:
+		rts.apply_mirror_state(_st())
 	if on and rpg == null:
 		rpg = RpgScreen.new()
 		rpg.watch = true
@@ -142,6 +145,7 @@ func _process(delta: float) -> void:
 			_rts_followed = false
 			rts.visible = true
 			rts.start_remote()
+			rts.apply_mirror_state(_st())
 		if _rts_solo:
 			_rts_beat -= delta
 			if _rts_beat <= 0.0:
@@ -158,6 +162,18 @@ func _process(delta: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if live and rts != null and rts.visible and event is InputEventMouse:
+		# clics et molette du professeur transmis a l'ecran de strategie (coordonnees de l'eleve)
+		var r := _shown_rect()
+		var ev := event.duplicate() as InputEventMouse
+		var p := (ev.position - r.position) / r.size * BASE
+		ev.position = p
+		ev.global_position = p
+		if ev is InputEventMouseMotion:
+			(ev as InputEventMouseMotion).relative = (ev as InputEventMouseMotion).relative / r.size * BASE
+		vp.push_input(ev, true)
+		accept_event()
+		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		clicked.emit(key)

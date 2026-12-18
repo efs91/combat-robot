@@ -824,7 +824,41 @@ func _on_follow(i: int) -> void:
 
 ## Ce que l'eleve envoie au professeur pour son ecran miroir.
 func mirror_state() -> Dictionary:
-	return {"scr": "rts", "solo": not remote, "on": _on()}
+	var st := {"scr": "rts", "solo": not remote, "on": _on(), "prog": prog_root.visible}
+	if prog_root.visible and _scope_i < _scopes.size():
+		st["pscope"] = [str(_scopes[_scope_i][0]), str(_scopes[_scope_i][1])]
+		st["ped"] = editor.program.duplicate(true)   # programme en cours d'ecriture (copie : il change sur place)
+		st["pui"] = editor.get_ui_state()
+	return st
+
+
+var _m_prog := {}
+var _m_ped: Variant = null
+
+
+## (professeur) l'eleve ouvre / ferme son programme ou change de programme : pareil ici.
+## Entre deux changements, le professeur peut ouvrir ou fermer le panneau lui-meme.
+func apply_mirror_state(st: Dictionary) -> void:
+	if not remote:
+		return
+	var want := {"o": bool(st.get("prog", false)), "s": st.get("pscope", [])}
+	if want != _m_prog:
+		_m_prog = want
+		_m_ped = null
+		if want["o"] != prog_root.visible:
+			_toggle_programs()
+		var sc: Array = want["s"]
+		if want["o"] and sc.size() == 2:
+			_fill_scopes(-1)
+			for i in _scopes.size():
+				if str(_scopes[i][0]) == str(sc[0]) and str(_scopes[i][1]) == str(sc[1]):
+					_select_scope(i)
+					break
+	if prog_root.visible and st.has("ped"):
+		if st["ped"] != _m_ped:
+			_m_ped = st["ped"]
+			editor.set_program((st["ped"] as Array).duplicate(true))
+		editor.apply_ui_state(st.get("pui", {}))
 
 
 ## (professeur, partie seule) meme camera et meme selection que l'eleve.
