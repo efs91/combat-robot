@@ -13,8 +13,11 @@ var live := false             # true = rafraichi a chaque image (vue agrandie)
 var vp: SubViewport
 var screen: StudentScreen
 var rpg: RpgScreen = null         # vue agrandie d'un eleve en Jeu de role : son ecran RPG en direct
-var rts: RtsScreen = null         # vue agrandie d'un eleve en Strategie : la partie de la classe vue comme lui
+var rts: RtsScreen = null         # vue agrandie d'un eleve en Strategie : sa partie, vue comme lui
+var _rts_solo := false            # rts montre la partie seule de l'eleve (sinon la partie de la classe)
+var _rts_info: Variant = null     # partie affichee (une nouvelle partie : on recommence)
 var _rts_followed := false
+var _rts_beat := 0.0
 var tex: TextureRect
 var overlay: Control
 var _t := 0.0
@@ -70,32 +73,55 @@ func _in_rts() -> bool:
 	return str(Net.ui_states.get(key, {}).get("scr", "")) == "rts"
 
 
-## Partie de strategie de la classe (sur le serveur) : on peut la regarder.
-## Une partie seule tourne sur l'ordinateur de l'eleve : on ne la voit pas.
+func _st() -> Dictionary:
+	return Net.ui_states.get(key, {})
+
+
+## Partie de la classe (sur le serveur), ou partie seule lancee par l'eleve (il nous l'envoie).
 func _rts_visible() -> bool:
-	return _in_rts() and not bool(Net.ui_states.get(key, {}).get("solo", false)) and not Net.rts.is_empty()
+	if not _in_rts():
+		return false
+	if bool(_st().get("solo", false)):
+		return bool(_st().get("on", false))
+	return not Net.rts.is_empty()
 
 
 func _exit_tree() -> void:
-	if rts != null and _rts_followed:
+	_rts_close()
+
+
+func _rts_close() -> void:
+	if rts == null:
+		return
+	if _rts_solo:
+		Net.rts_solo_unwatch(key)
+	elif _rts_followed:
 		Net.master_cmd("m_rts_ctl", ["follow", -1.0])
+	rts.queue_free()
+	rts = null
 
 
-## L'eleve entre / sort du Jeu de role : on remplace l'ecran reconstruit.
+## L'eleve entre / sort du Jeu de role ou de la Strategie : on remplace l'ecran reconstruit.
 func _check_mode() -> void:
 	var on := _in_rpg()
 	screen.visible = not on and not _in_rts()
 	if not live:
 		return
 	var want_rts := _rts_visible()
+	var solo := bool(_st().get("solo", false))
+	if rts != null and (not want_rts or solo != _rts_solo):
+		_rts_close()
 	if want_rts and rts == null:
 		rts = RtsScreen.new()
+		rts.visible = false   # montre quand la partie arrive
+		_rts_solo = solo
+		_rts_info = null
 		_rts_followed = false
+		_rts_beat = 5.0
+		if solo:
+			rts.mirror_key = key
+			Net.rts_solo_watch(key)
 		vp.add_child(rts)
-		rts.start_remote.call_deferred()
-	elif not want_rts and rts != null:
-		rts.queue_free()
-		rts = null
 	if on and rpg == null:
 		rpg = RpgScreen.new()
 		rpg.watch = true
@@ -105,13 +131,25 @@ func _check_mode() -> void:
 		rpg.queue_free()
 		rpg = null
 	if rpg != null:
-		rpg.apply_mirror_state(Net.ui_states.get(key, {}))
+		rpg.apply_mirror_state(_st())
 
 
 func _process(delta: float) -> void:
-	if rts != null and not _rts_followed and rts.remote:
-		var nm := str(Net.lobby["students"].get(key, {}).get("name", ""))
-		_rts_followed = nm != "" and rts.follow_name(nm)
+	if rts != null:
+		var inf: Variant = rts._R().get("info")
+		if inf != null and not is_same(inf, _rts_info):
+			_rts_info = inf
+			_rts_followed = false
+			rts.visible = true
+			rts.start_remote()
+		if _rts_solo:
+			_rts_beat -= delta
+			if _rts_beat <= 0.0:
+				_rts_beat = 5.0
+				Net.rts_solo_watch(key)   # rappel : l'eleve continue d'envoyer (il a pu se reconnecter)
+		elif not _rts_followed and rts.remote:
+			var nm := str(Net.lobby["students"].get(key, {}).get("name", ""))
+			_rts_followed = nm != "" and rts.follow_name(nm)
 	if not live:
 		_t -= delta
 		if _t <= 0.0 and is_visible_in_tree():
@@ -142,7 +180,7 @@ func _draw_overlay() -> void:
 		return
 	var rts_txt := ""
 	if _in_rts() and not _rts_visible():
-		rts_txt = "partie seule (sur son ordinateur)" if bool(st.get("solo", false)) else "en attente de la partie"
+		rts_txt = "prépare sa partie" if bool(st.get("solo", false)) else "en attente de la partie"
 	elif _in_rts() and not live:
 		rts_txt = "clique pour regarder"
 	if (_in_rpg() and not live) or rts_txt != "":

@@ -57,6 +57,10 @@ var _rpg := {}                 # (serveur) mondes persistants : id -> {w, peers,
 var _rpg_peers := {}           # (serveur) connexion -> {wid, cid, since}
 var _rpg_watchers := {}        # (serveur) professeur -> {key, wid, cid, since} : il regarde l'ecran RPG d'un eleve
 var rpg_watch := {}            # (client professeur) ecran RPG d'un eleve regarde : info, view, sectors
+var _rts_solo_watchers := {}   # (serveur) professeur -> cle de l'eleve dont il regarde la partie de strategie seule
+var rts_solo := {}             # (client professeur) cle eleve -> partie seule regardee (comme rts)
+var rts_solo_watched := false  # (client eleve) le professeur regarde ma partie de strategie seule
+var rts_solo_gen := 0          # (client eleve) +1 a chaque fois qu'il commence a regarder : renvoyer la carte
 var _data_dir := "user://"
 var _pending_hello: Array = []
 var _link_mode := false
@@ -233,6 +237,8 @@ func _clear_class_view() -> void:
 	ui_states = {}
 	sims = {}
 	rts = {}
+	rts_solo = {}
+	rts_solo_watched = false
 
 
 ## Salle (classe) sur laquelle travaillent les fonctions du serveur.
@@ -483,6 +489,12 @@ func _on_peer_disconnected(pid: int) -> void:
 		return
 	_rpg_drop(pid)
 	_rpg_watchers.erase(pid)
+	if _rts_solo_watchers.has(pid):
+		var wk := str(_rts_solo_watchers[pid])
+		_rts_solo_watchers.erase(pid)
+		if _peers.has(pid):
+			_use_room(_peers[pid].get("room", ""))
+			_rts_solo_notify(wk)
 	if _peers.has(pid):
 		var p: Dictionary = _peers[pid]
 		_use_room(p.get("room", ""))
@@ -1274,22 +1286,129 @@ func s_rts_start(info: Dictionary) -> void:
 func s_rts_view(v: Dictionary) -> void:
 	if not _from_server() or rts.is_empty():
 		return
-	var n := int(rts["info"]["n"])
+	_rts_apply(rts, v)
+	rts_updated.emit()
+
+
+static func _rts_new(info: Dictionary) -> Dictionary:
+	info["terr"] = (info["terr"] as PackedByteArray).decompress(int(info["n"]) * int(info["n"]), FileAccess.COMPRESSION_DEFLATE)
+	return {"info": info, "view": {}, "nodes": [], "fog": PackedByteArray(), "fog_new": false, "log": [], "detail": {},
+		"ctx": {}, "progs": {}, "msgs": []}
+
+
+static func _rts_apply(r: Dictionary, v: Dictionary) -> void:
+	var n := int(r["info"]["n"])
 	if v.has("fog"):
-		rts["fog"] = (v["fog"] as PackedByteArray).decompress(n * n, FileAccess.COMPRESSION_DEFLATE)
-		rts["fog_new"] = true
+		r["fog"] = (v["fog"] as PackedByteArray).decompress(n * n, FileAccess.COMPRESSION_DEFLATE)
+		r["fog_new"] = true
 		v.erase("fog")
 	if v.has("nodes"):
-		rts["nodes"] = v["nodes"]
+		r["nodes"] = v["nodes"]
 	if v.has("log"):
-		rts["log"] = v["log"]
+		r["log"] = v["log"]
 	if v.has("progs"):
-		rts["progs"] = v["progs"]
-	rts["detail"] = v.get("detail", {})
-	rts["ctx"] = v.get("ctx", {})
-	v["e"] = (v["e"] as Array) + (rts["nodes"] as Array)
-	rts["view"] = v
-	rts_updated.emit()
+		r["progs"] = v["progs"]
+	r["detail"] = v.get("detail", {})
+	r["ctx"] = v.get("ctx", {})
+	v["e"] = (v["e"] as Array) + (r["nodes"] as Array)
+	r["view"] = v
+
+
+# ---------------------------------------------------------------- RTS : partie seule d'un eleve, regardee par le professeur
+# La partie tourne chez l'eleve : tant que le professeur regarde, l'eleve envoie ce qu'il voit
+# et le serveur le transmet au professeur.
+
+## (professeur) regarder la partie seule de cet eleve (key vide = arreter).
+func rts_solo_watch(key: String) -> void:
+	if key != "" and not rts_solo.has(key):
+		rts_solo[key] = {}
+	_to_server("c_rts_solo_watch", [key])
+
+
+func rts_solo_unwatch(key: String) -> void:
+	rts_solo.erase(key)
+	_to_server("c_rts_solo_watch", [""])
+
+
+## (eleve) la carte de sa partie, puis ce qu'il voit.
+func rts_solo_start(info: Dictionary) -> void:
+	if role == "student" and not offline:
+		_to_server("c_rts_solo_start", [info])
+
+
+func rts_solo_view(v: Dictionary) -> void:
+	if role == "student" and not offline:
+		_to_server("c_rts_solo_view", [v])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rts_solo_watch(key: String) -> void:
+	var pid := _sender()
+	if not _is_master(pid):
+		return
+	var old := str(_rts_solo_watchers.get(pid, ""))
+	if key == "":
+		_rts_solo_watchers.erase(pid)
+	else:
+		_rts_solo_watchers[pid] = key.substr(0, 64)
+	for k in [old, key]:
+		if k != "":
+			_rts_solo_notify(k)
+
+
+## (serveur, salle choisie) dit a l'eleve si un professeur regarde sa partie seule.
+func _rts_solo_notify(key: String) -> void:
+	if not _students.has(key) or not _students[key]["online"]:
+		return
+	_send(int(_students[key]["peer"]), "s_rts_solo_watch", [not _rts_solo_masters(key).is_empty()])
+
+
+func _rts_solo_masters(key: String) -> Array:
+	var out: Array = []
+	for mp in _rts_solo_watchers:
+		if _rts_solo_watchers[mp] == key and _peers.has(mp) and _peers[mp].get("room", "") == _room_code:
+			out.append(mp)
+	return out
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rts_solo_start(info: Dictionary) -> void:
+	var st := _student_of(_sender())
+	if st.is_empty():
+		return
+	for mp in _rts_solo_masters(_key_of(st)):
+		_send(mp, "s_rts_solo_start", [_key_of(st), info])
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func c_rts_solo_view(v: Dictionary) -> void:
+	var st := _student_of(_sender())
+	if st.is_empty():
+		return
+	for mp in _rts_solo_masters(_key_of(st)):
+		_send(mp, "s_rts_solo_view", [_key_of(st), v])
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rts_solo_watch(on: bool) -> void:
+	if not _from_server():
+		return
+	if on and not rts_solo_watched:
+		rts_solo_gen += 1
+	rts_solo_watched = on
+
+
+@rpc("authority", "call_remote", "reliable")
+func s_rts_solo_start(key: String, info: Dictionary) -> void:
+	if _from_server() and rts_solo.has(key):
+		info["observer"] = true
+		rts_solo[key] = _rts_new(info)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func s_rts_solo_view(key: String, v: Dictionary) -> void:
+	if _from_server() and not (rts_solo.get(key, {}) as Dictionary).is_empty():
+		_rts_apply(rts_solo[key], v)
 
 
 @rpc("authority", "call_remote", "reliable")

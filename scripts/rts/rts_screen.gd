@@ -13,8 +13,15 @@ const LVL_COL := {"info": "eef1f5", "ok": "8be9a8", "warn": "ffd166", "error": "
 
 var sim: RtsSim = null
 var pid := 0
-var remote := false            # partie de la classe : la simulation tourne sur le serveur (Net.rts)
+var remote := false            # partie de la classe : la simulation tourne sur le serveur (_R())
 var observer := false          # professeur : regarde sans donner d'ordres
+var mirror_key := ""           # professeur : partie seule de cet eleve (envoyee par l'eleve), sinon partie de la classe
+var _solo_sent: RtsSim = null  # (eleve) partie dont la carte a ete envoyee au professeur
+var _solo_gen := -1
+var _solo_t := 0.0
+var _solo_n := 0
+var _solo_log := -1
+var _solo_prog := 0
 var _watch_sig := ""
 var _remote_btns: Array = []   # boutons caches en partie de classe (sauver, vitesse...)
 var follow_opt: OptionButton
@@ -356,9 +363,63 @@ func _on() -> bool:
 	return sim != null or remote
 
 
+## Donnees de la partie distante : celle de la classe, ou la partie seule d'un eleve regardee par le professeur.
+func _R() -> Dictionary:
+	if mirror_key != "":
+		return Net.rts_solo.get(mirror_key, {})
+	return Net.rts
+
+
+## (eleve) le professeur regarde ma partie seule : je lui envoie ce que je vois, 4 fois par seconde.
+func _solo_push(delta: float) -> void:
+	_solo_t -= delta
+	if _solo_t > 0.0:
+		return
+	_solo_t = 0.25
+	if _solo_sent != sim or _solo_gen != Net.rts_solo_gen:
+		_solo_sent = sim
+		_solo_gen = Net.rts_solo_gen
+		_solo_n = 0
+		_solo_log = -1
+		_solo_prog = 0
+		var md := sim.map_data()
+		var st: Dictionary = sim.settings.duplicate()
+		st.erase("map")
+		Net.rts_solo_start({"n": md["n"], "terr": (md["terr"] as PackedByteArray).compress(FileAccess.COMPRESSION_DEFLATE),
+			"biome": md["biome"], "tile": md["tile"], "pid": pid, "settings": st})
+	var v := sim.view(pid)
+	var es: Array = []
+	var nodes: Array = []
+	for e in v["e"]:
+		if RtsData.kind_of(str(e[1])) == "node":
+			nodes.append(e)
+		else:
+			es.append(e)
+	v["e"] = es
+	if _solo_n % 4 == 0:
+		v["fog"] = sim.fog_of(pid).compress(FileAccess.COMPRESSION_DEFLATE)
+		v["nodes"] = nodes
+	var p: Dictionary = sim.pl(pid)
+	if not p.is_empty():
+		if int(p["log_seq"]) != _solo_log:
+			_solo_log = int(p["log_seq"])
+			v["log"] = (p["log"] as Array).slice(-60)
+		if _solo_n % 8 == 0:
+			var h := str(p["programs"]).hash()
+			if h != _solo_prog:
+				_solo_prog = h
+				v["progs"] = p["programs"]
+	_solo_n += 1
+	if sel.size() == 1:
+		v["detail"] = sim.detail(pid, int(sel[0]))
+	v["cam"] = [view.cam.x + view.size.x / view.zoom / 2.0, view.cam.y + view.size.y / view.zoom / 2.0, view.zoom]
+	v["sel"] = sel.slice(0, 60)
+	Net.rts_solo_view(v)
+
+
 ## Partie de la classe : la simulation est sur le serveur.
 func start_remote() -> void:
-	var inf: Dictionary = Net.rts.get("info", {})
+	var inf: Dictionary = _R().get("info", {})
 	if inf.is_empty():
 		return
 	Sfx.music("music_rts")
@@ -376,14 +437,14 @@ func start_remote() -> void:
 	prog_root.visible = false
 	for b in _remote_btns:
 		(b as Control).visible = false
-	pause_btn.visible = observer
-	speed_btn.visible = observer
-	follow_opt.visible = observer
+	pause_btn.visible = observer and mirror_key == ""
+	speed_btn.visible = observer and mirror_key == ""
+	follow_opt.visible = observer and mirror_key == ""
 	view.my_pid = pid
 	editor.set_read_only(observer)
 	view.set_map({"n": inf["n"], "terr": inf["terr"], "biome": inf["biome"], "tile": inf["tile"]})
 	mini.refresh_terrain()
-	Net.rts["fog_new"] = true
+	_R()["fog_new"] = true
 	_refresh(true)
 	goal_label.text = _goal_text()
 	_set_sel([])
@@ -399,7 +460,7 @@ func _center_home() -> void:
 
 func _g_settings() -> Dictionary:
 	if remote:
-		return Net.rts.get("info", {}).get("settings", {})
+		return _R().get("info", {}).get("settings", {})
 	return sim.settings
 
 
@@ -414,14 +475,14 @@ func _g_cmd(cmd: Dictionary) -> String:
 
 func _g_detail(id: int) -> Dictionary:
 	if remote:
-		var d: Dictionary = Net.rts.get("detail", {})
+		var d: Dictionary = _R().get("detail", {})
 		return d if int(d.get("id", -1)) == id else {}
 	return sim.detail(pid, id)
 
 
 func _g_prog(scope: String, key: String) -> Array:
 	if remote:
-		var pr: Dictionary = Net.rts.get("progs", {})
+		var pr: Dictionary = _R().get("progs", {})
 		var v: Variant = pr.get(scope, [] if scope == "global" else {})
 		if scope == "global":
 			return v if v is Array else []
@@ -433,7 +494,7 @@ func _g_prog(scope: String, key: String) -> Array:
 func _g_all_progs(skip_scope: String, skip_key: String) -> Array:
 	var all: Dictionary = {}
 	if remote:
-		all = Net.rts.get("progs", {})
+		all = _R().get("progs", {})
 	elif not sim.pl(pid).is_empty():
 		all = sim.pl(pid)["programs"]
 	var out: Array = []
@@ -451,7 +512,7 @@ func _g_all_progs(skip_scope: String, skip_key: String) -> Array:
 ## Numeros des unites / batiments qui ont un programme individuel.
 func _g_ent_prog_ids() -> Array:
 	if remote:
-		var v: Variant = (Net.rts.get("progs", {}) as Dictionary).get("ent", {})
+		var v: Variant = (_R().get("progs", {}) as Dictionary).get("ent", {})
 		return (v as Dictionary).keys() if v is Dictionary else []
 	var p: Dictionary = sim.pl(pid)
 	if p.is_empty():
@@ -465,21 +526,21 @@ func _g_set_prog(scope: String, key: String, prog: Array) -> void:
 	if remote:
 		Net.rts_prog(scope, key, prog)
 		# copie locale en attendant la confirmation du serveur
-		var pr: Dictionary = Net.rts.get("progs", {})
+		var pr: Dictionary = _R().get("progs", {})
 		if scope == "global":
 			pr["global"] = prog
 		else:
 			if not pr.has(scope):
 				pr[scope] = {}
 			pr[scope][key] = prog
-		Net.rts["progs"] = pr
+		_R()["progs"] = pr
 		return
 	sim.vm.set_program(pid, scope, key, prog)
 
 
 func _g_log() -> Array:
 	if remote:
-		return Net.rts.get("log", [])
+		return _R().get("log", [])
 	return sim.pl(pid).get("log", []) if sim != null and pid >= 0 else []
 
 
@@ -505,7 +566,7 @@ func _can_place(bt: String, tc: Vector2i) -> String:
 	if not remote:
 		return sim.can_place(pid, bt, tc)
 	var sz := int(RtsData.building(bt)["size"])
-	var fog: PackedByteArray = Net.rts.get("fog", PackedByteArray())
+	var fog: PackedByteArray = _R().get("fog", PackedByteArray())
 	var occupied := {}
 	for e in _vd.get("e", []):
 		var k := RtsData.kind_of(str(e[1]))
@@ -758,12 +819,23 @@ func _on_follow(i: int) -> void:
 	pid = p
 	view.my_pid = p
 	_set_sel([])
-	Net.rts["fog_new"] = true
+	_R()["fog_new"] = true
 
 
 ## Ce que l'eleve envoie au professeur pour son ecran miroir.
 func mirror_state() -> Dictionary:
-	return {"scr": "rts", "solo": not remote}
+	return {"scr": "rts", "solo": not remote, "on": _on()}
+
+
+## (professeur, partie seule) meme camera et meme selection que l'eleve.
+func _follow_student() -> void:
+	var c: Array = _vd.get("cam", [])
+	if c.size() == 3:
+		view.zoom = float(c[2])
+		view.center_on(Vector2(float(c[0]), float(c[1])))
+	var s: Array = _vd.get("sel", [])
+	if s != sel:
+		_set_sel(s.duplicate())
 
 
 ## (professeur, ecran miroir) regarder la partie comme ce joueur. false = pas encore connu.
@@ -823,7 +895,7 @@ func _process(delta: float) -> void:
 	if not _on():
 		return
 	_update_coords()
-	if remote and Net.rts.is_empty():
+	if remote and _R().is_empty():
 		_remote_over()
 		return
 	if sim != null and not sim.ended and not sim.paused:
@@ -835,6 +907,8 @@ func _process(delta: float) -> void:
 			steps += 1
 		if steps >= 8:
 			_acc = 0.0
+	if sim != null and Net.rts_solo_watched:
+		_solo_push(delta)
 	_ui_t -= delta
 	if _ui_t <= 0.0:
 		_ui_t = 0.1
@@ -845,21 +919,23 @@ func _process(delta: float) -> void:
 
 func _refresh(force: bool) -> void:
 	if remote:
-		_vd = Net.rts.get("view", {})
+		_vd = _R().get("view", {})
 		if _vd.is_empty():
 			return
 		view.set_view(_vd)
-		if Net.rts.get("fog_new", false):
-			Net.rts["fog_new"] = false
-			view.set_fog(Net.rts["fog"])
-		for m in Net.rts.get("msgs", []):
+		if _R().get("fog_new", false):
+			_R()["fog_new"] = false
+			view.set_fog(_R()["fog"])
+		for m in _R().get("msgs", []):
 			_toast(str(m))
-		Net.rts["msgs"] = []
+		_R()["msgs"] = []
 		var ctx := ""
 		if prog_root.visible:
 			ctx = _ctx_key()
 		var wsig := "%s|%s" % [str(sel.slice(0, 1)), ctx]
-		if wsig != _watch_sig or Engine.get_process_frames() % 60 == 0:
+		if mirror_key != "":
+			_follow_student()
+		elif wsig != _watch_sig or Engine.get_process_frames() % 60 == 0:
 			_watch_sig = wsig
 			Net.rts_watch(sel.slice(0, 1), ctx)
 	else:
@@ -885,7 +961,7 @@ func _refresh(force: bool) -> void:
 	var keep := sel.filter(func(id: int) -> bool: return alive.has(id))
 	if keep.size() != sel.size():
 		_set_sel(keep)
-	if observer:
+	if observer and mirror_key == "":
 		_fill_follow()
 	_update_info()
 	_update_checks()
@@ -2230,7 +2306,7 @@ func _update_debug() -> void:
 	var inf := {}
 	var who := ""
 	if remote:
-		inf = Net.rts.get("ctx", {})
+		inf = _R().get("ctx", {})
 		var ck := _ctx_key()
 		who = "programme global" if ck == "g" else ("n°%s" % ck.substr(1) if ck != "" else "")
 	elif s[0] == "global":
