@@ -7,6 +7,7 @@ extends Control
 signal clicked(key: String)
 
 const BASE := Vector2(1280, 720)
+var base := BASE                  # taille logique de l'ecran de l'eleve (sa fenetre peut etre plus large ou plus haute)
 
 var key := ""
 var live := false             # true = rafraichi a chaque image (vue agrandie)
@@ -103,6 +104,10 @@ func _rts_close() -> void:
 
 ## L'eleve entre / sort du Jeu de role ou de la Strategie : on remplace l'ecran reconstruit.
 func _check_mode() -> void:
+	var vs: Variant = _st().get("vs")
+	if vs is Vector2 and (vs as Vector2).x >= 320 and (vs as Vector2).y >= 200 and not (vs as Vector2).is_equal_approx(base):
+		base = (vs as Vector2).round()
+		vp.size = Vector2i(base)
 	var on := _in_rpg()
 	screen.visible = not on and not _in_rts()
 	if not live:
@@ -166,11 +171,11 @@ func _gui_input(event: InputEvent) -> void:
 		# clics et molette du professeur transmis a l'ecran de strategie (coordonnees de l'eleve)
 		var r := _shown_rect()
 		var ev := event.duplicate() as InputEventMouse
-		var p := (ev.position - r.position) / r.size * BASE
+		var p := (ev.position - r.position) / r.size * base
 		ev.position = p
 		ev.global_position = p
 		if ev is InputEventMouseMotion:
-			(ev as InputEventMouseMotion).relative = (ev as InputEventMouseMotion).relative / r.size * BASE
+			(ev as InputEventMouseMotion).relative = (ev as InputEventMouseMotion).relative / r.size * base
 		vp.push_input(ev, true)
 		accept_event()
 		return
@@ -180,8 +185,8 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _shown_rect() -> Rect2:
-	var s := minf(size.x / BASE.x, size.y / BASE.y)
-	var sz := BASE * s
+	var s := minf(size.x / base.x, size.y / base.y)
+	var sz := base * s
 	return Rect2((size - sz) * 0.5, sz)
 
 
@@ -212,7 +217,7 @@ func _draw_overlay() -> void:
 	if not st.has("m"):
 		return
 	var m: Vector2 = st["m"]
-	var p := r.position + m / BASE * r.size
+	var p := r.position + m / base * r.size
 	var sc := clampf(r.size.x / 640.0, 0.6, 1.4)
 	var pts := PackedVector2Array([p, p + Vector2(0, 18) * sc, p + Vector2(5, 14) * sc,
 		p + Vector2(9, 22) * sc, p + Vector2(12, 21) * sc, p + Vector2(8, 13) * sc, p + Vector2(14, 13) * sc])

@@ -187,6 +187,9 @@ func _build_students_tab() -> void:
 	zoom_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	zb.add_child(zoom_title)
 	zb.add_child(UiTheme.button("Suivant >", func() -> void: _zoom_step(1)))
+	zb.add_child(UiTheme.button("⛶ Plein écran", func() -> void:
+		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)))
 	zb.add_child(UiTheme.button("Fermer", _close_zoom, UiTheme.PANEL_LIGHT))
 	var holder := Control.new()
 	holder.name = "ZoomHolder"
@@ -258,6 +261,11 @@ func _open_zoom(k: String) -> void:
 	zoom_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.add_child(zoom_view)
 	zoom_title.text = str(Net.lobby["students"].get(k, {}).get("name", k))
+	# l'ecran de l'eleve prend toute la fenetre (par-dessus les onglets)
+	if zoom_layer.get_parent() != self:
+		zoom_layer.reparent(self, false)
+		zoom_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	zoom_layer.move_to_front()
 	zoom_layer.visible = true
 
 
@@ -723,7 +731,7 @@ func _refresh_scores() -> void:
 		t += "\n[b]Classement[/b]\n"
 		var pos := 1
 		for e in res["ranking"]:
-			t += "%d. %s : %s\n" % [pos, e["name"], e["txt"]]
+			t += "%d. %s : %s\n" % [int(e.get("rank", pos)), e["name"], e["txt"]]
 			pos += 1
 		if res["teams"].size() > 1:
 			t += "\n[b]Équipes[/b]\n"

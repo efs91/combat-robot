@@ -308,15 +308,36 @@ func _tick_robot(r: Robot) -> void:
 			r.action = th["action"]
 
 
+const RACE_WAIT := 30.0   # course : apres le premier arrive, les autres ont encore 30 s
+
+
+## Course finie : tout le monde est arrive, ou ceux qui restent ont un programme termine
+## (ils n'arriveront plus), ou 30 s ont passe depuis le premier arrive.
 func _check_end() -> bool:
 	if time >= duration:
 		return true
 	if mode == "race":
+		var first := INF
+		var waiting := false
 		for r in robots:
-			if not r.dummy and not r.finished:
-				return false
-		return true
+			if r.dummy:
+				continue
+			if r.finished:
+				first = minf(first, r.finish_time)
+			elif not (r.alive and not r.falling and _idle(r)):
+				waiting = true
+		if not waiting:
+			return true
+		return first < INF and time - first >= RACE_WAIT
 	return false
+
+
+## Le programme du robot est termine : plus rien a faire.
+func _idle(r: Robot) -> bool:
+	for th in r.threads:
+		if not (th["stack"] as Array).is_empty() or not (th["action"] as Dictionary).is_empty():
+			return false
+	return true
 
 
 # ---------------------------------------------------------- interpreteur
@@ -1080,21 +1101,33 @@ func results() -> Dictionary:
 			var target: Rect2 = checkpoints[a.checkpoint] if a.checkpoint < checkpoints.size() else map["finish"]
 			return _rect_dist(a.pos, target) < _rect_dist(b.pos, target))
 		var n := list.size()
+		var rank := 0
+		var last_t := -1
 		for i in n:
 			var r: Robot = list[i]
 			var entry := {"id": r.id, "name": r.name, "team": r.team, "txt": "pas arrivé"}
+			# ex aequo (meme temps au centieme) : meme place, memes points
+			var tc := int(round(r.finish_time * 100.0)) if r.finished else -1
+			if not (r.finished and tc == last_t):
+				rank = i + 1
+			last_t = tc
+			entry["rank"] = rank
 			if r.finished:
 				entry["txt"] = "%.2f s" % r.finish_time
 				entry["time"] = r.finish_time
 			ranking.append(entry)
-			team_scores[r.team] = team_scores.get(r.team, 0) + (n - i)
+			team_scores[r.team] = team_scores.get(r.team, 0) + (n - rank + 1)
 	else:
 		list.sort_custom(func(a: Robot, b: Robot) -> bool:
 			if a.kills != b.kills:
 				return a.kills > b.kills
 			return a.deaths < b.deaths)
-		for r in list:
-			ranking.append({"id": r.id, "name": r.name, "team": r.team,
+		var rank := 0
+		for i in list.size():
+			var r: Robot = list[i]
+			if i == 0 or r.kills != list[i - 1].kills or r.deaths != list[i - 1].deaths:
+				rank = i + 1
+			ranking.append({"id": r.id, "name": r.name, "team": r.team, "rank": rank,
 				"txt": "%d robot(s) détruit(s), %d fois détruit" % [r.kills, r.deaths]})
 			team_scores[r.team] = team_scores.get(r.team, 0) + r.kills
 	var teams: Array = []

@@ -40,6 +40,12 @@ var _inv_sig := ""
 var _mini_dirty := true
 
 var select_root: Control
+var _sel_name: LineEdit = null       # ecran de choix : nom du nouveau Gloupon
+var _sel_chosen: Array = []          # ecran de choix : couleur choisie ([couleur])
+var _sel_swatches: Array = []
+var _sel_chars: Array = []
+var _m_sel_sig := ""
+var _m_ped: Variant = null
 var game_root: Control
 var view: RpgView
 var name_lbl: Label
@@ -232,6 +238,8 @@ func _build_select(chars: Array) -> void:
 	v.add_child(nh)
 	nh.add_child(UiTheme.label("Nom", 16))
 	var name_edit := LineEdit.new()
+	_sel_name = name_edit
+	_sel_chars = chars
 	name_edit.max_length = 16
 	name_edit.placeholder_text = "Gloupy"
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -241,6 +249,8 @@ func _build_select(chars: Array) -> void:
 	ch.add_child(UiTheme.label("Couleur", 16))
 	var chosen := [COLORS[0]]
 	var swatches: Array = []
+	_sel_chosen = chosen
+	_sel_swatches = swatches
 	for col in COLORS:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(40, 34)
@@ -391,6 +401,9 @@ func _process_watch() -> void:
 		cid = str(info["cid"])
 		_prog_cache = info.get("prog", [])
 		_log_since = 0
+		if select_root != null:
+			select_root.queue_free()
+			select_root = null
 		if game_root == null:
 			_build_game()
 		view.setup(int(info["w"]), int(info["h"]), int(info["tile"]), int(info["sector"]))
@@ -406,39 +419,80 @@ func _process_watch() -> void:
 		_apply_view(src["view"])
 
 
-## Fenetres ouvertes chez l'eleve (envoyees au professeur avec la souris).
+## Ce que l'eleve voit (envoye au professeur avec la souris) : ecran de choix du Gloupon,
+## fenetres ouvertes et leur place, programme en cours d'ecriture.
 func mirror_state() -> Dictionary:
 	if game_root == null:
-		return {"scr": "rpg"}
+		if select_root == null or _sel_name == null:
+			return {"scr": "rpg"}
+		var cs: Array = []
+		for c in _sel_chars:
+			cs.append({"nom": c.get("nom", ""), "niveau": c.get("niveau", 1), "or": c.get("or", 0), "couleur": c.get("couleur", "#ffffff")})
+		return {"scr": "rpg", "sel": {"c": cs, "n": _sel_name.text, "col": str(_sel_chosen[0]) if not _sel_chosen.is_empty() else "", "k": kind}}
 	var wins: Array = []
+	var pos := {}
 	for pair in _mirror_windows():
-		if (pair[1] as Control).visible:
+		var w: Control = pair[1]
+		if w.visible:
 			wins.append(pair[0])
-	return {"scr": "rpg", "win": wins}
+			pos[pair[0]] = [roundf(w.position.x), roundf(w.position.y)]
+	var st := {"scr": "rpg", "win": wins, "wp": pos, "npc": _npc, "npc_id": _npc_id}
+	if win_prog.visible:
+		st["ped"] = editor.program.duplicate(true)
+		st["pui"] = editor.get_ui_state()
+	return st
 
 
 func apply_mirror_state(st: Dictionary) -> void:
 	if game_root == null:
+		var sl: Dictionary = st.get("sel", {})
+		if sl.is_empty():
+			return
+		var sig := JSON.stringify([sl.get("c", []), sl.get("k", "")])
+		if sig != _m_sel_sig or select_root == null:
+			_m_sel_sig = sig
+			kind = str(sl.get("k", kind))
+			_build_select(sl.get("c", []))
+		if _sel_name != null and _sel_name.text != str(sl.get("n", "")):
+			_sel_name.text = str(sl.get("n", ""))
+		var col := str(sl.get("col", ""))
+		for i in _sel_swatches.size():
+			(_sel_swatches[i] as Button).button_pressed = i < COLORS.size() and str(COLORS[i]) == col
 		return
 	var wins: Array = st.get("win", [])
+	var wp: Dictionary = st.get("wp", {})
+	if wins.has("npc") and str(st.get("npc", "")) != "":
+		_npc = str(st["npc"])
+		_npc_id = int(st.get("npc_id", 0))
 	for pair in _mirror_windows():
 		var p: Control = pair[1]
 		var on := wins.has(pair[0])
-		if p.visible == on:
-			continue
-		match str(pair[0]):
-			"map": _toggle_map()
-			"prog":
-				if on:
-					_toggle_prog()
-				else:
-					p.visible = false
-			_: _toggle(p)
+		if p.visible != on:
+			match str(pair[0]):
+				"map": _toggle_map()
+				"prog":
+					if on:
+						_toggle_prog()
+					else:
+						p.visible = false
+				"char", "quests", "skills": _toggle(p)
+				_:
+					p.visible = on
+					_inv_sig = ""
+		if on and wp.has(pair[0]):
+			var a: Array = wp[pair[0]]
+			p.position = Vector2(float(a[0]), float(a[1]))
+	if win_prog.visible and st.has("ped"):
+		if st["ped"] != _m_ped:
+			_m_ped = st["ped"]
+			editor.set_program((st["ped"] as Array).duplicate(true))
+		editor.apply_ui_state(st.get("pui", {}))
 
 
 func _mirror_windows() -> Array:
 	var out: Array = []
-	for pair in [["char", win_char], ["quests", win_quests], ["skills", win_skills], ["map", win_map], ["prog", win_prog]]:
+	for pair in [["char", win_char], ["quests", win_quests], ["skills", win_skills], ["map", win_map], ["prog", win_prog],
+			["npc", win_npc], ["trade", win_trade], ["alc", win_alc]]:
 		if pair[1] != null:
 			out.append(pair)
 	return out

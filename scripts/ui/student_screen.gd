@@ -37,6 +37,10 @@ var _ui_t := 0.0
 var _info_t := 0.0
 var _last_ui := {}
 var _dirty_program := false
+var _mode_f := ""                # cartes du mode choisi ("race" / "combat"), "" = toutes
+var _auto_mid := -1              # match du professeur pour lequel on a deja choisi la carte
+var _end_mid := -1               # menu de fin affiche pour cette partie
+var _m_modes: ModeMenu = null    # (miroir) ecran de choix du mode, comme chez l'eleve
 
 
 func _ready() -> void:
@@ -123,6 +127,7 @@ func _show_end_menu(mid: int) -> void:
 		_end_title.text = "Pas encore arrivé... Essaie encore !"
 	_end_next.visible = _next_course() != ""
 	_end_menu.visible = true
+	_end_mid = mid
 
 
 func _build_end_menu() -> void:
@@ -433,10 +438,31 @@ func _on_mirror_ui(k: String) -> void:
 		return
 	var st: Dictionary = Net.ui_states[k]
 	editor.apply_ui_state(st)
-	var mi := int(st.get("map", 0))
+	# ecran de choix du mode
+	var modes := str(st.get("scr", "")) == "modes"
+	if modes and _m_modes == null:
+		_m_modes = ModeMenu.new()
+		add_child(_m_modes)
+	elif not modes and _m_modes != null:
+		_m_modes.queue_free()
+		_m_modes = null
+	# memes cartes (filtre du mode) et meme carte choisie que l'eleve
+	var mf := str(st.get("mf", ""))
+	if mf != "" and mf != _mode_f:
+		_apply_mode_filter(mf)
+	var id := str(st.get("map_id", ""))
+	var mi := _map_ids.find(id) if id != "" else int(st.get("map", 0))
 	if mi != map_select.selected and mi >= 0 and mi < map_select.item_count:
 		map_select.select(mi)
 		_refresh()
+	# menu de fin de partie
+	var em := int(st.get("end", -1))
+	if em >= 0 and Net.sims.has(em) and Net.sims[em].get("res") != null:
+		if not _end_menu.visible or _end_mid != em:
+			_show_end_menu(em)
+	elif _end_menu.visible:
+		_end_menu.visible = false
+		_end_mid = -1
 
 
 # ================================================================ boucle
@@ -454,6 +480,13 @@ func _process(delta: float) -> void:
 			var mp := get_global_mouse_position()
 			st["m"] = Vector2(roundf(mp.x), roundf(mp.y))
 			st["map"] = map_select.selected
+			st["map_id"] = _map_ids[map_select.selected] if map_select.selected >= 0 and map_select.selected < _map_ids.size() else ""
+			st["mf"] = _mode_f
+			st["vs"] = get_viewport_rect().size
+			st["end"] = _end_mid if _end_menu.visible else -1
+			for ch in get_children():
+				if ch is ModeMenu and not ch.is_queued_for_deletion():
+					st["scr"] = "modes"
 			for ch in get_children():
 				if (ch is RpgScreen or ch is RtsScreen) and not ch.is_queued_for_deletion():
 					st.merge(ch.mirror_state(), true)
@@ -580,11 +613,26 @@ func _refresh() -> void:
 		gname = "  (" + str(Net.lobby["groups"][st["group"]]["name"]) + ")"
 	var display_name: String = st.get("name", Net.my_name if mirror_key == "" else key)
 	name_label.text = display_name + gname
+	# le professeur cree un match : l'eleve passe tout seul sur la bonne carte (une fois par match)
+	var mm := Net.match_for(key)
+	if mirror_key == "" and _campaign == null and mm >= 0 and mm != _auto_mid:
+		_auto_mid = mm
+		var mp := str(Net.lobby["matches"][mm]["map"])
+		for c in get_children():
+			if c is ModeMenu:
+				c.queue_free()
+		if not _map_ids.has(mp):
+			_apply_mode_filter(Maps.mode_of(mp))
+		var mi := _map_ids.find(mp)
+		if mi >= 0 and mi != map_select.selected:
+			map_select.select(mi)
+			_select_map(mi)
+			return
 	var mid := Net.active_sim_for(key)
 	if _campaign != null and mid >= 0 and Net.sims[mid]["info"]["map"] != _campaign_map:
 		mid = -1
 	# un test d'une autre carte : on montre la carte choisie, pas l'ancien test
-	if mirror_key == "" and mid >= 0 and Net.sims[mid]["info"]["kind"] == "test" \
+	if mid >= 0 and Net.sims[mid]["info"]["kind"] == "test" \
 			and Net.sims[mid]["info"]["map"] != _map_ids[map_select.selected]:
 		mid = -1
 	arena.focus_id = key
@@ -687,7 +735,7 @@ func _refresh_info() -> void:
 		t += "\n[b]Résultats[/b]\n"
 		var pos := 1
 		for e in res["ranking"]:
-			var line := "%d. %s : %s" % [pos, e["name"], e["txt"]]
+			var line := "%d. %s : %s" % [int(e.get("rank", pos)), e["name"], e["txt"]]
 			if e["id"] == key:
 				line = "[color=#ffe14d]" + line + "[/color]"
 			t += line + "\n"
@@ -731,6 +779,7 @@ func _show_modes() -> void:
 
 ## Ne garde dans la liste des cartes que celles du mode choisi ("race" ou "combat").
 func _apply_mode_filter(m: String) -> void:
+	_mode_f = m
 	var keep: Array[String] = []
 	for id in Maps.ids():
 		if (Maps.mode_of(id) == "race") == (m == "race"):

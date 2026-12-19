@@ -21,6 +21,9 @@ var _music_name := ""
 var _cache := {}
 var _last := {}          # nom -> heure du dernier son (evite les rafales)
 var _cfg := ConfigFile.new()
+var music_vol := 1.0     # volume de la musique (0..1)
+var sound_vol := 1.0     # volume des effets (0..1)
+var _panel: PanelContainer
 
 
 func _ready() -> void:
@@ -28,16 +31,108 @@ func _ready() -> void:
 	_cfg.load(CFG)
 	sound_on = bool(_cfg.get_value("son", "effets", true))
 	music_on = bool(_cfg.get_value("son", "musique", true))
+	music_vol = clampf(float(_cfg.get_value("son", "vol_musique", 1.0)), 0.0, 1.0)
+	sound_vol = clampf(float(_cfg.get_value("son", "vol_effets", 1.0)), 0.0, 1.0)
+	_bus("Musique")
+	_bus("Effets")
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
+		p.bus = "Effets"
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = MUSIC_DB
+	_music.bus = "Musique"
 	add_child(_music)
 	_music_old = AudioStreamPlayer.new()
+	_music_old.bus = "Musique"
 	add_child(_music_old)
 	get_tree().node_added.connect(_on_node_added)
+	_apply_volumes()
+	if not _headless():
+		_build_button.call_deferred()
+
+
+func _bus(n: String) -> void:
+	if AudioServer.get_bus_index(n) >= 0:
+		return
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, n)
+	AudioServer.set_bus_send(i, "Master")
+
+
+func _apply_volumes() -> void:
+	for pair in [["Musique", music_vol], ["Effets", sound_vol]]:
+		var i := AudioServer.get_bus_index(str(pair[0]))
+		if i >= 0:
+			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(pair[1]), 0.0001)))
+			AudioServer.set_bus_mute(i, float(pair[1]) <= 0.001)
+
+
+func set_volumes(m: float, e: float) -> void:
+	music_vol = clampf(m, 0.0, 1.0)
+	sound_vol = clampf(e, 0.0, 1.0)
+	_cfg.set_value("son", "vol_musique", music_vol)
+	_cfg.set_value("son", "vol_effets", sound_vol)
+	_cfg.save(CFG)
+	_apply_volumes()
+
+
+## Petit bouton 🔊 en bas a droite, partout dans le jeu : volume de la musique et des effets.
+func _build_button() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var b := Button.new()
+	b.text = "🔊"
+	b.tooltip_text = "Son : musique et effets"
+	b.focus_mode = Control.FOCUS_NONE
+	b.modulate = Color(1, 1, 1, 0.65)
+	b.custom_minimum_size = Vector2(34, 30)
+	b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	b.offset_left = -40
+	b.offset_top = -36
+	b.offset_right = -6
+	b.offset_bottom = -6
+	layer.add_child(b)
+	_panel = PanelContainer.new()
+	_panel.visible = false
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_panel.offset_left = -290
+	_panel.offset_top = -150
+	_panel.offset_right = -6
+	_panel.offset_bottom = -42
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.15, 0.19, 0.96)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(10)
+	_panel.add_theme_stylebox_override("panel", sb)
+	layer.add_child(_panel)
+	var v := VBoxContainer.new()
+	_panel.add_child(v)
+	var sliders: Array = []
+	for row in [["🎵 Musique", music_vol], ["🔔 Effets", sound_vol]]:
+		var h := HBoxContainer.new()
+		v.add_child(h)
+		var l := Label.new()
+		l.text = str(row[0])
+		l.custom_minimum_size.x = 100
+		h.add_child(l)
+		var s := HSlider.new()
+		s.min_value = 0
+		s.max_value = 100
+		s.step = 5
+		s.value = float(row[1]) * 100.0
+		s.custom_minimum_size.x = 150
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.focus_mode = Control.FOCUS_NONE
+		h.add_child(s)
+		sliders.append(s)
+	for s in sliders:
+		(s as HSlider).value_changed.connect(func(_v: float) -> void:
+			set_volumes((sliders[0] as HSlider).value / 100.0, (sliders[1] as HSlider).value / 100.0))
+	b.pressed.connect(func() -> void: _panel.visible = not _panel.visible)
 
 
 func _headless() -> bool:
