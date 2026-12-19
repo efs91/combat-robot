@@ -1209,7 +1209,7 @@ func _build_windows() -> void:
 	dbg_box.add_child(UiTheme.button("Pause", func() -> void: _send({"k": "debug", "op": "pause"}), UiTheme.PANEL_LIGHT))
 	dbg_box.add_child(UiTheme.button("Pas à pas", func() -> void: _send({"k": "debug", "op": "step"}), UiTheme.PANEL_LIGHT))
 	dbg_box.add_child(UiTheme.button("Reprendre", func() -> void: _send({"k": "debug", "op": "resume"}), UiTheme.PANEL_LIGHT))
-	ph.add_child(UiTheme.button("💾 Mes programmes", _open_progs, Color("7e57c2")))
+	ph.add_child(UiTheme.button("Mes programmes", _open_progs, Color("7e57c2")))
 	ph.add_child(UiTheme.button("Retour au jeu (P)", _toggle_prog, UiTheme.ACCENT))
 	progs_dlg = AcceptDialog.new()
 	progs_dlg.title = "Mes programmes sauvegardés"
@@ -2754,7 +2754,7 @@ func _on_event(ev: Dictionary) -> void:
 	if str(ev.get("k", "")) == "ping":
 		_pings = _pings.filter(func(pg: Dictionary) -> bool: return str(pg["nom"]) != str(ev.get("nom", "")))
 		_pings.append({"x": float(ev.get("x", 0)), "y": float(ev.get("y", 0)), "nom": str(ev.get("nom", "")), "t": Time.get_ticks_msec() / 1000.0})
-		_print("📍 %s a placé un point sur la carte (M)." % str(ev.get("nom", "")), "info")
+		_print("%s a placé un point sur la carte (M)." % str(ev.get("nom", "")), "info")
 		if win_map != null and win_map.visible:
 			big_dot.queue_redraw()
 		return

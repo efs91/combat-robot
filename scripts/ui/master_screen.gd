@@ -187,7 +187,7 @@ func _build_students_tab() -> void:
 	zoom_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	zb.add_child(zoom_title)
 	zb.add_child(UiTheme.button("Suivant >", func() -> void: _zoom_step(1)))
-	zb.add_child(UiTheme.button("⛶ Plein écran", func() -> void:
+	zb.add_child(UiTheme.button("Plein écran", func() -> void:
 		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)))
 	zb.add_child(UiTheme.button("Fermer", _close_zoom, UiTheme.PANEL_LIGHT))
@@ -859,7 +859,7 @@ func _build_rpg_tab() -> void:
 	b2.add_child(UiTheme.button("Arrêter tous les programmes", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_all", {}]), UiTheme.BAD.darkened(0.3)))
 	var b3 := UiTheme.hbox(6)
 	form.add_child(b3)
-	b3.add_child(UiTheme.button("🎁 Donner à tous", func() -> void: _rpg_give_dialog("", "classe", ""), UiTheme.GOOD.darkened(0.2)))
+	b3.add_child(UiTheme.button("Donner à tous", func() -> void: _rpg_give_dialog("", "classe", ""), UiTheme.GOOD.darkened(0.2)))
 	var mh := UiTheme.hbox(6)
 	form.add_child(mh)
 	rpg_msg = LineEdit.new()
@@ -940,7 +940,7 @@ func _refresh_rpg() -> void:
 			h.add_child(UiTheme.button("Arrêter", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_prog", {"cid": cid, "monde": monde}]), UiTheme.BAD.darkened(0.3)))
 		h.add_child(UiTheme.button("En ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home", {"cid": cid, "monde": monde}])))
 		var nom := str(r["nom"])
-		h.add_child(UiTheme.button("🎁 Donner", func() -> void: _rpg_give_dialog(cid, monde, nom), UiTheme.GOOD.darkened(0.2)))
+		h.add_child(UiTheme.button("Donner", func() -> void: _rpg_give_dialog(cid, monde, nom), UiTheme.GOOD.darkened(0.2)))
 		if int(r.get("memoire", 0)) > 0:
 			var fb := UiTheme.button("Effacer sa sauvegarde (%d)" % int(r["memoire"]), func() -> void:
 				Net.master_cmd("m_rpg_ctl", ["forget", {"cid": cid, "monde": monde}]), UiTheme.BAD.darkened(0.5))

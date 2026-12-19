@@ -79,19 +79,20 @@ func set_volumes(m: float, e: float) -> void:
 	_apply_volumes()
 
 
-## Petit bouton 🔊 en bas a droite, partout dans le jeu : volume de la musique et des effets.
+## Petit bouton « Son » (haut-parleur dessine) en bas a droite, partout dans le jeu : volume de la musique et des effets.
 func _build_button() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 120
 	add_child(layer)
 	var b := Button.new()
-	b.text = "🔊"
+	b.text = "Son"
+	b.icon = _speaker_icon()
 	b.tooltip_text = "Son : musique et effets"
 	b.focus_mode = Control.FOCUS_NONE
-	b.modulate = Color(1, 1, 1, 0.65)
-	b.custom_minimum_size = Vector2(34, 30)
+	b.modulate = Color(1, 1, 1, 0.85)
+	b.custom_minimum_size = Vector2(70, 30)
 	b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	b.offset_left = -40
+	b.offset_left = -76
 	b.offset_top = -36
 	b.offset_right = -6
 	b.offset_bottom = -6
@@ -112,7 +113,7 @@ func _build_button() -> void:
 	var v := VBoxContainer.new()
 	_panel.add_child(v)
 	var sliders: Array = []
-	for row in [["🎵 Musique", music_vol], ["🔔 Effets", sound_vol]]:
+	for row in [["Musique", music_vol], ["Effets", sound_vol]]:
 		var h := HBoxContainer.new()
 		v.add_child(h)
 		var l := Label.new()
@@ -133,6 +134,29 @@ func _build_button() -> void:
 		(s as HSlider).value_changed.connect(func(_v: float) -> void:
 			set_volumes((sliders[0] as HSlider).value / 100.0, (sliders[1] as HSlider).value / 100.0))
 	b.pressed.connect(func() -> void: _panel.visible = not _panel.visible)
+
+
+## Haut-parleur blanc avec deux ondes, dessine pixel par pixel (les emojis ne s'affichent pas dans le navigateur).
+static func _speaker_icon() -> ImageTexture:
+	var n := 20
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in n:
+		for x in n:
+			var fy := absf(y + 0.5 - n / 2.0)
+			var on := false
+			if x >= 2 and x <= 5 and fy <= 3.0:
+				on = true   # caisse
+			elif x >= 5 and x <= 10 and fy <= 3.0 + (x - 5) * 1.2:
+				on = true   # pavillon
+			else:
+				var d := Vector2(x + 0.5 - 9.0, y + 0.5 - n / 2.0)
+				var r := d.length()
+				if d.x > 0 and absf(d.angle()) < 0.8 and (absf(r - 5.5) < 0.9 or absf(r - 8.5) < 0.9):
+					on = true   # ondes
+			if on:
+				img.set_pixel(x, y, Color.WHITE)
+	return ImageTexture.create_from_image(img)
 
 
 func _headless() -> bool:
