@@ -20,6 +20,7 @@ boot_splash/show_image=true
 
 Net="*res://scripts/net/net.gd"
 Sfx="*res://scripts/core/sfx.gd"
+Presence="*res://scripts/core/presence.gd"
 
 [display]
 
