@@ -33,41 +33,31 @@ func _ready() -> void:
 	music_on = bool(_cfg.get_value("son", "musique", true))
 	music_vol = clampf(float(_cfg.get_value("son", "vol_musique", 1.0)), 0.0, 1.0)
 	sound_vol = clampf(float(_cfg.get_value("son", "vol_effets", 1.0)), 0.0, 1.0)
-	_bus("Musique")
-	_bus("Effets")
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
-		p.bus = "Effets"
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = MUSIC_DB
-	_music.bus = "Musique"
+	_music.volume_db = _music_db()
 	add_child(_music)
 	_music_old = AudioStreamPlayer.new()
-	_music_old.bus = "Musique"
 	add_child(_music_old)
 	get_tree().node_added.connect(_on_node_added)
-	_apply_volumes()
 	if not _headless():
 		_build_button.call_deferred()
 
 
-func _bus(n: String) -> void:
-	if AudioServer.get_bus_index(n) >= 0:
-		return
-	AudioServer.add_bus()
-	var i := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(i, n)
-	AudioServer.set_bus_send(i, "Master")
+## Volume de la musique en dB (reglage du joueur compris).
+## Pas de bus audio ajoute pendant le jeu : dans le navigateur, le son ne passait plus du tout.
+func _music_db() -> float:
+	return MUSIC_DB + linear_to_db(maxf(music_vol, 0.0001))
 
 
 func _apply_volumes() -> void:
-	for pair in [["Musique", music_vol], ["Effets", sound_vol]]:
-		var i := AudioServer.get_bus_index(str(pair[0]))
-		if i >= 0:
-			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(pair[1]), 0.0001)))
-			AudioServer.set_bus_mute(i, float(pair[1]) <= 0.001)
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+		_music_old.stop()
+	_music.volume_db = _music_db()
 
 
 func set_volumes(m: float, e: float) -> void:
@@ -178,7 +168,7 @@ func _stream(name: String) -> AudioStream:
 
 ## vol : en dB ; pitch_var : variation de hauteur au hasard ; gap : temps mini entre deux fois le meme son.
 func play(name: String, vol: float = 0.0, pitch_var: float = 0.08, gap: float = 0.06) -> void:
-	if not sound_on or _headless():
+	if not sound_on or sound_vol <= 0.001 or _headless():
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - float(_last.get(name, -10.0)) < gap:
@@ -196,7 +186,7 @@ func play(name: String, vol: float = 0.0, pitch_var: float = 0.08, gap: float = 
 		best = _players[0]
 		_players.push_back(_players.pop_front())
 	best.stream = st
-	best.volume_db = vol
+	best.volume_db = vol + linear_to_db(sound_vol)
 	best.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	best.play()
 
@@ -228,11 +218,11 @@ func music(name: String, fade: float = 0.0) -> void:
 		_music.volume_linear = 0.0
 		_music.play()
 		_fade = create_tween().set_parallel(true)
-		_fade.tween_property(_music, "volume_linear", db_to_linear(MUSIC_DB), fade)
+		_fade.tween_property(_music, "volume_linear", db_to_linear(_music_db()), fade)
 		_fade.tween_property(_music_old, "volume_linear", 0.0, fade)
 		_fade.chain().tween_callback(_music_old.stop)
 		return
-	_music.volume_db = MUSIC_DB
+	_music.volume_db = _music_db()
 	_music.stream = st
 	_music.play()
 
