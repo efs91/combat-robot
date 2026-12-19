@@ -6,7 +6,7 @@ extends Node
 ## Toutes les minutes, et des que le joueur change de jeu (au plus toutes les 10 s).
 
 const URL := "https://telemetry.cosludia.fr/v1/events"
-const KEY := ""                  # cle du jeu « Robot Combat » dans Cosludia Telemetry (vide = rien n'est envoye)
+const KEY := "ct_QYXDy8jFEU3efWrvHO8CM7wb"                  # cle du jeu « Robot Combat » dans Cosludia Telemetry (vide = rien n'est envoye)
 const EVERY := 60.0              # signe de vie
 const MIN_GAP := 10.0            # changement de jeu : pas plus d'un envoi toutes les 10 s
 const CHECK := 2.0
