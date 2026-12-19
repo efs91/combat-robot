@@ -2131,6 +2131,45 @@ func send_home(cid: String) -> void:
 	tell(e, "Le professeur m'a ramené en ville.", "info")
 
 
+## Cadeau du professeur : objet (id, n), or, XP, SP. Seulement a un Gloupon connecte.
+func teacher_give(cid: String, a: Dictionary) -> void:
+	var e := pc(cid)
+	if e == null or not chars.has(cid):
+		return
+	var parts: Array = []
+	var id := str(a.get("item", ""))
+	var d := RpgData.item(id)
+	if id != "" and not d.is_empty():
+		var n := clampi(int(a.get("n", 1)), 1, 100000 if RpgData.stack_max(id) > 1 else 100)
+		var it := {"id": id, "q": n, "plus": 0, "rar": 0}
+		if d.has("durabilite"):
+			it["dur"] = float(d["durabilite"])
+		var left := _add_item(cid, it)
+		if n - left > 0:
+			parts.append("%d × %s" % [n - left, RpgData.label(id)])
+		if left > 0:
+			log_to(cid, "Sac plein : %d × %s n'ont pas pu être rangés." % [left, RpgData.label(id)], "warn")
+	var g := clampi(int(a.get("or", 0)), 0, 100000000)
+	if g > 0:
+		_gold(cid, g, "+or professeur")
+		parts.append("%d or" % g)
+	var sp := clampi(int(a.get("sp", 0)), 0, 10000000)
+	var xp := clampi(int(a.get("xp", 0)), 0, 1000000000)
+	if xp > 0 or sp > 0:
+		gain_xp(e, xp, sp)
+		if xp > 0:
+			parts.append("%d XP" % xp)
+		if sp > 0:
+			parts.append("%d SP" % sp)
+	if parts.is_empty():
+		return
+	_dirty[cid] = true
+	var msg := "Cadeau du professeur : " + ", ".join(parts)
+	log_to(cid, msg, "ok")
+	_fx(e.pos + Vector2(0, -64), "Cadeau !", "xp")
+	push_event(cid, {"k": "prof", "txt": msg})
+
+
 func teacher_say(txt: String) -> void:
 	for cid in logs:
 		log_to(cid, "Professeur : " + txt.left(200), "warn")

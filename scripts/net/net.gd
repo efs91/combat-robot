@@ -2189,6 +2189,14 @@ func m_rpg_ctl(op: String, arg: Dictionary) -> void:
 			for c in mine:
 				main_w.log_to(str(c), "Professeur : " + str(arg.get("txt", "")).left(200), "warn")
 				main_w.push_event(str(c), {"k": "prof", "txt": str(arg.get("txt", "")).left(200)})
+		"give":
+			if cw != null:
+				cw.teacher_give(cid, arg)
+		"give_all":
+			for c in w.pc_of.keys():
+				w.teacher_give(str(c), arg)
+			for c in mine:
+				main_w.teacher_give(str(c), arg)
 		"forget":
 			if cw != null and cw.chars.has(cid):
 				cw.chars[cid]["memoire"] = {"v": {}, "l": {}}

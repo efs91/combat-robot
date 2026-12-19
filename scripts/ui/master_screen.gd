@@ -849,6 +849,9 @@ func _build_rpg_tab() -> void:
 	form.add_child(b2)
 	b2.add_child(UiTheme.button("Tout le monde en ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home_all", {}])))
 	b2.add_child(UiTheme.button("Arrêter tous les programmes", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_all", {}]), UiTheme.BAD.darkened(0.3)))
+	var b3 := UiTheme.hbox(6)
+	form.add_child(b3)
+	b3.add_child(UiTheme.button("🎁 Donner à tous", func() -> void: _rpg_give_dialog("", "classe", ""), UiTheme.GOOD.darkened(0.2)))
 	var mh := UiTheme.hbox(6)
 	form.add_child(mh)
 	rpg_msg = LineEdit.new()
@@ -928,11 +931,106 @@ func _refresh_rpg() -> void:
 		if bool(r["prog"]):
 			h.add_child(UiTheme.button("Arrêter", func() -> void: Net.master_cmd("m_rpg_ctl", ["stop_prog", {"cid": cid, "monde": monde}]), UiTheme.BAD.darkened(0.3)))
 		h.add_child(UiTheme.button("En ville", func() -> void: Net.master_cmd("m_rpg_ctl", ["home", {"cid": cid, "monde": monde}])))
+		var nom := str(r["nom"])
+		h.add_child(UiTheme.button("🎁 Donner", func() -> void: _rpg_give_dialog(cid, monde, nom), UiTheme.GOOD.darkened(0.2)))
 		if int(r.get("memoire", 0)) > 0:
 			var fb := UiTheme.button("Effacer sa sauvegarde (%d)" % int(r["memoire"]), func() -> void:
 				Net.master_cmd("m_rpg_ctl", ["forget", {"cid": cid, "monde": monde}]), UiTheme.BAD.darkened(0.5))
 			fb.tooltip_text = "Variables et listes sauvegardées par son programme (blocs « sauvegarder »)."
 			h.add_child(fb)
+
+
+const GIVE_CATS := [["", "Toutes les catégories"], ["arme", "Armes"], ["armure", "Armures"], ["bijou", "Bijoux"],
+	["potion", "Potions"], ["elixir", "Élixirs"], ["parchemin", "Parchemins"], ["poudre", "Poudres"],
+	["element", "Éléments"], ["tablette", "Tablettes"], ["butin", "Butins et trophées"], ["familier", "Familiers"],
+	["transport", "Transports (cartes)"], ["marchandise", "Marchandises"]]
+
+
+## Donner un objet, de l'or, de l'XP ou des SP a un Gloupon (cid vide = a tous les Gloupons connectes).
+func _rpg_give_dialog(cid: String, monde: String, nom: String) -> void:
+	var win := ConfirmationDialog.new()
+	win.title = "Donner à tous les Gloupons connectés" if cid == "" else "Donner à %s" % nom
+	win.ok_button_text = "Donner"
+	win.cancel_button_text = "Fermer"
+	win.size = Vector2i(760, 640)
+	var v := UiTheme.vbox(8)
+	win.add_child(v)
+	var top := UiTheme.hbox(6)
+	v.add_child(top)
+	var cat := _opt(GIVE_CATS)
+	top.add_child(cat)
+	var find := LineEdit.new()
+	find.placeholder_text = "Chercher un objet…"
+	find.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(find)
+	var list := ItemList.new()
+	list.custom_minimum_size = Vector2(720, 380)
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.fixed_icon_size = Vector2i(32, 32)
+	v.add_child(list)
+	var ids: Array = []
+	var fill := func() -> void:
+		list.clear()
+		ids.clear()
+		var want := str(GIVE_CATS[cat.selected][0])
+		var q := find.text.strip_edges().to_lower()
+		var objs: Dictionary = RpgData.section("objets")
+		var keys: Array = objs.keys()
+		keys.sort_custom(func(a: String, b: String) -> bool:
+			var la := int(objs[a].get("niveau", 0))
+			var lb := int(objs[b].get("niveau", 0))
+			return la < lb if la != lb else str(objs[a].get("label", a)) < str(objs[b].get("label", b)))
+		for id: String in keys:
+			var d: Dictionary = objs[id]
+			if want != "" and str(d.get("type", "")) != want:
+				continue
+			var lbl := str(d.get("label", id))
+			if q != "" and not lbl.to_lower().contains(q):
+				continue
+			var t := lbl + ("   (niv. %d)" % int(d["niveau"]) if d.has("niveau") else "")
+			var ix := list.add_item(t)
+			var path := RpgItemIcon.image_path(id)
+			if path != "":
+				var tex: Texture2D = load(path)
+				var at := AtlasTexture.new()
+				at.atlas = tex
+				at.region = RpgItemIcon.image_region(id, tex)
+				list.set_item_icon(ix, at)
+			ids.append(id)
+	cat.item_selected.connect(func(_i: int) -> void: fill.call())
+	find.text_changed.connect(func(_t: String) -> void: fill.call())
+	fill.call()
+	var g := GridContainer.new()
+	g.columns = 4
+	v.add_child(g)
+	var spins := {}
+	for k in [["n", "Quantité de l'objet", 1, 100000, 1], ["or", "Or", 0, 100000000, 0], ["xp", "XP", 0, 1000000000, 0], ["sp", "SP", 0, 10000000, 0]]:
+		g.add_child(UiTheme.label(str(k[1]), 14))
+		var sb := SpinBox.new()
+		sb.min_value = k[2]
+		sb.max_value = k[3]
+		sb.value = k[4]
+		sb.custom_minimum_size.x = 160
+		g.add_child(sb)
+		spins[k[0]] = sb
+	var note := UiTheme.label("Choisis un objet dans la liste (ou aucun), et/ou de l'or, de l'XP, des SP.", 13, UiTheme.TEXT_DIM)
+	v.add_child(note)
+	add_child(win)
+	win.get_ok_button().pressed.connect(func() -> void:
+		var arg := {"cid": cid, "monde": monde, "or": int(spins["or"].value), "xp": int(spins["xp"].value), "sp": int(spins["sp"].value)}
+		var sel := list.get_selected_items()
+		if not sel.is_empty():
+			arg["item"] = ids[sel[0]]
+			arg["n"] = int(spins["n"].value)
+		if not arg.has("item") and arg["or"] == 0 and arg["xp"] == 0 and arg["sp"] == 0:
+			note.text = "Rien à donner : choisis un objet, ou mets de l'or, de l'XP ou des SP."
+			return
+		Net.master_cmd("m_rpg_ctl", ["give_all" if cid == "" else "give", arg])
+		note.text = "Donné ! (%s)" % ("à tous" if cid == "" else nom))
+	win.dialog_hide_on_ok = false
+	win.canceled.connect(win.queue_free)
+	win.close_requested.connect(win.queue_free)
+	win.popup_centered()
 
 
 func _show_rpg_prog(_cid: String, nom: String, prog: Array) -> void:
