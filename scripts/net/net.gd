@@ -2161,6 +2161,7 @@ func _rpg_master_rows(master: int) -> Array:
 	return rows
 
 
+@rpc("any_peer", "call_remote", "reliable")
 func m_rpg_ctl(op: String, arg: Dictionary) -> void:
 	var pid := _sender()
 	if not _is_master(pid):
