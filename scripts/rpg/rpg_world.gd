@@ -3833,6 +3833,12 @@ func view(cid: String, since := 0) -> Dictionary:
 		if o.kind == "pc":
 			rows.back().append_array([_look(o), o.action_skill if time - o.action_at < ACTION_TIME else "",
 				job_of(o.cid) if suited(o) else "", o.cart if is_riding(o) else 0])
+		if o.kind in ["pc", "mob", "pet"]:
+			var fins := {}
+			for k in ["gel", "brulure", "choc", "etourdi", "poison", "vitesse"]:
+				if o.buffs.has(k) and not (k == "vitesse" and float(o.buffs[k][0]) >= 0.0):
+					fins[k] = snappedf(float(o.buffs[k][1]) - time, 0.1)
+			rows.back().append(fins)
 	var fxs: Array = []
 	for f in fx:
 		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:
