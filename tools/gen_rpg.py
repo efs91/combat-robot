@@ -732,4 +732,60 @@ out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf8") as f:
     json.dump(R, f, ensure_ascii=False, indent=1)
+
+# ---------------------------------------------------------------- docs/MONSTRES.md : liste des monstres et de leurs attaques
+COMPORTEMENTS = {"passif": "passif (n'attaque que si on le frappe)", "agressif": "agressif (attaque dès qu'il voit)",
+                 "defensif": "défensif (se défend)", "collectif": "collectif (toute la bande attaque)"}
+REGION_LABEL = {r["id"]: (r["label"], r["niveaux"]) for r in R["regions"]}
+REGION_LABEL["archives"] = ("Archives scellées (donjon)", "90 à 100")
+REGION_LABEL["bandits"] = ("Bandits du commerce (attaquent les transports, partout)", "5 à 100")
+ET = R["etats"]
+EM = ET["monstres"]
+VAR = R["variantes"]
+def _pct(x):
+    return ("%.1f" % (x * 100)).rstrip("0").rstrip(".") + " %"
+def _etat(m, mult):
+    el = m.get("element", "")
+    if not el or mult <= 0:
+        return "—"
+    e = ET[el]
+    return "%s %s" % (e["label"].lower(), _pct(e["chance"] * mult))
+lines = ["# Monstres du jeu de rôle et leurs attaques", "",
+         "Fichier généré par `tools/gen_rpg.py` (ne pas modifier à la main : changer les règles puis relancer le script).", "",
+         "## À lire avant", "",
+         "- **Dégâts** : dégâts d'un coup du monstre normal, avant la protection du joueur. **Cadence** : un coup toutes les %s s." % R["monstres"]["gloubi"]["cadence"],
+         "- **Attaque** : corps à corps (physique, contre la protection physique) ou magie à distance (magique, contre la protection magique).",
+         "- **Variantes** : " + ", ".join("%s ×%s vie, ×%s dégâts" % (v["label"] or "normal", v["vie"], v["degats"]) for k, v in VAR.items() if k != "normal") + ".",
+         "- **États** : chance par coup reçu. Un monstre normal qui ne fait pas de magie n'en donne jamais ; "
+         "magique ×%s, champion et de groupe ×%s, géant et unique ×%s." % (EM["magique"], EM["champion"], EM["geant"]),
+         "- Effets : " + " ; ".join("**%s** (%s) %s s" % (ET[el]["label"].lower(), el, ET[el]["duree"]) for el in ["glace", "feu", "foudre", "terre"])
+         + ". La glace ralentit aussi à chaque coup (%s %% pendant %s s). Une pilule universelle de force ≥ niveau du monstre soigne l'état." % (int(ET["glace"]["ralenti"] * 100), ET["glace"]["ralenti_duree"]),
+         ""]
+order = ["plaine", "marais", "desert", "neige", "forges", "citadelle", "archives", "bandits"]
+for reg in order:
+    mids = [mid for mid in R["monstres"] if ("bandits" if mid.startswith("bandit_") else _reg_of.get(mid, "plaine")) == reg]
+    if not mids:
+        continue
+    lab, nv = REGION_LABEL[reg]
+    lines += ["## %s (niveaux %s)" % (lab, nv), "",
+              "| Monstre | Niv. | Comportement | Vie | Dégâts | Attaque | Vitesse | Élément | État (normal) | Champion | Géant |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
+    mids.sort(key=lambda k: (R["monstres"][k].get("unique", False), R["monstres"][k]["niveau"]))
+    for mid in mids:
+        m = R["monstres"][mid]
+        att = ("magie à distance (%d)" % m["portee"]) if m.get("magie") else ("corps à corps" if m["portee"] <= 60 else "à distance (%d)" % m["portee"])
+        nom = m["label"] + (" **(unique)**" if m.get("unique") else "")
+        if m.get("unique"):
+            normal, champ, geant = _etat(m, EM["unique"]), "—", "—"
+        else:
+            normal = _etat(m, EM["magique"] if m.get("magie") else 0)
+            champ, geant = _etat(m, EM["champion"]), _etat(m, EM["geant"])
+        lines.append("| %s (`%s`) | %d | %s | %d | %s | %s | %d | %s | %s | %s | %s |" % (
+            nom, mid, m["niveau"], COMPORTEMENTS.get(m["comportement"], m["comportement"]), m["vie"], m["degats"], att,
+            m["vitesse"], m.get("element", "—"), normal, champ, geant))
+    lines.append("")
+doc = os.path.join(os.path.dirname(__file__), "..", "docs", "MONSTRES.md")
+with open(doc, "w", encoding="utf8", newline="\n") as f:
+    f.write("\n".join(lines))
+print("ecrit", os.path.abspath(doc))
 print("ecrit", out, len(OBJ), "objets", len(R["monstres"]), "monstres")
