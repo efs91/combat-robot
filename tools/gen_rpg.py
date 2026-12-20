@@ -209,6 +209,24 @@ R["competences"] = {
     "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, duree=30, stat="vitesse", bonus=0.3, desc="+30 % de vitesse."),
 }
 
+# états anormaux (comme Silkroad) : un sort élémentaire, ou un coup d'arme sous imprégnation, peut les donner.
+#   glace  : toujours ralenti ; parfois gelé (ne bouge plus, n'attaque plus)
+#   feu    : brûlure, des dégâts chaque seconde (une part du coup qui l'a donnée)
+#   foudre : choc, l'esquive et la défense baissent
+#   terre  : étourdi, court (comme gelé)
+# "impregnation" : les chances sont multipliées par ce nombre pour un coup d'arme imprégné.
+# "immunises" : variantes de monstres qui ne peuvent pas être gelées ni étourdies.
+# "resistance" : après un gel ou un étourdissement, on ne peut plus l'être pendant ce temps (pas de blocage sans fin).
+R["etats"] = {
+    "glace":  {"etat": "gel", "label": "Gelé", "chance": 0.15, "duree": 1.5, "ralenti": 0.3, "ralenti_duree": 3.0},
+    "feu":    {"etat": "brulure", "label": "Brûlure", "chance": 0.3, "duree": 4.0, "part": 0.15},
+    "foudre": {"etat": "choc", "label": "Choc", "chance": 0.3, "duree": 5.0, "esquive": -0.5, "defense": -0.2},
+    "terre":  {"etat": "etourdi", "label": "Étourdi", "chance": 0.12, "duree": 1.0},
+    "impregnation": 0.5,
+    "immunises": ["unique"],
+    "resistance": 3.0,
+}
+
 # imprégnations (comme Silkroad) : le premier sort de chaque magie élémentaire. Pendant « duree » s,
 # chaque coup d'arme (attaque normale ou compétence d'arme) ajoute des dégâts magiques de l'élément :
 # bonus x (magie + intelligence x 0,8 + niveau x 3), x maîtrise de la magie (+2 %/niveau) x rang (+20 %/rang).

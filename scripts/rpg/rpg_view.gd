@@ -365,6 +365,8 @@ func _draw() -> void:
 			"npc": _draw_npc(r)
 			"pc": _draw_pc(r)
 			"pet": _draw_pet(r)
+		if int(r[8]) & (32 | 64 | 128 | 256 | 512) != 0:
+			_draw_status(r)
 	while prop_index < props.size():
 		_draw_tall_prop(props[prop_index])
 		prop_index += 1
@@ -1059,6 +1061,59 @@ func _ring(c: Vector2, r: float, col: Color) -> void:
 		var a := TAU * i / 24.0
 		pts.append(c + Vector2(cos(a) * r, sin(a) * r * 0.45))
 	draw_polyline(pts, col, 2.0)
+
+
+## Etats anormaux (drapeaux du serveur) : gel, brulure, choc, etourdi, ralenti.
+func _draw_status(r: Array) -> void:
+	var f := int(r[8])
+	if f & 1 != 0:
+		return
+	var sp := to_screen(_pos(r))
+	if str(r[1]) == "pc" and _rides(r):
+		sp.y -= RIDE_HEIGHT * zoom
+	var s := (_size_of(r) if str(r[1]) == "mob" else 1.0) * zoom
+	var mid := sp + Vector2(0, -24.0 * s)
+	var t := _motion_time
+	if f & 32 != 0:
+		# gele : bloc de glace bleu clair et eclats
+		draw_rect(Rect2(mid - Vector2(24, 28) * s, Vector2(48, 50) * s), Color(0.62, 0.88, 1.0, 0.38))
+		draw_rect(Rect2(mid - Vector2(24, 28) * s, Vector2(48, 50) * s), Color(0.85, 0.97, 1.0, 0.8), false, 2.0)
+		for i in 3:
+			var x := (-14.0 + i * 14.0) * s
+			draw_line(mid + Vector2(x, -20 * s), mid + Vector2(x + 6 * s, -8 * s), Color(1, 1, 1, 0.8), 1.5)
+	elif f & 512 != 0:
+		# ralenti : flocons qui tournent doucement
+		for i in 3:
+			var a := t * 1.2 + i * TAU / 3.0
+			_flake(mid + Vector2(cos(a) * 20.0, sin(a) * 8.0 - 6.0) * s, 4.0 * s, Color("b3e5fc"))
+	if f & 64 != 0:
+		# brulure : petites flammes qui dansent
+		for i in 4:
+			var ph := t * 6.0 + i * 1.7
+			var base := mid + Vector2((-15.0 + i * 10.0) * s, (12.0 - absf(sin(ph)) * 10.0) * s)
+			draw_circle(base, 5.0 * s, Color(1.0, 0.45, 0.1, 0.75))
+			draw_circle(base + Vector2(0, -4 * s), 3.0 * s, Color(1.0, 0.85, 0.3, 0.85))
+	if f & 128 != 0:
+		# choc : eclairs jaunes autour
+		for i in 2:
+			var side := -1.0 if i == 0 else 1.0
+			var jit := sin(t * 23.0 + i * 3.0) * 3.0
+			var pts := PackedVector2Array([mid + Vector2(side * 22 + jit, -22) * s, mid + Vector2(side * 14, -8) * s,
+				mid + Vector2(side * 24 - jit, -4) * s, mid + Vector2(side * 16, 12) * s])
+			draw_polyline(pts, Color("ffee58"), 2.5)
+	if f & 256 != 0:
+		# etourdi : etoiles qui tournent au-dessus de la tete
+		var head := sp + Vector2(0, -60.0 * s)
+		for i in 3:
+			var a := t * 4.0 + i * TAU / 3.0
+			_flake(head + Vector2(cos(a) * 16.0, sin(a) * 5.0) * s, 4.5 * s, Color("ffd740"))
+
+
+func _flake(p: Vector2, r: float, col: Color) -> void:
+	for i in 3:
+		var a := i * PI / 3.0
+		var d := Vector2(cos(a), sin(a)) * r
+		draw_line(p - d, p + d, col, 1.6)
 
 
 func _draw_overhead(r: Array) -> void:

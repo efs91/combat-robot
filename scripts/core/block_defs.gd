@@ -489,7 +489,8 @@ static func _make_choices() -> Dictionary:
 		ar.append([id, str(RpgData.section("arbres")[id]["label"])])
 	c["ar"] = ar
 	c["bf"] = [["phys", "force"], ["mag", "sagesse"], ["def_phys", "protection"], ["def_mag", "protection magique"],
-		["vitesse", "vitesse"], ["regen", "régénération"], ["impregnation", "imprégnation"]]
+		["vitesse", "vitesse"], ["regen", "régénération"], ["impregnation", "imprégnation"],
+		["gel", "gelé"], ["brulure", "brûlure"], ["choc", "choc"], ["etourdi", "étourdi"]]
 	# qui cibler : « bandit » = celui que le commerce fait apparaitre, « voleur » = un vrai joueur
 	c["cq"] = [["monstre", "le monstre"], ["bandit", "le bandit (convoi)"], ["voleur", "le voleur (joueur)"],
 		["marchand", "le marchand (joueur)"], ["chasseur", "le chasseur (joueur)"], ["pvp", "le joueur ennemi (PvP)"],

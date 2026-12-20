@@ -6053,6 +6053,42 @@
    "rangs": 3
   }
  },
+ "etats": {
+  "glace": {
+   "etat": "gel",
+   "label": "Gelé",
+   "chance": 0.15,
+   "duree": 1.5,
+   "ralenti": 0.3,
+   "ralenti_duree": 3.0
+  },
+  "feu": {
+   "etat": "brulure",
+   "label": "Brûlure",
+   "chance": 0.3,
+   "duree": 4.0,
+   "part": 0.15
+  },
+  "foudre": {
+   "etat": "choc",
+   "label": "Choc",
+   "chance": 0.3,
+   "duree": 5.0,
+   "esquive": -0.5,
+   "defense": -0.2
+  },
+  "terre": {
+   "etat": "etourdi",
+   "label": "Étourdi",
+   "chance": 0.12,
+   "duree": 1.0
+  },
+  "impregnation": 0.5,
+  "immunises": [
+   "unique"
+  ],
+  "resistance": 3.0
+ },
  "monstres": {
   "gloubi": {
    "label": "Gloubi",

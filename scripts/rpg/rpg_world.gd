@@ -29,7 +29,8 @@ const ACTIVE_RANGE := 2          # secteurs autour d'un joueur ou les monstres b
 const AUTOSAVE := 20.0
 const BUFF_LABELS := {"phys": "force", "mag": "sagesse", "def_phys": "protection", "def_mag": "protection magique",
 	"vitesse": "vitesse", "regen": "régénération", "poison": "poison", "critique": "coups critiques",
-	"impregnation": "imprégnation"}
+	"impregnation": "imprégnation", "gel": "gel", "brulure": "brûlure", "choc": "choc", "etourdi": "étourdissement"}
+const ELEMENTS := ["feu", "glace", "foudre", "terre"]
 
 var tile := 32
 var sector := 32
@@ -720,7 +721,49 @@ func stats_of(e: Ent) -> Dictionary:
 	for k in e.buffs:
 		if st.has(k) and k != "portee" and k != "cadence":
 			st[k] = float(st[k]) * (1.0 + float(e.buffs[k][0]))
+	if e.buffs.has("choc"):
+		var ch: Dictionary = RpgData.section("etats").get("foudre", {})
+		st["esquive"] = float(st["esquive"]) * (1.0 + float(ch.get("esquive", -0.5)))
+		st["def_phys"] = float(st["def_phys"]) * (1.0 + float(ch.get("defense", -0.2)))
+		st["def_mag"] = float(st["def_mag"]) * (1.0 + float(ch.get("defense", -0.2)))
 	return st
+
+
+## Gele ou etourdi : ne bouge plus, n'attaque plus, ne lance plus de sort.
+static func stunned(e: Ent) -> bool:
+	return e.buffs.has("gel") or e.buffs.has("etourdi")
+
+
+## Etat anormal donne par un coup de l'element el (sort, ou arme impregnee : mult < 1).
+func _apply_status(a: Ent, t: Ent, el: String, dmg: float, mult: float) -> void:
+	var et: Dictionary = RpgData.section("etats").get(el, {})
+	if et.is_empty() or t.dead or not (t.kind == "mob" or t.kind == "pc"):
+		return
+	if el == "glace" and mult < 1.0:
+		# arme impregnee de glace : toujours ralenti (les sorts de glace ralentissent deja)
+		var ral := float(et.get("ralenti", 0.3))
+		if not t.buffs.has("vitesse") or float(t.buffs["vitesse"][0]) > -ral:
+			t.buffs["vitesse"] = [-ral, time + float(et.get("ralenti_duree", 3.0))]
+	if rng.randf() >= float(et.get("chance", 0.0)) * mult:
+		return
+	var k := str(et["etat"])
+	var dur := float(et.get("duree", 2.0))
+	match k:
+		"gel", "etourdi":
+			if t.kind == "mob" and RpgData.section("etats").get("immunises", []).has(t.variant):
+				return
+			if t.buffs.has("resiste") or stunned(t):
+				return
+			t.buffs[k] = [1.0, time + dur]
+			t.buffs["resiste"] = [0.0, time + dur + float(RpgData.section("etats").get("resistance", 3.0))]
+			t.path = []
+		"brulure":
+			t.buffs[k] = [maxf(1.0, round(dmg * float(et.get("part", 0.15)))), time + dur, a.id]
+		_:
+			t.buffs[k] = [1.0, time + dur]
+	_fx(t.pos + Vector2(0, -34), str(et.get("label", k)), "skill")
+	if t.kind == "pc":
+		tell(t, "%s ! (%s)" % [str(et.get("label", k)), BUFF_LABELS.get(k, k)], "warn")
 
 
 ## Vitesse effective (bonus et ralentissements).
@@ -737,11 +780,11 @@ func _tick_buffs(e: Ent) -> void:
 	for k in e.buffs.keys():
 		if time >= float(e.buffs[k][1]) or e.dead:
 			e.buffs.erase(k)
-			if e.kind == "pc" and not e.dead:
+			if e.kind == "pc" and not e.dead and k != "resiste":
 				tell(e, "Effet terminé : %s." % BUFF_LABELS.get(k, k), "info")
 			continue
-		if k == "poison" and _tick_n % 10 == 0:
-			var dmg := maxf(1.0, round(e.hp_max * float(e.buffs[k][0])))
+		if (k == "poison" or k == "brulure") and _tick_n % 10 == 0:
+			var dmg := maxf(1.0, round(e.hp_max * float(e.buffs[k][0]) if k == "poison" else float(e.buffs[k][0])))
 			if e.kind == "pc":
 				dmg = minf(dmg, maxf(0.0, e.hp - 1.0))   # le poison d'un duel ne met pas K.O.
 			e.hp -= dmg
@@ -823,6 +866,8 @@ func _tick_pc(e: Ent) -> void:
 		return
 	e.cool = maxf(0.0, e.cool - DT)
 	e.potion_cd = maxf(0.0, e.potion_cd - DT)
+	if stunned(e):
+		return   # gele ou etourdi
 	if _tick_n % 20 == 0:
 		var tw := town_at(e.pos)
 		if tw != "" and str(chars[e.cid].get("ville_retour", "")) != tw:
@@ -1051,6 +1096,8 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 		_cart_hit(t, a)
 	t.hp -= dmg
 	t.dmg_by[a.id] = float(t.dmg_by.get(a.id, 0.0)) + dmg
+	if a.kind == "pc" and phys > 0.0 and a.buffs.has("impregnation") and (a.buffs["impregnation"] as Array).size() > 3:
+		_apply_status(a, t, str(a.buffs["impregnation"][3]), dmg, float(RpgData.section("etats").get("impregnation", 0.5)))
 	_fx(t.pos, ("%d !" % int(dmg)) if crit else str(int(dmg)), "crit" if crit else ("hurt" if t.kind == "pc" else "hit"))
 	if a.kind == "pc":
 		_wear(a, "arme", 0.05)
@@ -1291,6 +1338,8 @@ func _tick_mob(m: Ent) -> void:
 				_spawn_mob(zi)
 		return
 	m.cool = maxf(0.0, m.cool - DT)
+	if stunned(m):
+		return   # gele ou etourdi : ne bouge plus, n'attaque plus
 	if m.bandit_of != 0:
 		# bandit : il ne lache pas le transport ; il repart quand le transport n'est plus la
 		var cart: Ent = ents.get(m.bandit_of)
@@ -2803,6 +2852,8 @@ func skill_ready(e: Ent, sid: String) -> String:
 		return "Je ne connais pas cette compétence."
 	if not c.get("competences", {}).has(sid):
 		return "Je n'ai pas appris « %s »." % str(d["label"])
+	if stunned(e):
+		return "Je suis gelé !" if e.buffs.has("gel") else "Je suis étourdi !"
 	if str(d["type"]) == "passif":
 		return "« %s » est toujours active." % str(d["label"])
 	var tree: Dictionary = RpgData.section("arbres").get(str(d["arbre"]), {})
@@ -2889,11 +2940,12 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	if magic:
 		mag = (float(e.st["mag"]) + float(c["int"]) * 0.8 + e.level * 3.0) * mult
 	var slow := float(d.get("ralenti", 0.0))
+	var el := str(d["arbre"]) if magic and ELEMENTS.has(str(d["arbre"])) else ""   # etat anormal possible
 	if str(e.task.get("src", "")) == "prog" or _cast_src == "prog":
 		_quest_progress(e, "competence_programme", sid)
 	match str(d["type"]):
 		"attaque":
-			_skill_hit(e, t, phys, mag, slow)
+			_skill_hit(e, t, phys, mag, slow, el)
 		"elan":
 			var dir := (t.pos - e.pos).normalized()
 			var dest := t.pos - dir * 28.0
@@ -2901,7 +2953,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 				e.pos = dest
 				_regrid(e)
 			center = e.pos
-			_skill_hit(e, t, phys, mag, slow)
+			_skill_hit(e, t, phys, mag, slow, el)
 		"multi":
 			var n := int(d.get("coups", 2))
 			var victims: Array = [t]
@@ -2916,16 +2968,16 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 				if not v.dead:
 					if magic and (links.is_empty() or links[-1] != v.pos):
 						links.append(v.pos)
-					_skill_hit(e, v, phys, mag, slow)
+					_skill_hit(e, v, phys, mag, slow, el)
 		"zone":
 			center = t.pos if _needs_target(d) else e.pos
 			var r := float(d.get("rayon", 90))
 			for o: Ent in near_ents(center, 1):
 				if (o.kind == "mob" or is_duel(e, o)) and not o.dead and o.pos.distance_to(center) <= r and not (in_town(o.pos) and o.kind == "mob"):
-					_skill_hit(e, o, phys, mag, slow)
+					_skill_hit(e, o, phys, mag, slow, el)
 		"debuff":
 			follow = t.id
-			_skill_hit(e, t, phys, mag, 0.0)
+			_skill_hit(e, t, phys, mag, 0.0, el)
 			if not t.dead:
 				t.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"]), e.id]
 		"soin":
@@ -2957,10 +3009,12 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	return ""
 
 
-func _skill_hit(e: Ent, t: Ent, phys: float, mag: float, slow: float) -> void:
+func _skill_hit(e: Ent, t: Ent, phys: float, mag: float, slow: float, el: String = "") -> void:
 	if t.dead:
 		return
-	_hit(e, t, phys, mag)
+	var dmg := _hit(e, t, phys, mag)
+	if el != "" and dmg > 0.0:
+		_apply_status(e, t, el, dmg, 1.0)
 	if slow > 0.0 and not t.dead:
 		t.buffs["vitesse"] = [-slow, time + 4.0]
 
@@ -3703,6 +3757,18 @@ func view(cid: String, since := 0) -> Dictionary:
 			fl |= 8
 		if time - o.fight_t < 3.0:
 			fl |= 16
+		if not o.buffs.is_empty():
+			# etats anormaux (dessines par le client)
+			if o.buffs.has("gel"):
+				fl |= 32
+			if o.buffs.has("brulure"):
+				fl |= 64
+			if o.buffs.has("choc"):
+				fl |= 128
+			if o.buffs.has("etourdi"):
+				fl |= 256
+			if o.buffs.has("vitesse") and float(o.buffs["vitesse"][0]) < 0.0:
+				fl |= 512
 		var label := o.name
 		if o.kind == "drop":
 			label = ("%d or" % int(o.item["q"])) if str(o.item["id"]) == "or" else RpgData.item_name(o.item)
