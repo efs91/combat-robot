@@ -68,6 +68,16 @@ func _draw() -> void:
 				draw_circle(c + Vector2(0, s * 0.1), s * 0.26, Color(pc, a))
 				draw_rect(Rect2(c + Vector2(-s * 0.08, -s * 0.34), Vector2(s * 0.16, s * 0.2)), Color(0.93, 0.93, 0.93, a))
 				draw_circle(c + Vector2(-s * 0.08, s * 0.02), s * 0.06, Color(1, 1, 1, 0.6 * a))
+			"pilule":
+				# gelule bicolore
+				var r := s * 0.13
+				var p0 := c + Vector2(-s * 0.16, s * 0.14)
+				var p1 := c + Vector2(s * 0.16, -s * 0.14)
+				var mid := (p0 + p1) / 2.0
+				draw_line(p0, mid, Color(1.0, 1.0, 1.0, a), r * 2.0)
+				draw_line(mid, p1, Color(0.67, 0.28, 0.74, a), r * 2.0)
+				draw_circle(p0, r, Color(1.0, 1.0, 1.0, a))
+				draw_circle(p1, r, Color(0.67, 0.28, 0.74, a))
 			"familier":
 				var fc := Color(str(RpgData.section("familiers").get(str(d.get("familier", "")), {}).get("couleur", "#ffb74d")))
 				draw_circle(c + Vector2(0, s * 0.05), s * 0.24, Color(fc, a))

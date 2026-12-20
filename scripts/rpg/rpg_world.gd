@@ -729,6 +729,49 @@ func stats_of(e: Ent) -> Dictionary:
 	return st
 
 
+## Chance qu'un monstre donne un etat (x la chance de l'element) : magique, champion, geant, unique.
+func _mob_status_mult(m: Ent) -> float:
+	var d := RpgData.monster(m.type)
+	if str(d.get("element", "")) == "":
+		return 0.0
+	var em: Dictionary = RpgData.section("etats").get("monstres", {})
+	if d.get("unique", false):
+		return float(em.get("unique", 1.0))
+	if m.variant != "normal" and em.has(m.variant):
+		return float(em[m.variant])
+	return float(em.get("magique", 0.5)) if d.get("magie", false) else 0.0
+
+
+## Pilule universelle : soigne les etats jusqu'a sa force, raccourcit de moitie les plus forts.
+func _pill(e: Ent, i: int, d: Dictionary) -> String:
+	var force := float(d.get("force", 20))
+	var cured: Array = []
+	var shorter: Array = []
+	for k in ["gel", "etourdi", "brulure", "choc", "vitesse", "poison"]:
+		if not e.buffs.has(k):
+			continue
+		var b: Array = e.buffs[k]
+		if k == "vitesse" and float(b[0]) >= 0.0:
+			continue   # un bonus de vitesse n'est pas un mauvais effet
+		var lvl := float(b[4]) if b.size() > 4 else 0.0
+		var nm := "ralenti" if k == "vitesse" else str(BUFF_LABELS.get(k, k))
+		if lvl <= force:
+			e.buffs.erase(k)
+			cured.append(nm)
+		else:
+			b[1] = time + (float(b[1]) - time) * 0.5
+			shorter.append(nm)
+	if cured.is_empty() and shorter.is_empty():
+		return _err(e, "Je n'ai aucun mauvais effet à soigner.")
+	_take(e.cid, i, 1)
+	_fx(e.pos + Vector2(0, -20), "Soigné !" if shorter.is_empty() else "Pilule", "heal")
+	if not cured.is_empty():
+		tell(e, "La pilule soigne : %s." % ", ".join(cured), "ok")
+	if not shorter.is_empty():
+		tell(e, "Trop fort pour cette pilule (%s) : l'effet dure deux fois moins longtemps." % ", ".join(shorter), "warn")
+	return ""
+
+
 ## Gele ou etourdi : ne bouge plus, n'attaque plus, ne lance plus de sort.
 static func stunned(e: Ent) -> bool:
 	return e.buffs.has("gel") or e.buffs.has("etourdi")
@@ -739,28 +782,29 @@ func _apply_status(a: Ent, t: Ent, el: String, dmg: float, mult: float) -> void:
 	var et: Dictionary = RpgData.section("etats").get(el, {})
 	if et.is_empty() or t.dead or not (t.kind == "mob" or t.kind == "pc"):
 		return
-	if el == "glace" and mult < 1.0:
+	if el == "glace" and (mult < 1.0 or a.kind == "mob"):
 		# arme impregnee de glace : toujours ralenti (les sorts de glace ralentissent deja)
 		var ral := float(et.get("ralenti", 0.3))
 		if not t.buffs.has("vitesse") or float(t.buffs["vitesse"][0]) > -ral:
-			t.buffs["vitesse"] = [-ral, time + float(et.get("ralenti_duree", 3.0))]
+			t.buffs["vitesse"] = [-ral, time + float(et.get("ralenti_duree", 3.0)), a.id, el, a.level]
 	if rng.randf() >= float(et.get("chance", 0.0)) * mult:
 		return
 	var k := str(et["etat"])
 	var dur := float(et.get("duree", 2.0))
+	# [valeur, fin, qui, element, niveau] : le niveau (celui qui l'a donne) dit quelle pilule le soigne
 	match k:
 		"gel", "etourdi":
 			if t.kind == "mob" and RpgData.section("etats").get("immunises", []).has(t.variant):
 				return
 			if t.buffs.has("resiste") or stunned(t):
 				return
-			t.buffs[k] = [1.0, time + dur]
+			t.buffs[k] = [1.0, time + dur, a.id, el, a.level]
 			t.buffs["resiste"] = [0.0, time + dur + float(RpgData.section("etats").get("resistance", 3.0))]
 			t.path = []
 		"brulure":
-			t.buffs[k] = [maxf(1.0, round(dmg * float(et.get("part", 0.15)))), time + dur, a.id]
+			t.buffs[k] = [maxf(1.0, round(dmg * float(et.get("part", 0.15)))), time + dur, a.id, el, a.level]
 		_:
-			t.buffs[k] = [1.0, time + dur]
+			t.buffs[k] = [1.0, time + dur, a.id, el, a.level]
 	_fx(t.pos + Vector2(0, -34), str(et.get("label", k)), "skill")
 	if t.kind == "pc":
 		tell(t, "%s ! (%s)" % [str(et.get("label", k)), BUFF_LABELS.get(k, k)], "warn")
@@ -1098,6 +1142,10 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	t.dmg_by[a.id] = float(t.dmg_by.get(a.id, 0.0)) + dmg
 	if a.kind == "pc" and phys > 0.0 and a.buffs.has("impregnation") and (a.buffs["impregnation"] as Array).size() > 3:
 		_apply_status(a, t, str(a.buffs["impregnation"][3]), dmg, float(RpgData.section("etats").get("impregnation", 0.5)))
+	if a.kind == "mob" and t.kind == "pc":
+		var mm := _mob_status_mult(a)
+		if mm > 0.0:
+			_apply_status(a, t, str(RpgData.monster(a.type).get("element", "")), dmg, mm)
 	_fx(t.pos, ("%d !" % int(dmg)) if crit else str(int(dmg)), "crit" if crit else ("hurt" if t.kind == "pc" else "hit"))
 	if a.kind == "pc":
 		_wear(a, "arme", 0.05)
@@ -3267,6 +3315,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 				return _err(e, "Ce parchemin sert à ressusciter un autre Gloupon.")
 		"transport":
 			return _cart_out(e, i)
+		"pilule":
+			return _pill(e, i, d)
 		"arme", "armure", "bijou":
 			return _equip(e, i)
 		"familier":

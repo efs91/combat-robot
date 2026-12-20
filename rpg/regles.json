@@ -4183,6 +4183,51 @@
    "pile": 100,
    "recharge": 1.0
   },
+  "pilule_1": {
+   "label": "Pilule universelle I",
+   "type": "pilule",
+   "force": 20,
+   "niveau": 0,
+   "prix": 8,
+   "pile": 100,
+   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 20. Plus fort : l'effet dure deux fois moins longtemps."
+  },
+  "pilule_2": {
+   "label": "Pilule universelle II",
+   "type": "pilule",
+   "force": 40,
+   "niveau": 20,
+   "prix": 30,
+   "pile": 100,
+   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 40. Plus fort : l'effet dure deux fois moins longtemps."
+  },
+  "pilule_3": {
+   "label": "Pilule universelle III",
+   "type": "pilule",
+   "force": 60,
+   "niveau": 40,
+   "prix": 90,
+   "pile": 100,
+   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 60. Plus fort : l'effet dure deux fois moins longtemps."
+  },
+  "pilule_4": {
+   "label": "Pilule universelle IV",
+   "type": "pilule",
+   "force": 80,
+   "niveau": 60,
+   "prix": 240,
+   "pile": 100,
+   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 80. Plus fort : l'effet dure deux fois moins longtemps."
+  },
+  "pilule_5": {
+   "label": "Pilule universelle V",
+   "type": "pilule",
+   "force": 100,
+   "niveau": 80,
+   "prix": 650,
+   "pile": 100,
+   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 100. Plus fort : l'effet dure deux fois moins longtemps."
+  },
   "parchemin_retour": {
    "label": "Parchemin de retour",
    "type": "parchemin",
@@ -6087,7 +6132,14 @@
   "immunises": [
    "unique"
   ],
-  "resistance": 3.0
+  "resistance": 3.0,
+  "monstres": {
+   "magique": 0.5,
+   "champion": 0.6,
+   "groupe": 0.6,
+   "geant": 1.0,
+   "unique": 1.0
+  }
  },
  "monstres": {
   "gloubi": {
@@ -6112,10 +6164,15 @@
     [
      "potion_vie_1",
      0.12
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": "Une petite goutte de gelée qui sautille."
+   "desc": "Une petite goutte de gelée qui sautille.",
+   "element": "terre"
   },
   "piquerat": {
    "label": "Piquerat",
@@ -6143,10 +6200,15 @@
     [
      "epee_1",
      0.02
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": "Un rat roulé en boule plein de piquants."
+   "desc": "Un rat roulé en boule plein de piquants.",
+   "element": "terre"
   },
   "champignard": {
    "label": "Champignard",
@@ -6174,10 +6236,15 @@
     [
      "baton_1",
      0.02
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": "Un champignon grincheux."
+   "desc": "Un champignon grincheux.",
+   "element": "terre"
   },
   "bourdonnet": {
    "label": "Bourdonnet",
@@ -6205,10 +6272,15 @@
     [
      "arc_1",
      0.02
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": "Un bourdon très pressé."
+   "desc": "Un bourdon très pressé.",
+   "element": "terre"
   },
   "loupiot": {
    "label": "Loupiot",
@@ -6236,10 +6308,15 @@
     [
      "torse_intermediaire_1",
      0.03
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": "Il chasse toujours en meute."
+   "desc": "Il chasse toujours en meute.",
+   "element": "terre"
   },
   "crapouille": {
    "label": "Crapouille",
@@ -6267,10 +6344,15 @@
     [
      "sceptre_1",
      0.03
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": "Il crache des bulles magiques."
+   "desc": "Il crache des bulles magiques.",
+   "element": "glace"
   },
   "souchebou": {
    "label": "Souchebou",
@@ -6298,10 +6380,15 @@
     [
      "lance_1",
      0.03
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": "Une vieille souche qui n'aime pas qu'on la dérange."
+   "desc": "Une vieille souche qui n'aime pas qu'on la dérange.",
+   "element": "terre"
   },
   "roi_gloubi": {
    "label": "Roi Gloubi",
@@ -6333,11 +6420,16 @@
     [
      "torse_lourde_2",
      0.3
+    ],
+    [
+     "pilule_2",
+     0.5
     ]
    ],
    "reapparition": 600.0,
    "desc": "Le plus gros des gloubis. Il apparaît rarement.",
-   "unique": true
+   "unique": true,
+   "element": "terre"
   },
   "grenouillard": {
    "label": "Grenouillard",
@@ -6377,10 +6469,15 @@
     [
      "elixir_arme_2",
      0.02
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "terre"
   },
   "moustiquet": {
    "label": "Moustiquet",
@@ -6420,10 +6517,15 @@
     [
      "elixir_arme_2",
      0.02
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "terre"
   },
   "vasard": {
    "label": "Vasard",
@@ -6463,10 +6565,15 @@
     [
      "elixir_arme_2",
      0.02
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "terre"
   },
   "serpenteau": {
    "label": "Serpenteau",
@@ -6506,10 +6613,15 @@
     [
      "elixir_arme_2",
      0.02
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "terre"
   },
   "champimoisi": {
    "label": "Champimoisi",
@@ -6549,10 +6661,15 @@
     [
      "elixir_arme_2",
      0.02
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "terre"
   },
   "loup_brume": {
    "label": "Loup des brumes",
@@ -6592,11 +6709,16 @@
     [
      "elixir_arme_3",
      0.02
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 20.0,
    "desc": "",
-   "variantes_x": 10
+   "variantes_x": 10,
+   "element": "terre"
   },
   "feu_follet": {
    "label": "Feu follet",
@@ -6636,10 +6758,15 @@
     [
      "elixir_arme_3",
      0.02
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "foudre"
   },
   "vieille_souche": {
    "label": "Vieille souche",
@@ -6679,11 +6806,16 @@
     [
      "elixir_arme_3",
      0.02
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 20.0,
    "desc": "",
-   "variantes_x": 10
+   "variantes_x": 10,
+   "element": "terre"
   },
   "reine_grenouille": {
    "label": "Reine Grenouille",
@@ -6719,11 +6851,16 @@
     [
      "elixir_arme_3",
      0.5
+    ],
+    [
+     "pilule_3",
+     0.5
     ]
    ],
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
-   "unique": true
+   "unique": true,
+   "element": "terre"
   },
   "scorpinou": {
    "label": "Scorpinou",
@@ -6763,10 +6900,15 @@
     [
      "elixir_arme_3",
      0.02
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "cactouille": {
    "label": "Cactouille",
@@ -6806,10 +6948,15 @@
     [
      "elixir_arme_3",
      0.02
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "vautouri": {
    "label": "Vautouri",
@@ -6849,10 +6996,15 @@
     [
      "elixir_arme_4",
      0.02
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "serpent_sable": {
    "label": "Serpent des sables",
@@ -6892,10 +7044,15 @@
     [
      "elixir_arme_4",
      0.02
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "momiot": {
    "label": "Momiot",
@@ -6935,10 +7092,15 @@
     [
      "elixir_arme_4",
      0.02
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "golem_sable": {
    "label": "Golem de sable",
@@ -6978,11 +7140,16 @@
     [
      "elixir_arme_4",
      0.02
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 20.0,
    "desc": "",
-   "variantes_x": 10
+   "variantes_x": 10,
+   "element": "feu"
   },
   "djinnou": {
    "label": "Djinnou",
@@ -7022,10 +7189,15 @@
     [
      "elixir_arme_4",
      0.02
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "foudre"
   },
   "scarabouille": {
    "label": "Scarabouille",
@@ -7065,10 +7237,15 @@
     [
      "elixir_arme_5",
      0.02
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "pharaon_scarabee": {
    "label": "Pharaon Scarabée",
@@ -7104,11 +7281,16 @@
     [
      "elixir_arme_5",
      0.5
+    ],
+    [
+     "pilule_4",
+     0.5
     ]
    ],
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
-   "unique": true
+   "unique": true,
+   "element": "feu"
   },
   "pingouinet": {
    "label": "Pingouinet",
@@ -7148,10 +7330,15 @@
     [
      "elixir_arme_5",
      0.02
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "glace"
   },
   "bonhomme_neige": {
    "label": "Bonhomme de neige",
@@ -7191,10 +7378,15 @@
     [
      "elixir_arme_5",
      0.02
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "glace"
   },
   "loup_givre": {
    "label": "Loup de givre",
@@ -7234,10 +7426,15 @@
     [
      "elixir_arme_5",
      0.02
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "glace"
   },
   "cristallin": {
    "label": "Cristallin",
@@ -7277,10 +7474,15 @@
     [
      "elixir_arme_5",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "glace"
   },
   "yetiot": {
    "label": "Yétiot",
@@ -7320,10 +7522,15 @@
     [
      "elixir_arme_6",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "glace"
   },
   "chouette_neige": {
    "label": "Chouette des neiges",
@@ -7363,10 +7570,15 @@
     [
      "elixir_arme_6",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "glace"
   },
   "spectre_givre": {
    "label": "Spectre de givre",
@@ -7406,10 +7618,15 @@
     [
      "elixir_arme_6",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "glace"
   },
   "golem_glace": {
    "label": "Golem de glace",
@@ -7449,11 +7666,16 @@
     [
      "elixir_arme_7",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
    "desc": "",
-   "variantes_x": 10
+   "variantes_x": 10,
+   "element": "glace"
   },
   "roi_yeti": {
    "label": "Roi Yéti",
@@ -7489,11 +7711,16 @@
     [
      "elixir_arme_7",
      0.5
+    ],
+    [
+     "pilule_5",
+     0.5
     ]
    ],
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
-   "unique": true
+   "unique": true,
+   "element": "glace"
   },
   "pandamine": {
    "label": "Pandamine",
@@ -7533,10 +7760,15 @@
     [
      "elixir_arme_7",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "scaraforet": {
    "label": "Scara-Foret",
@@ -7576,10 +7808,15 @@
     [
      "elixir_arme_8",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "axobraise": {
    "label": "Axobraise",
@@ -7619,10 +7856,15 @@
     [
      "elixir_arme_8",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "basalto": {
    "label": "Basalto",
@@ -7662,11 +7904,16 @@
     [
      "elixir_arme_9",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
    "desc": "",
-   "variantes_x": 10
+   "variantes_x": 10,
+   "element": "feu"
   },
   "dracobraise": {
    "label": "Dracobraise",
@@ -7706,10 +7953,15 @@
     [
      "elixir_arme_9",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "sentinelle_forge": {
    "label": "Tatou de forge",
@@ -7749,10 +8001,15 @@
     [
      "elixir_arme_9",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "feu"
   },
   "maitre_forges": {
    "label": "Maître des Forges",
@@ -7788,11 +8045,16 @@
     [
      "elixir_arme_10",
      0.5
+    ],
+    [
+     "pilule_5",
+     0.5
     ]
    ],
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
-   "unique": true
+   "unique": true,
+   "element": "feu"
   },
   "mantastre": {
    "label": "Mantastre",
@@ -7832,10 +8094,15 @@
     [
      "elixir_arme_10",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "foudre"
   },
   "lunapin": {
    "label": "Lunapin",
@@ -7875,10 +8142,15 @@
     [
      "elixir_arme_10",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "foudre"
   },
   "archivou": {
    "label": "Archivou",
@@ -7918,11 +8190,16 @@
     [
      "elixir_arme_10",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
    "desc": "",
-   "variantes_x": 10
+   "variantes_x": 10,
+   "element": "foudre"
   },
   "sentinelle_astrale": {
    "label": "Sentinelle astrale",
@@ -7962,10 +8239,15 @@
     [
      "elixir_arme_10",
      0.02
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 20.0,
-   "desc": ""
+   "desc": "",
+   "element": "foudre"
   },
   "coeur_celeste": {
    "label": "Cœur céleste",
@@ -8005,11 +8287,16 @@
     [
      "poudre_chance",
      0.08
+    ],
+    [
+     "pilule_5",
+     0.5
     ]
    ],
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
-   "unique": true
+   "unique": true,
+   "element": "foudre"
   },
   "sphinx_archives": {
    "label": "Sphinx des Archives",
@@ -8049,11 +8336,16 @@
     [
      "poudre_chance",
      0.08
+    ],
+    [
+     "pilule_5",
+     0.5
     ]
    ],
    "reapparition": 900.0,
    "desc": "Un monstre unique : il faut être nombreux !",
-   "unique": true
+   "unique": true,
+   "element": "foudre"
   },
   "bandit_1": {
    "label": "Bandit",
@@ -8073,11 +8365,16 @@
     [
      "potion_vie_1",
      0.15
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_2": {
    "label": "Bandit",
@@ -8097,11 +8394,16 @@
     [
      "potion_vie_1",
      0.15
+    ],
+    [
+     "pilule_1",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_3": {
    "label": "Bandit",
@@ -8121,11 +8423,16 @@
     [
      "potion_vie_2",
      0.15
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_4": {
    "label": "Bandit",
@@ -8145,11 +8452,16 @@
     [
      "potion_vie_2",
      0.15
+    ],
+    [
+     "pilule_2",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_5": {
    "label": "Bandit",
@@ -8169,11 +8481,16 @@
     [
      "potion_vie_3",
      0.15
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_6": {
    "label": "Bandit",
@@ -8193,11 +8510,16 @@
     [
      "potion_vie_3",
      0.15
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_7": {
    "label": "Bandit",
@@ -8217,11 +8539,16 @@
     [
      "potion_vie_3",
      0.15
+    ],
+    [
+     "pilule_3",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_8": {
    "label": "Bandit",
@@ -8241,11 +8568,16 @@
     [
      "potion_vie_4",
      0.15
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_9": {
    "label": "Bandit",
@@ -8265,11 +8597,16 @@
     [
      "potion_vie_4",
      0.15
+    ],
+    [
+     "pilule_4",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_10": {
    "label": "Bandit",
@@ -8289,11 +8626,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_11": {
    "label": "Bandit",
@@ -8313,11 +8655,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_12": {
    "label": "Bandit",
@@ -8337,11 +8684,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_13": {
    "label": "Bandit",
@@ -8361,11 +8713,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_14": {
    "label": "Bandit",
@@ -8385,11 +8742,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_15": {
    "label": "Bandit",
@@ -8409,11 +8771,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_16": {
    "label": "Bandit",
@@ -8433,11 +8800,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_17": {
    "label": "Bandit",
@@ -8457,11 +8829,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_18": {
    "label": "Bandit",
@@ -8481,11 +8858,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_19": {
    "label": "Bandit",
@@ -8505,11 +8887,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   },
   "bandit_20": {
    "label": "Bandit",
@@ -8529,11 +8916,16 @@
     [
      "potion_vie_5",
      0.15
+    ],
+    [
+     "pilule_5",
+     0.04
     ]
    ],
    "reapparition": 5.0,
    "desc": "Un bandit attiré par les marchandises.",
-   "bandit": true
+   "bandit": true,
+   "element": "terre"
   }
  },
  "monde": {
@@ -8617,6 +9009,7 @@
     "potion_mana_1",
     "potion_vie_2",
     "potion_mana_2",
+    "pilule_1",
     "parchemin_retour",
     "parchemin_resurrection",
     "sifflet_fouineur",
@@ -8824,6 +9217,8 @@
     "potion_vie_2",
     "potion_mana_1",
     "potion_mana_2",
+    "pilule_1",
+    "pilule_2",
     "parchemin_retour",
     "parchemin_resurrection"
    ]
@@ -8999,6 +9394,9 @@
     "potion_mana_1",
     "potion_mana_2",
     "potion_mana_3",
+    "pilule_1",
+    "pilule_2",
+    "pilule_3",
     "parchemin_retour",
     "parchemin_resurrection"
    ]
@@ -9176,6 +9574,10 @@
     "potion_mana_2",
     "potion_mana_3",
     "potion_mana_4",
+    "pilule_1",
+    "pilule_2",
+    "pilule_3",
+    "pilule_4",
     "parchemin_retour",
     "parchemin_resurrection"
    ]
@@ -9388,6 +9790,11 @@
     "potion_mana_3",
     "potion_mana_4",
     "potion_mana_5",
+    "pilule_1",
+    "pilule_2",
+    "pilule_3",
+    "pilule_4",
+    "pilule_5",
     "parchemin_retour",
     "parchemin_resurrection"
    ]
@@ -9790,6 +10197,11 @@
     "potion_mana_3",
     "potion_mana_4",
     "potion_mana_5",
+    "pilule_1",
+    "pilule_2",
+    "pilule_3",
+    "pilule_4",
+    "pilule_5",
     "parchemin_retour",
     "parchemin_resurrection"
    ],
@@ -9977,6 +10389,11 @@
     "potion_mana_3",
     "potion_mana_4",
     "potion_mana_5",
+    "pilule_1",
+    "pilule_2",
+    "pilule_3",
+    "pilule_4",
+    "pilule_5",
     "parchemin_retour",
     "parchemin_resurrection"
    ],

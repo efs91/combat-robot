@@ -1044,6 +1044,9 @@ func _draw_drop(r: Array) -> void:
 			var pc := Color("e53935", a) if str(d.get("effet", "")) == "vie" else Color("1e88e5", a)
 			draw_circle(sp + Vector2(0, 2 + bob), 7 * zoom, pc)
 			draw_rect(Rect2(sp + Vector2(-2.5, -9 + bob), Vector2(5, 6) * zoom), Color("eeeeee", a))
+		"pilule":
+			draw_line(sp + Vector2(-5, 3 + bob), sp + Vector2(0, bob), Color("ffffff", a), 5.0 * zoom)
+			draw_line(sp + Vector2(0, bob), sp + Vector2(5, -3 + bob), Color("ab47bc", a), 5.0 * zoom)
 		"arme", "armure", "bijou":
 			var rc := Color.html(str(rar.get("couleur", "#e0e0e0")))
 			rc.a = a

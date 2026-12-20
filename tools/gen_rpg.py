@@ -130,6 +130,13 @@ for i, (soin, prix) in enumerate([(60, 6), (180, 25), (450, 80), (1100, 220), (2
     for pid, lab, eff in POTIONS:
         OBJ["%s_%d" % (pid, i)] = {"label": "%s %s" % (lab, "I II III IV V".split()[i - 1]), "type": "potion",
             "effet": eff, "valeur": soin, "niveau": (i - 1) * 20, "prix": prix, "pile": 100, "recharge": 1.0}
+# pilules universelles (comme Silkroad) : soignent les états anormaux jusqu'au niveau « force » ;
+# un état plus fort (donné par un monstre ou un joueur de plus haut niveau) est seulement raccourci de moitié.
+for i, prix in enumerate([8, 30, 90, 240, 650], 1):
+    OBJ["pilule_%d" % i] = {"label": "Pilule universelle %s" % "I II III IV V".split()[i - 1], "type": "pilule", "force": i * 20,
+        "niveau": (i - 1) * 20, "prix": prix, "pile": 100,
+        "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau %d. "
+                "Plus fort : l'effet dure deux fois moins longtemps." % (i * 20)}
 OBJ["parchemin_retour"] = {"label": "Parchemin de retour", "type": "parchemin", "effet": "retour", "prix": 30, "pile": 20}
 OBJ["sifflet_fouineur"] = {"label": "Sifflet du Fouineur", "type": "familier", "familier": "fouineur", "prix": 250, "pile": 1}
 OBJ["sifflet_luciole"] = {"label": "Sifflet de la Luciole", "type": "familier", "familier": "luciole", "prix": 600, "pile": 1}
@@ -225,6 +232,9 @@ R["etats"] = {
     "impregnation": 0.5,
     "immunises": ["unique"],
     "resistance": 3.0,
+    # monstres qui donnent des états (élément de leur région) : multiplicateur de chance selon le monstre ;
+    # un monstre normal qui ne fait pas de magie n'en donne pas.
+    "monstres": {"magique": 0.5, "champion": 0.6, "groupe": 0.6, "geant": 1.0, "unique": 1.0},
 }
 
 # imprégnations (comme Silkroad) : le premier sort de chaque magie élémentaire. Pendant « duree » s,
@@ -340,7 +350,7 @@ R["villes"] = {
 }
 R["pnj"] = {
     "marchand_potions": {"label": "Mamie Fiole", "role": "Marchande de potions", "ville": "ville_1", "dx": -5, "dy": -3,
-        "vend": ["potion_vie_1", "potion_mana_1", "potion_vie_2", "potion_mana_2", "parchemin_retour", "parchemin_resurrection",
+        "vend": ["potion_vie_1", "potion_mana_1", "potion_vie_2", "potion_mana_2", "pilule_1", "parchemin_retour", "parchemin_resurrection",
                  "sifflet_fouineur", "sifflet_luciole"]},
     "marchand_armes": {"label": "Bob l'Enclume", "role": "Marchand d'armes", "ville": "ville_1", "dx": 5, "dy": -3,
         "vend": ["%s_%d" % (a, d) for d in (1, 2) for a in ARMES] + ["bouclier_1", "bouclier_2"]},
@@ -448,7 +458,7 @@ def town_npcs(n, tid, deg, names):
     lo, hi = deg
     R["pnj"][pre + "potions"] = {"label": names[0], "role": "Marchande de potions", "ville": tid, "dx": -5, "dy": -3,
         "vend": ["potion_vie_%d" % p for p in range(1, 6) if p <= n] + ["potion_mana_%d" % p for p in range(1, 6) if p <= n]
-                + ["parchemin_retour", "parchemin_resurrection"]}
+                + ["pilule_%d" % p for p in range(1, 6) if p <= n] + ["parchemin_retour", "parchemin_resurrection"]}
     R["pnj"][pre + "armes"] = {"label": names[1], "role": "Marchand d'armes", "ville": tid, "dx": 5, "dy": -3,
         "vend": ["%s_%d" % (a, d) for d in range(lo, hi + 1) for a in ARMES] + ["bouclier_%d" % d for d in range(lo, hi + 1)]}
     R["pnj"][pre + "armures"] = {"label": names[2], "role": "Marchande d'armures", "ville": tid, "dx": 5, "dy": 3,
@@ -701,6 +711,22 @@ for n, tid in enumerate(MARCHANDISES, 1):
 # repaire des voleurs : hors des villes (pas de zone sure), au nord-ouest de Carrefour
 R["pnj"]["receleur"] = {"label": "Œil-de-Pie", "role": "Receleur (repaire des voleurs)", "ville": "ville_5", "dx": -22, "dy": -27,
                         "receleur": True, "repaire": True, "sprite": "forgeron"}
+
+# élément des monstres : celui de leur région (états anormaux), quelques exceptions
+ELEMENT_REGION = {"plaine": "terre", "marais": "terre", "desert": "feu", "neige": "glace", "forges": "feu", "citadelle": "foudre", "archives": "foudre"}
+ELEMENT_MOB = {"crapouille": "glace", "feu_follet": "foudre", "djinnou": "foudre", "spectre_givre": "glace"}
+_reg_of = {}
+for _reg, _mobs in NOUVEAUX.items():
+    for _m in _mobs:
+        _reg_of[_m[0]] = _reg
+for _reg, _u in UNIQUES.items():
+    _reg_of[_u[0]] = _reg
+for _mid, _m in R["monstres"].items():
+    _m["element"] = ELEMENT_MOB.get(_mid, ELEMENT_REGION.get(_reg_of.get(_mid, "plaine"), "terre"))
+# pilules en butin (rarement), de la taille des potions du monstre
+for _mid, _m in R["monstres"].items():
+    _pv = min(5, _m["niveau"] // 12 + 1)
+    _m["butin"] = _m["butin"] + [["pilule_%d" % _pv, 0.04 if not _m.get("unique") else 0.5]]
 
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
