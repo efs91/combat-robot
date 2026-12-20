@@ -70,6 +70,8 @@ var halt_btn: Button
 var stow_btn: Button                # ranger mon transport dans le sac
 var ride_btn: Button                # monter sur mon transport / en descendre
 var target_bar: ProgressBar
+var my_states: RichTextLabel       # mes etats (gel, brulure...) et leur temps restant
+var target_states: RichTextLabel   # ceux de ma cible
 var console: RichTextLabel
 var quick: HBoxContainer
 var revive_btn: Button
@@ -699,6 +701,8 @@ func _build_game() -> void:
 	var mp := _bar_row(bars, Color("1e88e5"))
 	mp_bar = mp[0]
 	mp_lbl = mp[1]
+	my_states = _states_label()
+	bars.add_child(my_states)
 	var xp := _bar_row(bars, Color("ab47bc"))
 	xp_bar = xp[0]
 	xp_lbl = xp[1]
@@ -751,6 +755,9 @@ func _build_game() -> void:
 	tv.add_child(target_lbl)
 	target_bar = _bar(Color("e53935"))
 	tv.add_child(target_bar)
+	target_states = _states_label()
+	target_states.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(target_states)
 	# --- haut droite : mini-carte et boutons
 	var tr := UiTheme.vbox(6)
 	tr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -909,6 +916,37 @@ func _build_game() -> void:
 		_skip_confirm = never.button_pressed
 		_send(_pending_cmd))
 	add_child(confirm)
+
+
+const STATE_NAMES := {"gel": ["Gelé", "80d8ff"], "etourdi": ["Étourdi", "ffd740"],
+	"brulure": ["Brûlure", "ff7043"], "choc": ["Choc", "b388ff"], "poison": ["Poison", "9ccc65"],
+	"vitesse": ["Ralenti", "4fc3f7"]}
+
+
+func _states_label() -> RichTextLabel:
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("normal_font_size", 12)
+	l.add_theme_font_size_override("bold_font_size", 12)
+	l.visible = false
+	return l
+
+
+# la derniere case d'une ligne de personnage, monstre ou familier : etat -> secondes restantes
+func _show_states(l: RichTextLabel, r: Array) -> void:
+	var fins: Dictionary = r.back() if not r.is_empty() and r.back() is Dictionary else {}
+	var parts: PackedStringArray = []
+	for k in STATE_NAMES:
+		if fins.has(k):
+			parts.append("[b][color=#%s]%s[/color][/b] %.1f s" % [STATE_NAMES[k][1], STATE_NAMES[k][0], maxf(0.0, float(fins[k]))])
+	var txt := "   ".join(parts)
+	if l.text != txt:
+		l.text = txt
+	l.visible = txt != ""
 
 
 func _bar(col: Color) -> ProgressBar:
@@ -1370,6 +1408,7 @@ func _update_hud() -> void:
 	mp_bar.max_value = float(m["mana_max"])
 	mp_bar.value = float(m["mana"])
 	mp_lbl.text = "Mana %d / %d" % [int(m["mana"]), int(m["mana_max"])]
+	_show_states(my_states, view.row(view.me_id))
 	xp_bar.max_value = float(m["xp_need"])
 	xp_bar.value = float(m["xp"])
 	xp_lbl.text = "XP %d / %d (%d %%)" % [int(m["xp"]), int(m["xp_need"]), int(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 100.0)]
@@ -1397,6 +1436,7 @@ func _update_hud() -> void:
 		target_lbl.text = "%s — niveau %d" % [tr[11], int(tr[7])]
 		target_bar.max_value = float(tr[6])
 		target_bar.value = float(tr[5])
+		_show_states(target_states, tr)
 	_update_quick()
 	_update_party()
 	_update_job()
