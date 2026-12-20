@@ -209,6 +209,19 @@ R["competences"] = {
     "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, duree=30, stat="vitesse", bonus=0.3, desc="+30 % de vitesse."),
 }
 
+# imprégnations (comme Silkroad) : le premier sort de chaque magie élémentaire. Pendant « duree » s,
+# chaque coup d'arme (attaque normale ou compétence d'arme) ajoute des dégâts magiques de l'élément :
+# bonus x (magie + intelligence x 0,8 + niveau x 3), x maîtrise de la magie (+2 %/niveau) x rang (+20 %/rang).
+_IMP = {}
+for _el, _lab, _fx, _txt in [("feu", "Imprégnation de feu", "brasier", "de feu"),
+                             ("glace", "Imprégnation de glace", "armure_givre", "de glace"),
+                             ("foudre", "Imprégnation de foudre", "eclair", "de foudre"),
+                             ("terre", "Imprégnation de terre", "peau_pierre", "de terre")]:
+    _IMP["impregnation_" + _el] = sk(_lab, _el, "buff", 1, 50, 8, 20, duree=20, stat="impregnation", bonus=0.3, fx=_fx,
+        desc="Pendant 20 s, chaque coup de mon arme fait en plus des dégâts magiques %s (même sans sort). "
+             "Plus forte avec ma magie, la maîtrise %s et le rang. Une seule imprégnation à la fois." % (_txt, _txt))
+R["competences"] = {**_IMP, **R["competences"]}
+
 # competences avancees (maitrises 20, 40, 60, 80). "fx" : animation reutilisee tant que
 # assets/rpg/effets/<id>.png n'existe pas (voir docs/RPG_CONCEPTION.md).
 R["competences"].update({

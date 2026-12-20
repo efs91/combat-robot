@@ -1909,7 +1909,11 @@ func _fill_skills() -> void:
 	for sid in RpgData.section("competences"):
 		if str(RpgData.skill(sid)["arbre"]) == _sk_tree:
 			tree_skills.append(sid)
-	tree_skills.sort_custom(func(a, b) -> bool: return int(RpgData.skill(a)["maitrise"]) < int(RpgData.skill(b)["maitrise"]))
+	var order := tree_skills.duplicate()   # a maitrise egale : l'ordre des regles (l'impregnation en premier)
+	tree_skills.sort_custom(func(a, b) -> bool:
+		var ma := int(RpgData.skill(a)["maitrise"])
+		var mb := int(RpgData.skill(b)["maitrise"])
+		return ma < mb or (ma == mb and order.find(a) < order.find(b)))
 	for sid in tree_skills:
 		var d := RpgData.skill(sid)
 		var has := known.has(sid)

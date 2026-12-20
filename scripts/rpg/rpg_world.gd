@@ -28,7 +28,8 @@ const LEASH := 520.0             # un monstre abandonne au-dela de cette distanc
 const ACTIVE_RANGE := 2          # secteurs autour d'un joueur ou les monstres bougent
 const AUTOSAVE := 20.0
 const BUFF_LABELS := {"phys": "force", "mag": "sagesse", "def_phys": "protection", "def_mag": "protection magique",
-	"vitesse": "vitesse", "regen": "régénération", "poison": "poison", "critique": "coups critiques"}
+	"vitesse": "vitesse", "regen": "régénération", "poison": "poison", "critique": "coups critiques",
+	"impregnation": "imprégnation"}
 
 var tile := 32
 var sector := 32
@@ -1023,6 +1024,9 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	# absorption des bijoux (en %), puis protection des armures
 	var abs_p := float(sd.get("abs_phys", 0.0)) / 100.0
 	var abs_m := float(sd.get("abs_mag", 0.0)) / 100.0
+	if a.kind == "pc" and phys > 0.0 and a.buffs.has("impregnation") and chars.has(a.cid):
+		# impregnation : chaque coup d'arme ajoute des degats magiques de l'element
+		mag += float(a.buffs["impregnation"][0]) * (float(sa["mag"]) + float(chars[a.cid].get("int", 0)) * 0.8 + a.level * 3.0)
 	var dmg := (phys * (1.0 - red_p) * (1.0 - abs_p) + mag * (1.0 - red_m) * (1.0 - abs_m)) * rng.randf_range(0.9, 1.1)
 	if a.kind == "pc" and job_of(a.cid) == "chasseur" and suited(a) and (t.bandit_of != 0 or (t.kind == "pc" and job_of(t.cid) == "voleur")):
 		dmg *= 1.0 + job_bonus(a.cid)   # le chasseur frappe plus fort les voleurs et les bandits
@@ -2016,11 +2020,11 @@ func command(cid: String, cmd: Dictionary) -> String:
 	return ""
 
 
-## Equipement visible : [arme, casque, torse, main gauche, bottes, pantalon] (ids, "" si vide).
+## Equipement visible : [arme, casque, torse, main gauche, bottes, pantalon, epaules, gants] (ids, "" si vide).
 func _look(e: Ent) -> Array:
 	var eq: Dictionary = chars.get(e.cid, {}).get("eq", {})
 	var out: Array = []
-	for s in ["arme", "casque", "torse", "secondaire", "bottes", "pantalon"]:
+	for s in ["arme", "casque", "torse", "secondaire", "bottes", "pantalon", "epaules", "gants"]:   # 6, 7 : lus par le client 3D
 		out.append(str(eq[s]["id"]) if eq.has(s) else "")
 	return out
 
@@ -2942,7 +2946,11 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 		"buff":
 			center = e.pos
 			follow = e.id
-			e.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"])]
+			if str(d["stat"]) == "impregnation":
+				# une seule a la fois ; puissance : maitrise de la magie et rang, comme les sorts
+				e.buffs["impregnation"] = [float(d["bonus"]) * mast * rank_power(rank), time + float(d["duree"]), e.id, str(d["arbre"])]
+			else:
+				e.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"])]
 			tell(e, "%s : %s pendant %d s." % [str(d["label"]), str(d.get("desc", "")), int(d["duree"])], "ok")
 	_skill_fx(fx_id, str(d["label"]) + (" %d" % rank if rank > 1 else ""), origin, center, follow, links)
 	fx.back()["skill"]["sid"] = sid   # pour le son de la competence

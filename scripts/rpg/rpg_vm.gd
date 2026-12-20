@@ -52,7 +52,7 @@ func load_program(cid: String) -> void:
 	# chaque bloc « quand je clique sur le bouton » cree son bouton dans la barre
 	var names: Array = []
 	for h in c.hats.get("ev_button", []):
-		var nm := _name(_val(c, h["p"].get("b", ""))).left(16)
+		var nm := _label(c, h["p"].get("b", "")).left(16)
 		if nm != "" and not names.has(nm) and names.size() < MAX_BUTTONS:
 			names.append(nm)
 	buttons[cid] = names
@@ -335,14 +335,14 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 					w.command(c.owner, {"k": "revive", "t": o.id, "src": "prog"})
 					break
 		"g_button_add":
-			var nm := _name(_val(c, p.get("b", ""))).left(16)
+			var nm := _label(c, p.get("b", "")).left(16)
 			var bl: Array = buttons.get(c.owner, [])
 			if nm != "" and not bl.has(nm) and bl.size() < MAX_BUTTONS:
 				bl.append(nm)
 				buttons[c.owner] = bl
 		"g_button_del":
 			var bl: Array = buttons.get(c.owner, [])
-			bl.erase(_name(_val(c, p.get("b", ""))).left(16))
+			bl.erase(_label(c, p.get("b", "")).left(16))
 		"g_learn":
 			w.command(c.owner, {"k": "learn", "s": str(p.get("sk", "")), "src": "prog"})
 		"g_mastery_up":

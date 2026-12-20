@@ -130,7 +130,7 @@ func fire_ctx(c: Ctx, ev: String, args: Dictionary) -> void:
 		var hp: Dictionary = h["p"]
 		if ev == "ev_msg" and _name(_val(c, hp.get("m", ""))).to_lower() != _name(args.get("m", "")).to_lower():
 			continue
-		if ev == "ev_button" and _name(_val(c, hp.get("b", ""))).to_lower() != _name(args.get("b", "")).to_lower():
+		if ev == "ev_button" and _label(c, hp.get("b", "")).to_lower() != _name(args.get("b", "")).to_lower():
 			continue
 		var running := false
 		for t in c.threads:
@@ -357,6 +357,12 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 
 
 # ------------------------------------------------------------ valeurs
+
+## A name typed in a field (button...): the text as written, even when a variable has the same name;
+## a reporter block put in the field gives its value.
+func _label(c: Ctx, v) -> String:
+	return _name(_rep(c, v) if v is Dictionary else v)
+
 
 func _name(v) -> String:
 	if v is float:
