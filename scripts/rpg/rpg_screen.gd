@@ -326,7 +326,7 @@ func _start(c: Dictionary) -> void:
 	_prog_cache = (c.get("programmes", {}) as Dictionary).get("principal", [])
 	_build_game()
 	_setup_world_view({"w": world.w, "h": world.h, "tile": world.tile, "sector": world.sector,
-		"grandes_routes": routes.atlas_png, "villes_interieurs": true})
+		"grandes_routes": routes.atlas_png, "villes_interieurs": true, "villes_quartiers": true})
 	_refresh()
 	_load_sectors()
 
@@ -353,7 +353,8 @@ func _setup_world_view(info: Dictionary) -> void:
 	var dimensions := Vector2i(int(info["w"]), int(info["h"]))
 	var map_biome := Callable()
 	if dimensions == Routes.SIZE * Routes.SCALE:
-		map_layout = world.layout if world != null else Routes.map_rules(RpgData.rules(), info.get("villes_interieurs", false))
+		map_layout = world.layout if world != null else Routes.map_rules(RpgData.rules(),
+			info.get("villes_interieurs", false), info.get("villes_quartiers", false))
 		map_biome = Routes.tile_biome
 		var png: PackedByteArray = info.get("grandes_routes", PackedByteArray())
 		if not png.is_empty():

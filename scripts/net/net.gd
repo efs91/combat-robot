@@ -2057,6 +2057,7 @@ func _rpg_map_info(w: RpgWorld) -> Dictionary:
 	if w.layout.has("zones"):
 		info["grandes_routes"] = w.atlas_png
 		info["villes_interieurs"] = w.layout.has("buildings")
+		info["villes_quartiers"] = true
 	return info
 
 

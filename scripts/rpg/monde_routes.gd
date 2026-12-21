@@ -71,7 +71,7 @@ static func _cell(point: Vector2i) -> Vector2i:
 	return point * SCALE + Vector2i.ONE * 2
 
 
-static func map_rules(source: Dictionary, interiors := true) -> Dictionary:
+static func map_rules(source: Dictionary, interiors := true, varied_towns := true) -> Dictionary:
 	var rules := source.duplicate(true)
 	rules.monde.largeur = SIZE.x * SCALE
 	rules.monde.hauteur = SIZE.y * SCALE
@@ -86,10 +86,10 @@ static func map_rules(source: Dictionary, interiors := true) -> Dictionary:
 		if interiors:
 			town.rayon = roundi(rules.stats.vitesse * TOWN_CROSSING_SECONDS / (2.0 * float(rules.monde.tuile)))
 	if interiors:
-		rules.buildings = TownBuildings.plans(rules)
+		rules.buildings = TownBuildings.plans(rules, varied_towns)
 		for npc in rules.pnj.values():
 			if TownBuildings.PLAZA.has(npc.role):
-				var offset: Vector2i = TownBuildings.PLAZA[npc.role]
+				var offset := TownBuildings.outdoor_position(npc, varied_towns)
 				npc.dx = offset.x
 				npc.dy = offset.y
 		for id in rules.buildings:
@@ -558,9 +558,12 @@ func _expand_terrain() -> void:
 
 
 func _settlements() -> void:
-	for town in map_section("villes").values():
+	var towns := map_section("villes")
+	for id in towns:
+		var town: Dictionary = towns[id]
 		var center := Vector2i(int(town.x), int(town.y))
 		var radius := int(town.rayon)
+		var square: Rect2i = TownBuildings.SQUARES[id]
 		var directions: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
 		var marker := Vector2i(center / SCALE)
 		for route in ROADS:
@@ -574,8 +577,9 @@ func _settlements() -> void:
 				var index := _ti(center + offset)
 				var distance := offset.length()
 				if distance < radius - 0.5:
-					var paved := absi(x) <= 3 or absi(y) <= 3 or (absi(x) <= 12 and absi(y) <= 12)
-					paved = paved or terr[index] == T_ROAD or absi(y + 23) <= 2 or absi(y - 24) <= 2
+					var paved := square.has_point(offset) or terr[index] == T_ROAD
+					if id == "ville_1":
+						paved = paved or absi(x) <= 3 or absi(y) <= 3 or absi(y + 23) <= 2 or absi(y - 24) <= 2
 					terr[index] = T_TOWN if paved else T_GRASS
 					town_of[index] = 1
 				elif distance <= radius + 0.5:
@@ -587,6 +591,8 @@ func _settlements() -> void:
 						terr[index] = T_WALL
 				elif distance <= radius + 2:
 					terr[index] = T_ROAD
+		if TownBuildings.STREETS.has(id):
+			_pave_districts(id, center, TownBuildings.STREETS[id])
 		for y in range(-radius, radius, SCALE):
 			for x in range(-radius, radius, SCALE):
 				var cell := center + Vector2i(x, y)
@@ -606,6 +612,44 @@ func _settlements() -> void:
 		atlas.fill_rect(Rect2i(rect.position / SCALE, Vector2i.ONE + rect.size / SCALE), plan.color)
 	for target in [HEART, ARCHIVES]:
 		_dungeon(_cell(target))
+
+
+func _pave_districts(id: String, center: Vector2i, streets: Array) -> void:
+	var segments: Array[Vector4] = []
+	for street: Array in streets:
+		for i in range(1, street.size()):
+			var start: Vector2i = center + street[i - 1]
+			var end: Vector2i = center + street[i]
+			segments.append(Vector4(start.x, start.y, end.x, end.y))
+			_pave_street(Vector2(start), Vector2(end), 2)
+	for building: Dictionary in layout.buildings.values():
+		if building.town != id:
+			continue
+		var door := Vector2(building.door) + Vector2(0, 2)
+		var junction := door
+		var nearest := INF
+		for segment in segments:
+			var point := Geometry2D.get_closest_point_to_segment(door,
+				Vector2(segment.x, segment.y), Vector2(segment.z, segment.w))
+			if point.y >= door.y - 0.5 and point.distance_squared_to(door) < nearest:
+				junction = point
+				nearest = point.distance_squared_to(door)
+		_pave_street(door, junction, 1)
+	for npc in layout.pnj.values():
+		if npc.ville == id and TownBuildings.PLAZA.has(npc.role):
+			var position := Vector2(center + Vector2i(npc.dx, npc.dy))
+			_pave_street(position, position, 2)
+
+
+func _pave_street(start: Vector2, end: Vector2, width: int) -> void:
+	var steps := maxi(1, ceili(start.distance_to(end) * 2.0))
+	for i in steps + 1:
+		var point := Vector2i(start.lerp(end, float(i) / steps).round())
+		for y in range(point.y - width, point.y + width + 1):
+			for x in range(point.x - width, point.x + width + 1):
+				var index := _ti(Vector2i(x, y))
+				if town_of[index] == 1 and terr[index] != T_WALL:
+					terr[index] = T_TOWN
 
 
 func _walk(entity: Ent, destination: Vector2, arrive: float) -> bool:
