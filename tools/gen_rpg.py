@@ -67,7 +67,14 @@ R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1
                  "attribut_reussite": 0.9, "attribut_baisse": 0.07, "attribut_reussite_min": 0.2,
                  "elements_par_niveau": 5, "poudre_bonus": 0.15}
 R["elements"] = {"feu": "Élément de feu", "pierre": "Élément de pierre", "eau": "Élément d'eau", "vent": "Élément de vent"}
-R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3}
+R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
+    # equipement tombe : chance d'un sceau (Etoile, Lune, Soleil), x selon le monstre
+    "sceau_chance": {"etoile": 1.0 / 60, "lune": 1.0 / 300, "soleil": 1.0 / 1200},
+    "sceau_x": {"normal": 1.0, "champion": 2.0, "groupe": 3.0, "geant": 4.0, "unique": 5.0},
+    # equipement tombe deja ameliore : chance de +1, +2, +3, +4 (+1 de plus pour un geant ou un unique)
+    "plus_chance": [0.2, 0.06, 0.02, 0.005],
+    # chance d'une option en plus (Normal : 1 ou 2, Etoile : 2 ou 3, Lune : 3 ou 4, Soleil : 4)
+    "option_en_plus": 0.5}
 R["inventaire"] = {"places": 30, "stockage": 200}
 
 # ---------------------------------------------------------------- armes et armures
@@ -322,17 +329,17 @@ def mob(label, niveau, comp, couleur, forme, vie_mult=1.0, deg_mult=1.0, portee=
 
 R["monstres"] = {
     "gloubi": mob("Gloubi", 1, "passif", "#81c784", "goutte", 0.8, 0.7, vitesse=55,
-                  butin=[["gelee", 0.6], ["potion_vie_1", 0.12]], desc="Une petite goutte de gelée qui sautille."),
+                  butin=[["gelee", 0.6], ["potion_vie_1", 0.05]], desc="Une petite goutte de gelée qui sautille."),
     "piquerat": mob("Piquerat", 2, "agressif", "#a1887f", "boule_piquante", detection=140,
-                    butin=[["piquant", 0.5], ["potion_vie_1", 0.1], ["epee_1", 0.02]], desc="Un rat roulé en boule plein de piquants."),
+                    butin=[["piquant", 0.5], ["potion_vie_1", 0.04], ["epee_1", 0.04]], desc="Un rat roulé en boule plein de piquants."),
     "champignard": mob("Champignard", 3, "passif", "#e57373", "champignon", 1.2, 0.9, vitesse=50,
-                       butin=[["chapeau_champi", 0.5], ["potion_mana_1", 0.12], ["baton_1", 0.02]], desc="Un champignon grincheux."),
+                       butin=[["chapeau_champi", 0.5], ["potion_mana_1", 0.05], ["baton_1", 0.04]], desc="Un champignon grincheux."),
     "bourdonnet": mob("Bourdonnet", 4, "agressif", "#ffd54f", "insecte", 0.9, 1.1, vitesse=95, detection=170,
-                      butin=[["aile_bourdon", 0.45], ["potion_vie_1", 0.12], ["arc_1", 0.02]], desc="Un bourdon très pressé."),
+                      butin=[["aile_bourdon", 0.45], ["potion_vie_1", 0.05], ["arc_1", 0.04]], desc="Un bourdon très pressé."),
     "loupiot": mob("Loupiot", 6, "collectif", "#90a4ae", "loup", 1.1, 1.1, vitesse=100, detection=180,
-                   butin=[["croc_loupiot", 0.45], ["potion_vie_2", 0.05], ["torse_intermediaire_1", 0.03]], desc="Il chasse toujours en meute."),
+                   butin=[["croc_loupiot", 0.45], ["potion_vie_2", 0.025], ["torse_intermediaire_1", 0.03]], desc="Il chasse toujours en meute."),
     "crapouille": mob("Crapouille", 8, "defensif", "#4db6ac", "crapaud", 1.4, 1.0, portee=150, vitesse=60, magie=True,
-                      butin=[["bave_crapouille", 0.45], ["potion_mana_2", 0.05], ["sceptre_1", 0.03]], desc="Il crache des bulles magiques."),
+                      butin=[["bave_crapouille", 0.45], ["potion_mana_2", 0.025], ["sceptre_1", 0.03]], desc="Il crache des bulles magiques."),
     "souchebou": mob("Souchebou", 10, "defensif", "#8d6e63", "souche", 2.0, 1.2, vitesse=40,
                      butin=[["ecorce", 0.5], ["bouclier_1", 0.04], ["lance_1", 0.03]], desc="Une vieille souche qui n'aime pas qu'on la dérange."),
     "roi_gloubi": dict(mob("Roi Gloubi", 12, "agressif", "#66bb6a", "goutte", 1.0, 1.0, vitesse=60, detection=200,
@@ -566,8 +573,8 @@ for reg, mobs in NOUVEAUX.items():
         OBJ[tid] = {"label": trophee, "type": "butin", "prix": int(4 + lvl * 1.5), "pile": 200}
         pv = min(5, lvl // 12 + 1)
         arme = ["epee", "lame", "lance", "hallebarde", "arc", "dagues", "baton", "sceptre"][i % 8]
-        butin = [[tid, 0.5], ["potion_vie_%d" % pv, 0.12], ["potion_mana_%d" % pv, 0.08], ["%s_%d" % (arme, deg), 0.02],
-                 [["torse", "casque", "gants", "bottes", "pantalon", "epaules"][i % 6] + "_" + ["lourde", "intermediaire", "legere"][i % 3] + "_%d" % deg, 0.02],
+        butin = [[tid, 0.5], ["potion_vie_%d" % pv, 0.05], ["potion_mana_%d" % pv, 0.035], ["%s_%d" % (arme, deg), 0.04],
+                 [["torse", "casque", "gants", "bottes", "pantalon", "epaules"][i % 6] + "_" + ["lourde", "intermediaire", "legere"][i % 3] + "_%d" % deg, 0.04],
                  ["elixir_arme_%d" % deg, 0.02]]
         R["monstres"][mid] = mob(lab, lvl, comp, col, forme, vm, dm, butin=butin, desc="", **extra)
         x, y = ZONES_POS[reg][i]
@@ -696,7 +703,7 @@ for tid, (base, goods) in MARCHANDISES.items():
 for i in range(1, 21):
     lv = i * 5
     R["monstres"]["bandit_%d" % i] = dict(mob("Bandit", lv, "agressif", "#6d4c41", "golem", 1.3, 1.1, vitesse=95, detection=320,
-        butin=[["potion_vie_%d" % min(5, lv // 12 + 1), 0.15]], desc="Un bandit attiré par les marchandises."), bandit=True, reapparition=5.0)
+        butin=[["potion_vie_%d" % min(5, lv // 12 + 1), 0.06]], desc="Un bandit attiré par les marchandises."), bandit=True, reapparition=5.0)
 NOMS_METIERS = {
     "ville_1": ("Maître Guilde", "Troc-Troc", "Attelage"), "ville_2": ("Grenouille-Sage", "Panier-Vert", "Limaçon"),
     "ville_3": ("Vieux Nomade", "Bazar", "Caravanier"), "ville_4": ("Ours-Doyen", "Comptoir-Givre", "Traîneau"),

@@ -237,7 +237,26 @@
  "butin": {
   "duree_sol": 90.0,
   "priorite": 15.0,
-  "or_par_niveau": 3
+  "or_par_niveau": 3,
+  "sceau_chance": {
+   "etoile": 0.016666666666666666,
+   "lune": 0.0033333333333333335,
+   "soleil": 0.0008333333333333334
+  },
+  "sceau_x": {
+   "normal": 1.0,
+   "champion": 2.0,
+   "groupe": 3.0,
+   "geant": 4.0,
+   "unique": 5.0
+  },
+  "plus_chance": [
+   0.2,
+   0.06,
+   0.02,
+   0.005
+  ],
+  "option_en_plus": 0.5
  },
  "inventaire": {
   "places": 30,
@@ -6163,7 +6182,7 @@
     ],
     [
      "potion_vie_1",
-     0.12
+     0.05
     ],
     [
      "pilule_1",
@@ -6195,11 +6214,11 @@
     ],
     [
      "potion_vie_1",
-     0.1
+     0.04
     ],
     [
      "epee_1",
-     0.02
+     0.04
     ],
     [
      "pilule_1",
@@ -6231,11 +6250,11 @@
     ],
     [
      "potion_mana_1",
-     0.12
+     0.05
     ],
     [
      "baton_1",
-     0.02
+     0.04
     ],
     [
      "pilule_1",
@@ -6267,11 +6286,11 @@
     ],
     [
      "potion_vie_1",
-     0.12
+     0.05
     ],
     [
      "arc_1",
-     0.02
+     0.04
     ],
     [
      "pilule_1",
@@ -6303,7 +6322,7 @@
     ],
     [
      "potion_vie_2",
-     0.05
+     0.025
     ],
     [
      "torse_intermediaire_1",
@@ -6339,7 +6358,7 @@
     ],
     [
      "potion_mana_2",
-     0.05
+     0.025
     ],
     [
      "sceptre_1",
@@ -6452,19 +6471,19 @@
     ],
     [
      "potion_vie_2",
-     0.12
+     0.05
     ],
     [
      "potion_mana_2",
-     0.08
+     0.035
     ],
     [
      "epee_2",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_2",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_2",
@@ -6500,19 +6519,19 @@
     ],
     [
      "potion_vie_2",
-     0.12
+     0.05
     ],
     [
      "potion_mana_2",
-     0.08
+     0.035
     ],
     [
      "lame_2",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_2",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_2",
@@ -6548,19 +6567,19 @@
     ],
     [
      "potion_vie_2",
-     0.12
+     0.05
     ],
     [
      "potion_mana_2",
-     0.08
+     0.035
     ],
     [
      "lance_2",
-     0.02
+     0.04
     ],
     [
      "gants_legere_2",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_2",
@@ -6596,19 +6615,19 @@
     ],
     [
      "potion_vie_2",
-     0.12
+     0.05
     ],
     [
      "potion_mana_2",
-     0.08
+     0.035
     ],
     [
      "hallebarde_2",
-     0.02
+     0.04
     ],
     [
      "bottes_lourde_2",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_2",
@@ -6644,19 +6663,19 @@
     ],
     [
      "potion_vie_2",
-     0.12
+     0.05
     ],
     [
      "potion_mana_2",
-     0.08
+     0.035
     ],
     [
      "arc_2",
-     0.02
+     0.04
     ],
     [
      "pantalon_intermediaire_2",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_2",
@@ -6692,19 +6711,19 @@
     ],
     [
      "potion_vie_2",
-     0.12
+     0.05
     ],
     [
      "potion_mana_2",
-     0.08
+     0.035
     ],
     [
      "dagues_3",
-     0.02
+     0.04
     ],
     [
      "epaules_legere_3",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_3",
@@ -6741,19 +6760,19 @@
     ],
     [
      "potion_vie_2",
-     0.12
+     0.05
     ],
     [
      "potion_mana_2",
-     0.08
+     0.035
     ],
     [
      "baton_3",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_3",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_3",
@@ -6789,19 +6808,19 @@
     ],
     [
      "potion_vie_3",
-     0.12
+     0.05
     ],
     [
      "potion_mana_3",
-     0.08
+     0.035
     ],
     [
      "sceptre_3",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_3",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_3",
@@ -6883,19 +6902,19 @@
     ],
     [
      "potion_vie_3",
-     0.12
+     0.05
     ],
     [
      "potion_mana_3",
-     0.08
+     0.035
     ],
     [
      "epee_3",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_3",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_3",
@@ -6931,19 +6950,19 @@
     ],
     [
      "potion_vie_3",
-     0.12
+     0.05
     ],
     [
      "potion_mana_3",
-     0.08
+     0.035
     ],
     [
      "lame_3",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_3",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_3",
@@ -6979,19 +6998,19 @@
     ],
     [
      "potion_vie_3",
-     0.12
+     0.05
     ],
     [
      "potion_mana_3",
-     0.08
+     0.035
     ],
     [
      "lance_4",
-     0.02
+     0.04
     ],
     [
      "gants_legere_4",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_4",
@@ -7027,19 +7046,19 @@
     ],
     [
      "potion_vie_3",
-     0.12
+     0.05
     ],
     [
      "potion_mana_3",
-     0.08
+     0.035
     ],
     [
      "hallebarde_4",
-     0.02
+     0.04
     ],
     [
      "bottes_lourde_4",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_4",
@@ -7075,19 +7094,19 @@
     ],
     [
      "potion_vie_3",
-     0.12
+     0.05
     ],
     [
      "potion_mana_3",
-     0.08
+     0.035
     ],
     [
      "arc_4",
-     0.02
+     0.04
     ],
     [
      "pantalon_intermediaire_4",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_4",
@@ -7123,19 +7142,19 @@
     ],
     [
      "potion_vie_4",
-     0.12
+     0.05
     ],
     [
      "potion_mana_4",
-     0.08
+     0.035
     ],
     [
      "dagues_4",
-     0.02
+     0.04
     ],
     [
      "epaules_legere_4",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_4",
@@ -7172,19 +7191,19 @@
     ],
     [
      "potion_vie_4",
-     0.12
+     0.05
     ],
     [
      "potion_mana_4",
-     0.08
+     0.035
     ],
     [
      "baton_4",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_4",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_4",
@@ -7220,19 +7239,19 @@
     ],
     [
      "potion_vie_4",
-     0.12
+     0.05
     ],
     [
      "potion_mana_4",
-     0.08
+     0.035
     ],
     [
      "sceptre_5",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_5",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_5",
@@ -7313,19 +7332,19 @@
     ],
     [
      "potion_vie_4",
-     0.12
+     0.05
     ],
     [
      "potion_mana_4",
-     0.08
+     0.035
     ],
     [
      "epee_5",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_5",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_5",
@@ -7361,19 +7380,19 @@
     ],
     [
      "potion_vie_4",
-     0.12
+     0.05
     ],
     [
      "potion_mana_4",
-     0.08
+     0.035
     ],
     [
      "lame_5",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_5",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_5",
@@ -7409,19 +7428,19 @@
     ],
     [
      "potion_vie_4",
-     0.12
+     0.05
     ],
     [
      "potion_mana_4",
-     0.08
+     0.035
     ],
     [
      "lance_5",
-     0.02
+     0.04
     ],
     [
      "gants_legere_5",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_5",
@@ -7457,19 +7476,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "hallebarde_5",
-     0.02
+     0.04
     ],
     [
      "bottes_lourde_5",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_5",
@@ -7505,19 +7524,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "arc_6",
-     0.02
+     0.04
     ],
     [
      "pantalon_intermediaire_6",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_6",
@@ -7553,19 +7572,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "dagues_6",
-     0.02
+     0.04
     ],
     [
      "epaules_legere_6",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_6",
@@ -7601,19 +7620,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "baton_6",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_6",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_6",
@@ -7649,19 +7668,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "sceptre_7",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_7",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_7",
@@ -7743,19 +7762,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "epee_7",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_7",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_7",
@@ -7791,19 +7810,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "lame_8",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_8",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_8",
@@ -7839,19 +7858,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "lance_8",
-     0.02
+     0.04
     ],
     [
      "gants_legere_8",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_8",
@@ -7887,19 +7906,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "hallebarde_9",
-     0.02
+     0.04
     ],
     [
      "bottes_lourde_9",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_9",
@@ -7936,19 +7955,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "arc_9",
-     0.02
+     0.04
     ],
     [
      "pantalon_intermediaire_9",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_9",
@@ -7984,19 +8003,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "dagues_9",
-     0.02
+     0.04
     ],
     [
      "epaules_legere_9",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_9",
@@ -8077,19 +8096,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "epee_10",
-     0.02
+     0.04
     ],
     [
      "torse_lourde_10",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_10",
@@ -8125,19 +8144,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "lame_10",
-     0.02
+     0.04
     ],
     [
      "casque_intermediaire_10",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_10",
@@ -8173,19 +8192,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "lance_10",
-     0.02
+     0.04
     ],
     [
      "gants_legere_10",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_10",
@@ -8222,19 +8241,19 @@
     ],
     [
      "potion_vie_5",
-     0.12
+     0.05
     ],
     [
      "potion_mana_5",
-     0.08
+     0.035
     ],
     [
      "hallebarde_10",
-     0.02
+     0.04
     ],
     [
      "bottes_lourde_10",
-     0.02
+     0.04
     ],
     [
      "elixir_arme_10",
@@ -8364,7 +8383,7 @@
    "butin": [
     [
      "potion_vie_1",
-     0.15
+     0.06
     ],
     [
      "pilule_1",
@@ -8393,7 +8412,7 @@
    "butin": [
     [
      "potion_vie_1",
-     0.15
+     0.06
     ],
     [
      "pilule_1",
@@ -8422,7 +8441,7 @@
    "butin": [
     [
      "potion_vie_2",
-     0.15
+     0.06
     ],
     [
      "pilule_2",
@@ -8451,7 +8470,7 @@
    "butin": [
     [
      "potion_vie_2",
-     0.15
+     0.06
     ],
     [
      "pilule_2",
@@ -8480,7 +8499,7 @@
    "butin": [
     [
      "potion_vie_3",
-     0.15
+     0.06
     ],
     [
      "pilule_3",
@@ -8509,7 +8528,7 @@
    "butin": [
     [
      "potion_vie_3",
-     0.15
+     0.06
     ],
     [
      "pilule_3",
@@ -8538,7 +8557,7 @@
    "butin": [
     [
      "potion_vie_3",
-     0.15
+     0.06
     ],
     [
      "pilule_3",
@@ -8567,7 +8586,7 @@
    "butin": [
     [
      "potion_vie_4",
-     0.15
+     0.06
     ],
     [
      "pilule_4",
@@ -8596,7 +8615,7 @@
    "butin": [
     [
      "potion_vie_4",
-     0.15
+     0.06
     ],
     [
      "pilule_4",
@@ -8625,7 +8644,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8654,7 +8673,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8683,7 +8702,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8712,7 +8731,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8741,7 +8760,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8770,7 +8789,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8799,7 +8818,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8828,7 +8847,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8857,7 +8876,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8886,7 +8905,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",
@@ -8915,7 +8934,7 @@
    "butin": [
     [
      "potion_vie_5",
-     0.15
+     0.06
     ],
     [
      "pilule_5",

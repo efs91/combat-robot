@@ -317,18 +317,23 @@ func _start(c: Dictionary) -> void:
 		return
 	select_root.queue_free()
 	select_root = null
-	var routes := Routes.new()
-	world = routes
-	world.vm = RpgVM.new(world)
-	world.store = store
-	world.setup()
+	world = _new_world()
 	world.join(c)
 	_prog_cache = (c.get("programmes", {}) as Dictionary).get("principal", [])
 	_build_game()
 	_setup_world_view({"w": world.w, "h": world.h, "tile": world.tile, "sector": world.sector,
-		"grandes_routes": routes.atlas_png, "villes_interieurs": true, "villes_quartiers": true})
+		"grandes_routes": (world as Routes).atlas_png, "villes_interieurs": true, "villes_quartiers": true})
 	_refresh()
 	_load_sectors()
+
+
+## Le monde solo des Grandes Routes, généré. Ben-TPS le fabrique en avance, sur un autre fil, pendant son écran d'attente.
+func _new_world() -> RpgWorld:
+	var routes := Routes.new()
+	routes.vm = RpgVM.new(routes)
+	routes.store = store
+	routes.setup()
+	return routes
 
 
 ## En ligne : le serveur nous a fait entrer dans le monde.

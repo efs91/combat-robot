@@ -1334,12 +1334,26 @@ func _loot(m: Ent) -> void:
 				if not pool.is_empty():
 					it["id"] = str(pool[rng.randi_range(0, pool.size() - 1)])
 					idf = RpgData.item(str(it["id"]))
-				# objet de monstre : toujours avec des attributs (Normal 1, Etoile 2, Lune 3, Soleil 4)
-				# sceaux tres rares (par equipement tombe) : Soleil 1/5000, Lune 1/1500, Etoile 1/300
-				# (5 fois plus sur un monstre unique)
-				var r := rng.randf() / (5.0 if m.variant == "unique" else 1.0)
-				it["rar"] = 3 if r < 0.0002 else (2 if r < 0.000867 else (1 if r < 0.0042 else 0))
-				it["opt"] = roll_options(idf, mini(4, int(it["rar"]) + 1), rng)
+				# objet de monstre : sceau (regles "butin"), deja ameliore parfois, et des options
+				# (Normal 1 ou 2, Etoile 2 ou 3, Lune 3 ou 4, Soleil 4)
+				var bt := RpgData.section("butin")
+				var sc: Dictionary = bt.get("sceau_chance", {})
+				var r := rng.randf() / float((bt.get("sceau_x", {}) as Dictionary).get(m.variant, 1.0))
+				var sun := float(sc.get("soleil", 0.0002))
+				var moon := sun + float(sc.get("lune", 0.0007))
+				it["rar"] = 3 if r < sun else (2 if r < moon else (1 if r < moon + float(sc.get("etoile", 0.004)) else 0))
+				var pc: Array = bt.get("plus_chance", [])
+				var pr := rng.randf()
+				var acc := 0.0
+				for i in range(pc.size() - 1, -1, -1):
+					acc += float(pc[i])
+					if pr < acc:
+						it["plus"] = i + 1
+						break
+				if m.variant in ["geant", "unique"] and int(it["plus"]) > 0:
+					it["plus"] = int(it["plus"]) + 1
+				var nopt := int(it["rar"]) + 1 + (1 if rng.randf() < float(bt.get("option_en_plus", 0.0)) else 0)
+				it["opt"] = roll_options(idf, mini(4, nopt), rng)
 				it["bs"] = roll_base(idf, int(it["rar"]), rng)
 			if idf.has("durabilite"):
 				it["dur"] = max_dur(it)
@@ -3465,13 +3479,18 @@ static func base_keys(d: Dictionary) -> Array:
 
 
 ## Drop de monstre : 2 ou 3 stats de base changees au hasard.
-## Normal : -10 a +25 % · Etoile : +30 a +100 % · Lune : +50 a +100 % · Soleil : +75 a +100 %.
+## Normal : -5 a +40 % · Etoile : +30 a +100 % · Lune : +50 a +100 % · Soleil : +75 a +100 %.
+## La premiere stat changee est toujours une stat de combat (jamais la seule solidite).
 static func roll_base(d: Dictionary, rar: int, r: RandomNumberGenerator) -> Dictionary:
 	var pool := base_keys(d)
 	var out := {}
 	for i in mini(r.randi_range(2, 3), pool.size()):
-		var k: String = pool.pop_at(r.randi_range(0, pool.size() - 1))
-		var v := r.randi_range(-10, 25) if rar <= 0 else r.randi_range([30, 50, 75, 90][mini(rar, 4) - 1], 100)
+		var choices: Array = pool if i > 0 else pool.filter(func(x: String) -> bool: return x != "dur")
+		if choices.is_empty():
+			choices = pool
+		var k: String = choices[r.randi_range(0, choices.size() - 1)]
+		pool.erase(k)
+		var v := r.randi_range(-5, 40) if rar <= 0 else r.randi_range([30, 50, 75, 90][mini(rar, 4) - 1], 100)
 		out[k] = v if v != 0 else 5
 	return out
 
