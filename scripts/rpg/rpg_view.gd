@@ -11,6 +11,7 @@ signal hovered(id: int)
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const GLOUPON_DIRECTIONS := preload("res://assets/sprites/gloupon_directions.png")
 const TERRAIN_SHADER := preload("res://scripts/rpg/rpg_terrain.gdshader")
+const TownBuildings := preload("res://scripts/rpg/rpg_town_buildings.gd")
 const TERRAIN_PATH := "res://assets/rpg/tuiles/"
 const TERRAIN_MATERIALS := [&"herbe", &"foret", &"boue", &"sable", &"neige", &"chemin", &"pave", &"eau"]
 const TREES := [["chene", "arbre_ronde", "erable"], ["saule", "cypres", "paletuvier"],
@@ -50,6 +51,8 @@ var _terrain_material: ShaderMaterial
 var _terrain_dirty := false
 var _map_biome := Callable()
 var _overview := false
+var buildings: Array = []
+var _visible_buildings: Array[Dictionary] = []
 var cam := Vector2.ZERO
 var zoom := 1.0
 var rows: Array = []
@@ -328,7 +331,11 @@ func _gui_input(ev: InputEvent) -> void:
 			if id != 0 and id != me_id:
 				clicked_ent.emit(id, str(row(id)[ROW_KIND]))
 			else:
-				clicked_ground.emit(to_world(mb.position))
+				var destination := to_world(mb.position)
+				var building := _building_at(destination)
+				if not building.is_empty() and not _building_open(building):
+					destination = (Vector2(building.door) + Vector2(0.5, -0.5)) * tile
+				clicked_ground.emit(destination)
 		accept_event()
 
 
@@ -338,6 +345,8 @@ func _pick(s: Vector2) -> int:
 	var bd := 34.0 / zoom * zoom
 	for r in rows:
 		var p := _pos(r)
+		if _under_roof(p):
+			continue
 		var k := str(r[1])
 		var c := p + (Vector2(0, -18) if k != "drop" else Vector2.ZERO)
 		var rad := 30.0 * _size_of(r) if k != "drop" else 18.0
@@ -365,7 +374,14 @@ func _draw() -> void:
 	_update_terrain(tl, br)
 	var first := (Vector2i((tl / tile).floor()) - Vector2i.ONE).clamp(Vector2i.ZERO, Vector2i(w, h))
 	var last := (Vector2i((br / tile).ceil()) + Vector2i(1, 2)).clamp(Vector2i.ONE, Vector2i(w, h))
-	var props := _draw_ground_details(Rect2i(first, last - first))
+	var bounds := Rect2i(first, last - first)
+	_visible_buildings.clear()
+	for building: Dictionary in buildings:
+		if bounds.intersects(building.rect.grow(2)):
+			_visible_buildings.append(building)
+	var props := _draw_ground_details(bounds)
+	for building in _visible_buildings:
+		_draw_building(building)
 	_draw_skill_fx(true)
 	var sorted := rows.duplicate()
 	sorted.sort_custom(func(a: Array, b: Array) -> bool:
@@ -376,6 +392,8 @@ func _draw() -> void:
 		return _pos(a).y < _pos(b).y)
 	var prop_index := 0
 	for r in sorted:
+		if _under_roof(_pos(r)):
+			continue
 		if str(r[1]) != "drop":
 			while prop_index < props.size() and _prop_depth(props[prop_index]) <= _pos(r).y:
 				_draw_tall_prop(props[prop_index])
@@ -393,7 +411,8 @@ func _draw() -> void:
 		prop_index += 1
 	_draw_skill_fx(false)
 	for r in sorted:
-		_draw_overhead(r)
+		if not _under_roof(_pos(r)):
+			_draw_overhead(r)
 	for f in floating:
 		var age := float(f[3])
 		var big: bool = f.size() > 5 and f[5]
@@ -454,7 +473,8 @@ func _draw_ground_details(bounds: Rect2i) -> Array[Vector2i]:
 			var pos := Vector2((x + 0.5) * tile, (y + 0.66) * tile)
 			match kind:
 				RpgWorld.T_FOREST, RpgWorld.T_WALL, RpgWorld.T_ROCK:
-					tall.append(Vector2i(x, y))
+					if kind != RpgWorld.T_WALL or _building_at(Vector2(x + 0.5, y + 0.5) * tile).is_empty():
+						tall.append(Vector2i(x, y))
 				RpgWorld.T_FLOWERS:
 					_draw_scenery("fleurs", pos, 0.88, 0.42)
 				RpgWorld.T_GRASS:
@@ -473,9 +493,95 @@ func _draw_ground_details(bounds: Rect2i) -> Array[Vector2i]:
 					if variation % 6 == 0 and _tile_kind(x, y + 1) == RpgWorld.T_MUD:
 						_draw_scenery("nenuphars", pos, 0.66, 0.43)
 				RpgWorld.T_TOWN:
-					if variation % 4 == 0 and _tile_kind(x, y - 1) == RpgWorld.T_WALL:
+					if variation % 4 == 0 and _tile_kind(x, y - 1) == RpgWorld.T_WALL and _building_at(pos).is_empty():
 						tall.append(Vector2i(x, y))
 	return tall
+
+
+func _building_at(position: Vector2) -> Dictionary:
+	var cell := Vector2i((position / tile).floor())
+	for building in _visible_buildings:
+		if (building.rect as Rect2i).has_point(cell):
+			return building
+	return {}
+
+
+func _building_open(building: Dictionary) -> bool:
+	return TownBuildings.inside(building, Vector2i((me_pos() / tile).floor()))
+
+
+func _under_roof(position: Vector2) -> bool:
+	var building := _building_at(position)
+	return not building.is_empty() and not _building_open(building)
+
+
+func _draw_building(building: Dictionary) -> void:
+	var rect: Rect2i = building.rect
+	var color: Color = building.color
+	var extent := Vector2(rect.size)
+	var door_x := float(building.door.x - rect.position.x) + 0.5
+	var unit := tile * zoom
+	var origin := to_screen(Vector2(rect.position) * tile)
+	var interior := _building_open(building)
+	var frame := Color("3c2824")
+	draw_set_transform(origin, 0.0, Vector2.ONE * unit)
+	draw_rect(Rect2(Vector2(0.12, 0.27), extent).grow(0.1), Color(0.11, 0.08, 0.06, 0.36))
+	draw_rect(Rect2(Vector2.ZERO, extent), frame)
+	if interior:
+		draw_rect(Rect2(Vector2.ONE, extent - Vector2(2, 2)), Color("aa7c52"))
+		for row in range(2, rect.size.y - 1):
+			draw_line(Vector2(1, row), Vector2(extent.x - 1, row), Color("785435"), 0.045)
+			for x in range(2 + row % 2, rect.size.x - 1, 2):
+				draw_line(Vector2(x, row - 1), Vector2(x, row), Color("785435"), 0.04)
+		draw_rect(Rect2(door_x - 1, 3.75, 2, extent.y - 5.2), color.darkened(0.2))
+		draw_rect(Rect2(door_x - 0.88, 3.87, 1.76, extent.y - 5.44), Color("d6b787"), false, 0.055)
+		for counter: Rect2i in building.counters:
+			var top := Rect2(Vector2(counter.position - rect.position), Vector2(counter.size))
+			draw_rect(top.grow(-0.06), Color("61402b"))
+			draw_rect(Rect2(top.position + Vector2(0.12, 0.1), top.size - Vector2(0.24, 0.36)), Color("a57546"))
+		draw_rect(Rect2(door_x - 0.5, extent.y - 1.04, 1, 1.05), Color("9b7550"))
+	else:
+		var eave := extent.y - 1.3
+		draw_rect(Rect2(0.12, eave, extent.x - 0.24, 1.25), Color("d6b688"))
+		for x in range(0, rect.size.x, 2):
+			draw_rect(Rect2(x + 0.08, eave, 0.15, 1.25), frame)
+			if absf(x + 0.8 - door_x) > 0.75:
+				draw_rect(Rect2(x + 0.45, eave + 0.29, 0.59, 0.48), frame)
+				draw_rect(Rect2(x + 0.51, eave + 0.35, 0.47, 0.36), Color("e6b365"))
+		var ridge := eave * 0.49
+		draw_colored_polygon(PackedVector2Array([Vector2(0, eave), Vector2(0.65, ridge),
+			Vector2(0, 0), Vector2(extent.x, 0), Vector2(extent.x - 0.65, ridge), Vector2(extent.x, eave)]), color)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, eave), Vector2(0.65, ridge),
+			Vector2(extent.x - 0.65, ridge), Vector2(extent.x, eave)]), color.darkened(0.23))
+		for y in range(1, floori(eave / 0.43)):
+			var roof_y := y * 0.43
+			var inset := 0.65 * (1.0 - absf(roof_y - ridge) / ridge)
+			draw_line(Vector2(inset, roof_y), Vector2(extent.x - inset, roof_y), color.darkened(0.32), 0.055)
+			for x in range(1, rect.size.x):
+				var roof_x := x + 0.5 * (y % 2)
+				draw_line(Vector2(roof_x, roof_y), Vector2(roof_x, roof_y + 0.27), color.darkened(0.2), 0.035)
+		draw_line(Vector2(0.63, ridge), Vector2(extent.x - 0.63, ridge), color.lightened(0.26), 0.17)
+		draw_rect(Rect2(extent.x - 2.45, ridge - 0.84, 0.87, 1.1), frame)
+		draw_rect(Rect2(extent.x - 2.55, ridge - 0.92, 1.08, 0.5), Color("82766a"))
+		draw_rect(Rect2(door_x - 0.54, extent.y - 1.13, 1.08, 1.08), frame)
+		draw_rect(Rect2(door_x - 0.42, extent.y - 0.93, 0.84, 0.88), Color("201914"))
+	draw_set_transform(Vector2.ZERO)
+	var item := str(building.item)
+	if interior and item != "":
+		var path := RpgItemIcon.image_path(item)
+		if path != "":
+			var icon := _tex(path)
+			if icon != null:
+				for counter: Rect2i in building.counters:
+					var position := to_screen((Vector2(counter.position) + Vector2(0.75, -0.05)) * tile)
+					draw_texture_rect_region(icon, Rect2(position, Vector2.ONE * unit * 0.6), RpgItemIcon.image_region(item, icon))
+	if not interior:
+		var label := str(building.label)
+		var text_size := clampi(roundi(unit * 0.48), 9, 17)
+		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		var text_position := origin + Vector2((extent.x * unit - width) * 0.5, (extent.y - 1.42) * unit)
+		draw_rect(Rect2(text_position - Vector2(5, text_size), Vector2(width + 10, text_size + 4)), frame)
+		draw_string(font, text_position, label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color("f5d6a0"))
 
 
 func _draw_tall_prop(cell: Vector2i) -> void:

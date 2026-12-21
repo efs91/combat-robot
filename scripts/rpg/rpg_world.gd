@@ -157,7 +157,7 @@ func setup(world_seed: int = -1) -> void:
 	rng.seed = s
 	_generate(s)
 	for id in RpgData.section("pnj"):
-		var d := RpgData.npc(id)
+		var d: Dictionary = map_section("pnj")[id]
 		var tw := map_town(str(d["ville"]))
 		var e := _new_ent("npc", id, _center(Vector2i(int(tw["x"]) + int(d["dx"]), int(tw["y"]) + int(d["dy"]))))
 		e.name = str(d["label"])
@@ -989,7 +989,8 @@ func _tick_pc(e: Ent) -> void:
 			if t == null:
 				_end_task(e, false)
 				return
-			if _walk(e, t.pos, NEAR_NPC - 20.0):
+			var distance := NEAR_NPC - 20.0 if _npc_reachable(e, t) else 4.0
+			if _walk(e, t.pos, distance) and _npc_reachable(e, t):
 				_talk(e, t)
 				_end_task(e, true)
 
@@ -1810,11 +1811,19 @@ func _talk(e: Ent, n: Ent) -> void:
 
 func near_npc(e: Ent, flag: String) -> Ent:
 	for o: Ent in near_ents(e.pos, 1):
-		if o.kind == "npc" and o.pos.distance_to(e.pos) <= NEAR_NPC:
+		if o.kind == "npc" and o.pos.distance_to(e.pos) <= NEAR_NPC and _npc_reachable(e, o):
 			var d := RpgData.npc(o.type)
 			if flag == "" or d.get(flag, false) or (flag == "vend" and d.has("vend")):
 				return o
 	return null
+
+
+func _npc_reachable(player: Ent, npc: Ent) -> bool:
+	var plans: Dictionary = layout.get("buildings", {})
+	if not plans.has(npc.type):
+		return true
+	var room: Rect2i = plans[npc.type].rect
+	return room.grow(-1).has_point(tile_of(player.pos)) and _straight(player.pos, npc.pos, false)
 
 
 func quests_available(cid: String) -> Array:

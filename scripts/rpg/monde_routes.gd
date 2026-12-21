@@ -4,6 +4,8 @@ const SIZE := Vector2i(1200, 1120)
 const MAP_ID := "grandes_routes"
 const SCALE := 4
 const DENSITY_CELL := 8
+const TownBuildings := preload("res://scripts/rpg/rpg_town_buildings.gd")
+const TOWN_CROSSING_SECONDS := 30.0
 const G := Vector2i(90, 200)
 const M := Vector2i(600, 66)
 const S := Vector2i(75, 952)
@@ -69,7 +71,7 @@ static func _cell(point: Vector2i) -> Vector2i:
 	return point * SCALE + Vector2i.ONE * 2
 
 
-static func map_rules(source: Dictionary) -> Dictionary:
+static func map_rules(source: Dictionary, interiors := true) -> Dictionary:
 	var rules := source.duplicate(true)
 	rules.monde.largeur = SIZE.x * SCALE
 	rules.monde.hauteur = SIZE.y * SCALE
@@ -81,7 +83,24 @@ static func map_rules(source: Dictionary) -> Dictionary:
 		var center := _cell(TOWNS[i])
 		town.x = center.x
 		town.y = center.y
-	rules.zones = _population(source)
+		if interiors:
+			town.rayon = roundi(rules.stats.vitesse * TOWN_CROSSING_SECONDS / (2.0 * float(rules.monde.tuile)))
+	if interiors:
+		rules.buildings = TownBuildings.plans(rules)
+		for npc in rules.pnj.values():
+			if TownBuildings.PLAZA.has(npc.role):
+				var offset: Vector2i = TownBuildings.PLAZA[npc.role]
+				npc.dx = offset.x
+				npc.dy = offset.y
+		for id in rules.buildings:
+			var npc: Dictionary = rules.pnj[id]
+			var town: Dictionary = rules.villes[npc.ville]
+			var position: Vector2i = rules.buildings[id].npc
+			npc.dx = position.x - int(town.x)
+			npc.dy = position.y - int(town.y)
+		rules.pnj.receleur.dx = -56
+		rules.pnj.receleur.dy = -48
+	rules.zones = _population(source, int(rules.villes.ville_1.rayon) if interiors else 0)
 	# Bandes pour la musique de région. Les contours précis sont calculés par _biome.
 	rules.regions = []
 	for row in range(0, SIZE.y, 16):
@@ -98,7 +117,7 @@ static func map_rules(source: Dictionary) -> Dictionary:
 	return rules
 
 
-static func _population(source: Dictionary) -> Array:
+static func _population(source: Dictionary, town_radius: int) -> Array:
 	var result := []
 	var species := [[], [], [], [], [], []]
 	var lairs := [Vector2i(225, 378), Vector2i(763, 274), Vector2i(52, 642),
@@ -133,10 +152,13 @@ static func _population(source: Dictionary) -> Array:
 		pool.sort_custom(func(a: String, b: String) -> bool:
 			return int(source.monstres[a].niveau) < int(source.monstres[b].niveau))
 		for side in sides.size():
-			var point: Vector2i = TOWNS[i] + sides[side] * 19
+			var distance := ceili(float(town_radius) / SCALE) + 22 if town_radius > 0 else 19
+			var point: Vector2i = TOWNS[i] + sides[side] * distance
 			var monster: String = pool[[0, 0, 2, 1][side]]
 			var territory := _territory(point, monster)
-			territory.sortie = _cell(TOWNS[i]) + sides[side] * 16
+			territory.sortie = _cell(TOWNS[i]) + sides[side] * (town_radius + 6 if town_radius > 0 else 16)
+			if town_radius > 0:
+				territory.city_clearance = distance * SCALE - town_radius - 3
 			territory.direction = sides[side]
 			territories.append(territory)
 
@@ -170,7 +192,7 @@ static func _population(source: Dictionary) -> Array:
 				circle_radius = minf(circle_radius, absf(edge.cross(center - previous)) / edge.length())
 			previous = corner
 		zone.rayon = radius
-		zone.rayon_cercle = circle_radius
+		zone.rayon_cercle = minf(circle_radius, float(zone.get("city_clearance", INF)))
 		zone.contour = outline
 		result.append(zone)
 	return result
@@ -276,11 +298,18 @@ func _generate(seed_value: int) -> void:
 	_line(RIVER, T_WATER, 1)
 	for route in ROADS:
 		_line(route, T_ROAD, 1)
-	var hideout := RpgData.npc("receleur")
+	var hideout: Dictionary = layout.pnj.receleur
 	var camp := _cell(C) + Vector2i(int(hideout.dx), int(hideout.dy))
 	_line([C, camp / SCALE], T_ROAD, 1)
-	for town in TOWNS:
-		_line([town, town + Vector2i.RIGHT], T_ROAD, 4)
+	# Les raccourcis à grande distance utilisent une grille de quatre cases.
+	for city in map_section("villes").values():
+		var town := Vector2i(city.x, city.y) / SCALE
+		var radius := ceili(float(city.rayon) / SCALE)
+		for y in range(town.y - radius, town.y + radius + 1):
+			for x in range(town.x - radius, town.x + radius + 1):
+				var i := y * SIZE.x + x
+				if Vector2i(x, y).distance_squared_to(town) <= radius * radius and ground[i] != T_ROAD:
+					ground[i] = T_GRASS
 	_build_navigation()
 	_expand_terrain()
 	_settlements()
@@ -545,18 +574,36 @@ func _settlements() -> void:
 				var index := _ti(center + offset)
 				var distance := offset.length()
 				if distance < radius - 0.5:
-					terr[index] = T_TOWN
+					var paved := absi(x) <= 3 or absi(y) <= 3 or (absi(x) <= 12 and absi(y) <= 12)
+					paved = paved or terr[index] == T_ROAD or absi(y + 23) <= 2 or absi(y - 24) <= 2
+					terr[index] = T_TOWN if paved else T_GRASS
 					town_of[index] = 1
 				elif distance <= radius + 0.5:
 					if directions.any(func(dir: Vector2) -> bool:
-						return dir.dot(Vector2(offset)) > 0.0 and absf(dir.cross(Vector2(offset))) <= 1.5):
+						return dir.dot(Vector2(offset)) > 0.0 and absf(dir.cross(Vector2(offset))) <= 3.0):
 						terr[index] = T_ROAD
 						town_of[index] = 1
 					else:
 						terr[index] = T_WALL
 				elif distance <= radius + 2:
 					terr[index] = T_ROAD
-		atlas.set_pixel(marker.x, marker.y, Color("e2be86"))
+		for y in range(-radius, radius, SCALE):
+			for x in range(-radius, radius, SCALE):
+				var cell := center + Vector2i(x, y)
+				var terrain := terr[_ti(cell)]
+				if terrain in [T_TOWN, T_WALL, T_ROAD]:
+					atlas.set_pixel(cell.x / SCALE, cell.y / SCALE, RpgView.TCOL[terrain])
+	for plan in layout.buildings.values():
+		var rect: Rect2i = plan.rect
+		var door: Vector2i = plan.door
+		for y in range(door.y + 1, door.y + 6):
+			for x in range(door.x - 1, door.x + 2):
+				terr[_ti(Vector2i(x, y))] = T_TOWN
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				var cell := Vector2i(x, y)
+				terr[_ti(cell)] = T_WALL if TownBuildings.blocked(plan, cell) else T_TOWN
+		atlas.fill_rect(Rect2i(rect.position / SCALE, Vector2i.ONE + rect.size / SCALE), plan.color)
 	for target in [HEART, ARCHIVES]:
 		_dungeon(_cell(target))
 
