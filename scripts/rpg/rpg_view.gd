@@ -106,11 +106,13 @@ func setup(p_w: int, p_h: int, p_tile: int, p_sector: int, overview: Image = nul
 	_overview = overview != null
 	_terrain_texture = null
 	_terrain_dirty = true
-	if _overview:
+	if _map_biome.is_valid():
 		var texture_data := Image.create_empty(w, h, false, Image.FORMAT_RG8)
 		texture_data.fill(Color(1.0, 0.0, 0.0))
 		_terrain_pixels = texture_data.get_data()
-		mini_img = overview
+		mini_img = overview if _overview else Image.create(w, h, false, Image.FORMAT_RGB8)
+		if not _overview:
+			mini_img.fill(Color("0f141b"))
 		return
 	_terrain_pixels.resize(w * h * 2)
 	_terrain_pixels.fill(0)
@@ -138,10 +140,14 @@ func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
 				terr[gy * w + gx] = data[y * sector + x]
 				_terrain_pixels[(gy * w + gx) * 2] = terr[gy * w + gx]
 				_terrain_dirty = true
-				if _overview:
+				if _map_biome.is_valid():
 					_terrain_pixels[(gy * w + gx) * 2 + 1] = _map_biome.call(gx, gy)
-				elif mini_img != null:
+				if not _overview and mini_img != null:
 					mini_img.set_pixel(gx, gy, TCOL.get(int(data[y * sector + x]), Color("0f141b")))
+
+
+func has_overview() -> bool:
+	return _overview
 
 
 func has_sector(sx: int, sy: int) -> bool:

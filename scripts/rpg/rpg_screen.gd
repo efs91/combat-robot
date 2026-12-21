@@ -350,23 +350,27 @@ func _setup_world_view(info: Dictionary) -> void:
 		bridge_layer = null
 	var atlas: Image
 	map_layout = {}
-	if info.has("grandes_routes"):
-		atlas = Image.new()
-		if atlas.load_png_from_buffer(info["grandes_routes"]) == OK:
-			map_layout = world.layout if world != null else Routes.map_rules(RpgData.rules())
-			bridge_layer = Node2D.new()
-			bridge_layer.show_behind_parent = true
-			view.add_child(bridge_layer)
-			bridge_layer.draw.connect(_draw_bridges.bind(bridge_layer))
-			view.draw.connect(bridge_layer.queue_redraw)
-		else:
-			atlas = null
-	view.setup(int(info["w"]), int(info["h"]), int(info["tile"]), int(info["sector"]), atlas, Routes.tile_biome)
-	if atlas != null:
-		mini.texture = ImageTexture.create_from_image(atlas)
-		if win_map.visible:
-			big_map.texture = mini.texture
-			_map_fit()
+	var dimensions := Vector2i(int(info["w"]), int(info["h"]))
+	var map_biome := Callable()
+	if dimensions == Routes.SIZE * Routes.SCALE:
+		map_layout = world.layout if world != null else Routes.map_rules(RpgData.rules())
+		map_biome = Routes.tile_biome
+		var png: PackedByteArray = info.get("grandes_routes", PackedByteArray())
+		if not png.is_empty():
+			atlas = Image.new()
+			if atlas.load_png_from_buffer(png) != OK:
+				atlas = null
+		bridge_layer = Node2D.new()
+		bridge_layer.show_behind_parent = true
+		view.add_child(bridge_layer)
+		bridge_layer.draw.connect(_draw_bridges.bind(bridge_layer))
+		view.draw.connect(bridge_layer.queue_redraw)
+	view.setup(dimensions.x, dimensions.y, int(info["tile"]), int(info["sector"]), atlas, map_biome)
+	mini.texture = ImageTexture.create_from_image(view.mini_img)
+	_mini_dirty = false
+	if win_map.visible:
+		big_map.texture = mini.texture
+		_map_fit()
 
 
 func _map_towns() -> Dictionary:
@@ -626,7 +630,7 @@ func _apply_view(v: Dictionary) -> void:
 func _load_sectors() -> void:
 	var changed := false
 	var need := view.missing_sectors(view.me_pos(), 2)
-	if map_layout.is_empty() and win_map != null and win_map.visible:
+	if not view.has_overview() and win_map != null and win_map.visible:
 		# carte du monde ouverte : on charge tout le terrain, quelques secteurs a la fois
 		var asked: Dictionary = {}
 		if watch:
@@ -642,7 +646,7 @@ func _load_sectors() -> void:
 		elif world != null:
 			view.set_sector(q.x, q.y, world.sector_data(q.x, q.y))
 			changed = true
-	if map_layout.is_empty() and (changed or _mini_dirty):
+	if not view.has_overview() and (changed or _mini_dirty):
 		# mise a jour de la texture existante (pas de recreation : evite les a-coups)
 		if mini.texture is ImageTexture and (mini.texture as ImageTexture).get_size() == Vector2(view.mini_img.get_size()):
 			(mini.texture as ImageTexture).update(view.mini_img)
