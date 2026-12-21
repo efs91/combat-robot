@@ -345,16 +345,28 @@ func _on_joined() -> void:
 
 
 func _setup_world_view(info: Dictionary) -> void:
+	map_layout = {}
+	var dimensions := Vector2i(int(info["w"]), int(info["h"]))
+	if dimensions == Routes.SIZE * Routes.SCALE:
+		map_layout = world.layout if world != null else Routes.map_rules(RpgData.rules(),
+			info.get("villes_interieurs", false), info.get("villes_quartiers", false))
+	_setup_view(dimensions, info)
+	mini.texture = ImageTexture.create_from_image(view.mini_img)
+	_mini_dirty = false
+	if win_map.visible:
+		big_map.texture = mini.texture
+		_map_fit()
+
+
+## Ce qui ne concerne que la vue 2D : image de la carte, biomes, ponts dessinés, bâtiments.
+## Ben-TPS remplace cette fonction par sa vue 3D (rpg_screen_3d.gd) : n'appeler la vue 2D qu'ici.
+func _setup_view(dimensions: Vector2i, info: Dictionary) -> void:
 	if is_instance_valid(bridge_layer):
 		bridge_layer.queue_free()
 		bridge_layer = null
 	var atlas: Image
-	map_layout = {}
-	var dimensions := Vector2i(int(info["w"]), int(info["h"]))
 	var map_biome := Callable()
 	if dimensions == Routes.SIZE * Routes.SCALE:
-		map_layout = world.layout if world != null else Routes.map_rules(RpgData.rules(),
-			info.get("villes_interieurs", false), info.get("villes_quartiers", false))
 		map_biome = Routes.tile_biome
 		var png: PackedByteArray = info.get("grandes_routes", PackedByteArray())
 		if not png.is_empty():
@@ -368,11 +380,6 @@ func _setup_world_view(info: Dictionary) -> void:
 		view.draw.connect(bridge_layer.queue_redraw)
 	view.setup(dimensions.x, dimensions.y, int(info["tile"]), int(info["sector"]), atlas, map_biome)
 	view.buildings = map_layout.get("buildings", {}).values()
-	mini.texture = ImageTexture.create_from_image(view.mini_img)
-	_mini_dirty = false
-	if win_map.visible:
-		big_map.texture = mini.texture
-		_map_fit()
 
 
 func _map_towns() -> Dictionary:
@@ -2568,13 +2575,13 @@ func _fill_npc() -> void:
 	if d.get("teleport", false):
 		npc_box.add_child(UiTheme.label("Où veux-tu aller ? Pouf, tu y es tout de suite !", 14))
 		var here := ""
-		for tid in RpgData.section("villes"):
+		for tid in _map_towns():
 			if RpgData.npc(_npc).get("ville", "") == tid:
 				here = tid
-		for tid in RpgData.section("villes"):
+		for tid in _map_towns():
 			if tid == here:
 				continue
-			var t := RpgData.town(tid)
+			var t: Dictionary = _map_towns()[tid]
 			var h := UiTheme.hbox(6)
 			npc_box.add_child(h)
 			var price := _travel_price(here, tid)
@@ -2980,9 +2987,10 @@ func _on_mini_input(ev: InputEvent) -> void:
 
 
 func _draw_bridges(layer: Node2D) -> void:
-	var unit := view.tile * view.zoom
+	var v2d = view   # sans type : la vue 3D de Ben-TPS n'a ni zoom ni to_screen
+	var unit: float = v2d.tile * v2d.zoom
 	for bridge: Vector2i in Routes.BRIDGES:
-		var middle := view.to_screen(Vector2(Routes._cell(bridge)) * view.tile)
+		var middle: Vector2 = v2d.to_screen(Vector2(Routes._cell(bridge)) * v2d.tile)
 		if not Rect2(Vector2.ZERO, view.size).grow(12 * unit).has_point(middle):
 			continue
 		layer.draw_set_transform(middle, PI / 2 if bridge == Routes.BRIDGES[0] else 0.0, Vector2.ONE * unit)
