@@ -34,8 +34,8 @@ R["stats"] = {
 }
 R["variantes"] = {
     "normal":   {"label": "",          "vie": 1.0, "degats": 1.0, "xp": 1.0, "butin": 1.0, "taille": 1.0},
-    "champion": {"label": "Champion",  "vie": 2.5, "degats": 1.4, "xp": 3.0, "butin": 2.0, "taille": 1.2},
-    "geant":    {"label": "Géant",     "vie": 8.0, "degats": 1.8, "xp": 8.0, "butin": 4.0, "taille": 1.6},
+    "champion": {"label": "Champion",  "vie": 2.5, "degats": 1.4, "xp": 3.0, "butin": 2.0, "taille": 1.5},
+    "geant":    {"label": "Géant",     "vie": 8.0, "degats": 1.8, "xp": 8.0, "butin": 4.0, "taille": 2.0},
     "unique":   {"label": "Unique",    "vie": 30.0, "degats": 2.5, "xp": 40.0, "butin": 10.0, "taille": 1.9},
     "groupe":   {"label": "de groupe", "vie": 5.0, "degats": 2.0, "xp": 5.0, "butin": 3.0, "taille": 1.4},
 }
@@ -699,6 +699,18 @@ for tid, (base, goods) in MARCHANDISES.items():
     for j, (gid, lab) in enumerate(goods):
         OBJ["m_" + gid] = {"label": lab, "type": "marchandise", "ville": tid, "prix": int(base * [0.8, 1.0, 1.25][j]), "pile": 1,
                            "desc": "Marchandise de %s : à transporter et revendre dans une autre ville." % R["villes"][tid]["label"]}
+# chevaux (montures, Ben-TPS) : achetes au vendeur de transports, ranges dans le sac ; on se bat en selle,
+# le cheval prend les coups (vie = vie max du cavalier x "vie") ; descendre ou etre mis K.-O. le fait perdre
+CHEVAUX = {
+    "cheval_1": ("Cheval de selle", 10, 1.3, 1000, "Un cheval blanc au harnais doré. Je vais 1,3 fois plus vite qu'à pied.", 1.0),
+    "cheval_2": ("Alezan de bataille", 30, 1.5, 8000, "Un cheval alezan au harnais de bronze et au plumet rouge. Je vais 1,5 fois plus vite qu'à pied.", 1.4),
+    "cheval_3": ("Destrier d'acier", 45, 1.65, 25000, "Un destrier noir en armure d'acier bleuté. Je vais 1,65 fois plus vite qu'à pied.", 1.8),
+    "cheval_4": ("Coursier royal", 60, 1.8, 60000, "Un coursier doré en armure royale, avec un rubis sur le poitrail. Je vais 1,8 fois plus vite qu'à pied.", 2.3),
+    "cheval_5": ("Destrier céleste", 75, 2.0, 120000, "Un destrier blanc à la corne de cristal, à l'armure d'étoiles qui brille. Je vais 2 fois plus vite qu'à pied.", 3.0),
+}
+for hid, (lab, niv, vit, prix, desc, vie) in CHEVAUX.items():
+    OBJ[hid] = {"label": lab, "type": "monture", "monture": hid, "niveau": niv, "prix": prix, "pile": 1,
+                "desc": desc + " Clic : monter. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."}
 # bandits : apparaissent autour des transports charges, au niveau du marchand ou du chasseur le plus fort du convoi
 for i in range(1, 21):
     lv = i * 5
@@ -718,6 +730,9 @@ for n, tid in enumerate(MARCHANDISES, 1):
 # repaire des voleurs : hors des villes (pas de zone sure), au nord-ouest de Carrefour
 R["pnj"]["receleur"] = {"label": "Œil-de-Pie", "role": "Receleur (repaire des voleurs)", "ville": "ville_5", "dx": -22, "dy": -27,
                         "receleur": True, "repaire": True, "sprite": "forgeron"}
+
+R["chevaux"] = {hid: {"label": lab, "niveau": niv, "vitesse": vit, "prix": prix, "desc": desc, "vie": vie}
+                for hid, (lab, niv, vit, prix, desc, vie) in CHEVAUX.items()}
 
 # élément des monstres : celui de leur région (états anormaux), quelques exceptions
 ELEMENT_REGION = {"plaine": "terre", "marais": "terre", "desert": "feu", "neige": "glace", "forges": "feu", "citadelle": "foudre", "archives": "foudre"}

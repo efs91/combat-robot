@@ -46,7 +46,7 @@
    "degats": 1.4,
    "xp": 3.0,
    "butin": 2.0,
-   "taille": 1.2
+   "taille": 1.5
   },
   "geant": {
    "label": "Géant",
@@ -54,7 +54,7 @@
    "degats": 1.8,
    "xp": 8.0,
    "butin": 4.0,
-   "taille": 1.6
+   "taille": 2.0
   },
   "unique": {
    "label": "Unique",
@@ -4868,6 +4868,51 @@
    "prix": 2250,
    "pile": 1,
    "desc": "Marchandise de Astréa : à transporter et revendre dans une autre ville."
+  },
+  "cheval_1": {
+   "label": "Cheval de selle",
+   "type": "monture",
+   "monture": "cheval_1",
+   "niveau": 10,
+   "prix": 1000,
+   "pile": 1,
+   "desc": "Un cheval blanc au harnais doré. Je vais 1,3 fois plus vite qu'à pied. Clic : monter. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."
+  },
+  "cheval_2": {
+   "label": "Alezan de bataille",
+   "type": "monture",
+   "monture": "cheval_2",
+   "niveau": 30,
+   "prix": 8000,
+   "pile": 1,
+   "desc": "Un cheval alezan au harnais de bronze et au plumet rouge. Je vais 1,5 fois plus vite qu'à pied. Clic : monter. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."
+  },
+  "cheval_3": {
+   "label": "Destrier d'acier",
+   "type": "monture",
+   "monture": "cheval_3",
+   "niveau": 45,
+   "prix": 25000,
+   "pile": 1,
+   "desc": "Un destrier noir en armure d'acier bleuté. Je vais 1,65 fois plus vite qu'à pied. Clic : monter. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."
+  },
+  "cheval_4": {
+   "label": "Coursier royal",
+   "type": "monture",
+   "monture": "cheval_4",
+   "niveau": 60,
+   "prix": 60000,
+   "pile": 1,
+   "desc": "Un coursier doré en armure royale, avec un rubis sur le poitrail. Je vais 1,8 fois plus vite qu'à pied. Clic : monter. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."
+  },
+  "cheval_5": {
+   "label": "Destrier céleste",
+   "type": "monture",
+   "monture": "cheval_5",
+   "niveau": 75,
+   "prix": 120000,
+   "pile": 1,
+   "desc": "Un destrier blanc à la corne de cristal, à l'armure d'étoiles qui brille. Je vais 2 fois plus vite qu'à pied. Clic : monter. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."
   }
  },
  "arbres": {
@@ -12670,6 +12715,48 @@
    "prix": 80000,
    "niveau_metier": 6,
    "desc": "Le transport des grands marchands."
+  }
+ },
+ "chevaux": {
+  "cheval_1": {
+   "label": "Cheval de selle",
+   "niveau": 10,
+   "vitesse": 1.3,
+   "prix": 1000,
+   "desc": "Un cheval blanc au harnais doré. Je vais 1,3 fois plus vite qu'à pied.",
+   "vie": 1.0
+  },
+  "cheval_2": {
+   "label": "Alezan de bataille",
+   "niveau": 30,
+   "vitesse": 1.5,
+   "prix": 8000,
+   "desc": "Un cheval alezan au harnais de bronze et au plumet rouge. Je vais 1,5 fois plus vite qu'à pied.",
+   "vie": 1.4
+  },
+  "cheval_3": {
+   "label": "Destrier d'acier",
+   "niveau": 45,
+   "vitesse": 1.65,
+   "prix": 25000,
+   "desc": "Un destrier noir en armure d'acier bleuté. Je vais 1,65 fois plus vite qu'à pied.",
+   "vie": 1.8
+  },
+  "cheval_4": {
+   "label": "Coursier royal",
+   "niveau": 60,
+   "vitesse": 1.8,
+   "prix": 60000,
+   "desc": "Un coursier doré en armure royale, avec un rubis sur le poitrail. Je vais 1,8 fois plus vite qu'à pied.",
+   "vie": 2.3
+  },
+  "cheval_5": {
+   "label": "Destrier céleste",
+   "niveau": 75,
+   "vitesse": 2.0,
+   "prix": 120000,
+   "desc": "Un destrier blanc à la corne de cristal, à l'armure d'étoiles qui brille. Je vais 2 fois plus vite qu'à pied.",
+   "vie": 3.0
   }
  }
 }

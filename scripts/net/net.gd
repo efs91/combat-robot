@@ -2070,7 +2070,8 @@ func _rpg_send_list(peer: int, kind: String) -> void:
 	var w := _rpg_world(_rpg_wid(peer, kind))
 	var out: Array = []
 	for c in w.store.chars_of(_rpg_owner(peer)):
-		out.append({"id": c["id"], "nom": c["nom"], "niveau": c["niveau"], "or": c["or"], "couleur": c.get("couleur", "#ffffff")})
+		out.append({"id": c["id"], "nom": c["nom"], "niveau": c["niveau"], "or": c["or"], "couleur": c.get("couleur", "#ffffff"),
+			"xp": c.get("xp", 0), "corps": c.get("corps", {})})   # corps : morphologie 3D de Ben-TPS
 	# choix du monde (classe / principal) seulement pour qui est dans une classe
 	_send(peer, "s_rpg_chars", [kind, out, accounts != null and str(_peers.get(peer, {}).get("role", "")) != "account"])
 

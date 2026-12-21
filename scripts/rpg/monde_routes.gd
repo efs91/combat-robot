@@ -4,11 +4,13 @@ const SIZE := Vector2i(1200, 1120)
 const MAP_ID := "grandes_routes"
 const SCALE := 4
 const DENSITY_CELL := 8
+const HORIZON := 40   # cases regardées devant soi pour un long trajet (le reste au fur et à mesure)
 # Mêmes couleurs que Robot Combat. La simulation ne dépend pas de la vue 3D.
 const MAP_COLORS := {T_FOREST: Color("447b3e"), T_ROCK: Color("a48f78"),
 	T_WATER: Color("2599b6"), T_TOWN: Color("e2be86"), T_WALL: Color("92724a"),
 	T_ROAD: Color("d89b52")}
 const TownBuildings := preload("res://scripts/rpg/rpg_town_buildings.gd")
+const VillesPlan := preload("res://scripts/rpg/villes_plan.gd")
 const TOWN_CROSSING_SECONDS := 30.0
 const G := Vector2i(90, 200)
 const M := Vector2i(600, 66)
@@ -524,8 +526,6 @@ func _build_navigation() -> void:
 					color = Color("665f62")
 			elif kind == T_ROAD:
 				color = Color("f5b04e")
-			else:
-				navigation.set_point_weight_scale(p, 1.65)
 			atlas.set_pixel(x, y, color)
 	for bridge in BRIDGES:
 		atlas.fill_rect(Rect2i(bridge - Vector2i(2, 2), Vector2i(5, 5)), Color("864923"))
@@ -568,13 +568,7 @@ func _settlements() -> void:
 		var center := Vector2i(int(town.x), int(town.y))
 		var radius := int(town.rayon)
 		var square: Rect2i = TownBuildings.SQUARES[id]
-		var directions: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
-		var marker := Vector2i(center / SCALE)
-		for route in ROADS:
-			if route[0] == marker:
-				directions.append((Vector2(route[1][0], route[1][1]) - Vector2(marker)).normalized())
-			elif route[-1] == marker:
-				directions.append((Vector2(route[-2][0], route[-2][1]) - Vector2(marker)).normalized())
+		var directions := gates(center)
 		for y in range(-radius - 2, radius + 3):
 			for x in range(-radius - 2, radius + 3):
 				var offset := Vector2i(x, y)
@@ -614,8 +608,36 @@ func _settlements() -> void:
 				var cell := Vector2i(x, y)
 				terr[_ti(cell)] = T_WALL if TownBuildings.blocked(plan, cell) else T_TOWN
 		atlas.fill_rect(Rect2i(rect.position / SCALE, Vector2i.ONE + rect.size / SCALE), plan.color)
+	var centre := Vector2i(towns.ville_1.x, towns.ville_1.y)
+	for decalage in preload("res://scripts/rpg/gloupville.gd").obstacles():
+		var c: Vector2i = centre + decalage
+		terr[_ti(c)] = T_WALL
+		# Un détour de longue portée ne doit pas viser le milieu d'une maison.
+		if _cell(c / SCALE) == c:
+			navigation.set_point_solid(c / SCALE)
+	# les villes refaites : maisons, étals et monument de leur plan (scripts/rpg/villes_plan.gd)
+	for id in VillesPlan.VILLES:
+		var town: Dictionary = towns[id]
+		var middle := Vector2i(int(town.x), int(town.y))
+		for decalage in VillesPlan.obstacles(VillesPlan.plan(id, layout, gates(middle))):
+			var c: Vector2i = middle + decalage
+			terr[_ti(c)] = T_WALL
+			if _cell(c / SCALE) == c:
+				navigation.set_point_solid(c / SCALE)
 	for target in [HEART, ARCHIVES]:
 		_dungeon(_cell(target))
+
+
+## Directions des portes d'une ville (centre en cases) : les quatre points cardinaux et chaque grande route.
+static func gates(center: Vector2i) -> Array[Vector2]:
+	var directions: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
+	var marker := Vector2i(center / SCALE)
+	for route in ROADS:
+		if route[0] == marker:
+			directions.append((Vector2(route[1][0], route[1][1]) - Vector2(marker)).normalized())
+		elif route[-1] == marker:
+			directions.append((Vector2(route[-2][0], route[-2][1]) - Vector2(marker)).normalized())
+	return directions
 
 
 func _pave_districts(id: String, center: Vector2i, streets: Array) -> void:
@@ -675,6 +697,24 @@ func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
 			return super.find_path(from, entrance, false) + find_path(entrance, to)
 		if Vector2(goal - dungeon).length() < 6:
 			return find_path(from, entrance) + super.find_path(entrance, to, false)
+	# On part tout de suite vers la cible, au plus court (pas de préférence pour les routes) : on ne regarde
+	# que les HORIZON prochaines cases. Au bout, le chemin est vide et _walk redemande la suite d'ici.
+	var etape := to
+	if from.distance_to(to) > HORIZON * tile:
+		etape = from + (to - from).normalized() * HORIZON * tile
+	if _straight(from, etape, false):
+		return [etape]
+	# Un obstacle tout près (arbre, rocher, eau, maison, mur) : on le contourne sur place.
+	var local := super.find_path(from, etape, false)
+	if not local.is_empty() and (local.back() as Vector2).distance_to(etape) < tile * 3.0:
+		return local
+	# Obstacle trop grand pour le contourner sur place (un lac, une montagne) : la grille de quatre cases
+	# donne le détour, dont on ne garde que le prochain tronçon.
+	return _detour(from, to, start, goal)
+
+
+## Le prochain tronçon d'un grand détour, par la grille de quatre cases : tout droit tant que rien ne bloque.
+func _detour(from: Vector2, to: Vector2, start: Vector2i, goal: Vector2i) -> Array:
 	var destination := to
 	if navigation.is_point_solid(goal):
 		goal = _nearby(goal)
@@ -682,21 +722,30 @@ func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
 	var route := navigation.get_id_path(start, goal)
 	if route.is_empty():
 		return []
-	# Conserver les virages, sans couper les lacets à travers les obstacles.
+	var points: Array = []
+	var long := 0.0
+	var prev := from
+	for i in range(1, route.size()):
+		var p := destination if i == route.size() - 1 else _center(_cell(route[i]))
+		points.append(p)
+		long += prev.distance_to(p)
+		prev = p
+		if long > HORIZON * 2 * tile:
+			break
 	var path: Array = []
 	var last := from
-	for i in range(0, route.size() - 1):
-		if i > 0 and route[i] - route[i - 1] == route[i + 1] - route[i]:
-			continue
-		var waypoint := _center(_cell(route[i]))
-		if not _straight(last, waypoint, false):
-			var local := super.find_path(last, waypoint, false)
-			if local.is_empty():
-				return []
-			path.append_array(local)
-			last = path.back()
+	var i := 0
+	while i < points.size():
+		var j := i
+		while j + 1 < points.size() and _straight(last, points[j + 1], false):
+			j += 1
+		if _straight(last, points[j], false):
+			path.append(points[j])
 		else:
-			path.append(waypoint)
-			last = waypoint
-	path.append_array(super.find_path(last, destination, false))
+			var local := super.find_path(last, points[j], false)
+			if local.is_empty():
+				return path
+			path.append_array(local)
+		last = path.back()
+		i = j + 1
 	return path

@@ -133,6 +133,8 @@ class Ent:
 	var pet := 0                   # personnage : entite de son familier
 	var cart := 0                  # personnage : entite de son transport (commerce)
 	var riding := false            # personnage : assis sur son transport
+	var horse := 0                 # personnage : niveau du cheval sur lequel il est monté (0 : à pied)
+	var corps_h := 0               # personnage : empreinte de sa morphologie 3D (Ben-TPS), 0 : aucune
 	var bandit_of := 0             # bandit : transport qu'il attaque
 	var ambush := 0.0              # transport charge : distance a parcourir avant la prochaine attaque
 
@@ -556,6 +558,7 @@ func join(c: Dictionary) -> int:
 	e.cid = cid
 	e.name = str(c["nom"])
 	e.color = str(c.get("couleur", "#4fc3f7"))
+	e.corps_h = corps_hash(c.get("corps", {}))
 	pc_of[cid] = e.id
 	_derive(e)
 	e.hp = e.hp_max if float(c.get("vie", -1.0)) <= 0.0 else minf(e.hp_max, float(c["vie"]))
@@ -823,9 +826,12 @@ func _apply_status(a: Ent, t: Ent, el: String, dmg: float, mult: float) -> void:
 func speed_of(e: Ent) -> float:
 	if is_riding(e):
 		return (ents[e.cart] as Ent).speed
+	var base := e.speed
+	if e.horse > 0 and not e.dead:
+		base *= float(RpgData.section("chevaux").get("cheval_%d" % e.horse, {}).get("vitesse", 1.0))
 	if e.buffs.has("vitesse"):
-		return e.speed * maxf(0.2, 1.0 + float(e.buffs["vitesse"][0]))
-	return e.speed
+		return base * maxf(0.2, 1.0 + float(e.buffs["vitesse"][0]))
+	return base
 
 
 ## Effets temporaires : fin, poison, regeneration.
@@ -933,6 +939,8 @@ func _tick_pc(e: Ent) -> void:
 		var town := 3.0 if in_town(e.pos) else 1.0
 		e.hp = minf(e.hp_max, e.hp + e.hp_max * float(st.get("regen_vie", 0.0)) * DT * town)
 		e.mp = minf(e.mp_max, e.mp + e.mp_max * float(st.get("regen_mana", 0.03)) * DT * town)
+		if _tick_n % 10 == 0:
+			_horse_regen(e, float(st.get("regen_mana", 0.03)) * DT * 10.0 * town)
 	match str(e.task.get("k", "idle")):
 		"move":
 			if _walk(e, e.task["p"], 4.0):
@@ -1148,6 +1156,13 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 		_prot.erase(a.cid)   # celui qui attaque un joueur ou un transport perd sa protection
 	if t.kind == "pet":
 		_cart_hit(t, a)
+	if t.kind == "pc" and t.horse > 0 and not is_riding(t):
+		# à cheval : le cheval prend le coup (le cavalier ne perd pas de vie)
+		_horse_hurt(t, dmg)
+		_fx(t.pos, ("%d !" % int(dmg)) if crit else str(int(dmg)), "hit")
+		if vm != null:
+			vm.on_attacked(t, a)
+		return dmg
 	t.hp -= dmg
 	t.dmg_by[a.id] = float(t.dmg_by.get(a.id, 0.0)) + dmg
 	if a.kind == "pc" and phys > 0.0 and a.buffs.has("impregnation") and (a.buffs["impregnation"] as Array).size() > 3:
@@ -1212,6 +1227,8 @@ func _die(t: Ent, killer: Ent) -> void:
 	if t.kind == "pet":
 		_cart_destroyed(t, killer)
 		return
+	if t.kind == "pc" and t.horse > 0:
+		_horse_lose(t, true)   # K.O. à cheval (poison, brûlure) : le cheval est perdu aussi
 	if t.kind == "mob":
 		t.dead_t = float(RpgData.monster(t.type).get("reapparition", 20.0))
 		_reward(t, killer)
@@ -1953,7 +1970,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _err(e, "Dans ce monde, mon Gloupon n'obéit qu'à ses programmes.")
 		vm.pause_for_manual(cid)   # le programme attend la fin de l'action manuelle
 	if k in ["attack", "skill"]:
-		e.riding = false   # on descend du transport pour se battre
+		e.riding = false   # on descend du transport pour se battre (à cheval, on se bat en selle)
 	match k:
 		"move":
 			var p := Vector2(float(cmd.get("x", 0)), float(cmd.get("y", 0)))
@@ -2080,6 +2097,12 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _job_suit(e, bool(cmd.get("on", true)))
 		"cart_buy":
 			return _cart_buy(e, str(cmd.get("t", "")))
+		"horse_buy":
+			return _horse_buy(e, str(cmd.get("h", "")))
+		"horse_ride":
+			return _horse_ride(e, bool(cmd.get("on", true)))
+		"corps":
+			return _set_body(e, cmd.get("corps", {}))
 		"cart_dismiss":
 			return _cart_dismiss(e)
 		"goods_buy":
@@ -2191,6 +2214,8 @@ func _travel(e: Ent, tid: String) -> String:
 		return _err(e, "Il faut être à côté d'un téléporteur.")
 	if cargo_count(e.cid) > 0:
 		return _err(e, "Avec des marchandises, pas de téléporteur : il faut voyager à pied !")
+	if e.horse > 0:
+		return _err(e, "Pas de cheval dans le téléporteur : il faut d'abord descendre (et le cheval s'en va).")
 	var here := town_at(e.pos)
 	if map_town(tid).is_empty() or tid == here:
 		return _err(e, "Je ne connais pas cette ville.")
@@ -3303,6 +3328,43 @@ func _break(e: Ent, i: int) -> String:
 	return ""
 
 
+## Morphologie 3D (Ben-TPS) : choisie à la page de création, gardée dans le personnage (« corps ») et montrée
+## aux autres joueurs : chaque ligne de personnage porte son empreinte, et la vue joint les corps toutes les 2 s.
+## {macros: {nom: 0..1}, reglages: {id: -1..1}, visage: 0..1, peau, coupe, couleur_cheveux}
+const CORPS_TEXTES := {"peau": 32, "coupe": 32, "couleur_cheveux": 9}
+
+
+static func corps_hash(b: Variant) -> int:
+	if not (b is Dictionary) or (b as Dictionary).is_empty():
+		return 0
+	return (hash(b) & 0x3fffffff) | 1
+
+
+func _set_body(e: Ent, b: Variant) -> String:
+	if not (b is Dictionary):
+		return _err(e, "Apparence invalide.")
+	var src: Dictionary = b
+	var out := {"macros": {}, "reglages": {}, "visage": 0.0}
+	var v: Variant = src.get("visage", 0.0)
+	if v is float or v is int:
+		out["visage"] = clampf(float(v), 0.0, 1.0)
+	for part: Array in [["macros", 0.0, 1.0, 32, 32], ["reglages", -1.0, 1.0, 400, 64]]:
+		var d: Variant = src.get(part[0], {})
+		if not (d is Dictionary):
+			continue
+		for k in d:
+			var x: Variant = d[k]
+			if (x is float or x is int) and (out[part[0]] as Dictionary).size() < int(part[3]) and str(k).length() <= int(part[4]):
+				out[part[0]][str(k)] = clampf(float(x), float(part[1]), float(part[2]))
+	for k in CORPS_TEXTES:
+		if src.get(k) is String:
+			out[k] = str(src[k]).left(int(CORPS_TEXTES[k]))
+	chars[e.cid]["corps"] = out
+	e.corps_h = corps_hash(out)
+	_dirty[e.cid] = true
+	return ""
+
+
 func _err(e: Ent, msg: String) -> String:
 	tell(e, msg, "warn")
 	if vm != null:
@@ -3337,6 +3399,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 			if str(d["effet"]) == "retour":
 				if cargo_count(e.cid) > 0:
 					return _err(e, "Avec des marchandises, pas de parchemin de retour : il faut voyager à pied !")
+			if e.horse > 0:
+				return _err(e, "Pas de parchemin de retour à cheval : il faut d'abord descendre (et le cheval s'en va).")
 				_take(e.cid, i, 1)
 				e.pos = _town_spawn(str(chars[e.cid].get("ville_retour", "ville_1")))
 				e.task = {"k": "idle"}
@@ -3345,6 +3409,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 				tell(e, "Hop ! Me voilà en ville.", "ok")
 			else:
 				return _err(e, "Ce parchemin sert à ressusciter un autre Gloupon.")
+		"monture":
+			return _horse_toggle(e, str(d.get("monture", it["id"])))
 		"transport":
 			return _cart_out(e, i)
 		"pilule":
@@ -3832,6 +3898,8 @@ func view(cid: String, since := 0) -> Dictionary:
 		return {}
 	var c: Dictionary = chars[cid]
 	var rows: Array = []
+	var bodies := {}                           # empreinte -> morphologie 3D, jointe toutes les 2 s
+	var with_bodies := fmod(time, 2.0) < 0.25
 	for o: Ent in near_ents(e.pos, 1):
 		var fl := 0
 		if o.dead:
@@ -3869,13 +3937,17 @@ func view(cid: String, since := 0) -> Dictionary:
 				minf(time - o.hit_at, IMPACT_TIME), minf(time - o.fallen_at, ACTION_TIME)])
 		if o.kind == "pc":
 			rows.back().append_array([_look(o), o.action_skill if time - o.action_at < ACTION_TIME else "",
-				job_of(o.cid) if suited(o) else "", o.cart if is_riding(o) else 0])
+				job_of(o.cid) if suited(o) else "", o.cart if is_riding(o) else 0, o.horse if not o.dead and not is_riding(o) else 0])
 		if o.kind in ["pc", "mob", "pet"]:
 			var fins := {}
 			for k in ["gel", "brulure", "choc", "etourdi", "poison", "vitesse"]:
 				if o.buffs.has(k) and not (k == "vitesse" and float(o.buffs[k][0]) >= 0.0):
 					fins[k] = snappedf(float(o.buffs[k][1]) - time, 0.1)
 			rows.back().append(fins)
+		if o.kind == "pc":
+			rows.back().append(o.corps_h)
+			if with_bodies and o.corps_h != 0 and not bodies.has(o.corps_h):
+				bodies[o.corps_h] = chars.get(o.cid, {}).get("corps", {})
 	var fxs: Array = []
 	for f in fx:
 		if Vector2(float(f["x"]), float(f["y"])).distance_to(e.pos) < sector * tile * 1.5:
@@ -3884,7 +3956,7 @@ func view(cid: String, since := 0) -> Dictionary:
 	for m in logs.get(cid, []):
 		if int(m[0]) > since:
 			msgs.append(m)
-	return {"t": snappedf(time, 0.1), "me": e.id, "e": rows, "fx": fxs, "log": msgs,
+	return {"t": snappedf(time, 0.1), "me": e.id, "e": rows, "fx": fxs, "log": msgs, "corps": bodies,
 		"c": {"nom": c["nom"], "couleur": c["couleur"], "niveau": c["niveau"], "xp": c["xp"], "xp_need": RpgData.xp_need(int(c["niveau"])),
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
@@ -3901,7 +3973,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"prog": vm != null and vm.is_running(cid), "prog_pause": vm != null and vm.ctxs.has(cid) and vm.ctxs[cid].paused,
 			"debug": vm.debug.get(cid, {}) if vm != null else {}, "control": control,
 			"metier": job_of(cid), "tenue": suited(e), "metier_niv": job_level(cid), "metier_pts": job_points(cid),
-			"metier_suivant": job_next(cid), "transport": _cart_view(e), "cours": _prices_view(e),
+			"metier_suivant": job_next(cid), "transport": _cart_view(e), "cours": _prices_view(e), "cheval": _horse_view(e),
 			"protege": maxf(0.0, float(_prot.get(cid, 0.0)) - time),
 			"dbg": vm.info(vm.ctxs[cid]) if vm != null and vm.ctxs.has(cid) else {}}}
 
@@ -4061,6 +4133,158 @@ func _cart_near(e: Ent) -> String:
 	if p.pos.distance_to(e.pos) > CART_FAR:
 		return "Mon transport est trop loin."
 	return ""
+
+
+# ============================================================ chevaux (montures pour tout le monde)
+
+## Acheter un cheval chez le vendeur de transports : il va dans le sac.
+func _horse_buy(e: Ent, h: String) -> String:
+	if near_npc(e, "transports") == null:
+		return _err(e, "Il faut être à côté du vendeur de transports.")
+	var d: Dictionary = RpgData.section("chevaux").get(h, {})
+	if d.is_empty():
+		return _err(e, "Ce cheval n'existe pas.")
+	var c: Dictionary = chars[e.cid]
+	if int(c["niveau"]) < int(d["niveau"]):
+		return _err(e, "Il faut être niveau %d pour monter ce cheval." % int(d["niveau"]))
+	if find_item(e.cid, h) >= 0:
+		return _err(e, "J'ai déjà ce cheval dans mon sac.")
+	if int(c["or"]) < int(d["prix"]):
+		return _err(e, "Il me manque %d pièces d'or." % (int(d["prix"]) - int(c["or"])))
+	if _add_item(e.cid, {"id": h, "q": 1, "plus": 0, "rar": 0}) > 0:
+		return _err(e, "Mon inventaire est plein.")
+	_gold(e.cid, -int(d["prix"]), "cheval")
+	_dirty[e.cid] = true
+	tell(e, "J'ai un nouveau cheval : %s ! Je clique dessus dans mon sac pour monter." % str(d["label"]), "ok")
+	return ""
+
+
+## Monter sur ce cheval (objet du sac), ou en descendre.
+func _horse_toggle(e: Ent, h: String) -> String:
+	var d: Dictionary = RpgData.section("chevaux").get(h, {})
+	if d.is_empty():
+		return _err(e, "Ce cheval n'existe pas.")
+	var c: Dictionary = chars[e.cid]
+	var n := int(h.trim_prefix("cheval_"))
+	if e.horse == n:
+		_horse_lose(e, false)   # descendre de cheval, c'est le perdre
+		return ""
+	if e.horse > 0:
+		return _err(e, "Je suis déjà à cheval.")
+	if int(c["niveau"]) < int(d["niveau"]):
+		return _err(e, "Il faut être niveau %d pour monter ce cheval." % int(d["niveau"]))
+	if is_riding(e):
+		return _err(e, "Je suis déjà sur mon transport.")
+	c["cheval"] = h
+	e.horse = n
+	tell(e, "Je monte sur mon %s." % str(d["label"]).to_lower(), "ok")
+	return ""
+
+
+## Pour le panneau vie / mana : {} sans cheval dans le sac ; sinon lequel, monté ou non, sa vie.
+func _horse_view(e: Ent) -> Dictionary:
+	var h := "cheval_%d" % e.horse if e.horse > 0 else str(chars[e.cid].get("cheval", ""))
+	if h == "" or find_item(e.cid, h) < 0:
+		h = ""
+		for k in range(5, 0, -1):
+			if find_item(e.cid, "cheval_%d" % k) >= 0:
+				h = "cheval_%d" % k
+				break
+	if h == "":
+		return {}
+	var n := int(h.trim_prefix("cheval_"))
+	var mx := horse_hp_max(e, n)
+	var v := float(_inv(e.cid)[find_item(e.cid, h)].get("vie", -1.0))
+	return {"id": h, "monte": e.horse == n, "vie": mx if v < 0.0 else minf(v, mx), "vie_max": mx}
+
+
+## Le bouton sous la vie et le mana : descendre, ou remonter sur mon dernier cheval (sinon le meilleur du sac).
+func _horse_ride(e: Ent, on: bool) -> String:
+	var c: Dictionary = chars[e.cid]
+	if not on:
+		if e.horse > 0:
+			_horse_lose(e, false)
+		return ""
+	if e.horse > 0:
+		return ""
+	var h := str(c.get("cheval", ""))
+	if h == "" or find_item(e.cid, h) < 0:
+		h = ""
+		for k in range(5, 0, -1):
+			var hk := "cheval_%d" % k
+			if find_item(e.cid, hk) >= 0 and int(c["niveau"]) >= int(RpgData.section("chevaux").get(hk, {}).get("niveau", 999)):
+				h = hk
+				break
+	if h == "":
+		return _err(e, "Je n'ai pas de cheval dans mon sac.")
+	return _horse_toggle(e, h)
+
+
+## Le cheval sur lequel je suis (l'objet du sac : sa vie y est gardée), ou {}.
+func _horse_item(e: Ent) -> Dictionary:
+	if e.horse <= 0:
+		return {}
+	var i := find_item(e.cid, "cheval_%d" % e.horse)
+	return _inv(e.cid)[i] if i >= 0 else {}
+
+
+## Vie maximale d'un cheval : celle de son cavalier fois le multiplicateur du cheval (regles.json, chevaux.*.vie).
+func horse_hp_max(e: Ent, n: int) -> float:
+	return maxf(50.0, e.hp_max * float(RpgData.section("chevaux").get("cheval_%d" % n, {}).get("vie", 1.0)))
+
+
+## Vie actuelle de mon cheval (-1 dans l'objet : pleine).
+func horse_hp(e: Ent) -> float:
+	var it := _horse_item(e)
+	if it.is_empty():
+		return 0.0
+	var mx := horse_hp_max(e, e.horse)
+	var v := float(it.get("vie", -1.0))
+	return mx if v < 0.0 else minf(v, mx)
+
+
+## À cheval, c'est le cheval qui prend les coups ; à 0, il meurt : il quitte le sac et je finis à pied.
+func _horse_hurt(e: Ent, dmg: float) -> void:
+	var it := _horse_item(e)
+	if it.is_empty():
+		e.horse = 0
+		return
+	var v := horse_hp(e) - dmg
+	if v > 0.0:
+		it["vie"] = snappedf(v, 0.1)
+		_dirty[e.cid] = true
+		return
+	_horse_lose(e, true)
+
+
+## Le cheval est perdu : mort sous les coups (killed) ou parce que je suis descendu. Il quitte le sac.
+func _horse_lose(e: Ent, killed: bool) -> void:
+	if e.horse <= 0:
+		return
+	var h := "cheval_%d" % e.horse
+	var lab := str(RpgData.section("chevaux").get(h, {}).get("label", "cheval")).to_lower()
+	var i := find_item(e.cid, h)
+	if i >= 0:
+		_take(e.cid, i, 1)
+	e.horse = 0
+	if str(chars[e.cid].get("cheval", "")) == h:
+		chars[e.cid]["cheval"] = ""
+	_dirty[e.cid] = true
+	if killed:
+		_fx(e.pos + Vector2(0, -30), "Cheval perdu !", "hurt")
+		tell(e, "Mon %s est tombé… Je continue à pied." % lab, "bad")
+	else:
+		tell(e, "Je descends de cheval : mon %s s'en va." % lab, "info")
+
+
+## Hors combat, le cheval reprend des forces (plus vite en ville), comme le mana.
+func _horse_regen(e: Ent, rate: float) -> void:
+	var it := _horse_item(e)
+	if it.is_empty() or float(it.get("vie", -1.0)) < 0.0:
+		return
+	var mx := horse_hp_max(e, e.horse)
+	var v := minf(mx, float(it["vie"]) + mx * rate)
+	it["vie"] = -1.0 if v >= mx else snappedf(v, 0.1)
 
 
 ## Assis sur son transport ?
