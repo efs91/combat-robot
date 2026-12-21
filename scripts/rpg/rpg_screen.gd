@@ -9,6 +9,7 @@ signal quit_requested
 
 const COLORS := ["#4fc3f7", "#81c784", "#ffb74d", "#e57373", "#ba68c8", "#fff176", "#f06292", "#a1887f"]
 const NEAR_NPC := 110.0
+const Routes := preload("res://scripts/rpg/monde_routes.gd")
 
 var remote := false
 var watch := false                  # professeur : ecran d'un eleve regarde (lecture seule, sans son)
@@ -22,6 +23,9 @@ var _progs_sig := ""
 var _joined := false
 var world: RpgWorld = null
 var store: RpgStore = null
+var solo_save_dir := "user://rpg/solo"
+var map_layout: Dictionary = {}
+var bridge_layer: Node2D
 var cid := ""
 var _vd: Dictionary = {}
 var _me: Dictionary = {}
@@ -155,7 +159,7 @@ func _ready() -> void:
 				_toast(m))
 		Net.rpg_list(kind)
 	else:
-		store = RpgStore.new("user://rpg/solo")
+		store = RpgStore.new(solo_save_dir)
 		_build_select(store.chars_of(account))
 
 
@@ -313,14 +317,16 @@ func _start(c: Dictionary) -> void:
 		return
 	select_root.queue_free()
 	select_root = null
-	world = RpgWorld.new()
+	var routes := Routes.new()
+	world = routes
 	world.vm = RpgVM.new(world)
 	world.store = store
 	world.setup()
 	world.join(c)
 	_prog_cache = (c.get("programmes", {}) as Dictionary).get("principal", [])
 	_build_game()
-	view.setup(world.w, world.h, world.tile, world.sector)
+	_setup_world_view({"w": world.w, "h": world.h, "tile": world.tile, "sector": world.sector,
+		"grandes_routes": routes.atlas_png})
 	_refresh()
 	_load_sectors()
 
@@ -335,7 +341,36 @@ func _on_joined() -> void:
 		select_root = null
 	_prog_cache = info.get("prog", [])
 	_build_game()
-	view.setup(int(info["w"]), int(info["h"]), int(info["tile"]), int(info["sector"]))
+	_setup_world_view(info)
+
+
+func _setup_world_view(info: Dictionary) -> void:
+	if is_instance_valid(bridge_layer):
+		bridge_layer.queue_free()
+		bridge_layer = null
+	var atlas: Image
+	map_layout = {}
+	if info.has("grandes_routes"):
+		atlas = Image.new()
+		if atlas.load_png_from_buffer(info["grandes_routes"]) == OK:
+			map_layout = world.layout if world != null else Routes.map_rules(RpgData.rules())
+			bridge_layer = Node2D.new()
+			bridge_layer.show_behind_parent = true
+			view.add_child(bridge_layer)
+			bridge_layer.draw.connect(_draw_bridges.bind(bridge_layer))
+			view.draw.connect(bridge_layer.queue_redraw)
+		else:
+			atlas = null
+	view.setup(int(info["w"]), int(info["h"]), int(info["tile"]), int(info["sector"]), atlas, Routes.tile_biome)
+	if atlas != null:
+		mini.texture = ImageTexture.create_from_image(atlas)
+		if win_map.visible:
+			big_map.texture = mini.texture
+			_map_fit()
+
+
+func _map_towns() -> Dictionary:
+	return map_layout.get("villes", RpgData.section("villes"))
 
 
 func _send(cmd: Dictionary) -> String:
@@ -408,7 +443,7 @@ func _process_watch() -> void:
 			select_root = null
 		if game_root == null:
 			_build_game()
-		view.setup(int(info["w"]), int(info["h"]), int(info["tile"]), int(info["sector"]))
+		_setup_world_view(info)
 		_mini_dirty = true
 	if game_root == null:
 		return
@@ -520,15 +555,15 @@ func _update_music() -> void:
 	if now - _music_at < 500:
 		return
 	_music_at = now
-	var key := music_for(Vector2(float(r[3]), float(r[4])) / float(view.tile), _music_key)
+	var key := music_for(Vector2(float(r[3]), float(r[4])) / float(view.tile), _music_key, map_layout)
 	if key != _music_key and not watch:
 		_music_key = key
 		Sfx.music(key, 2.5)
 
 
 ## Piste pour une position en cases. cur : piste actuelle (on la garde un peu plus loin, pour ne pas hesiter au bord).
-static func music_for(t: Vector2, cur := "") -> String:
-	var villes := RpgData.section("villes")
+static func music_for(t: Vector2, cur := "", layout: Dictionary = {}) -> String:
+	var villes: Dictionary = layout.get("villes", RpgData.section("villes"))
 	for vid in villes:
 		var v: Dictionary = villes[vid]
 		var marge := 4.0 if cur == "music_" + str(vid) else 2.0
@@ -536,15 +571,16 @@ static func music_for(t: Vector2, cur := "") -> String:
 			return _music_or("music_" + str(vid))
 	var best := ""
 	var best_d := 1e9
-	for z in RpgData.rules().get("zones", []):
+	for z in layout.get("zones", RpgData.rules().get("zones", [])):
 		var k := "music_zone_" + str(z["monstre"])
 		var d := t.distance_to(Vector2(float(z["x"]), float(z["y"]))) / float(z["rayon"])
-		if d <= (1.15 if k == cur else 1.0) and d < best_d:
+		var inside := Geometry2D.is_point_in_polygon(t, z.contour) if z.has("contour") else d <= (1.15 if k == cur else 1.0)
+		if inside and d < best_d:
 			best_d = d
 			best = k
 	if best != "":
 		return _music_or(best)
-	for g in RpgData.rules().get("regions", []):
+	for g in layout.get("regions", RpgData.rules().get("regions", [])):
 		if t.x >= float(g["x0"]) and t.x < float(g["x1"]) and t.y >= float(g["y0"]) and t.y < float(g["y1"]):
 			return _music_or("music_region_" + str(g["biome"]))
 	return "music_rts"
@@ -590,7 +626,7 @@ func _apply_view(v: Dictionary) -> void:
 func _load_sectors() -> void:
 	var changed := false
 	var need := view.missing_sectors(view.me_pos(), 2)
-	if win_map != null and win_map.visible:
+	if map_layout.is_empty() and win_map != null and win_map.visible:
 		# carte du monde ouverte : on charge tout le terrain, quelques secteurs a la fois
 		var asked: Dictionary = {}
 		if watch:
@@ -606,7 +642,7 @@ func _load_sectors() -> void:
 		elif world != null:
 			view.set_sector(q.x, q.y, world.sector_data(q.x, q.y))
 			changed = true
-	if changed or _mini_dirty:
+	if map_layout.is_empty() and (changed or _mini_dirty):
 		# mise a jour de la texture existante (pas de recreation : evite les a-coups)
 		if mini.texture is ImageTexture and (mini.texture as ImageTexture).get_size() == Vector2(view.mini_img.get_size()):
 			(mini.texture as ImageTexture).update(view.mini_img)
@@ -1103,16 +1139,23 @@ func _draw_big_map() -> void:
 	var cell := big_map.size / Vector2(view.w, view.h)   # pixels d'ecran par case
 	var lvl := int(_me.get("niveau", 1))
 	var seen := {}
-	for z in RpgData.rules().get("zones", []):
+	for z in map_layout.get("zones", RpgData.rules().get("zones", [])):
 		var md := RpgData.monster(str(z["monstre"]))
 		var c := Vector2(float(z["x"]) + 0.5, float(z["y"]) + 0.5) * cell
-		var r := float(z["rayon"]) * cell.x
+		var r := float(z.get("rayon_cercle", z["rayon"])) * minf(cell.x, cell.y)
 		var ml := int(md.get("niveau", 1))
 		var col := Color("66bb6a") if ml < lvl - 3 else (Color("ffd54f") if ml <= lvl + 3 else Color("ef5350"))
+		if z.has("contour"):
+			var points := PackedVector2Array()
+			for vertex: Vector2 in z.contour:
+				points.append((vertex + Vector2(0.5, 0.5)) * cell)
+			big_dot.draw_colored_polygon(points, Color(col, 0.035))
+			points.append(points[0])
+			big_dot.draw_polyline(points, Color(col, 0.25), 1.0, true)
 		big_dot.draw_circle(c, r, Color(col, 0.16))
 		big_dot.draw_arc(c, r, 0.0, TAU, 40, Color(col, 0.8), 1.5)
 		var key := str(z["monstre"])
-		if seen.has(key):
+		if seen.has(key) and not z.has("sortie") and not (z.has("contour") and _map_zoom >= 1.75):
 			continue
 		seen[key] = true
 		var txt := "%s%s (%d)" % ["★ " if md.get("unique", false) else "", str(md.get("label", key)), ml]
@@ -1126,8 +1169,8 @@ func _draw_big_map() -> void:
 		c.x = clampf(c.x, w * 0.5 + 2, big_map.size.x - w * 0.5 - 2)
 		big_dot.draw_string_outline(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
 		big_dot.draw_string(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
-	for tid in RpgData.section("villes"):
-		var t := RpgData.town(tid)
+	for tid in _map_towns():
+		var t: Dictionary = _map_towns()[tid]
 		var p := Vector2(float(t["x"]) + 0.5, float(t["y"]) + 0.5) * cell
 		big_dot.draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), Color("ffd740"))
 		var lab := str(t["label"]) + ("  niv. " + str(t["niveaux"]) if t.has("niveaux") else "")
@@ -2918,8 +2961,8 @@ func _draw_mini() -> void:
 		if col.a > 0.0 and int(r[8]) & 1 == 0:
 			mini_dot.draw_circle(Vector2(float(r[3]), float(r[4])) * s, 1.5, col)
 	mini_dot.draw_circle(view.me_pos() * s, 3.0, Color("69f0ae"))
-	for tid in RpgData.section("villes"):
-		var t := RpgData.town(tid)
+	for tid in _map_towns():
+		var t: Dictionary = _map_towns()[tid]
 		var p := Vector2((float(t["x"]) + 0.5) * view.tile, (float(t["y"]) + 0.5) * view.tile) * s
 		mini_dot.draw_string(ThemeDB.fallback_font, p + Vector2(-20, -10), str(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 
@@ -2928,3 +2971,21 @@ func _on_mini_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		var p: Vector2 = ev.position / mini.size * Vector2(view.w * view.tile, view.h * view.tile)
 		_order({"k": "move", "x": p.x, "y": p.y})
+
+
+func _draw_bridges(layer: Node2D) -> void:
+	var unit := view.tile * view.zoom
+	for bridge: Vector2i in Routes.BRIDGES:
+		var middle := view.to_screen(Vector2(Routes._cell(bridge)) * view.tile)
+		if not Rect2(Vector2.ZERO, view.size).grow(12 * unit).has_point(middle):
+			continue
+		layer.draw_set_transform(middle, PI / 2 if bridge == Routes.BRIDGES[0] else 0.0, Vector2.ONE * unit)
+		layer.draw_rect(Rect2(-6, -7, 12, 14), Color("4a3124"))
+		for i in 28:
+			var shade := Color("bd8852") if i % 3 else Color("ad7548")
+			layer.draw_rect(Rect2(-6, -7 + i * 0.5, 12, 0.46), shade)
+		for side in [-1, 1]:
+			layer.draw_line(Vector2(side * 5.85, -7), Vector2(side * 5.85, 7), Color("704328"), 0.24)
+			for y in range(-6, 7, 3):
+				layer.draw_circle(Vector2(side * 5.85, y), 0.25, Color("533421"))
+				layer.draw_circle(Vector2(side * 5.85, y - 0.08), 0.17, Color("e1b473"))

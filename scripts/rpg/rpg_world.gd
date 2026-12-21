@@ -32,6 +32,7 @@ const BUFF_LABELS := {"phys": "force", "mag": "sagesse", "def_phys": "protection
 	"impregnation": "imprégnation", "gel": "gel", "brulure": "brûlure", "choc": "choc", "etourdi": "étourdissement"}
 const ELEMENTS := ["feu", "glace", "foudre", "terre"]
 
+var layout: Dictionary = {}
 var tile := 32
 var sector := 32
 var w := 192
@@ -138,8 +139,16 @@ class Ent:
 
 # ============================================================ creation du monde
 
+func map_section(key: String) -> Dictionary:
+	return layout.get(key, RpgData.section(key))
+
+
+func map_town(id: String) -> Dictionary:
+	return map_section("villes").get(id, {})
+
+
 func setup(world_seed: int = -1) -> void:
-	var m := RpgData.section("monde")
+	var m := map_section("monde")
 	tile = int(m.get("tuile", 32))
 	sector = int(m.get("secteur", 32))
 	w = int(m.get("largeur", 192))
@@ -149,13 +158,13 @@ func setup(world_seed: int = -1) -> void:
 	_generate(s)
 	for id in RpgData.section("pnj"):
 		var d := RpgData.npc(id)
-		var tw := RpgData.town(str(d["ville"]))
+		var tw := map_town(str(d["ville"]))
 		var e := _new_ent("npc", id, _center(Vector2i(int(tw["x"]) + int(d["dx"]), int(tw["y"]) + int(d["dy"]))))
 		e.name = str(d["label"])
 		e.hp = 1.0
 		npc_ids[id] = e.id
 	zones = []
-	for z in RpgData.rules().get("zones", []):
+	for z in layout.get("zones", RpgData.rules().get("zones", [])):
 		var zz: Dictionary = (z as Dictionary).duplicate()
 		zz["vivants"] = 0
 		zones.append(zz)
@@ -223,25 +232,25 @@ func _generate(s: int) -> void:
 			elif bio == "neige" and deco.get_noise_2d(x, y) > 0.55:
 				terr[i] = T_ROCK
 	# les zones de monstres sont des clairieres
-	for z in RpgData.rules().get("zones", []):
+	for z in layout.get("zones", RpgData.rules().get("zones", [])):
 		var gt := {"marais": T_MUD, "desert": T_SAND, "neige": T_SNOW, "forges": T_SAND, "citadelle": T_SNOW}.get(biome_at(int(z["x"]), int(z["y"])), T_GRASS) as int
 		_clear_disc(Vector2i(int(z["x"]), int(z["y"])), mini(int(z["rayon"]), 9) + 1, gt)   # clairiere au centre, foret autour
 	# villes : pavees, entourees d'un mur avec 4 portes, chemins vers les bords et vers chaque zone
 	var hub := Vector2i(-1, -1)
-	var towns := RpgData.section("villes")
+	var towns := map_section("villes")
 	for tid in towns:
-		var t := RpgData.town(tid)
+		var t := map_town(tid)
 		if str(t.get("niveaux", "")) == "tous":
 			hub = Vector2i(int(t["x"]), int(t["y"]))
 	for tid in towns:
-		var t := RpgData.town(tid)
+		var t := map_town(tid)
 		var c := Vector2i(int(t["x"]), int(t["y"]))
-		for z in RpgData.rules().get("zones", []):
+		for z in layout.get("zones", RpgData.rules().get("zones", [])):
 			var zc := Vector2i(int(z["x"]), int(z["y"]))
 			if biome_at(zc.x, zc.y) == biome_at(c.x, c.y) and Vector2(zc - c).length() < 150.0:
 				_road(c, zc)
 		if t.has("route"):
-			var dest := RpgData.town(str(t["route"]))
+			var dest := map_town(str(t["route"]))
 			_road(c, Vector2i(int(dest["x"]), int(dest["y"])))
 		elif hub.x >= 0 and hub != c:
 			_road(c, hub)
@@ -251,7 +260,7 @@ func _generate(s: int) -> void:
 			_road(c, Vector2i(3, c.y))
 			_road(c, Vector2i(w - 4, c.y))
 	for tid in towns:
-		var t := RpgData.town(tid)
+		var t := map_town(tid)
 		var c := Vector2i(int(t["x"]), int(t["y"]))
 		var r := int(t["rayon"])
 		for y in range(c.y - r - 1, c.y + r + 2):
@@ -270,14 +279,14 @@ func _generate(s: int) -> void:
 						town_of[_ti(p)] = 1
 
 
-	for z in RpgData.rules().get("zones", []):
+	for z in layout.get("zones", RpgData.rules().get("zones", [])):
 		if z.has("donjon"):
 			_dungeon(Vector2i(int(z["x"]), int(z["y"])))
 	# repaire des voleurs : une clairiere hors de la ville, reliee a la ville par un chemin
 	for nid in RpgData.section("pnj"):
 		var nd := RpgData.npc(nid)
 		if nd.get("repaire", false):
-			var tw := RpgData.town(str(nd.get("ville", "")))
+			var tw := map_town(str(nd.get("ville", "")))
 			if tw.is_empty():
 				continue
 			var tc := Vector2i(int(tw["x"]), int(tw["y"]))
@@ -306,7 +315,7 @@ func _dungeon(center: Vector2i) -> void:
 
 ## Biome d'une case (regions du fichier de regles ; plaine par defaut).
 func biome_at(x: int, y: int) -> String:
-	for rg in RpgData.rules().get("regions", []):
+	for rg in layout.get("regions", RpgData.rules().get("regions", [])):
 		if x >= int(rg["x0"]) and x < int(rg["x1"]) and y >= int(rg["y0"]) and y < int(rg["y1"]):
 			return str(rg["biome"])
 	return "plaine"
@@ -314,7 +323,7 @@ func biome_at(x: int, y: int) -> String:
 
 func region_at(p: Vector2) -> Dictionary:
 	var c := tile_of(p)
-	for rg in RpgData.rules().get("regions", []):
+	for rg in layout.get("regions", RpgData.rules().get("regions", [])):
 		if c.x >= int(rg["x0"]) and c.x < int(rg["x1"]) and c.y >= int(rg["y0"]) and c.y < int(rg["y1"]):
 			return rg
 	return {}
@@ -322,11 +331,11 @@ func region_at(p: Vector2) -> Dictionary:
 
 ## Ordonnee des blocs (vers le haut) <-> ordonnee du monde (vers le bas).
 func block_y(world_y: float) -> float:
-	return float(RpgData.num("monde", "repere_y", float(h))) * tile - world_y
+	return float(map_section("monde").get("repere_y", float(h))) * tile - world_y
 
 
 func world_y(by: float) -> float:
-	return float(RpgData.num("monde", "repere_y", float(h))) * tile - by
+	return float(map_section("monde").get("repere_y", float(h))) * tile - by
 
 
 func _clear_disc(c: Vector2i, r: int, t: int) -> void:
@@ -384,8 +393,8 @@ func in_town(p: Vector2) -> bool:
 
 
 func town_at(p: Vector2) -> String:
-	for tid in RpgData.section("villes"):
-		var t := RpgData.town(tid)
+	for tid in map_section("villes"):
+		var t := map_town(tid)
 		if p.distance_to(_center(Vector2i(int(t["x"]), int(t["y"])))) <= (float(t["rayon"]) + 1.0) * tile:
 			return str(tid)
 	return ""
@@ -599,9 +608,9 @@ func pc(cid: String) -> Ent:
 
 
 func _town_spawn(tid: String) -> Vector2:
-	var t := RpgData.town(tid)
+	var t := map_town(tid)
 	if t.is_empty():
-		t = RpgData.town(str(RpgData.section("villes").keys()[0]))
+		t = map_town(str(map_section("villes").keys()[0]))
 	return _center(Vector2i(int(t["x"]), int(t["y"]) + 2)) + Vector2(rng.randf_range(-20, 20), rng.randf_range(-10, 10))
 
 
@@ -631,7 +640,7 @@ const ABS_MAX := 50.0   # absorption maximale des bijoux (%)
 
 func _derive(e: Ent) -> void:
 	var c: Dictionary = chars.get(e.cid, {})
-	var st := RpgData.section("stats")
+	var st := map_section("stats")
 	var lvl := int(c.get("niveau", 1))
 	var s := float(c.get("str", 10))
 	var it := float(c.get("int", 10))
@@ -916,9 +925,9 @@ func _tick_pc(e: Ent) -> void:
 		var tw := town_at(e.pos)
 		if tw != "" and str(chars[e.cid].get("ville_retour", "")) != tw:
 			chars[e.cid]["ville_retour"] = tw
-			tell(e, "J'arrive à %s." % str(RpgData.town(tw).get("label", tw)), "ok")
+			tell(e, "J'arrive à %s." % str(map_town(tw).get("label", tw)), "ok")
 	# regeneration hors combat
-	var st := RpgData.section("stats")
+	var st := map_section("stats")
 	if time - e.fight_t > float(st.get("delai_hors_combat", 5.0)):
 		# la vie ne remonte qu'avec les potions, les soins ou la mort ; le mana remonte doucement hors combat
 		var town := 3.0 if in_town(e.pos) else 1.0
@@ -2160,7 +2169,7 @@ func _travel(e: Ent, tid: String) -> String:
 	if cargo_count(e.cid) > 0:
 		return _err(e, "Avec des marchandises, pas de téléporteur : il faut voyager à pied !")
 	var here := town_at(e.pos)
-	if RpgData.town(tid).is_empty() or tid == here:
+	if map_town(tid).is_empty() or tid == here:
 		return _err(e, "Je ne connais pas cette ville.")
 	var c: Dictionary = chars[e.cid]
 	var price := travel_price(here, tid, int(c["niveau"]))
@@ -2178,7 +2187,7 @@ func _travel(e: Ent, tid: String) -> String:
 			_regrid(ents[pid])
 	c["ville_retour"] = tid
 	_fx(e.pos + Vector2(0, -30), "Pouf !", "skill")
-	tell(e, "Me voilà à %s ! (−%d or)" % [str(RpgData.town(tid)["label"]), price], "ok")
+	tell(e, "Me voilà à %s ! (−%d or)" % [str(map_town(tid)["label"]), price], "ok")
 	var t := ents.get(int(npc_ids.get(_teleporter_of(tid), 0))) as Ent
 	if t != null:
 		_quest_talk(e, t.type)
@@ -2288,7 +2297,7 @@ func admin_rows() -> Array:
 			continue
 		var zone := town_at(e.pos)
 		if zone != "":
-			zone = str(RpgData.town(zone).get("label", zone))
+			zone = str(map_town(zone).get("label", zone))
 		else:
 			var best := 1e9
 			for z in zones:

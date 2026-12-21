@@ -48,6 +48,8 @@ var _terrain_pixels := PackedByteArray() # paires [type de sol, biome] lues par 
 var _terrain_texture: ImageTexture
 var _terrain_material: ShaderMaterial
 var _terrain_dirty := false
+var _map_biome := Callable()
+var _overview := false
 var cam := Vector2.ZERO
 var zoom := 1.0
 var rows: Array = []
@@ -92,13 +94,24 @@ func _ready() -> void:
 	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func setup(p_w: int, p_h: int, p_tile: int, p_sector: int) -> void:
+func setup(p_w: int, p_h: int, p_tile: int, p_sector: int, overview: Image = null,
+		map_biome := Callable()) -> void:
 	w = p_w
 	h = p_h
 	tile = p_tile
 	sector = p_sector
 	terr.resize(w * h)
 	terr.fill(255)
+	_map_biome = map_biome
+	_overview = overview != null
+	_terrain_texture = null
+	_terrain_dirty = true
+	if _overview:
+		var texture_data := Image.create_empty(w, h, false, Image.FORMAT_RG8)
+		texture_data.fill(Color(1.0, 0.0, 0.0))
+		_terrain_pixels = texture_data.get_data()
+		mini_img = overview
+		return
 	_terrain_pixels.resize(w * h * 2)
 	_terrain_pixels.fill(0)
 	for i in w * h:
@@ -125,7 +138,9 @@ func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
 				terr[gy * w + gx] = data[y * sector + x]
 				_terrain_pixels[(gy * w + gx) * 2] = terr[gy * w + gx]
 				_terrain_dirty = true
-				if mini_img != null:
+				if _overview:
+					_terrain_pixels[(gy * w + gx) * 2 + 1] = _map_biome.call(gx, gy)
+				elif mini_img != null:
 					mini_img.set_pixel(gx, gy, TCOL.get(int(data[y * sector + x]), Color("0f141b")))
 
 

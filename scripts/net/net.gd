@@ -2040,7 +2040,7 @@ func _rpg_wid(peer: int, kind: String) -> String:
 
 func _rpg_world(wid: String) -> RpgWorld:
 	if not _rpg.has(wid):
-		var w := RpgWorld.new()
+		var w: RpgWorld = preload("res://scripts/rpg/monde_routes.gd").new() if wid == "main" else RpgWorld.new()
 		w.vm = RpgVM.new(w)
 		w.store = RpgStore.new(_data_dir.path_join("rpg").path_join(wid))
 		w.setup()
@@ -2050,6 +2050,13 @@ func _rpg_world(wid: String) -> RpgWorld:
 		_rpg[wid] = {"w": w, "acc": 0.0, "push": 0.0, "status": 0.0}
 		print("Jeu de rôle : monde %s ouvert" % wid)
 	return _rpg[wid]["w"]
+
+
+func _rpg_map_info(w: RpgWorld) -> Dictionary:
+	var info := {"w": w.w, "h": w.h, "tile": w.tile, "sector": w.sector}
+	if w.layout.has("zones"):
+		info["grandes_routes"] = w.atlas_png
+	return info
 
 
 ## Qui peut jouer au Jeu de role : eleve ou professeur d'une classe, ou compte connecte sans classe (monde principal).
@@ -2127,8 +2134,9 @@ func c_rpg_join(kind: String, cid: String) -> void:
 	w.join(c)
 	_rpg_peers[peer] = {"wid": wid, "cid": cid, "since": 0}
 	var progs: Dictionary = c.get("programmes", {})
-	_send(peer, "s_rpg_joined", [{"wid": wid, "cid": cid, "w": w.w, "h": w.h, "tile": w.tile, "sector": w.sector,
-		"prog": progs.get(str(c.get("prog_actif", "principal")), [])}])
+	var info := _rpg_map_info(w)
+	info.merge({"wid": wid, "cid": cid, "prog": progs.get(str(c.get("prog_actif", "principal")), [])})
+	_send(peer, "s_rpg_joined", [info])
 
 
 ## Professeur : commandes sur le monde de sa classe.
@@ -2311,8 +2319,10 @@ func _rpg_push_watchers(wid: String, w: RpgWorld) -> void:
 			wt["since"] = 0
 			var c: Dictionary = w.chars.get(wt["cid"], {})
 			var progs: Dictionary = c.get("programmes", {})
-			_send(mp, "s_rpg_wjoined", [{"key": wt["key"], "cid": wt["cid"], "w": w.w, "h": w.h, "tile": w.tile, "sector": w.sector,
-				"prog": progs.get(str(c.get("prog_actif", "principal")), [])}])
+			var info := _rpg_map_info(w)
+			info.merge({"key": wt["key"], "cid": wt["cid"],
+				"prog": progs.get(str(c.get("prog_actif", "principal")), [])})
+			_send(mp, "s_rpg_wjoined", [info])
 		var v := w.view(str(wt["cid"]), int(wt["since"]))
 		for m in v.get("log", []):
 			wt["since"] = maxi(int(wt["since"]), int(m[0]))
