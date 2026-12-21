@@ -4,6 +4,10 @@ const SIZE := Vector2i(1200, 1120)
 const MAP_ID := "grandes_routes"
 const SCALE := 4
 const DENSITY_CELL := 8
+# Mêmes couleurs que Robot Combat. La simulation ne dépend pas de la vue 3D.
+const MAP_COLORS := {T_FOREST: Color("447b3e"), T_ROCK: Color("a48f78"),
+	T_WATER: Color("2599b6"), T_TOWN: Color("e2be86"), T_WALL: Color("92724a"),
+	T_ROAD: Color("d89b52")}
 const TownBuildings := preload("res://scripts/rpg/rpg_town_buildings.gd")
 const TOWN_CROSSING_SECONDS := 30.0
 const G := Vector2i(90, 200)
@@ -515,7 +519,7 @@ func _build_navigation() -> void:
 			var color: Color = TINT[climate[i]]
 			if kind in [T_FOREST, T_ROCK, T_WATER]:
 				navigation.set_point_solid(p)
-				color = RpgView.TCOL[kind]
+				color = MAP_COLORS[kind]
 				if kind == T_ROCK:
 					color = Color("665f62")
 			elif kind == T_ROAD:
@@ -598,7 +602,7 @@ func _settlements() -> void:
 				var cell := center + Vector2i(x, y)
 				var terrain := terr[_ti(cell)]
 				if terrain in [T_TOWN, T_WALL, T_ROAD]:
-					atlas.set_pixel(cell.x / SCALE, cell.y / SCALE, RpgView.TCOL[terrain])
+					atlas.set_pixel(cell.x / SCALE, cell.y / SCALE, MAP_COLORS[terrain])
 	for plan in layout.buildings.values():
 		var rect: Rect2i = plan.rect
 		var door: Vector2i = plan.door

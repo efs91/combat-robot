@@ -1,20 +1,24 @@
 ; Engine configuration file.
-; Robot Combat - jeu pour apprendre a programmer (Godot 4.7.2)
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
 [application]
 
 config/name="Combat Robot By EFS91 Studio"
-config/use_custom_user_dir=true
-config/custom_user_dir_name="Godot/app_userdata/Robot Combat By EFS91 Studio"
 config/description="Programme ton robot avec des blocs, puis affronte la classe !"
 run/main_scene="res://scenes/main.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Robot Combat By EFS91 Studio"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/icon.png"
 boot_splash/bg_color=Color(0.039216, 0.078431, 0.141176, 1)
 boot_splash/image="res://assets/combat_robot_splash.png"
-boot_splash/show_image=true
+config/icon="res://assets/icon.png"
 
 [autoload]
 
@@ -28,6 +32,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="Combat Robot By EFS91 Studio"
 
 [editor_plugins]
 
