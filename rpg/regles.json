@@ -369,6 +369,7 @@
   "duree_sol": 90.0,
   "priorite": 15.0,
   "or_par_niveau": 3,
+  "essai_x": 10,
   "sceau_chance": {
    "etoile": 0.016666666666666666,
    "lune": 0.0033333333333333335,
@@ -5407,7 +5408,7 @@
    "option": "str",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de feu, ajoute « force » ou refait son tirage sur : arme, armure, bouclier, bijou."
+   "desc": "Avec des éléments de feu, ajoute « force » sur une arme, une armure, un bouclier ou un bijou."
   },
   "tablette_int": {
    "label": "Tablette : intelligence",
@@ -5415,7 +5416,7 @@
    "option": "int",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute « intelligence » ou refait son tirage sur : arme, armure, bouclier, bijou."
+   "desc": "Avec des éléments d'eau, ajoute « intelligence » sur une arme, une armure, un bouclier ou un bijou."
   },
   "tablette_vie": {
    "label": "Tablette : vie maximum",
@@ -5423,7 +5424,7 @@
    "option": "vie",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute « vie maximum » ou refait son tirage sur : armure."
+   "desc": "Avec des éléments de pierre, ajoute « vie maximum » sur une armure."
   },
   "tablette_mana": {
    "label": "Tablette : mana maximum",
@@ -5431,7 +5432,7 @@
    "option": "mana",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute « mana maximum » ou refait son tirage sur : armure."
+   "desc": "Avec des éléments d'eau, ajoute « mana maximum » sur une armure."
   },
   "tablette_taux_attaque": {
    "label": "Tablette : taux d'attaque",
@@ -5439,7 +5440,7 @@
    "option": "taux_attaque",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute « taux d'attaque » ou refait son tirage sur : arme. Touche plus souvent."
+   "desc": "Avec des éléments de vent, ajoute « taux d'attaque » sur une arme. Touche plus souvent."
   },
   "tablette_parade": {
    "label": "Tablette : parade",
@@ -5447,7 +5448,7 @@
    "option": "parade",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute « parade » ou refait son tirage sur : armure. Esquive plus souvent."
+   "desc": "Avec des éléments de vent, ajoute « parade » sur une armure. Esquive plus souvent."
   },
   "tablette_crit_parade": {
    "label": "Tablette : résistance aux coups critiques",
@@ -5455,7 +5456,7 @@
    "option": "crit_parade",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute « résistance aux coups critiques » ou refait son tirage sur : bouclier. Moins de coups critiques reçus."
+   "desc": "Avec des éléments de pierre, ajoute « résistance aux coups critiques » sur un bouclier. Moins de coups critiques reçus."
   },
   "tablette_durabilite": {
    "label": "Tablette : solidité",
@@ -5463,7 +5464,7 @@
    "option": "durabilite",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute « solidité » ou refait son tirage sur : arme, armure, bouclier. Solidité maximum en plus."
+   "desc": "Avec des éléments de pierre, ajoute « solidité » sur une arme, une armure ou un bouclier. Solidité maximum en plus."
   },
   "tablette_chance": {
    "label": "Tablette : chance",
@@ -5471,7 +5472,7 @@
    "option": "chance",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute « chance » ou refait son tirage sur : arme, armure, bouclier, bijou. Une charge : +5 % de réussite sur un élixir."
+   "desc": "Avec des éléments de vent, ajoute « chance » sur une arme, une armure, un bouclier ou un bijou. Une charge : +5 % de réussite sur un élixir."
   },
   "tablette_stable": {
    "label": "Tablette : stabilité",
@@ -5479,7 +5480,7 @@
    "option": "stable",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute « stabilité » ou refait son tirage sur : arme, armure, bouclier. Une charge : un élixir raté n'abîme pas la solidité maximum."
+   "desc": "Avec des éléments de pierre, ajoute « stabilité » sur une arme, une armure ou un bouclier. Une charge : un élixir raté n'abîme pas la solidité maximum."
   },
   "tablette_res_feu": {
    "label": "Tablette : résistance au feu",
@@ -5487,7 +5488,7 @@
    "option": "res_feu",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de feu, ajoute « résistance au feu » ou refait son tirage sur : bijou. Moins de brûlures."
+   "desc": "Avec des éléments de feu, ajoute « résistance au feu » sur un bijou. Moins de brûlures."
   },
   "tablette_res_glace": {
    "label": "Tablette : résistance à la glace",
@@ -5495,7 +5496,7 @@
    "option": "res_glace",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute « résistance à la glace » ou refait son tirage sur : bijou. Moins de gels, ralentissements plus faibles."
+   "desc": "Avec des éléments d'eau, ajoute « résistance à la glace » sur un bijou. Moins de gels, ralentissements plus faibles."
   },
   "tablette_res_foudre": {
    "label": "Tablette : résistance à la foudre",
@@ -5503,7 +5504,7 @@
    "option": "res_foudre",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute « résistance à la foudre » ou refait son tirage sur : bijou. Moins de chocs."
+   "desc": "Avec des éléments de vent, ajoute « résistance à la foudre » sur un bijou. Moins de chocs."
   },
   "tablette_res_poison": {
    "label": "Tablette : résistance au poison",
@@ -5511,7 +5512,7 @@
    "option": "res_poison",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute « résistance au poison » ou refait son tirage sur : bijou. Poison plus faible."
+   "desc": "Avec des éléments d'eau, ajoute « résistance au poison » sur un bijou. Poison plus faible."
   },
   "tablette_res_terre": {
    "label": "Tablette : résistance à la terre",
@@ -5519,7 +5520,7 @@
    "option": "res_terre",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute « résistance à la terre » ou refait son tirage sur : bijou. Moins d'étourdissements."
+   "desc": "Avec des éléments de pierre, ajoute « résistance à la terre » sur un bijou. Moins d'étourdissements."
   },
   "grenouillard_trophee": {
    "label": "Patte de grenouillard",

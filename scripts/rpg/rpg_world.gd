@@ -1403,6 +1403,7 @@ func _loot(m: Ent) -> void:
 	var d := RpgData.monster(m.type)
 	var v: Dictionary = RpgData.section("variantes").get(m.variant, {})
 	var bm := float(v.get("butin", 1.0)) * float(rules_mult["butin"])
+	var tx := RpgData.num("butin", "essai_x", 1.0)   # essais : chances de butin et de sceaux multipliees (pas l'or)
 	var best := ""
 	var best_d := -1.0
 	for id in m.dmg_by:
@@ -1414,7 +1415,7 @@ func _loot(m: Ent) -> void:
 	if gold > 0:
 		_drop(m.pos, {"id": "or", "q": gold}, best)
 	for row in d.get("butin", []):
-		if rng.randf() < minf(1.0, float(row[1]) * bm):
+		if rng.randf() < minf(1.0, float(row[1]) * bm * tx):
 			var it := {"id": str(row[0]), "q": 1, "plus": 0, "rar": 0}
 			var idf := RpgData.item(str(row[0]))
 			if str(idf.get("type", "")) in ["arme", "armure", "bijou"]:
@@ -1427,7 +1428,7 @@ func _loot(m: Ent) -> void:
 				# (Normal 1 ou 2, Etoile 2 ou 3, Lune 3 ou 4, Soleil 4 ou 5)
 				var bt := RpgData.section("butin")
 				var sc: Dictionary = bt.get("sceau_chance", {})
-				var r := rng.randf() / float((bt.get("sceau_x", {}) as Dictionary).get(m.variant, 1.0))
+				var r := rng.randf() / float((bt.get("sceau_x", {}) as Dictionary).get(m.variant, 1.0)) / tx
 				var sun := float(sc.get("soleil", 0.0002))
 				var moon := sun + float(sc.get("lune", 0.0007))
 				it["rar"] = 3 if r < sun else (2 if r < moon else (1 if r < moon + float(sc.get("etoile", 0.004)) else 0))
@@ -1449,7 +1450,7 @@ func _loot(m: Ent) -> void:
 			_drop(m.pos, it, best)
 	# tablette d'attribut (rare ; presque sure sur un monstre unique)
 	var alc := RpgData.section("alchimie")
-	if rng.randf() < float(alc.get("tablette_chance_boss" if d.get("unique", false) else "tablette_chance", 0.0)) * bm:
+	if rng.randf() < float(alc.get("tablette_chance_boss" if d.get("unique", false) else "tablette_chance", 0.0)) * bm * tx:
 		var keys: Array = RpgData.section("options").keys()
 		_drop(m.pos, {"id": "tablette_" + str(keys[rng.randi_range(0, keys.size() - 1)]), "q": 1, "plus": 0, "rar": 0}, best)
 
@@ -3252,6 +3253,8 @@ func _cooldowns(e: Ent) -> Dictionary:
 		var left := float(e.skill_cd[sid]) - time
 		if left > 0.0:
 			out[sid] = snappedf(left, 0.1)
+	if e.potion_cd > 0.0:
+		out["potion"] = snappedf(e.potion_cd, 0.1)   # toutes les potions attendent ensemble
 	return out
 
 
@@ -3613,8 +3616,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 			if str(d["effet"]) == "retour":
 				if cargo_count(e.cid) > 0:
 					return _err(e, "Avec des marchandises, pas de parchemin de retour : il faut voyager à pied !")
-			if e.horse > 0:
-				return _err(e, "Pas de parchemin de retour à cheval : il faut d'abord descendre (et le cheval s'en va).")
+				if e.horse > 0:
+					return _err(e, "Pas de parchemin de retour à cheval : il faut d'abord descendre (et le cheval s'en va).")
 				_take(e.cid, i, 1)
 				e.pos = _town_spawn(str(chars[e.cid].get("ville_retour", "ville_1")))
 				e.task = {"k": "idle"}

@@ -10,6 +10,7 @@ signal quit_requested
 const COLORS := ["#4fc3f7", "#81c784", "#ffb74d", "#e57373", "#ba68c8", "#fff176", "#f06292", "#a1887f"]
 const NEAR_NPC := 110.0
 const Routes := preload("res://scripts/rpg/monde_routes.gd")
+const RpgCooldown := preload("res://scripts/rpg/rpg_cooldown.gd")
 
 var remote := false
 var watch := false                  # professeur : ecran d'un eleve regarde (lecture seule, sans son)
@@ -91,6 +92,8 @@ var big_map: TextureRect
 var big_dot: Control
 var map_frame: Control              # cadre de la grande carte (coupe ce qui depasse quand on zoome)
 var _map_zoom := 1.0
+const MAP_OPEN_TILES := 940.0       # carte du monde a l'ouverture : cases visibles en hauteur (7 crans de molette)
+var _map_center := Vector2.INF      # case au centre a l'ouverture (INF : le joueur a bouge ou zoome la carte)
 var _map_drag := false
 var _pings: Array = []              # points places sur la carte : {x, y, nom, t}
 var _map_town := ""                 # ville affichée en plan ("" : carte du monde)
@@ -1161,7 +1164,12 @@ func _map_fit() -> void:
 	if _map_town != "":
 		_map_center_town()
 		return
-	big_map.size = _map_base() * _map_zoom
+	var base := _map_base()
+	if _map_center.is_finite() and view != null and view.w > 0:
+		var frame := map_frame.size if map_frame.size.x > 10.0 else map_frame.custom_minimum_size
+		_map_zoom = clampf(frame.y / MAP_OPEN_TILES / (base.y / float(view.h)), 1.0, 24.0)
+		big_map.position = frame * 0.5 - _map_center * (base.x * _map_zoom / float(view.w))
+	big_map.size = base * _map_zoom
 	_map_clamp()
 
 
@@ -1200,6 +1208,7 @@ func _map_input(ev: InputEvent) -> void:
 			var z := clampf(_map_zoom * (1.25 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 1.0, 24.0)
 			var u := (mb.position - big_map.position) / big_map.size
 			_map_zoom = z
+			_map_center = Vector2.INF
 			big_map.size = _map_base() * z
 			big_map.position = mb.position - u * big_map.size
 			_map_clamp()
@@ -1212,6 +1221,7 @@ func _map_input(ev: InputEvent) -> void:
 			_order({"k": "ping", "x": p.x, "y": p.y})
 		map_frame.accept_event()
 	elif ev is InputEventMouseMotion and _map_drag:
+		_map_center = Vector2.INF
 		big_map.position += (ev as InputEventMouseMotion).relative
 		_map_clamp()
 		map_frame.accept_event()
@@ -1223,6 +1233,7 @@ func _toggle_map() -> void:
 	win_map.visible = not win_map.visible
 	if win_map.visible:
 		big_map.texture = mini.texture
+		_map_town = ""
 		_map_show_town(_town_here())   # en ville : le plan de la ville, sinon la carte du monde
 		big_dot.queue_redraw()
 
@@ -1264,6 +1275,10 @@ static func npc_kind(n: Dictionary) -> Array:
 
 ## Plan d'une ville (tid) ou carte du monde ("").
 func _map_show_town(tid: String) -> void:
+	_map_center = Vector2.INF
+	if tid == "" and view != null and view.w > 0:   # carte du monde : autour de moi, ou de la ville dont je quitte le plan
+		var from: Dictionary = _map_towns().get(_map_town, {})
+		_map_center = view.me_pos() / float(view.tile) if from.is_empty() else Vector2(float(from["x"]) + 0.5, float(from["y"]) + 0.5)
 	_map_town = tid
 	var t: Dictionary = _map_towns().get(tid, {})
 	map_back.visible = tid != ""
@@ -1800,13 +1815,11 @@ func _active_skills() -> Array:
 func _update_quick() -> void:
 	var inv: Array = m_inv()
 	var bar: Array = _me.get("barre", [])
-	var cds: Dictionary = _me.get("recharges", {})
+	_sync_recharges()
 	var sig := JSON.stringify(bar) + JSON.stringify(_me.get("boutons", [])) + JSON.stringify(_me.get("competences", {}))
 	for sl in bar:
 		if sl is Dictionary and str(sl.get("t", "")) == "item":
 			sig += "%d|" % _hot_count(str(sl["id"]))
-		elif sl is Dictionary and str(sl.get("t", "")) == "skill":
-			sig += "%d|" % ceili(float(cds.get(str(sl["id"]), 0.0)))
 	if quick.get_meta("sig", "") == sig:
 		return
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
@@ -1815,7 +1828,7 @@ func _update_quick() -> void:
 	for i in RpgWorld.HOTBAR_SIZE:
 		var sl: Dictionary = bar[i] if i < bar.size() and bar[i] is Dictionary else {}
 		var slot_key := JSON.stringify(sl) + str((_me.get("competences", {}) as Dictionary).has(str(sl.get("id", ""))))
-		if _keep_quick(i, slot_key, sl, cds):
+		if _keep_quick(i, slot_key, sl):
 			continue
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(58, 58)
@@ -1832,6 +1845,8 @@ func _update_quick() -> void:
 				icon.dim = n == 0
 				icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 				b.add_child(icon)
+				if str(RpgData.item(id).get("type", "")) == "potion":
+					_add_recharge(b, "potion", float(RpgData.item(id).get("recharge", 1.0)))
 				tip += " : %s (%d)" % [RpgData.label(id), n]
 			"skill":
 				var sid := str(sl["id"])
@@ -1841,17 +1856,7 @@ func _update_quick() -> void:
 				ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 				b.add_child(ic)
-				var cd := float(cds.get(sid, 0.0))
-				var cl := UiTheme.label("%d" % ceili(cd), 20, Color.WHITE)
-				cl.visible = cd > 0.0
-				cl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				cl.add_theme_color_override("font_outline_color", Color.BLACK)
-				cl.add_theme_constant_override("outline_size", 5)
-				cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				b.add_child(cl)
-				b.set_meta("recharge", cl)
+				_add_recharge(b, sid, float(d.get("recharge", 1.0)))
 				tip += " : %s\n%s" % [d.get("label", sid), d.get("desc", "")]
 			_:
 				tip += " : vide\nGlisse ici une compétence (fenêtre K) ou une potion / un parchemin (sac)."
@@ -1881,6 +1886,7 @@ func _update_quick() -> void:
 					_hot_set(from, now[idx] if idx < now.size() else {}, false)   # echange
 				_hot_set(idx, data["hot"]))
 		_put_cell(quick, i, b, b, slot_key)
+	_sync_recharges()
 	# boutons crees par le programme (evenement « quand je clique sur le bouton »)
 	var names := JSON.stringify(_me.get("boutons", []))
 	if str(quick.get_meta("boutons", "[]")) == names:
@@ -1901,8 +1907,24 @@ func _update_quick() -> void:
 		quick.add_child(pb)
 
 
-## Case de la barre deja bonne : seuls la quantite et le temps de recharge changent. false s'il faut la refaire.
-func _keep_quick(i: int, key: String, sl: Dictionary, cds: Dictionary) -> bool:
+## Voile gris de recharge sur une case de la barre ; what : l'id du sort, ou "potion" (commun a toutes les potions).
+func _add_recharge(b: Button, what: String, full: float) -> void:
+	var veil := RpgCooldown.new()
+	b.add_child(veil)
+	b.set_meta("recharge", veil)
+	b.set_meta("recharge_de", [what, full])
+
+
+func _sync_recharges() -> void:
+	var cds: Dictionary = _me.get("recharges", {})
+	for b in quick.get_children():
+		if b.has_meta("recharge"):
+			var of: Array = b.get_meta("recharge_de")
+			b.get_meta("recharge").sync(float(cds.get(of[0], 0.0)), of[1])
+
+
+## Case de la barre deja bonne : seule la quantite change. false s'il faut la refaire.
+func _keep_quick(i: int, key: String, sl: Dictionary) -> bool:
 	if i >= quick.get_child_count() or str(quick.get_child(i).get_meta("key", "")) != key:
 		return false
 	var b: Button = quick.get_child(i)
@@ -1916,11 +1938,6 @@ func _keep_quick(i: int, key: String, sl: Dictionary, cds: Dictionary) -> bool:
 				icon.set_item({"id": id, "q": n})
 				b.tooltip_text = b.tooltip_text.replace(b.tooltip_text.get_slice("\n", 0),
 					b.tooltip_text.get_slice(" : ", 0) + " : %s (%d)" % [RpgData.label(id), n])
-		"skill":
-			var cl: Label = b.get_meta("recharge")
-			var cd := float(cds.get(id, 0.0))
-			cl.text = "%d" % ceili(cd)
-			cl.visible = cd > 0.0
 	return true
 
 

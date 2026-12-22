@@ -57,6 +57,30 @@ func _init() -> void:
 	check(s.inv_grid.get_children() == bag and s.eq_grid.get_children() == eq, "les cases restent en place pendant le combat")
 	check(s.skills_box.get_children() == skills, "la fenetre des competences aussi")
 	check(s.quick.get_children() == bar and s.quick.get_child(0).tooltip_text.contains("(4)"), "la barre du bas aussi, avec la bonne quantite")
+	# boire une potion : toutes les potions de la barre se grisent, puis se degrisent peu a peu ; un sort aussi
+	var hero: RpgWorld.Ent = w.pc("essai")
+	var sid := str(RpgData.section("competences").keys().filter(func(k): return float(RpgData.skill(k)["recharge"]) >= 5.0)[0])
+	w.chars["essai"]["inv"][1] = {"id": "potion_vie_1", "q": 5}
+	check(w.command("essai", {"k": "use", "i": 1}) == "", "une potion bue")
+	check(w.command("essai", {"k": "use", "i": 1}) != "", "pas deux coup sur coup")
+	hero.skill_cd[sid] = w.time + float(RpgData.skill(sid)["recharge"])
+	s._me["recharges"] = (w.view("essai")["c"] as Dictionary)["recharges"]
+	s._me["barre"] = [{"t": "item", "id": "potion_vie_1"}, {"t": "item", "id": "potion_mana_1"}, {"t": "skill", "id": sid}, {"t": "item", "id": "parchemin_retour"}]
+	s._update_quick()
+	var veils: Array = [0, 1, 2].map(func(k): return s.quick.get_child(k).get_meta("recharge"))
+	check(veils.all(func(v): return v.visible and v.left / v.total > 0.95), "potions et sort grises")
+	check(veils[0].number.text == "" and veils[2].number.text != "", "le chiffre reste sur le sort")
+	check(not s.quick.get_child(3).has_meta("recharge"), "pas de voile sur un parchemin")
+	veils[0]._process(0.5)
+	check(absf(veils[0].left / veils[0].total - 0.5) < 0.05, "a moitie degrisee apres 0,5 s")
+	s._sync_recharges()   # une vue en retard de 0,5 s remet a l'heure du serveur
+	check(veils[0].left > 0.9, "remise a l'heure du serveur")
+	for i in 11:
+		w.step()
+	s._me["recharges"] = (w.view("essai")["c"] as Dictionary)["recharges"]
+	s._update_quick()
+	check(not veils[0].visible and not veils[1].visible and veils[2].visible, "potions pretes apres 1 s, le sort attend encore")
+	check(w.command("essai", {"k": "use", "i": 1}) == "", "et on peut vraiment reboire")
 	var slots: Array = RpgData.rules()["emplacements"]
 	var arme: Button = eq[slots.find("arme")].get_meta("case")
 	check(arme.item["dur"] == 89.0 and arme.tooltip_text.contains("89"), "l'usure est a jour dans l'infobulle")
@@ -84,6 +108,46 @@ func _init() -> void:
 	await process_frame
 	s._map_show_town("")
 	check(s._map_town == "" and not s.map_back.visible, "retour a la carte du monde")
+	# hors d'une ville : la carte s'ouvre zoomee autour de moi ; ensuite je la bouge et la zoome librement
+	var me := Vector2(1700, 1500)
+	s.view.w = 4800   # le monde en ligne (les Grandes Routes)
+	s.view.h = 4480
+	s.view.me_id = 1
+	s.view.rows = [[1, "pc", "", me.x * w.tile, me.y * w.tile, 1, 1, 1, 0, 1, "", "", "#ffffff"]]
+	s.view.by_id = {1: s.view.rows[0]}
+	print("  moi : ", s.view.me_pos() / w.tile)
+	s.win_map.visible = false
+	s._toggle_map()
+	await process_frame
+	await process_frame
+	var cell: float = s.big_map.size.y / s.view.h
+	var mid: Vector2 = (s.map_frame.size * 0.5 - s.big_map.position) / cell
+	print("  zoom ", s._map_zoom, "  cases visibles ", s.map_frame.size / cell, "  centre ", mid)
+	check(absf(s.map_frame.size.y / cell - 940.0) < 5.0, "zoom de depart de la carte")
+	check(mid.distance_to(s.view.me_pos() / w.tile) < 2.0, "centree sur moi")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.position = s.map_frame.size * 0.5
+	for i in 12:
+		s._map_input(wheel)
+	s._map_fit()
+	check(s._map_zoom == 1.0, "on peut dezoomer jusqu'au monde entier")
+	var town: Dictionary = s._map_towns()[s._map_towns().keys()[0]]
+	s.view.rows[0][3] = float(town["x"]) * w.tile
+	s.view.rows[0][4] = float(town["y"]) * w.tile
+	s._toggle_map()
+	s._toggle_map()
+	check(s._map_town != "", "en ville : le plan de la ville")
+	s._map_show_town("")
+	await process_frame
+	await process_frame
+	check(absf(s.map_frame.size.y / (s.big_map.size.y / s.view.h) - 940.0) < 5.0, "bouton « Carte du monde » : meme zoom de depart")
+	s.view.w = w.w
+	s.view.h = w.h
+	s.view.me_id = 0
+	s.view.rows = []
+	s.view.by_id = {}
 	# version du jeu
 	var lnk: Node = net.link
 	var seen := [0]

@@ -97,6 +97,8 @@ R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1
                  "abime_a_partir_de": 5, "abime_chance": 0.5, "abime_perte": 10, "abime_max": 70}
 R["elements"] = {"feu": "Élément de feu", "pierre": "Élément de pierre", "eau": "Élément d'eau", "vent": "Élément de vent"}
 R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
+    # ESSAI (22/12/2026) : chances de butin ET de sceaux multipliees par ce nombre (pas l'or). Remettre 1 apres les tests.
+    "essai_x": 10,
     # equipement tombe : chance d'un sceau (Etoile, Lune, Soleil), x selon le monstre
     "sceau_chance": {"etoile": 1.0 / 60, "lune": 1.0 / 300, "soleil": 1.0 / 1200},
     "sceau_x": {"normal": 1.0, "champion": 2.0, "groupe": 3.0, "geant": 4.0, "unique": 5.0},
@@ -204,10 +206,14 @@ for el, lab in R["elements"].items():
     OBJ["elem_" + el] = {"label": lab, "type": "element", "element": el, "prix": 2, "pile": 5000}
 OBJ["poudre_chance"] = {"label": "Poudre de chance", "type": "poudre", "prix": 80, "pile": 1000,
                         "desc": "Utilisée toute seule à l'alchimie . Élixir : +15 % de chances. Tablette : deux tirages, le meilleur est gardé."}
+_SUR = {"arme": "une arme", "armure": "une armure", "bouclier": "un bouclier", "bijou": "un bijou"}
+def _sur(pour):
+    noms = [_SUR[p] for p in pour]
+    return noms[0] if len(noms) == 1 else ", ".join(noms[:-1]) + " ou " + noms[-1]
 for k, od in R["options"].items():
     OBJ["tablette_" + k] = {"label": "Tablette : " + od["label"].lower(), "type": "tablette", "option": k, "prix": 200, "pile": 50,
-                           "desc": "Avec des éléments de %s, ajoute « %s » ou refait son tirage sur : %s.%s" % (od["element"], od["label"].lower(),
-                               ", ".join(od["pour"]), " " + od["desc"] if "desc" in od else "")}
+                           "desc": "Avec des éléments %s, ajoute « %s » sur %s.%s" % ("d'eau" if od["element"] == "eau" else "de " + od["element"],
+                               od["label"].lower(), _sur(od["pour"]), " " + od["desc"] if "desc" in od else "")}
 R["objets"] = OBJ
 
 # ---------------------------------------------------------------- arbres de competences et competences
