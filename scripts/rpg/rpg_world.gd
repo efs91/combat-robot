@@ -124,6 +124,8 @@ class Ent:
 	var speed := 100.0
 	var st: Dictionary = {}        # caracteristiques calculees
 	var potion_cd := 0.0
+	var depart := 0.0              # parchemin de repaire : heure du départ (0 : aucun)
+	var depart_alerte := 0         # déjà annoncé : 1 = bandits, 2 = dernière minute, 3 = dix secondes
 	var wander_t := 0.0
 	var repath_t := 0.0
 	var sector := -1
@@ -994,6 +996,8 @@ func _tick_pc(e: Ent) -> void:
 		return
 	e.cool = maxf(0.0, e.cool - DT)
 	e.potion_cd = maxf(0.0, e.potion_cd - DT)
+	if e.depart > 0.0:
+		_tick_den(e)
 	if stunned(e):
 		return   # gele ou etourdi
 	if _tick_n % 20 == 0:
@@ -1296,6 +1300,8 @@ func _die(t: Ent, killer: Ent) -> void:
 	t.hp = 0.0
 	t.path = []
 	t.task = {}
+	if t.depart > 0.0:
+		_den_cancel(t, "Je suis K.O. : le parchemin de repaire s'éteint.")
 	if t.kind == "pet":
 		_cart_destroyed(t, killer)
 		return
@@ -3613,6 +3619,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 			if find_item(e.cid, str(it["id"])) < 0 and vm != null:
 				vm.fire(e, "ev_no_potion", {})
 		"parchemin":
+			if str(d["effet"]) == "repaire":
+				return _den_start(e, d, src)
 			if str(d["effet"]) == "retour":
 				if cargo_count(e.cid) > 0:
 					return _err(e, "Avec des marchandises, pas de parchemin de retour : il faut voyager à pied !")
@@ -4175,6 +4183,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"debug": vm.debug.get(cid, {}) if vm != null else {}, "control": control,
 			"metier": job_of(cid), "tenue": suited(e), "metier_niv": job_level(cid), "metier_pts": job_points(cid),
 			"metier_suivant": job_next(cid), "transport": _cart_view(e), "cours": _prices_view(e), "cheval": _horse_view(e),
+			"repaire": maxf(0.0, e.depart - time) if e.depart > 0.0 else 0.0,
 			"protege": maxf(0.0, float(_prot.get(cid, 0.0)) - time),
 			"dbg": vm.info(vm.ctxs[cid]) if vm != null and vm.ctxs.has(cid) else {}}}
 
@@ -4700,6 +4709,8 @@ func _cart_destroyed(p: Ent, killer: Ent) -> void:
 
 ## Charge les caisses cliquees, et toutes celles qui sont juste a cote, dans mon transport.
 func _pickup_goods(e: Ent, d: Ent) -> String:
+	if e.depart > 0.0:
+		return "Le parchemin de repaire est lancé : plus moyen de charger des caisses (l'utiliser encore l'annule)."
 	var why := _load_crate(e, d)
 	if why != "":
 		return why
@@ -4712,9 +4723,89 @@ func _pickup_goods(e: Ent, d: Ent) -> String:
 	return ""
 
 
+# --- parchemin de repaire (comme le « Bandit Den Return Scroll » de Silkroad) : il part au bout de plusieurs minutes.
+# En attendant je peux marcher et me battre, pas charger de caisses ; chargé, j'attire des bandits.
+
+## Raison pour laquelle je ne peux pas partir au repaire ("" : je peux).
+func _den_why(e: Ent) -> String:
+	if job_of(e.cid) != "voleur":
+		return "Seuls les voleurs peuvent se servir de ce parchemin."
+	if duels.has(e.cid):
+		return "Pas pendant un duel !"
+	if cargo_count(e.cid) > 0 and in_town(e.pos):
+		return "Avec des marchandises, pas de parchemin de repaire en ville : il faut sortir."
+	if ents.has(e.cart) and _cart_near(e) != "":
+		return "Mon transport est trop loin : il doit partir avec moi."
+	return ""
+
+
+## Lancer le parchemin ; l'utiliser encore l'annule. Il n'est dépensé qu'au départ.
+func _den_start(e: Ent, d: Dictionary, src: String) -> String:
+	if e.depart > 0.0:
+		if src != "prog":
+			_den_cancel(e, "J'arrête le parchemin de repaire : je le garde.")
+		return ""
+	if near_npc(e, "receleur") != null:
+		return _err(e, "J'y suis déjà !")
+	var why := _den_why(e)
+	if why != "":
+		return _err(e, why)
+	var wait := float(d.get("duree", 300))
+	e.depart = time + wait
+	e.depart_alerte = 0
+	tell(e, "Parchemin de repaire lancé : départ dans %d minutes. L'utiliser encore l'annule." % ceili(wait / 60.0), "ok")
+	return ""
+
+
+func _den_cancel(e: Ent, msg: String) -> void:
+	e.depart = 0.0
+	tell(e, msg, "warn")
+
+
+func _tick_den(e: Ent) -> void:
+	var left := e.depart - time
+	if e.depart_alerte < 1 and left <= float(RpgData.item("parchemin_repaire").get("duree", 300)) * 0.5:
+		e.depart_alerte = 1
+		if cargo_count(e.cid) > 0 and ents.has(e.cart) and not in_town(e.pos):
+			_spawn_bandits(ents[e.cart], e)
+	if e.depart_alerte < 2 and left <= 60.0:
+		e.depart_alerte = 2
+		tell(e, "Départ pour le repaire dans 1 minute.", "info")
+	if e.depart_alerte < 3 and left <= 10.0:
+		e.depart_alerte = 3
+		tell(e, "Départ pour le repaire dans 10 secondes !", "info")
+	if cargo_count(e.cid) > 0 and in_town(e.pos):
+		_den_cancel(e, "Je suis entré en ville avec des marchandises : le parchemin de repaire s'éteint.")
+		return
+	if left > 0.0:
+		return
+	var i := find_item(e.cid, "parchemin_repaire")
+	var why := _den_why(e) if i >= 0 else "Je n'ai plus de parchemin de repaire."
+	if why != "":
+		_den_cancel(e, why)
+		return
+	e.depart = 0.0
+	_take(e.cid, i, 1)
+	var n: Dictionary = map_section("pnj")["receleur"]
+	var t := map_town(str(n["ville"]))
+	e.pos = _center(Vector2i(int(t["x"]) + int(n["dx"]), int(t["y"]) + int(n["dy"]) + 2))
+	e.task = {"k": "idle"}
+	e.path = []
+	_drop_aggro(e.id)
+	_regrid(e)
+	if ents.has(e.cart):
+		var p: Ent = ents[e.cart]
+		p.pos = e.pos + Vector2(-34, 12)
+		p.path = []
+		_drop_aggro(p.id)
+		_regrid(p)
+	_dirty[e.cid] = true
+	tell(e, "Me voilà au repaire des voleurs.", "ok")
+
+
 ## Puis-je charger des caisses maintenant ? (les programmes ignorent celles que je ne peux pas prendre)
 func can_load(e: Ent) -> bool:
-	return job_of(e.cid) in ["marchand", "voleur"] and _cart_near(e) == "" and cargo_count(e.cid) < cargo_cap(e.cid)
+	return e.depart <= 0.0 and job_of(e.cid) in ["marchand", "voleur"] and _cart_near(e) == "" and cargo_count(e.cid) < cargo_cap(e.cid)
 
 
 func _load_crate(e: Ent, d: Ent) -> String:

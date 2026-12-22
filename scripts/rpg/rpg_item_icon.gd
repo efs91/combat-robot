@@ -195,7 +195,7 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	if str(d.get("type", "")) == "monture":
 		lines.append("Monture : niveau %d · ×%s plus vite qu'à pied" % [int(d.get("niveau", 0)),
 			str(RpgData.section("chevaux").get(str(d.get("monture", "")), {}).get("vitesse", 1)).replace(".", ",")])
-	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport", "monture"]:
+	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport", "monture", "parchemin"]:
 		lines.append(str(d["desc"]))
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
 		lines.append("Clic droit (hors marchand) : casser pour des éléments")

@@ -25,6 +25,13 @@ const TOWNS := [G, M, S, N, C, B, A]
 const SOILS := [T_GRASS, T_MUD, T_SAND, T_SNOW, T_SAND, T_SNOW]
 const TINT := [Color("92b958"), Color("54784d"), Color("eab665"), Color("dceaf2"),
 		Color("754738"), Color("a8a2dc")]
+## Le repaire des voleurs : au bord ouest du monde, derrière les montagnes, loin des villes et des routes.
+const REPAIRE := Vector2i(34, 580)
+## L'ancien repaire, près de Carrefour : son chemin reste, car le sol 3D est déjà dessiné avec.
+const VIEUX_CAMP := Vector2i(-56, -48)
+## Le PNJ des voleurs, dans une ruelle de chaque ville (cases depuis le centre).
+const PASSEURS := [Vector2i(29, 13), Vector2i(-32, -26), Vector2i(33, 34), Vector2i(-35, -32), Vector2i(-17, 38),
+	Vector2i(-14, 41), Vector2i(-27, -35)]
 const BRIDGES := [Vector2i(300, 200), Vector2i(520, 360), Vector2i(720, 360)]
 
 # Points de passage des convois. Les deux voies du marais rejoignent la même ville.
@@ -104,8 +111,10 @@ static func map_rules(source: Dictionary, interiors := true, varied_towns := tru
 			var position: Vector2i = rules.buildings[id].npc
 			npc.dx = position.x - int(town.x)
 			npc.dy = position.y - int(town.y)
-		rules.pnj.receleur.dx = -56
-		rules.pnj.receleur.dy = -48
+		for i in PASSEURS.size():
+			rules.pnj["passeur_%d" % (i + 1)].merge({"dx": PASSEURS[i].x, "dy": PASSEURS[i].y}, true)
+	var den := _cell(REPAIRE) - _cell(C)
+	rules.pnj.receleur.merge({"ville": "ville_5", "dx": den.x, "dy": den.y}, true)
 	rules.zones = _population(source, int(rules.villes.ville_1.rayon) if interiors else 0)
 	# Bandes pour la musique de région. Les contours précis sont calculés par _biome.
 	rules.regions = []
@@ -304,8 +313,7 @@ func _generate(seed_value: int) -> void:
 	_line(RIVER, T_WATER, 1)
 	for route in ROADS:
 		_line(route, T_ROAD, 1)
-	var hideout: Dictionary = layout.pnj.receleur
-	var camp := _cell(C) + Vector2i(int(hideout.dx), int(hideout.dy))
+	var camp := _cell(C) + VIEUX_CAMP
 	_line([C, camp / SCALE], T_ROAD, 1)
 	# Les raccourcis à grande distance utilisent une grille de quatre cases.
 	for city in map_section("villes").values():
@@ -328,7 +336,7 @@ func _generate(seed_value: int) -> void:
 func _place_patrols() -> void:
 	quiet_points.clear()
 	patrols.clear()
-	for p in BRIDGES + [HEART, ARCHIVES]:
+	for p in BRIDGES + [HEART, ARCHIVES, REPAIRE]:
 		quiet_points.append(Vector2(_cell(p)))
 	# Les passages suivent les intersections réelles, même si une route est déplacée.
 	for road in ROADS:

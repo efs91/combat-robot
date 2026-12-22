@@ -59,11 +59,12 @@ static func plan(id: String, layout: Dictionary, gates: Array) -> Dictionary:
 		if n.ville == id and TB.PLAZA.has(n.role):
 			p.pnj.append(Vector2(float(n.dx), float(n.dy)) * 2.0)
 	_placer(p)
-	# les autres PNJ de la ville (receleur, etc.) : aucune maison ni étal dessus
+	# l'ancien repaire, près de Carrefour : aucune maison ni étal dessus (la ville 3D est construite ainsi).
+	# Les passeurs des voleurs, eux, se glissent entre les maisons : ils ne changent pas le plan.
 	for nid in layout.pnj:
 		var n: Dictionary = layout.pnj[nid]
-		if n.ville == id and not TB.PLAZA.has(n.role):
-			var q := Vector2(float(n.dx), float(n.dy)) * 2.0
+		if n.ville == id and not TB.PLAZA.has(n.role) and not n.get("passeur", false):
+			var q := Vector2(-56, -48) * 2.0 if n.get("repaire", false) else Vector2(float(n.dx), float(n.dy)) * 2.0
 			p.maisons = p.maisons.filter(func(m: Array) -> bool: return q.distance_to(Vector2(m[0], m[1])) > MAISON * 1.42 + 2.0)
 			p.etals = p.etals.filter(func(e: Array) -> bool: return q.distance_to(Vector2(e[0], e[1])) > 4.0)
 	_cache[id] = p

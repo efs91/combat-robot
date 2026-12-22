@@ -5311,6 +5311,15 @@
    "prix": 600,
    "pile": 1
   },
+  "parchemin_repaire": {
+   "label": "Parchemin de repaire",
+   "type": "parchemin",
+   "effet": "repaire",
+   "duree": 300,
+   "prix": 40,
+   "pile": 20,
+   "desc": "Pour les voleurs : m'emmène au repaire avec mon transport, 5 minutes après l'avoir lancé."
+  },
   "parchemin_resurrection": {
    "label": "Parchemin de résurrection",
    "type": "parchemin",
@@ -11722,6 +11731,18 @@
    "transports": true,
    "sprite": "stockage"
   },
+  "passeur_1": {
+   "label": "Le Murmure",
+   "role": "Passeur des voleurs",
+   "ville": "ville_1",
+   "dx": -2,
+   "dy": 6,
+   "passeur": true,
+   "sprite": "receleur",
+   "vend": [
+    "parchemin_repaire"
+   ]
+  },
   "metiers_2": {
    "label": "Grenouille-Sage",
    "role": "Maître des métiers",
@@ -11748,6 +11769,18 @@
    "dy": 5,
    "transports": true,
    "sprite": "stockage"
+  },
+  "passeur_2": {
+   "label": "Le Murmure",
+   "role": "Passeur des voleurs",
+   "ville": "ville_2",
+   "dx": -2,
+   "dy": 6,
+   "passeur": true,
+   "sprite": "receleur",
+   "vend": [
+    "parchemin_repaire"
+   ]
   },
   "metiers_3": {
    "label": "Vieux Nomade",
@@ -11776,6 +11809,18 @@
    "transports": true,
    "sprite": "stockage"
   },
+  "passeur_3": {
+   "label": "Le Murmure",
+   "role": "Passeur des voleurs",
+   "ville": "ville_3",
+   "dx": -2,
+   "dy": 6,
+   "passeur": true,
+   "sprite": "receleur",
+   "vend": [
+    "parchemin_repaire"
+   ]
+  },
   "metiers_4": {
    "label": "Ours-Doyen",
    "role": "Maître des métiers",
@@ -11802,6 +11847,18 @@
    "dy": 5,
    "transports": true,
    "sprite": "stockage"
+  },
+  "passeur_4": {
+   "label": "Le Murmure",
+   "role": "Passeur des voleurs",
+   "ville": "ville_4",
+   "dx": -2,
+   "dy": 6,
+   "passeur": true,
+   "sprite": "receleur",
+   "vend": [
+    "parchemin_repaire"
+   ]
   },
   "metiers_5": {
    "label": "Grand Maître",
@@ -11830,6 +11887,18 @@
    "transports": true,
    "sprite": "stockage"
   },
+  "passeur_5": {
+   "label": "Le Murmure",
+   "role": "Passeur des voleurs",
+   "ville": "ville_5",
+   "dx": -2,
+   "dy": 6,
+   "passeur": true,
+   "sprite": "receleur",
+   "vend": [
+    "parchemin_repaire"
+   ]
+  },
   "metiers_6": {
    "label": "Forgemaître",
    "role": "Maître des métiers",
@@ -11856,6 +11925,18 @@
    "dy": 5,
    "transports": true,
    "sprite": "stockage"
+  },
+  "passeur_6": {
+   "label": "Le Murmure",
+   "role": "Passeur des voleurs",
+   "ville": "ville_6",
+   "dx": -2,
+   "dy": 6,
+   "passeur": true,
+   "sprite": "receleur",
+   "vend": [
+    "parchemin_repaire"
+   ]
   },
   "metiers_7": {
    "label": "Astrolabe",
@@ -11884,6 +11965,18 @@
    "transports": true,
    "sprite": "stockage"
   },
+  "passeur_7": {
+   "label": "Le Murmure",
+   "role": "Passeur des voleurs",
+   "ville": "ville_7",
+   "dx": -2,
+   "dy": 6,
+   "passeur": true,
+   "sprite": "receleur",
+   "vend": [
+    "parchemin_repaire"
+   ]
+  },
   "receleur": {
    "label": "Œil-de-Pie",
    "role": "Receleur (repaire des voleurs)",
@@ -11892,7 +11985,11 @@
    "dy": -27,
    "receleur": true,
    "repaire": true,
-   "sprite": "forgeron"
+   "sprite": "forgeron",
+   "vend": [
+    "parchemin_repaire",
+    "parchemin_retour"
+   ]
   }
  },
  "zones": [

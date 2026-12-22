@@ -194,6 +194,9 @@ R["familiers"] = {
     "luciole": {"label": "Luciole", "couleur": "#fff176", "vitesse": 170, "portee": 0, "role": "soigne",
                 "desc": "Une luciole qui me rend un peu de vie en combat.", "soin": 0.01},
 }
+# parchemin de repaire (voleurs) : part au bout de "duree" secondes, comme dans Silkroad
+OBJ["parchemin_repaire"] = {"label": "Parchemin de repaire", "type": "parchemin", "effet": "repaire", "duree": 300, "prix": 40, "pile": 20,
+                            "desc": "Pour les voleurs : m'emmène au repaire avec mon transport, 5 minutes après l'avoir lancé."}
 OBJ["parchemin_resurrection"] = {"label": "Parchemin de résurrection", "type": "parchemin", "effet": "resurrection", "prix": 150, "pile": 10}
 # objets de butin a revendre
 for oid, lab, prix in [("gelee", "Gelée de gloubi", 2), ("piquant", "Piquant de piquerat", 3), ("chapeau_champi", "Chapeau de champi", 4),
@@ -774,9 +777,13 @@ for n, tid in enumerate(MARCHANDISES, 1):
     R["pnj"]["metiers_%d" % n] = {"label": a, "role": "Maître des métiers", "ville": tid, "dx": -7, "dy": 0, "metiers": True, "sprite": "entraineur"}
     R["pnj"]["comptoir_%d" % n] = {"label": b, "role": "Comptoir des marchandises", "ville": tid, "dx": 7, "dy": 0, "comptoir": True, "sprite": "marchand_potions"}
     R["pnj"]["transports_%d" % n] = {"label": c, "role": "Vendeur de transports", "ville": tid, "dx": 3, "dy": 5, "transports": True, "sprite": "stockage"}
-# repaire des voleurs : hors des villes (pas de zone sure), au nord-ouest de Carrefour
+    # le même PNJ des voleurs dans chaque ville (grande carte : place exacte dans monde_routes.gd, PASSEURS)
+    R["pnj"]["passeur_%d" % n] = {"label": "Le Murmure", "role": "Passeur des voleurs", "ville": tid, "dx": -2, "dy": 6, "passeur": True,
+                                  "sprite": "receleur", "vend": ["parchemin_repaire"]}
+# repaire des voleurs : hors des villes (pas de zone sure). Grande carte : place exacte dans monde_routes.gd (REPAIRE)
 R["pnj"]["receleur"] = {"label": "Œil-de-Pie", "role": "Receleur (repaire des voleurs)", "ville": "ville_5", "dx": -22, "dy": -27,
-                        "receleur": True, "repaire": True, "sprite": "forgeron"}
+                        "receleur": True, "repaire": True, "sprite": "forgeron",
+                        "vend": ["parchemin_repaire", "parchemin_retour"]}
 
 R["chevaux"] = {hid: {"label": lab, "niveau": niv, "vitesse": vit, "prix": prix, "desc": desc, "vie": vie}
                 for hid, (lab, niv, vit, prix, desc, vie) in CHEVAUX.items()}

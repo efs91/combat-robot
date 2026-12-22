@@ -1251,7 +1251,12 @@ func _town_here() -> String:
 
 
 func _map_npcs() -> Dictionary:
-	return map_layout.get("pnj", RpgData.section("pnj"))
+	var all: Dictionary = map_layout.get("pnj", RpgData.section("pnj"))
+	var out := {}
+	for nid in all:
+		if not all[nid].get("repaire", false):   # le repaire des voleurs n'est sur aucune carte
+			out[nid] = all[nid]
+	return out
 
 
 ## Case (en cases de la carte) d'un personnage d'une ville.
@@ -1267,7 +1272,7 @@ static func npc_kind(n: Dictionary) -> Array:
 			["bijou", "Bijoux", "ce93d8"], ["quête", "Quêtes", "ffd54f"], ["forgeron", "Réparations", "ff8a65"],
 			["coffre", "Coffre", "a1887f"], ["maître d'armes", "Compétences", "4dd0e1"], ["alchimiste", "Alchimie", "26a69a"],
 			["téléport", "Téléporteur", "f06292"], ["métier", "Métiers", "ffb74d"], ["comptoir", "Marchandises", "ffd740"],
-			["transport", "Transports et chevaux", "bcaaa4"], ["receleur", "Receleur", "9e9e9e"]]:
+			["transport", "Transports et chevaux", "bcaaa4"], ["passeur", "Voleurs", "e57373"], ["receleur", "Receleur", "9e9e9e"]]:
 		if role.contains(str(row[0])):
 			return [row[1], Color(str(row[2]))]
 	return [str(n.get("role", "")), Color("e0e0e0")]
@@ -2840,6 +2845,9 @@ func _update_job() -> void:
 		var prot := int(float(_me.get("protege", 0.0)))
 		job_lbl.text = "%s niv. %d (%d%s)%s" % [str(jd.get("label", job)), int(_me.get("metier_niv", 1)), int(_me.get("metier_pts", 0)),
 			(" / %d" % nxt) if nxt > 0 else "", ("  · protégé %d s" % prot) if prot > 0 else ""]
+		var left := int(float(_me.get("repaire", 0.0)))
+		if left > 0:
+			job_lbl.text += "  · repaire dans %d:%02d" % [left / 60, left % 60]
 		job_lbl.add_theme_color_override("font_color", Color.html(str(jd.get("couleur", "#ffd54f"))))
 		var on := bool(_me.get("tenue", false))
 		job_btn.text = "Enlever la tenue" if on else "Mettre la tenue"
