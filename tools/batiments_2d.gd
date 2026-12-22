@@ -1,6 +1,6 @@
 extends SceneTree
 ## Photos orthogonales, legerement penchees, des batiments d'une ville de Rare Earth Road Online (fond transparent).
-## Lance par tools/batiments_2d.py, dans le projet 3D : il lit la scene sans rien y ecrire. args : dossier de sortie.
+## Lance par tools/batiments_2d.py, dans le projet 3D : il lit la scene sans rien y ecrire. args : dossier de sortie, puis les villes.
 
 const ELEVATION := 65.0   # 90 : du dessus ; en dessous, on voit les facades
 const PX := 64.0          # pixels par metre au rendu (l'image finale en garde la moitie : 64 par case de 2 m)
@@ -16,63 +16,100 @@ func _init() -> void:
 
 
 func run() -> void:
-	var out := OS.get_cmdline_user_args()[0]
-	var plan: GDScript = load("res://scripts/rpg/gloupville.gd")
+	var args := OS.get_cmdline_user_args()
 	var routes = load("res://scripts/rpg/monde_routes.gd").new()
 	routes.setup()
-	var town: Dictionary = routes.layout.villes.ville_1
-	var center := Vector2i(int(town.x), int(town.y))
 	var world: Node = (load("res://scenes/grandes_routes_3d.scn") as PackedScene).instantiate()
-	var city: Node3D = world.get_node("Villes/Gloupville")
-	city.get_parent().remove_child(city)
-	city.owner = null
-	world.free()
 	_studio()
-	vp.add_child(city)
-	city.position = Vector3.ZERO
+	for id in args.slice(1):
+		var town: Dictionary = routes.layout.villes[id]
+		var city: Node3D = world.get_node("Villes/" + str(town.label).validate_node_name())
+		city.get_parent().remove_child(city)
+		city.owner = null
+		vp.add_child(city)
+		city.position = Vector3.ZERO
+		await _ville(id, city, routes, args[0])
+		city.free()
+	world.free()
+	quit()
+
+
+func _ville(id: String, city: Node3D, routes, out: String) -> void:
+	var town: Dictionary = routes.layout.villes[id]
+	var center := Vector2i(int(town.x), int(town.y))
 	for n in city.find_children("*", "Decal", true, false):
 		n.visible = false
 	var decor: Node3D = city.get_node("Décor")
-	var logis: Node3D = decor.get_node("Logis des artisans")
-	var shops := {}
-	for id in routes.layout.buildings:
-		if routes.layout.buildings[id].town == "ville_1":
-			shops[str(id)] = routes.layout.buildings[id].rect
-	var ferns := decor.get_children().filter(func(n: Node) -> bool: return str(n.name).begins_with("Fougère"))
-	var planters: Node3D = decor.get_node("Jardinières de la place")
-	# [nom, noeuds a montrer, base au sol, cadre (vide : tout l'objet), case de la boutique]
+	# [nom, noeuds a montrer, base au sol, cadre (vide : tout l'objet), genre]
 	var list: Array = []
-	for id in shops:
-		list.append([id, [city.get_node(NodePath(id))], city.get_node(NodePath(id)).position, AABB(), shops[id].position])
-	for i in logis.get_child_count():
-		list.append(["logis_%d" % (i + 1), [logis.get_child(i)], logis.get_child(i).position, AABB(), null])
-	for e: String in GRANDS:
-		list.append([_simple(e), [decor.get_node(e)], decor.get_node(e).position, AABB(), null])
-	for i in plan.JARDINIERES.size():
-		var p: Vector2 = plan.JARDINIERES[i]
-		var near := ferns.filter(func(n: Node3D) -> bool: return Vector2(n.position.x, n.position.z).distance_to(p) < 2.5)
-		var y: float = near[0].position.y - 0.7
-		list.append(["jardiniere_%d" % (i + 1), [planters] + near, Vector3(p.x, y, p.y), AABB(Vector3(p.x - 2, y - 0.3, p.y - 2), Vector3(4, 3, 4)), null])
-	for n in city.get_children() + decor.get_children() + logis.get_children():
+	var shops := {}
+	for bid in routes.layout.buildings:
+		if routes.layout.buildings[bid].town == id:
+			shops[str(bid)] = routes.layout.buildings[bid].rect
+			var shop: Node3D = city.get_node(NodePath(str(bid)))
+			list.append([str(bid), [shop], shop.position, AABB(), "boutique"])
+	var ponds := {}   # cases d'eau des mares
+	var obstacles: Array[Vector2i] = []
+	if id == "ville_1":
+		var plan: GDScript = load("res://scripts/rpg/gloupville.gd")
+		obstacles = plan.obstacles()
+		_gloupville(list, decor, plan)
+	else:
+		var VP: GDScript = load("res://scripts/rpg/villes_plan.gd")
+		var plan: Dictionary = VP.plan(id, routes.layout, routes.gates(center))
+		obstacles = VP.obstacles(plan)
+		for group in [["Maisons", "maison"], ["Étals", "etal"], ["Mares", "mare"]]:
+			var parent := decor.get_node_or_null(NodePath(group[0]))
+			if parent != null:
+				for i in parent.get_child_count():
+					var n: Node3D = parent.get_child(i)
+					list.append(["%s_%d" % [group[1], i + 1], [n], n.position, AABB(), group[1]])
+					if n.has_node("Eau"):
+						n.get_node("Eau").free()   # l'eau animee du jeu la remplace : la photo garde nenuphars et ponton
+		for one in ["Monument", "Emblème"]:
+			var n: Node3D = decor.get_node_or_null(NodePath(one))
+			if n != null:
+				list.append([_simple(one), [n], n.position, AABB(), ""])
+		for w: Array in plan.mares:
+			var middle := Vector2(w[0], w[1]) / 2.0
+			for y in range(floori(middle.y - 5), ceili(middle.y + 5) + 1):
+				for x in range(floori(middle.x - 5), ceili(middle.x + 5) + 1):
+					if Vector2(x, y).distance_to(middle) <= float(w[2]) * 0.45:
+						ponds[Vector2i(x, y)] = true
+	for n in city.get_children() + decor.get_children():
 		if n is Node3D:
 			n.visible = false
-	decor.visible = true
-	var photos: Array = []
 	for row in list:
-		logis.visible = str(row[0]).begins_with("logis")
-		for n in row[1]:
-			n.visible = true
-		var photo := await _shot(row[1], row[2], row[3], "%s/%s.png" % [out, row[0]])
-		photo["nom"] = row[0]
-		photo["z"] = row[2].z
-		if row[4] != null:
-			photo["boutique"] = [row[4].x, row[4].y]
-		photos.append(photo)
 		for n in row[1]:
 			n.visible = false
-	# cases du plan que ces photos recouvrent ; 1 : il y a de l'herbe a cote (le sol dessous en sera aussi)
+	decor.visible = true
+	DirAccess.make_dir_recursive_absolute(out + "/" + id)
+	var photos: Array = []
+	for row in list:
+		var shown: Array = row[1].duplicate()
+		for n in row[1]:
+			if n.get_parent() != decor and n.get_parent() != city:
+				shown.append(n.get_parent())
+		for n in shown:
+			n.visible = true
+		var photo := await _shot(row[1], row[2], row[3], "%s/%s/%s.png" % [out, id, row[0]])
+		photo["nom"] = row[0]
+		photo["z"] = row[2].z
+		photo["genre"] = row[4]
+		if row[4] == "boutique":
+			photo["boutique"] = [shops[row[0]].position.x, shops[row[0]].position.y]
+		photos.append(photo)
+		for n in shown:
+			n.visible = false
+	# cases du plan que ces photos recouvrent ; 1 : il y a de l'herbe a cote (le sol dessous en sera aussi) ; 2 : de l'eau
 	var cells: Array = []
-	for offset: Vector2i in plan.obstacles():
+	for offset: Vector2i in ponds:
+		cells.append([center.x + offset.x, center.y + offset.y, 2])
+	var done := ponds.duplicate()
+	for offset: Vector2i in obstacles:
+		if done.has(offset):
+			continue
+		done[offset] = true
 		var c := center + offset
 		var grass := 0
 		for y in range(-2, 3):
@@ -80,15 +117,30 @@ func run() -> void:
 				if routes.terr[(c.y + y) * routes.w + c.x + x] == routes.T_GRASS:
 					grass = 1
 		cells.append([c.x, c.y, grass])
-	var f := FileAccess.open(out + "/info.json", FileAccess.WRITE)
+	var f := FileAccess.open(out + "/" + id + "/info.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"centre": [center.x, center.y], "photos": photos, "cases": cells}))
 	f.close()
-	print("PHOTOS ", photos.size(), " cases ", cells.size())
-	quit()
+	print("PHOTOS ", id, " ", photos.size(), " cases ", cells.size())
+
+
+## Gloupville a son plan a elle (et ses jardinieres sont d'un seul bloc : on cadre chacune).
+func _gloupville(list: Array, decor: Node3D, plan: GDScript) -> void:
+	var logis: Node3D = decor.get_node("Logis des artisans")
+	var ferns := decor.get_children().filter(func(n: Node) -> bool: return str(n.name).begins_with("Fougère"))
+	var planters: Node3D = decor.get_node("Jardinières de la place")
+	for i in logis.get_child_count():
+		list.append(["logis_%d" % (i + 1), [logis.get_child(i)], logis.get_child(i).position, AABB(), ""])
+	for e: String in GRANDS:
+		list.append([_simple(e), [decor.get_node(e)], decor.get_node(e).position, AABB(), ""])
+	for i in plan.JARDINIERES.size():
+		var p: Vector2 = plan.JARDINIERES[i]
+		var near := ferns.filter(func(n: Node3D) -> bool: return Vector2(n.position.x, n.position.z).distance_to(p) < 2.5)
+		var y: float = near[0].position.y - 0.7
+		list.append(["jardiniere_%d" % (i + 1), [planters] + near, Vector3(p.x, y, p.y), AABB(Vector3(p.x - 2, y - 0.3, p.y - 2), Vector3(4, 3, 4)), ""])
 
 
 func _simple(s: String) -> String:
-	return s.to_lower().replace("é", "e").replace("É", "e").replace(" ", "_")
+	return s.to_lower().replace("é", "e").replace("è", "e").replace("É", "e").replace(" ", "_")
 
 
 func _studio() -> void:

@@ -59,8 +59,11 @@ var _visible_buildings: Array[Dictionary] = []
 # batiments photographies dans Rare Earth Road Online (tools/batiments_2d.py), du fond vers l'avant
 const PHOTOS := "res://rpg/batiments.json"
 const PHOTO_PATH := "res://assets/rpg/batiments/"
-var _photos: Array = []
-var _photo_cells := {}             # case de mur cachee par une photo -> 1 s'il y a de l'herbe a cote
+const PHOTO_LOADS := 4             # images chargees au plus par image dessinee : pas d'a-coup en arrivant dans une ville
+var _photo_towns: Array = []       # par ville : {"rect", "photos"}
+var _photo_loads := 0
+var _photo_cells := {}             # case cachee par une photo -> 0 : pave dessous, 1 : herbe, 2 : eau d'une mare
+var _planters := {}                # cases bloquees qu'aucune photo ne cache : une jardiniere
 var _shop_photos := {}             # coin de la boutique -> sa photo
 var cam := Vector2.ZERO
 var zoom := 1.0
@@ -146,25 +149,61 @@ func setup(p_w: int, p_h: int, p_tile: int, p_sector: int, overview: Image = nul
 
 ## Les photos des villes n'existent que pour le monde des Grandes Routes.
 func _load_photos() -> void:
-	_photos.clear()
+	_photo_towns.clear()
 	_photo_cells.clear()
+	_planters.clear()
 	_shop_photos.clear()
 	if not _map_biome.is_valid() or not FileAccess.file_exists(PHOTOS):
 		return
 	var towns: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PHOTOS))
 	for id in towns:
+		var town := {"rect": Rect2(), "photos": []}
 		for p: Dictionary in towns[id]["photos"]:
 			var body: Array = p["corps"]
-			var photo := {"tex": PHOTO_PATH + str(p["image"]), "alpha": 1.0, "depth": float(p["sol"]) * tile,
+			var photo := {"tex": PHOTO_PATH + str(p["image"]), "alpha": 1.0, "flat": p.has("plat"), "depth": float(p["sol"]) * tile,
 				"rect": Rect2(p["x"] * tile, p["y"] * tile, p["l"] * tile, p["h"] * tile),
 				"body": Rect2(body[0] * tile, body[1] * tile, body[2] * tile, body[3] * tile)}
 			if p.has("boutique"):
 				photo["shop"] = Vector2i(int(p["boutique"][0]), int(p["boutique"][1]))
 				_shop_photos[photo["shop"]] = photo
-			_photos.append(photo)
+			town["rect"] = photo["rect"] if town["photos"].is_empty() else (town["rect"] as Rect2).merge(photo["rect"])
+			town["photos"].append(photo)
 		for c: Array in towns[id]["cases"]:
 			_photo_cells[Vector2i(int(c[0]), int(c[1]))] = int(c[2])
-	_photos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["depth"] < b["depth"])
+			if c.size() > 3:
+				_planters[Vector2i(int(c[0]), int(c[1]))] = true
+		town["photos"].sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["depth"] < b["depth"])
+		_photo_towns.append(town)
+
+
+## Les photos a l'ecran, du fond vers l'avant (celles posees au sol sont dessinees tout de suite).
+## Les images d'une ville quittee sont liberees.
+func _visible_photos(seen: Rect2) -> Array:
+	var out: Array = []
+	_photo_loads = PHOTO_LOADS
+	for town: Dictionary in _photo_towns:
+		if not seen.intersects(town["rect"]):
+			if town.has("loaded"):
+				town.erase("loaded")
+				for photo: Dictionary in town["photos"]:
+					_textures.erase(photo["tex"])
+			continue
+		town["loaded"] = true
+		for photo: Dictionary in town["photos"]:
+			if seen.intersects(photo["rect"]):
+				if photo["flat"]:
+					_draw_photo(photo)
+				else:
+					out.append(photo)
+	return out
+
+
+func _photo_tex(path: String) -> Texture2D:
+	if not _textures.has(path):
+		if _photo_loads <= 0:
+			return null
+		_photo_loads -= 1
+	return _tex(path)
 
 
 ## Recoit le terrain d'un secteur (sx, sy) : sector * sector octets.
@@ -177,7 +216,7 @@ func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
 				terr[gy * w + gx] = data[y * sector + x]
 				_terrain_pixels[(gy * w + gx) * 2] = terr[gy * w + gx]
 				if _photo_cells.has(Vector2i(gx, gy)):   # sous une maison photographiee : le sol d'a cote
-					_terrain_pixels[(gy * w + gx) * 2] = RpgWorld.T_GRASS if _photo_cells[Vector2i(gx, gy)] == 1 else RpgWorld.T_TOWN
+					_terrain_pixels[(gy * w + gx) * 2] = [RpgWorld.T_TOWN, RpgWorld.T_GRASS, RpgWorld.T_WATER][_photo_cells[Vector2i(gx, gy)]]
 				_terrain_dirty = true
 				if _map_biome.is_valid():
 					_terrain_pixels[(gy * w + gx) * 2 + 1] = _map_biome.call(gx, gy)
@@ -423,11 +462,7 @@ func _draw() -> void:
 		if bounds.intersects(building.rect.grow(2)):
 			_visible_buildings.append(building)
 	var props := _draw_ground_details(bounds)
-	var photos: Array = []
-	var seen := Rect2(tl, br - tl)
-	for photo: Dictionary in _photos:
-		if seen.intersects(photo["rect"]):
-			photos.append(photo)
+	var photos := _visible_photos(Rect2(tl, br - tl))
 	for building in _visible_buildings:
 		if not _shop_photos.has(building.rect.position) or _building_open(building):
 			_draw_building(building)
@@ -495,10 +530,10 @@ func _draw_photo(photo: Dictionary) -> void:
 			return
 	var me := row(me_id)
 	var hides := false
-	if not me.is_empty() and _pos(me).y < photo["depth"]:
+	if not me.is_empty() and not photo["flat"] and _pos(me).y < photo["depth"]:
 		hides = (photo["body"] as Rect2).intersects(Rect2(_pos(me) - Vector2(0.4, 1.6) * tile, Vector2(0.8, 1.5) * tile))
 	photo["alpha"] = move_toward(photo["alpha"], 0.4 if hides else 1.0, get_process_delta_time() * 4.0)
-	var tex := _tex(photo["tex"])
+	var tex := _photo_tex(photo["tex"])
 	if tex != null:
 		var rect: Rect2 = photo["rect"]
 		draw_texture_rect(tex, Rect2(to_screen(rect.position), rect.size * zoom), false, Color(1, 1, 1, photo["alpha"]))
@@ -552,11 +587,13 @@ func _draw_ground_details(bounds: Rect2i) -> Array[Vector2i]:
 	for y in range(bounds.position.y, bounds.end.y):
 		for x in range(bounds.position.x, bounds.end.x):
 			var kind := _tile_kind(x, y)
+			if _photo_cells.get(Vector2i(x, y), 0) == 2:
+				continue   # mare : ni touffe ni fleur sur l'eau
 			var variation := _tile_variant(x, y)
 			var pos := Vector2((x + 0.5) * tile, (y + 0.66) * tile)
 			match kind:
 				RpgWorld.T_FOREST, RpgWorld.T_WALL, RpgWorld.T_ROCK:
-					if kind != RpgWorld.T_WALL or (not _photo_cells.has(Vector2i(x, y))
+					if kind != RpgWorld.T_WALL or _planters.has(Vector2i(x, y)) or (not _photo_cells.has(Vector2i(x, y))
 							and _building_at(Vector2(x + 0.5, y + 0.5) * tile).is_empty()):
 						tall.append(Vector2i(x, y))
 				RpgWorld.T_FLOWERS:
@@ -696,7 +733,10 @@ func _draw_tall_prop(cell: Vector2i) -> void:
 			pos.x += (float(variation % 5) - 2.0) * tile * 0.065
 			_draw_scenery(sprite, pos, 1.22 * scale_f, 0.92 * scale_f)
 		RpgWorld.T_WALL:
-			_draw_wall(cell, pos)
+			if _planters.has(cell):
+				_draw_scenery("jardiniere", pos, 0.8, 0.88)
+			else:
+				_draw_wall(cell, pos)
 		RpgWorld.T_TOWN:
 			_draw_scenery("jardiniere", pos, 0.66, 0.73)
 
