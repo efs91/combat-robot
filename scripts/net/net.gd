@@ -2073,7 +2073,8 @@ func _rpg_world(wid: String) -> RpgWorld:
 
 
 func _rpg_map_info(w: RpgWorld) -> Dictionary:
-	var info := {"w": w.w, "h": w.h, "tile": w.tile, "sector": w.sector}
+	var info := {"w": w.w, "h": w.h, "tile": w.tile, "sector": w.sector,
+		"horloge": Time.get_unix_time_from_system()}   # Rare Earth Road Online en tire l'heure du jour ; le jeu 2D l'ignore
 	if w.layout.has("zones"):
 		info["grandes_routes"] = w.atlas_png
 		info["villes_interieurs"] = w.layout.has("buildings")

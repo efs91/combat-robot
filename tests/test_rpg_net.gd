@@ -44,6 +44,7 @@ func _run() -> void:
 	net.rpg_join("classe", cid)
 	await frames(2)
 	check(not (net.rpg["info"] as Dictionary).is_empty(), "entree dans le monde de la classe")
+	check(absf(float(net.rpg["info"].get("horloge", 0.0)) - Time.get_unix_time_from_system()) < 5.0, "le serveur donne son heure")
 	check(net._rpg.has("classe_locale"), "monde de la classe ouvert")
 	await wait(0.6)
 	check(not (net.rpg["view"] as Dictionary).is_empty(), "vue recue")
