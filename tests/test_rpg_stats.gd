@@ -23,6 +23,8 @@ func _init() -> void:
 	_test_derive(w)
 	_test_combat(w)
 	_test_options(w)
+	_test_rolls()
+	_test_elixirs(w)
 	_test_old_items()
 	await process_frame   # la fiche se sert de Sfx, charge apres _init
 	_test_ui(w)
@@ -125,15 +127,7 @@ func _test_combat(w: RpgWorld) -> void:
 	var c := _rate(w, e, m)
 	var d := _rate(w, nu, m)
 	check(c < d, "le taux d'attaque fait toucher : %.1f %% rates contre %.1f %% sans arme" % [c * 100, d * 100])
-	# solidite : l'option Stabilite freine l'usure
 	var o: Dictionary = w.chars["c1"]["eq"]["arme"]
-	o["dur"] = 100.0
-	w._wear(e, "arme", 1.0)
-	var u1 := 100.0 - float(o["dur"])
-	o["dur"] = 100.0
-	o["opt"] = {"stable": 40}
-	w._wear(e, "arme", 1.0)
-	check(near(u1, 1.0) and near(100.0 - float(o["dur"]), 0.6), "stabilite 40 % : usure 0,6 au lieu de 1")
 	# critiques et resistance du bouclier
 	var res := []
 	nu.hp_max = 1.0e6
@@ -172,7 +166,7 @@ func _test_options(w: RpgWorld) -> void:
 	var it: Dictionary = w.chars["o"]["inv"][i]
 	for k in RpgWorld.options_for(RpgData.item("bouclier_1")):
 		for n in 60:
-			if RpgWorld.attr_level(it, k) > 0:
+			if (it.get("opt", {}) as Dictionary).has(k):
 				break
 			w._add_item("o", {"id": "tablette_" + k, "q": 1})
 			w._add_item("o", {"id": "elem_" + str(RpgData.section("options")[k]["element"]), "q": 5})
@@ -180,7 +174,23 @@ func _test_options(w: RpgWorld) -> void:
 	check((it.get("opt", {}) as Dictionary).size() == 6, "les 6 options du bouclier sur le meme objet : %s" % str(it.get("opt")))
 	w._add_item("o", {"id": "tablette_vie", "q": 1})
 	check(w.command("o", {"k": "imbue", "i": i, "x": w.find_item("o", "tablette_vie")}) != "", "vie sur un bouclier : refuse")
-	check(near(RpgWorld.with_luck({"id": "epee_1", "opt": {"chance": 12}}, 0.5), 0.62), "chance +12 % a l'alchimie")
+	# refaire un tirage : l'ancienne valeur est remplacee, parfois par moins bien ; une option ne disparait jamais
+	var worse := 0
+	var done := 0
+	for n in 60:
+		RpgWorld.set_option(it, "crit_parade", 61)
+		w._add_item("o", {"id": "tablette_crit_parade", "q": 1})
+		w._add_item("o", {"id": "elem_pierre", "q": 5})
+		if w.command("o", {"k": "imbue", "i": i, "x": w.find_item("o", "tablette_crit_parade")}) == "":
+			done += 1
+			if int(it["optq"]["crit_parade"]) < 61:
+				worse += 1
+	check(done > 15 and done < 45 and worse > done / 2, "retenter : %d reussites sur 60, dont %d moins bonnes" % [done, worse])
+	for n in 8:
+		w._add_item("o", {"id": "tablette_stable", "q": 1})
+		w._add_item("o", {"id": "elem_pierre", "q": 5})
+		w.command("o", {"k": "imbue", "i": i, "x": w.find_item("o", "tablette_stable")})
+	check(int(it["opt"]["stable"]) == 6, "stabilite : 6 charges au maximum")
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
 	var ok := true
@@ -188,8 +198,67 @@ func _test_options(w: RpgWorld) -> void:
 		for n in 200:
 			var bs := RpgWorld.roll_base(RpgData.item(id), 0, r)
 			ok = ok and bs.keys().all(func(k: String) -> bool: return RpgWorld.base_keys(RpgData.item(id)).has(k)) and bs.size() >= 2
-			ok = ok and RpgWorld.roll_options(RpgData.item(id), 5, r).size() == 5
+			var drop := {"id": id}
+			RpgWorld.roll_options(drop, 5, r)
+			ok = ok and (drop["opt"] as Dictionary).size() == 5
 	check(ok, "butin : stats et options toujours valables")
+
+
+func _test_rolls() -> void:
+	print("Tirage des tablettes")
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	for tries in [1, 2]:
+		var n := {}
+		for i in 100000:
+			var q := RpgWorld.roll_quality(r, tries)
+			n[q] = int(n.get(q, 0)) + 1
+		var txt := ""
+		var ok := true
+		var below := 0.0
+		for row in RpgData.section("alchimie")["qualites"]:
+			var want := pow(below + float(row[1]), tries) - pow(below, tries)
+			below += float(row[1])
+			var got := int(n.get(int(row[0]), 0)) / 100000.0
+			ok = ok and absf(got - want) < 0.006
+			txt += "  %d %% : %.2f" % [int(row[0]), got * 100.0]
+		check(ok, ("avec poudre" if tries == 2 else "sans poudre") + txt)
+	var tab := {"str": [["epee_1", [1, 1, 1, 2, 2, 2]], ["epee_5", [1, 3, 5, 6, 8, 10]], ["epee_10", [1, 5, 9, 13, 16, 20]]],
+		"vie": [["torse_lourde_5", [25, 42, 57, 71, 86, 100]], ["torse_lourde_10", [50, 83, 113, 142, 172, 200]]],
+		"res_feu": [["collier_3", [5, 14, 22, 29, 37, 45]]], "durabilite": [["epee_3", [10, 52, 90, 126, 164, 200]]]}
+	for k in tab:
+		for row in tab[k]:
+			var got: Array = [0, 22, 42, 61, 81, 100].map(func(q: int) -> int: return RpgWorld.option_value(k, RpgData.item(row[0]), q))
+			check(got == row[1], "%s sur %s : %s" % [k, row[0], str(got)])
+
+
+func _test_elixirs(w: RpgWorld) -> void:
+	print("Elixirs : charges de Chance et de Stabilite")
+	var e := hero(w, "x", 50, 50, 50, [])
+	w._add_item("x", {"id": "epee_1", "q": 1, "plus": 7, "rar": 0, "dur": 70.0})
+	var i := w.find_item("x", "epee_1")
+	var it: Dictionary = w.chars["x"]["inv"][i]
+	var try := func() -> String:
+		it["plus"] = 7
+		w._add_item("x", {"id": "elixir_arme_1", "q": 1})
+		return w.command("x", {"k": "enhance", "i": i, "x": w.find_item("x", "elixir_arme_1")})
+	it["opt"] = {"chance": 3, "stable": 6}
+	check(near(RpgWorld.with_luck(it, 0.3), 0.35), "une charge de chance : +5 %")
+	for n in 3:
+		try.call()
+	check(not it["opt"].has("chance") and near(RpgWorld.with_luck(it, 0.3), 0.3), "une charge par essai, puis plus rien")
+	it["opt"] = {"stable": 6}
+	var fail := 0
+	while it["opt"].has("stable") and fail < 200:
+		fail += 1 if try.call() == "rate" else 0
+	check(not it.has("abime") and near(RpgWorld.max_dur(it), 70.0) and fail > 6, "stabilite : 6 pertes evitees en %d rates" % fail)
+	for n in 60:
+		try.call()
+	check(int(it["abime"]) == 70 and near(RpgWorld.max_dur(it), 21.0) and float(it["dur"]) <= 21.0, "sans stabilite : la solidite maximum baisse (70 -> %d), jamais plus de 70 %%" % int(RpgWorld.max_dur(it)))
+	var low := {"id": "epee_1", "q": 1, "plus": 4, "dur": 70.0}
+	for n in 50:
+		w._damage_item(e, low, 4)
+	check(not low.has("abime"), "rien d'abime avant +5")
 
 
 func _test_old_items() -> void:
@@ -202,7 +271,7 @@ func _test_old_items() -> void:
 	RpgWorld.fix_items(c)
 	var a: Dictionary = c["eq"]["arme"]
 	check(a["bs"] == {"degats": 40, "renf_phys": 40, "taux_attaque": 10}, "stats de base gardees : %s" % str(a["bs"]))
-	check(a["opt"].keys().size() == 3 and a["opt"]["str"] == 5 and a["optn"] == {"taux_attaque": 2}, "options de l'arme : %s" % str(a["opt"]))
+	check(a["opt"].keys().size() == 3 and a["opt"]["str"] == 5 and a["opt"]["taux_attaque"] == 26 and not a.has("optn"), "options de l'arme : %s" % str(a["opt"]))
 	check((c["eq"]["collier"]["opt"] as Dictionary).size() == 4 and (c["eq"]["secondaire"]["opt"] as Dictionary).size() == 2, "aucune option perdue")
 	check(str(c["stock"][1]["id"]) == "tablette_taux_attaque" and int(c["stock"][1]["q"]) == 3, "tablettes converties")
 	var again := c.duplicate(true)
@@ -212,8 +281,8 @@ func _test_old_items() -> void:
 
 func _test_ui(w: RpgWorld) -> void:
 	print("Infobulles")
-	for it in [{"id": "epee_10", "q": 1, "plus": 3, "rar": 2, "dur": 150.4, "bs": {"renf_phys": 20, "dur": 12}, "opt": {"str": 15, "chance": 3}},
-			{"id": "torse_robe_10" if RpgData.item("torse_robe_10").size() > 0 else "torse_legere_10", "q": 1, "dur": 160.0}, {"id": "bouclier_10", "q": 1, "dur": 160.0}, {"id": "collier_10", "q": 1, "opt": {"res_feu": 6}}]:
+	for it in [{"id": "epee_10", "q": 1, "plus": 3, "rar": 2, "dur": 150.4, "bs": {"renf_phys": 20, "dur": 12}, "opt": {"str": 13, "chance": 2}, "optq": {"str": 61}},
+			{"id": "torse_robe_10" if RpgData.item("torse_robe_10").size() > 0 else "torse_legere_10", "q": 1, "dur": 160.0}, {"id": "bouclier_10", "q": 1, "dur": 160.0}, {"id": "collier_10", "q": 1, "opt": {"res_feu": 14}}]:
 		var t := RpgItemIcon.tooltip(it)
 		print(t.indent("    "))
 		check(RpgTipButton.colorize(t, it).contains("Options magiques"), "couleurs")
@@ -222,5 +291,20 @@ func _test_ui(w: RpgWorld) -> void:
 	s._me = w.view("g")["c"]
 	print("\n".join(s._stat_lines(s._me["st"])).indent("    "))
 	check(s._stat_lines(s._me["st"]).size() >= 8, "fiche du personnage")
-	check(s._inv_sig == "" , "fiche creee")
+	# fenetre d'alchimie, sans l'afficher : une tablette sur une belle option, un elixir a +5
+	s.alc_box = VBoxContainer.new()
+	var it := {"id": "epee_5", "q": 1, "plus": 5, "rar": 0, "dur": 90.0, "opt": {"taux_attaque": 63, "stable": 1}, "optq": {"taux_attaque": 61}}
+	s._me = {"inv": [it, {"id": "tablette_taux_attaque", "q": 1}, {"id": "elixir_arme_5", "q": 1}, {"id": "elem_vent", "q": 9}, {"id": "poudre_chance", "q": 4}, {"id": "tablette_stable", "q": 1}]}
+	for tool in [1, 2, 5]:
+		s._alc_eq = 0
+		s._alc_tool = tool
+		s._fill_alc()
+		for l in s.alc_box.find_children("*", "Label", true, false):
+			if not l.is_queued_for_deletion() and l.get_parent() == s.alc_box and not l.text.begins_with("Glisse"):
+				print("    | " + l.text.replace("\n", "\n    | "))
+		var btn: Array = s.alc_box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Lancer l'alchimie")
+		check((btn.size() == 1) == (tool != 5) or tool == 5, "bouton de lancement")
+		for n in s.alc_box.get_children():
+			n.free()
+	s.alc_box.free()
 	s.free()

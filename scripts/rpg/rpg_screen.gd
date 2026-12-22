@@ -114,6 +114,8 @@ var alc_box: VBoxContainer
 var _alc_eq := -1                   # case du sac de l'equipement a ameliorer
 var _alc_tool := -1                 # case du sac de l'elixir / de la tablette
 var break_confirm: ConfirmationDialog
+var imbue_confirm: ConfirmationDialog
+var _imbue_cmd := {}
 var _break_idx := -1
 var party_box: VBoxContainer
 var ask_box: PanelContainer
@@ -958,6 +960,19 @@ func _build_game() -> void:
 			_play("hammer", -8.0)
 		_break_idx = -1)
 	add_child(break_confirm)
+	imbue_confirm = ConfirmationDialog.new()
+	imbue_confirm.title = "Refaire le tirage"
+	imbue_confirm.ok_button_text = "Oui, retenter"
+	imbue_confirm.cancel_button_text = "Non"
+	imbue_confirm.confirmed.connect(func() -> void:
+		# le sac a pu bouger pendant la question : seulement si l'objet et la tablette sont toujours la
+		var inv := m_inv()
+		var ie := int(_imbue_cmd["i"])
+		var ix := int(_imbue_cmd["x"])
+		if ie < inv.size() and ix < inv.size() and inv[ie] != null and inv[ix] != null \
+				and str(inv[ie]["id"]) == _imbue_cmd["eq"] and str(inv[ix]["id"]) == _imbue_cmd["tab"]:
+			_alc_launch("imbue", ie, ix))
+	add_child(imbue_confirm)
 	confirm = ConfirmationDialog.new()
 	confirm.title = "Action manuelle"
 	confirm.dialog_text = "Ton programme est en train de tourner.\nFaire cette action à la main ? Ton programme attendra, puis reprendra tout seul."
@@ -2732,7 +2747,7 @@ func _fill_alc() -> void:
 	if _alc_tool >= inv.size() or (_alc_tool >= 0 and (inv[_alc_tool] == null
 			or not str(RpgData.item(str(inv[_alc_tool]["id"])).get("type", "")) in ["elixir", "tablette"])):
 		_alc_tool = -1
-	var help := UiTheme.label("Glisse (ou clic droit) un équipement de ton sac, puis un élixir (+1) ou une tablette (attribut).", 13, UiTheme.TEXT_DIM)
+	var help := UiTheme.label("Glisse (ou clic droit) un équipement de ton sac, puis un élixir (+1) ou une tablette (option en bleu).", 13, UiTheme.TEXT_DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size.x = 340
 	alc_box.add_child(help)
@@ -2786,22 +2801,33 @@ func _fill_alc() -> void:
 		else:
 			info = "Amélioration : +%d → +%d\n%s" % [plus, plus + 1, "Si ça rate, l'objet redescend à +%d." % (plus - 1)
 				if plus >= int(RpgData.section("alchimie").get("recul_a_partir_de", 4)) else "Si ça rate, seul l'élixir est perdu."]
+			if plus >= int(RpgData.section("alchimie").get("abime_a_partir_de", 5)) and d.has("durabilite"):
+				info += "\nLa solidité maximum est protégée (Stabilité)." if int((it.get("opt", {}) as Dictionary).get("stable", 0)) > 0 \
+					else "\nUne fois sur deux, sa solidité maximum baisse aussi pour de bon."
 	else:
 		var k := str(dt["option"])
 		var od: Dictionary = RpgData.section("options").get(k, {})
-		var lvl := RpgWorld.attr_level(it, k)
+		var charge := RpgWorld.is_charge(k)
 		var el := "elem_" + str(od.get("element", "feu"))
 		var have := RpgWorld.count_in(inv, el)
-		var cost := RpgWorld.imbue_cost(lvl)
-		ch = RpgWorld.with_luck(it, RpgWorld.imbue_chance(lvl))
+		var cost := RpgWorld.imbue_cost()
+		ch = RpgWorld.imbue_chance(k)
+		var opt: Dictionary = it.get("opt", {})
+		var unit := " %" if od.get("pct", false) else ""
 		if not (od.get("pour", []) as Array).has(RpgWorld.opt_kind(d)):
 			info = "« %s » ne va pas sur cet objet." % str(od.get("label", k))
 			ok = false
-		elif lvl >= int(RpgData.section("alchimie").get("attribut_niveau_max", 10)):
-			info = "%s est déjà au niveau maximum." % str(od.get("label", k))
+		elif charge and int(opt.get(k, 0)) >= int(RpgData.section("alchimie").get("charges_max", 6)):
+			info = "%s a déjà toutes ses charges sur cet objet." % str(od.get("label", k))
 			ok = false
 		else:
-			info = "%s : niveau %d → %d\nCoûte %d × %s (j'en ai %d)" % [od.get("label", k), lvl, lvl + 1, cost, RpgData.label(el).to_lower(), have]
+			if charge:
+				info = "%s : une charge de plus (%d / %d)" % [od["label"], int(opt.get(k, 0)), int(RpgData.section("alchimie").get("charges_max", 6))]
+			else:
+				info = "%s : une valeur au hasard, de +%d à +%d%s" % [od["label"], RpgWorld.option_value(k, d, 0.0), RpgWorld.option_value(k, d, 100.0), unit]
+				if opt.has(k):
+					info += "\nMaintenant : %s\nRéussi, l'ancienne valeur est remplacée, même si elle était meilleure." % RpgItemIcon.option_text(it, k)
+			info += "\nCoûte %d × %s (j'en ai %d)" % [cost, RpgData.label(el).to_lower(), have]
 			if have < cost:
 				ok = false
 	var l := UiTheme.label(info, 14, UiTheme.TEXT if ok else UiTheme.BAD)
@@ -2809,17 +2835,30 @@ func _fill_alc() -> void:
 	l.custom_minimum_size.x = 340
 	alc_box.add_child(l)
 	var use_p := pn > 0 and ch < 1.0
-	var total := minf(1.0, ch + (pb if use_p else 0.0))
+	var total := minf(1.0, ch + (pb if use_p and not tab else 0.0))   # tablette : la poudre joue sur la valeur, pas sur la reussite
 	alc_box.add_child(UiTheme.label("Chances de réussite : %d %%" % int(round(total * 100)), 16, UiTheme.GOOD if total >= 0.5 else UiTheme.WARN))
-	alc_box.add_child(UiTheme.label(("Poudre de chance utilisée : +%d %% (il m'en reste %d)" % [int(pb * 100), pn]) if use_p
-		else "Poudre de chance : %d" % pn, 13, UiTheme.TEXT_DIM))
+	var ptxt := "Poudre de chance : %d" % pn
+	if use_p:
+		ptxt = "Poudre de chance utilisée : %s (il m'en reste %d)" % ["deux tirages, le meilleur compte" if tab else "+%d %%" % int(pb * 100), pn]
+	alc_box.add_child(UiTheme.label(ptxt, 13, UiTheme.TEXT_DIM))
 	if ok:
 		var ie := _alc_eq
 		var ix := _alc_tool
 		alc_box.add_child(UiTheme.button("Lancer l'alchimie", func() -> void:
-			var r := _send({"k": "imbue" if tab else "enhance", "i": ie, "x": ix})
-			_play("victory" if r == "" else "hammer", -8.0)
-			_inv_sig = "", Color("7e57c2")))
+			var k := str(dt.get("option", ""))
+			var q := RpgWorld.option_quality(it, k) if tab and not RpgWorld.is_charge(k) and (it.get("opt", {}) as Dictionary).has(k) else 0
+			if q >= int(RpgData.section("alchimie").get("qualite_belle", 61)):
+				_imbue_cmd = {"i": ie, "x": ix, "eq": str(it["id"]), "tab": str(tool["id"])}
+				imbue_confirm.dialog_text = "Cet objet a déjà une belle option :\n%s\n\nSi ça réussit, elle est remplacée par un nouveau tirage,\nmême s'il est moins bon. Retenter ?" % RpgItemIcon.option_text(it, k)
+				imbue_confirm.popup_centered()
+			else:
+				_alc_launch("imbue" if tab else "enhance", ie, ix), Color("7e57c2")))
+
+
+func _alc_launch(cmd: String, ie: int, ix: int) -> void:
+	var r := _send({"k": cmd, "i": ie, "x": ix})
+	_play("victory" if r == "" else "hammer", -8.0)
+	_inv_sig = ""
 
 
 func _ask_split(i: int) -> void:

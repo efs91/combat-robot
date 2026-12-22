@@ -520,6 +520,9 @@ Les 40 planches ci-dessous sont dans `assets/rpg/effets/<id>.png`, au format 512
 - **Attaque magique** : toutes les armes en ont une. Elle sert aux sorts et à l'imprégnation ; le coup simple ne l'utilise qu'avec un bâton ou un sceptre (`coup_magique`).
 - **Esquive** : `6 % × (parade / taux d'attaque)²`, au plus 50 %.
 - **Options magiques (en bleu)** : section `options`, sans limite de nombre. Le bouclier est une catégorie à part (`RpgWorld.opt_kind`).
-- **Chance** : réussite à l'alchimie en plus sur l'objet. **Stabilité** : usure plus lente. **Résistances** : moins d'états, et poison, gel et ralentissement plus faibles.
+- **Tablettes** : pas de niveau. Une fois sur deux ça prend, et la qualité est tirée au hasard (`alchimie.qualites`, de 0 à 100 %) : valeur = min + (max − min) × qualité. Un nouveau tirage remplace l'ancien, même s'il est moins bon. Poudre de chance : deux tirages, le meilleur compte. Les objets de monstres suivent le même tirage.
+- **Chance** et **Stabilité** : des charges (6 au plus). Chance : +5 % sur un élixir. Stabilité : évite une perte de solidité maximum.
+- **Élixir raté à partir de +5** : une fois sur deux, la solidité maximum baisse de 10 points de % (`abime`, 70 au plus).
+- **Résistances** : moins d'états, et poison, gel et ralentissement plus faibles.
 - `RpgWorld.item_stats` sert au combat, `RpgWorld.stat_mult` à l'infobulle : les deux affichent donc la même chose. Les anciens objets sont convertis une fois par `RpgWorld.fix_items` à l'entrée en jeu.
 - Test : `godot --headless --path . -s res://tests/test_rpg_stats.gd`

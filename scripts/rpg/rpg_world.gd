@@ -1271,8 +1271,7 @@ func _wear(e: Ent, slot: String, amount: float) -> void:
 		if not RpgData.item(str(o["id"])).has("durabilite"):
 			continue
 		var before := float(o.get("dur", 0.0))
-		var steady := minf(float((o.get("opt", {}) as Dictionary).get("stable", 0.0)), RpgData.num("stats", "stable_max", 90.0))
-		o["dur"] = maxf(0.0, before - amount * (1.0 - steady / 100.0))
+		o["dur"] = maxf(0.0, before - amount)
 		if before > 0.0 and float(o["dur"]) <= 0.0:
 			_derive(e)
 			tell(e, "Mon équipement est cassé : %s. Il faut le réparer chez le forgeron." % RpgData.item_name(o), "warn")
@@ -1434,7 +1433,7 @@ func _loot(m: Ent) -> void:
 				if m.variant in ["geant", "unique"] and int(it["plus"]) > 0:
 					it["plus"] = int(it["plus"]) + 1
 				var nopt := int(it["rar"]) + 1 + (1 if rng.randf() < float(bt.get("option_en_plus", 0.0)) else 0)
-				it["opt"] = roll_options(idf, nopt, rng)
+				roll_options(it, nopt, rng)
 				it["bs"] = roll_base(idf, int(it["rar"]), rng)
 			if idf.has("durabilite"):
 				it["dur"] = max_dur(it)
@@ -1740,7 +1739,7 @@ static func fix_bag(c: Dictionary) -> void:
 				break
 
 
-## Objets d'avant les stats facon Silkroad : meme puissance, options retirees remplacees au meme niveau. Une seule fois.
+## Objets d'avant les stats facon Silkroad : meme puissance, options retirees remplacees. Une seule fois.
 const OLD_OPTIONS := {
 	"arme": {"degats": "taux_attaque", "critique": "chance"},
 	"armure": {"esquive": "parade", "protection": "durabilite"},
@@ -1776,18 +1775,14 @@ static func _fix_item(it: Dictionary) -> void:
 		return
 	var good := options_for(d)
 	var opt: Dictionary = it["opt"]
-	var optn: Dictionary = it.get("optn", {})
+	it.erase("optn")
 	for k: String in opt.keys():
 		if good.has(k):
 			continue
-		var lvl := int(optn.get(k, 1))
 		var to := str(OLD_OPTIONS.get(opt_kind(d), {}).get(k, ""))
 		opt.erase(k)
-		optn.erase(k)
 		if to != "" and not opt.has(to):
-			opt[to] = option_step(to, d) * (lvl + 1)   # le niveau 1 vaut la moyenne d'un butin : deux pas
-			if lvl > 1:
-				optn[to] = lvl
+			set_option(it, to, 22)
 
 
 ## Case libre pour l'objet id (sa case de sacoche d'abord), ou -1.
@@ -3280,7 +3275,10 @@ func _enhance(e: Ent, i: int, x: int) -> String:
 	if plus >= 10:
 		return _err(e, "Cet objet est déjà au maximum (+10).")
 	_take(e.cid, x, 1)
-	var ch := with_luck(it, enhance_chance(plus))
+	var base := enhance_chance(plus)
+	var ch := with_luck(it, base)
+	if ch > base:
+		use_charge(it, "chance")
 	if rng.randf() < ch + _use_powder(e, ch):
 		it["plus"] = plus + 1
 		_quest_progress(e, "alchimie", "")
@@ -3295,6 +3293,7 @@ func _enhance(e: Ent, i: int, x: int) -> String:
 		tell(e, "Raté… l'objet redescend à +%d." % (plus - 1), "bad")
 	else:
 		tell(e, "Raté… l'élixir est perdu, l'objet ne change pas.", "warn")
+	_damage_item(e, it, plus)
 	if store != null:
 		store.journal(e.cid, "alchimie", {"id": str(it["id"]), "plus": plus + 1, "ok": false})
 	if vm != null:
@@ -3302,14 +3301,34 @@ func _enhance(e: Ent, i: int, x: int) -> String:
 	return "rate"
 
 
+## Elixir rate sur un objet deja bien monte : sa solidite maximum peut baisser pour de bon (sauf charge de Stabilite).
+func _damage_item(e: Ent, it: Dictionary, plus: int) -> void:
+	var alc := RpgData.section("alchimie")
+	if plus < int(alc.get("abime_a_partir_de", 5)) or not RpgData.item(str(it["id"])).has("durabilite") \
+			or rng.randf() >= float(alc.get("abime_chance", 0.5)):
+		return
+	if use_charge(it, "stable"):
+		tell(e, "Stabilité : la solidité de l'objet est protégée (une charge utilisée).", "info")
+		return
+	it["abime"] = mini(int(it.get("abime", 0)) + int(alc.get("abime_perte", 10)), int(alc.get("abime_max", 70)))
+	it["dur"] = minf(float(it.get("dur", 0.0)), max_dur(it))
+	tell(e, "L'objet est abîmé : solidité maximum %d." % int(max_dur(it)), "bad")
+
+
 ## Poudre de chance : utilisee toute seule si j'en ai. Renvoie le bonus de reussite (0 sans poudre).
 func _use_powder(e: Ent, base: float) -> float:
-	var i := find_item(e.cid, "poudre_chance")
-	if i < 0 or base >= 1.0:
+	if base >= 1.0 or not _take_powder(e):
 		return 0.0
-	_take(e.cid, i, 1)
 	tell(e, "Poudre de chance utilisée (+%d %%)." % int(float(RpgData.section("alchimie").get("poudre_bonus", 0.15)) * 100), "info")
 	return float(RpgData.section("alchimie").get("poudre_bonus", 0.15))
+
+
+func _take_powder(e: Ent) -> bool:
+	var i := find_item(e.cid, "poudre_chance")
+	if i < 0:
+		return false
+	_take(e.cid, i, 1)
+	return true
 
 
 ## Retire n objets id du sac (sur plusieurs piles s'il le faut).
@@ -3324,22 +3343,82 @@ func _take_id(cid: String, id: String, n: int) -> void:
 			n -= k
 
 
-## Niveau d'un attribut sur un objet (une option de butin compte pour le niveau 1).
-static func attr_level(it: Dictionary, k: String) -> int:
-	if not (it.get("opt", {}) as Dictionary).has(k):
+## Option a charges (Chance, Stabilite) : un compteur, pas une valeur tiree.
+static func is_charge(k: String) -> bool:
+	return bool(RpgData.section("options").get(k, {}).get("charges", false))
+
+
+## Valeur de l'option k sur l'equipement d, selon la qualite tiree (0 : la plus faible, 100 : la plus forte).
+static func option_value(k: String, d: Dictionary, quality: float) -> int:
+	var od: Dictionary = RpgData.section("options")[k]
+	var deg := maxi(1, int(d.get("degre", 1))) if od.get("par_degre", false) else 1
+	var lo := float(od.get("min_fixe", float(od["min"]) * deg))
+	return roundi(lo + (float(od["max"]) * deg - lo) * quality / 100.0)
+
+
+## Qualite (0 a 100 %) de l'option k de cet objet : 100 % = la meilleure valeur possible.
+static func option_quality(it: Dictionary, k: String) -> int:
+	var q: Dictionary = it.get("optq", {})
+	if q.has(k):
+		return int(q[k])
+	if not RpgData.section("options").has(k):
 		return 0
-	return int((it.get("optn", {}) as Dictionary).get(k, 1))
+	var d := RpgData.item(str(it["id"]))   # sans qualite notee : retrouvee d'apres la valeur
+	var lo := float(option_value(k, d, 0.0))
+	return clampi(roundi((float((it.get("opt", {}) as Dictionary).get(k, 0)) - lo) / maxf(1.0, option_value(k, d, 100.0) - lo) * 100.0), 0, 100)
 
 
-## Chance de reussite pour monter un attribut du niveau lvl (sans poudre).
-static func imbue_chance(lvl: int) -> float:
-	var a := RpgData.section("alchimie")
-	return maxf(float(a.get("attribut_reussite_min", 0.2)), float(a.get("attribut_reussite", 0.9)) - float(a.get("attribut_baisse", 0.07)) * lvl)
+static func set_option(it: Dictionary, k: String, quality: int) -> void:
+	if not it.has("opt"):
+		it["opt"] = {}
+	if is_charge(k):
+		it["opt"][k] = mini(int(it["opt"].get(k, 0)) + 1, int(RpgData.section("alchimie").get("charges_max", 6)))
+		return
+	it["opt"][k] = option_value(k, RpgData.item(str(it["id"])), quality)
+	if not it.has("optq"):
+		it["optq"] = {}
+	it["optq"][k] = quality
 
 
-## Option « Chance » de l'objet : ajoutee a la reussite de toute alchimie sur lui.
+## Tire une qualite (regles "qualites" : beaucoup de petites, de rares grosses). tries tirages : le meilleur.
+static func roll_quality(r: RandomNumberGenerator, tries := 1) -> int:
+	var rows: Array = RpgData.section("alchimie").get("qualites", [[0, 1.0]])
+	var best := 0
+	for n in tries:
+		var x := r.randf()
+		for row in rows:
+			x -= float(row[1])
+			if x < 0.0:
+				best = maxi(best, int(row[0]))
+				break
+	return best
+
+
+## Depense une charge (Chance, Stabilite). false s'il n'y en a pas.
+static func use_charge(it: Dictionary, k: String) -> bool:
+	var opt: Dictionary = it.get("opt", {})
+	if int(opt.get(k, 0)) <= 0:
+		return false
+	opt[k] = int(opt[k]) - 1
+	if int(opt[k]) <= 0:
+		opt.erase(k)
+	return true
+
+
+## Chance qu'une tablette de l'option k prenne (les charges prennent toujours).
+static func imbue_chance(k: String) -> float:
+	return 1.0 if is_charge(k) else float(RpgData.section("alchimie").get("tablette_reussite", 0.5))
+
+
+## Elements necessaires pour une tablette.
+static func imbue_cost() -> int:
+	return int(RpgData.section("alchimie").get("elements_par_tablette", 5))
+
+
+## Une charge de Chance sur l'objet : un peu plus de reussite pour un elixir.
 static func with_luck(it: Dictionary, base: float) -> float:
-	return minf(1.0, base + float((it.get("opt", {}) as Dictionary).get("chance", 0.0)) / 100.0)
+	var lucky := int((it.get("opt", {}) as Dictionary).get("chance", 0)) > 0
+	return minf(1.0, base + (float(RpgData.section("alchimie").get("chance_bonus", 0.05)) if lucky else 0.0))
 
 
 ## Categorie d'un equipement pour les options magiques : arme, armure, bouclier ou bijou.
@@ -3353,19 +3432,7 @@ static func options_for(d: Dictionary) -> Array:
 	return defs.keys().filter(func(k: String) -> bool: return (defs[k].get("pour", []) as Array).has(opt_kind(d)))
 
 
-## Ce qu'un niveau d'alchimie ajoute a l'option k sur cet objet.
-static func option_step(k: String, d: Dictionary) -> int:
-	var od: Dictionary = RpgData.section("options")[k]
-	var step := maxi(1, int(round((float(od["min"]) + float(od["max"])) / 4.0)))
-	return step * maxi(1, int(d.get("degre", 1))) if od.get("par_degre", false) else step
-
-
-## Elements necessaires pour monter un attribut du niveau lvl.
-static func imbue_cost(lvl: int) -> int:
-	return int(RpgData.section("alchimie").get("elements_par_niveau", 5)) * (lvl + 1)
-
-
-## Alchimie : tablette (case x) + elements sur l'equipement (case i) : ajoute ou renforce un attribut.
+## Alchimie : tablette (case x) + elements sur l'equipement (case i) : ajoute une option, ou refait son tirage.
 func _imbue(e: Ent, i: int, x: int) -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null or x < 0 or x >= inv.size() or inv[x] == null:
@@ -3379,29 +3446,29 @@ func _imbue(e: Ent, i: int, x: int) -> String:
 	var od: Dictionary = RpgData.section("options").get(k, {})
 	if not (od.get("pour", []) as Array).has(opt_kind(d)):
 		return _err(e, "« %s » ne va pas sur cet objet." % str(od.get("label", k)))
-	var alc := RpgData.section("alchimie")
-	var opt: Dictionary = it.get("opt", {})
-	var lvl := attr_level(it, k)
-	if lvl >= int(alc.get("attribut_niveau_max", 10)):
-		return _err(e, "« %s » est déjà au niveau maximum sur cet objet." % str(od["label"]))
+	var had := int((it.get("opt", {}) as Dictionary).get(k, 0))
+	var charge := is_charge(k)
+	if charge and had >= int(RpgData.section("alchimie").get("charges_max", 6)):
+		return _err(e, "« %s » a déjà toutes ses charges sur cet objet." % str(od["label"]))
 	var el := "elem_" + str(od.get("element", "feu"))
-	var cost := imbue_cost(lvl)
+	var cost := imbue_cost()
 	if count_item(e.cid, el) < cost:
 		return _err(e, "Il me faut %d × %s (j'en ai %d)." % [cost, RpgData.label(el).to_lower(), count_item(e.cid, el)])
 	_take(e.cid, x, 1)
 	_take_id(e.cid, el, cost)
-	var ch := with_luck(it, imbue_chance(lvl))
-	if rng.randf() < ch + _use_powder(e, ch):
-		opt[k] = int(opt.get(k, 0)) + option_step(k, d)
-		it["opt"] = opt
-		if not it.has("optn"):
-			it["optn"] = {}
-		it["optn"][k] = lvl + 1
+	var powder := not charge and _take_powder(e)
+	if powder:
+		tell(e, "Poudre de chance utilisée : deux tirages, le meilleur compte.", "info")
+	if rng.randf() < imbue_chance(k):
+		var q := 0 if charge else roll_quality(rng, 2 if powder else 1)
+		set_option(it, k, q)
 		_derive(e)
-		_fx(e.pos + Vector2(0, -30), "%s niv. %d !" % [od["label"], lvl + 1], "level")
-		tell(e, "Réussi ! %s : %s +%d (niveau %d)." % [RpgData.item_name(it), od["label"], int(opt[k]), lvl + 1], "ok")
+		var unit := " %" if od.get("pct", false) else ""
+		var txt := "%s : %d charge(s)" % [od["label"], int(it["opt"][k])] if charge else "%s +%d%s (+%d %%)" % [od["label"], int(it["opt"][k]), unit, q]
+		_fx(e.pos + Vector2(0, -30), txt, "level")
+		tell(e, "Réussi ! %s : %s%s." % [RpgData.item_name(it), txt, ", avant +%d%s" % [had, unit] if had > 0 and not charge else ""], "ok")
 		if store != null:
-			store.journal(e.cid, "attribut", {"id": str(it["id"]), "k": k, "niv": lvl + 1, "ok": true})
+			store.journal(e.cid, "option", {"id": str(it["id"]), "k": k, "v": int(it["opt"][k]), "q": q, "avant": had, "ok": true})
 		return ""
 	tell(e, "Raté… la tablette et les éléments sont perdus, l'objet ne change pas.", "warn")
 	if vm != null:
@@ -3434,7 +3501,7 @@ func _break(e: Ent, i: int) -> String:
 			var id := "elem_" + str(els[rng.randi_range(0, els.size() - 1)])
 			gain[id] = int(gain.get(id, 0)) + 1
 		for k in (it.get("opt", {}) as Dictionary):
-			if rng.randf() < 0.5 + 0.05 * attr_level(it, str(k)):
+			if rng.randf() < 0.5 + 0.005 * option_quality(it, str(k)):
 				gain["tablette_" + str(k)] = int(gain.get("tablette_" + str(k), 0)) + 1
 		var pw := rng.randi_range(0, 1 + int(it.get("rar", 0)))
 		if pw > 0:
@@ -3661,7 +3728,6 @@ func _buy(e: Ent, id: String, n: int) -> String:
 	return ""
 
 
-## Options au hasard pour un équipement de monstre : autant d'options que le niveau de rareté.
 ## Stats de base d'un equipement (celles qu'un drop de monstre peut modifier).
 static func base_keys(d: Dictionary) -> Array:
 	var out: Array = ITEM_STATS.filter(func(k: String) -> bool: return d.has(k))
@@ -3697,20 +3763,14 @@ static func bs_mult(it: Dictionary, k: String) -> float:
 ## Solidite maximale de cet exemplaire.
 static func max_dur(it: Dictionary) -> float:
 	return round(float(RpgData.item(str(it["id"])).get("durabilite", 0)) * bs_mult(it, "dur")
-		* (1.0 + float((it.get("opt", {}) as Dictionary).get("durabilite", 0)) / 100.0))
+		* (1.0 + float((it.get("opt", {}) as Dictionary).get("durabilite", 0)) / 100.0) * (1.0 - float(it.get("abime", 0)) / 100.0))
 
 
-static func roll_options(d: Dictionary, n: int, r: RandomNumberGenerator) -> Dictionary:
-	var defs := RpgData.section("options")
-	var pool := options_for(d)
-	var out := {}
-	var deg := maxi(1, int(d.get("degre", 1)))
+## Options magiques au hasard sur un objet de monstre : n options differentes, meme tirage que les tablettes.
+static func roll_options(it: Dictionary, n: int, r: RandomNumberGenerator) -> void:
+	var pool := options_for(RpgData.item(str(it["id"])))
 	for i in mini(n, pool.size()):
-		var k: String = pool.pop_at(r.randi_range(0, pool.size() - 1))
-		var od: Dictionary = defs[k]
-		var v := r.randi_range(int(od["min"]), int(od["max"]))
-		out[k] = v * deg if od.get("par_degre", false) else v
-	return out
+		set_option(it, pool.pop_at(r.randi_range(0, pool.size() - 1)), roll_quality(r))
 
 
 ## Prix de revente d'un objet (quart du prix, plus la rarete et l'amelioration).

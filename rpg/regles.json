@@ -33,7 +33,6 @@
   ],
   "resistance_max": 75,
   "crit_parade_max": 80,
-  "stable_max": 90,
   "regen_vie": 0.0,
   "regen_mana": 0.0,
   "delai_hors_combat": 5.0,
@@ -120,7 +119,7 @@
  "options": {
   "str": {
    "label": "Force",
-   "min": 1,
+   "min": 0,
    "max": 2,
    "par_degre": true,
    "pour": [
@@ -129,11 +128,12 @@
     "bouclier",
     "bijou"
    ],
-   "element": "feu"
+   "element": "feu",
+   "min_fixe": 1
   },
   "int": {
    "label": "Intelligence",
-   "min": 1,
+   "min": 0,
    "max": 2,
    "par_degre": true,
    "pour": [
@@ -142,11 +142,12 @@
     "bouclier",
     "bijou"
    ],
-   "element": "eau"
+   "element": "eau",
+   "min_fixe": 1
   },
   "vie": {
    "label": "Vie maximum",
-   "min": 8,
+   "min": 5,
    "max": 20,
    "par_degre": true,
    "pour": [
@@ -156,7 +157,7 @@
   },
   "mana": {
    "label": "Mana maximum",
-   "min": 8,
+   "min": 5,
    "max": 20,
    "par_degre": true,
    "pour": [
@@ -167,7 +168,7 @@
   "taux_attaque": {
    "label": "Taux d'attaque",
    "min": 5,
-   "max": 15,
+   "max": 100,
    "par_degre": false,
    "pour": [
     "arme"
@@ -179,7 +180,7 @@
   "parade": {
    "label": "Parade",
    "min": 5,
-   "max": 15,
+   "max": 100,
    "par_degre": false,
    "pour": [
     "armure"
@@ -191,7 +192,7 @@
   "crit_parade": {
    "label": "Résistance aux coups critiques",
    "min": 5,
-   "max": 15,
+   "max": 60,
    "par_degre": false,
    "pour": [
     "bouclier"
@@ -203,7 +204,7 @@
   "durabilite": {
    "label": "Solidité",
    "min": 10,
-   "max": 30,
+   "max": 200,
    "par_degre": false,
    "pour": [
     "arme",
@@ -217,7 +218,7 @@
   "chance": {
    "label": "Chance",
    "min": 1,
-   "max": 3,
+   "max": 1,
    "par_degre": false,
    "pour": [
     "arme",
@@ -226,13 +227,13 @@
     "bijou"
    ],
    "element": "vent",
-   "pct": true,
-   "desc": "Plus de réussite à l'alchimie sur cet objet."
+   "desc": "Une charge : +5 % de réussite sur un élixir.",
+   "charges": true
   },
   "stable": {
    "label": "Stabilité",
-   "min": 5,
-   "max": 15,
+   "min": 1,
+   "max": 1,
    "par_degre": false,
    "pour": [
     "arme",
@@ -240,13 +241,13 @@
     "bouclier"
    ],
    "element": "pierre",
-   "pct": true,
-   "desc": "L'objet s'use moins vite."
+   "desc": "Une charge : un élixir raté n'abîme pas la solidité maximum.",
+   "charges": true
   },
   "res_feu": {
    "label": "Résistance au feu",
-   "min": 3,
-   "max": 9,
+   "min": 5,
+   "max": 45,
    "par_degre": false,
    "pour": [
     "bijou"
@@ -257,8 +258,8 @@
   },
   "res_glace": {
    "label": "Résistance à la glace",
-   "min": 3,
-   "max": 9,
+   "min": 5,
+   "max": 45,
    "par_degre": false,
    "pour": [
     "bijou"
@@ -269,8 +270,8 @@
   },
   "res_foudre": {
    "label": "Résistance à la foudre",
-   "min": 3,
-   "max": 9,
+   "min": 5,
+   "max": 45,
    "par_degre": false,
    "pour": [
     "bijou"
@@ -281,8 +282,8 @@
   },
   "res_poison": {
    "label": "Résistance au poison",
-   "min": 3,
-   "max": 9,
+   "min": 5,
+   "max": 45,
    "par_degre": false,
    "pour": [
     "bijou"
@@ -293,8 +294,8 @@
   },
   "res_terre": {
    "label": "Résistance à la terre",
-   "min": 3,
-   "max": 9,
+   "min": 5,
+   "max": 45,
    "par_degre": false,
    "pour": [
     "bijou"
@@ -321,12 +322,42 @@
   "bonus_par_niveau": 0.08,
   "tablette_chance": 0.02,
   "tablette_chance_boss": 0.6,
-  "attribut_niveau_max": 10,
-  "attribut_reussite": 0.9,
-  "attribut_baisse": 0.07,
-  "attribut_reussite_min": 0.2,
-  "elements_par_niveau": 5,
-  "poudre_bonus": 0.15
+  "poudre_bonus": 0.15,
+  "tablette_reussite": 0.5,
+  "elements_par_tablette": 5,
+  "qualite_belle": 61,
+  "qualites": [
+   [
+    0,
+    0.2
+   ],
+   [
+    22,
+    0.5
+   ],
+   [
+    42,
+    0.19
+   ],
+   [
+    61,
+    0.08
+   ],
+   [
+    81,
+    0.025
+   ],
+   [
+    100,
+    0.005
+   ]
+  ],
+  "charges_max": 6,
+  "chance_bonus": 0.05,
+  "abime_a_partir_de": 5,
+  "abime_chance": 0.5,
+  "abime_perte": 10,
+  "abime_max": 70
  },
  "elements": {
   "feu": "Élément de feu",
@@ -5368,7 +5399,7 @@
    "type": "poudre",
    "prix": 80,
    "pile": 1000,
-   "desc": "Utilisée toute seule à l'alchimie (élixir ou tablette) : +15 % de chances."
+   "desc": "Utilisée toute seule à l'alchimie . Élixir : +15 % de chances. Tablette : deux tirages, le meilleur est gardé."
   },
   "tablette_str": {
    "label": "Tablette : force",
@@ -5376,7 +5407,7 @@
    "option": "str",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de feu, ajoute ou renforce « force » sur : arme, armure, bouclier, bijou."
+   "desc": "Avec des éléments de feu, ajoute « force » ou refait son tirage sur : arme, armure, bouclier, bijou."
   },
   "tablette_int": {
    "label": "Tablette : intelligence",
@@ -5384,7 +5415,7 @@
    "option": "int",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute ou renforce « intelligence » sur : arme, armure, bouclier, bijou."
+   "desc": "Avec des éléments de eau, ajoute « intelligence » ou refait son tirage sur : arme, armure, bouclier, bijou."
   },
   "tablette_vie": {
    "label": "Tablette : vie maximum",
@@ -5392,7 +5423,7 @@
    "option": "vie",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute ou renforce « vie maximum » sur : armure."
+   "desc": "Avec des éléments de pierre, ajoute « vie maximum » ou refait son tirage sur : armure."
   },
   "tablette_mana": {
    "label": "Tablette : mana maximum",
@@ -5400,7 +5431,7 @@
    "option": "mana",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute ou renforce « mana maximum » sur : armure."
+   "desc": "Avec des éléments de eau, ajoute « mana maximum » ou refait son tirage sur : armure."
   },
   "tablette_taux_attaque": {
    "label": "Tablette : taux d'attaque",
@@ -5408,7 +5439,7 @@
    "option": "taux_attaque",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute ou renforce « taux d'attaque » sur : arme. Touche plus souvent."
+   "desc": "Avec des éléments de vent, ajoute « taux d'attaque » ou refait son tirage sur : arme. Touche plus souvent."
   },
   "tablette_parade": {
    "label": "Tablette : parade",
@@ -5416,7 +5447,7 @@
    "option": "parade",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute ou renforce « parade » sur : armure. Esquive plus souvent."
+   "desc": "Avec des éléments de vent, ajoute « parade » ou refait son tirage sur : armure. Esquive plus souvent."
   },
   "tablette_crit_parade": {
    "label": "Tablette : résistance aux coups critiques",
@@ -5424,7 +5455,7 @@
    "option": "crit_parade",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute ou renforce « résistance aux coups critiques » sur : bouclier. Moins de coups critiques reçus."
+   "desc": "Avec des éléments de pierre, ajoute « résistance aux coups critiques » ou refait son tirage sur : bouclier. Moins de coups critiques reçus."
   },
   "tablette_durabilite": {
    "label": "Tablette : solidité",
@@ -5432,7 +5463,7 @@
    "option": "durabilite",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute ou renforce « solidité » sur : arme, armure, bouclier. Solidité maximum en plus."
+   "desc": "Avec des éléments de pierre, ajoute « solidité » ou refait son tirage sur : arme, armure, bouclier. Solidité maximum en plus."
   },
   "tablette_chance": {
    "label": "Tablette : chance",
@@ -5440,7 +5471,7 @@
    "option": "chance",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute ou renforce « chance » sur : arme, armure, bouclier, bijou. Plus de réussite à l'alchimie sur cet objet."
+   "desc": "Avec des éléments de vent, ajoute « chance » ou refait son tirage sur : arme, armure, bouclier, bijou. Une charge : +5 % de réussite sur un élixir."
   },
   "tablette_stable": {
    "label": "Tablette : stabilité",
@@ -5448,7 +5479,7 @@
    "option": "stable",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute ou renforce « stabilité » sur : arme, armure, bouclier. L'objet s'use moins vite."
+   "desc": "Avec des éléments de pierre, ajoute « stabilité » ou refait son tirage sur : arme, armure, bouclier. Une charge : un élixir raté n'abîme pas la solidité maximum."
   },
   "tablette_res_feu": {
    "label": "Tablette : résistance au feu",
@@ -5456,7 +5487,7 @@
    "option": "res_feu",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de feu, ajoute ou renforce « résistance au feu » sur : bijou. Moins de brûlures."
+   "desc": "Avec des éléments de feu, ajoute « résistance au feu » ou refait son tirage sur : bijou. Moins de brûlures."
   },
   "tablette_res_glace": {
    "label": "Tablette : résistance à la glace",
@@ -5464,7 +5495,7 @@
    "option": "res_glace",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute ou renforce « résistance à la glace » sur : bijou. Moins de gels, ralentissements plus faibles."
+   "desc": "Avec des éléments de eau, ajoute « résistance à la glace » ou refait son tirage sur : bijou. Moins de gels, ralentissements plus faibles."
   },
   "tablette_res_foudre": {
    "label": "Tablette : résistance à la foudre",
@@ -5472,7 +5503,7 @@
    "option": "res_foudre",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute ou renforce « résistance à la foudre » sur : bijou. Moins de chocs."
+   "desc": "Avec des éléments de vent, ajoute « résistance à la foudre » ou refait son tirage sur : bijou. Moins de chocs."
   },
   "tablette_res_poison": {
    "label": "Tablette : résistance au poison",
@@ -5480,7 +5511,7 @@
    "option": "res_poison",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute ou renforce « résistance au poison » sur : bijou. Poison plus faible."
+   "desc": "Avec des éléments de eau, ajoute « résistance au poison » ou refait son tirage sur : bijou. Poison plus faible."
   },
   "tablette_res_terre": {
    "label": "Tablette : résistance à la terre",
@@ -5488,7 +5519,7 @@
    "option": "res_terre",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute ou renforce « résistance à la terre » sur : bijou. Moins d'étourdissements."
+   "desc": "Avec des éléments de pierre, ajoute « résistance à la terre » ou refait son tirage sur : bijou. Moins d'étourdissements."
   },
   "grenouillard_trophee": {
    "label": "Patte de grenouillard",

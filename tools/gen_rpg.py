@@ -31,7 +31,7 @@ R["stats"] = {
     "esquive": 0.06, "esquive_max": 0.5,
     "taux_base": 10,                         # taux d'attaque et parade sans equipement : taux_base + niveau
     "mob_taux": [14, 0.95],                  # monstres : + l'arme qu'aurait un joueur de leur niveau (degre 1, par niveau)
-    "resistance_max": 75, "crit_parade_max": 80, "stable_max": 90,
+    "resistance_max": 75, "crit_parade_max": 80,
     "regen_vie": 0.0,                        # la vie ne remonte pas toute seule (potions, soins)
     "regen_mana": 0.0,                       # le mana ne remonte qu'avec des potions (comme la vie)
     "delai_hors_combat": 5.0,
@@ -54,38 +54,47 @@ R["raretes"] = [
     {"id": "solaire",   "label": "Sceau du Soleil ✦",   "couleur": "#ff6d00", "bonus": 0.8},
 ]
 # options magiques (en bleu, comme Silkroad) : un objet peut porter toutes celles de sa categorie.
-# valeur = hasard entre min et max, multiplié par le degré de l'objet (sauf les %).
+# valeur = min + (max - min) x qualite tiree (alchimie "qualites"), x le degre de l'objet pour STR, INT, vie et mana.
+# "charges" : pas de valeur, un compteur (comme Lucky et Steady).
 # "bouclier" est une categorie a part (les autres armures : "armure").
-def opt(label, mini, maxi, pour, element, par_degre=False, desc=""):
+def opt(label, mini, maxi, pour, element, par_degre=False, desc="", **kw):
     d = {"label": label, "min": mini, "max": maxi, "par_degre": par_degre, "pour": pour, "element": element}
-    if not par_degre:
+    if not par_degre and not kw.get("charges"):
         d["pct"] = True
     if desc:
         d["desc"] = desc
+    d.update(kw)
     return d
 R["options"] = {
-    "str":          opt("Force", 1, 2, ["arme", "armure", "bouclier", "bijou"], "feu", True),
-    "int":          opt("Intelligence", 1, 2, ["arme", "armure", "bouclier", "bijou"], "eau", True),
-    "vie":          opt("Vie maximum", 8, 20, ["armure"], "pierre", True),
-    "mana":         opt("Mana maximum", 8, 20, ["armure"], "eau", True),
-    "taux_attaque": opt("Taux d'attaque", 5, 15, ["arme"], "vent", desc="Touche plus souvent."),
-    "parade":       opt("Parade", 5, 15, ["armure"], "vent", desc="Esquive plus souvent."),
-    "crit_parade":  opt("Résistance aux coups critiques", 5, 15, ["bouclier"], "pierre", desc="Moins de coups critiques reçus."),
-    "durabilite":   opt("Solidité", 10, 30, ["arme", "armure", "bouclier"], "pierre", desc="Solidité maximum en plus."),
-    "chance":       opt("Chance", 1, 3, ["arme", "armure", "bouclier", "bijou"], "vent", desc="Plus de réussite à l'alchimie sur cet objet."),
-    "stable":       opt("Stabilité", 5, 15, ["arme", "armure", "bouclier"], "pierre", desc="L'objet s'use moins vite."),
-    "res_feu":      opt("Résistance au feu", 3, 9, ["bijou"], "feu", desc="Moins de brûlures."),
-    "res_glace":    opt("Résistance à la glace", 3, 9, ["bijou"], "eau", desc="Moins de gels, ralentissements plus faibles."),
-    "res_foudre":   opt("Résistance à la foudre", 3, 9, ["bijou"], "vent", desc="Moins de chocs."),
-    "res_poison":   opt("Résistance au poison", 3, 9, ["bijou"], "eau", desc="Poison plus faible."),
-    "res_terre":    opt("Résistance à la terre", 3, 9, ["bijou"], "pierre", desc="Moins d'étourdissements."),
+    "str":          opt("Force", 0, 2, ["arme", "armure", "bouclier", "bijou"], "feu", True, min_fixe=1),
+    "int":          opt("Intelligence", 0, 2, ["arme", "armure", "bouclier", "bijou"], "eau", True, min_fixe=1),
+    "vie":          opt("Vie maximum", 5, 20, ["armure"], "pierre", True),
+    "mana":         opt("Mana maximum", 5, 20, ["armure"], "eau", True),
+    "taux_attaque": opt("Taux d'attaque", 5, 100, ["arme"], "vent", desc="Touche plus souvent."),
+    "parade":       opt("Parade", 5, 100, ["armure"], "vent", desc="Esquive plus souvent."),
+    "crit_parade":  opt("Résistance aux coups critiques", 5, 60, ["bouclier"], "pierre", desc="Moins de coups critiques reçus."),
+    "durabilite":   opt("Solidité", 10, 200, ["arme", "armure", "bouclier"], "pierre", desc="Solidité maximum en plus."),
+    "chance":       opt("Chance", 1, 1, ["arme", "armure", "bouclier", "bijou"], "vent", charges=True,
+                        desc="Une charge : +5 % de réussite sur un élixir."),
+    "stable":       opt("Stabilité", 1, 1, ["arme", "armure", "bouclier"], "pierre", charges=True,
+                        desc="Une charge : un élixir raté n'abîme pas la solidité maximum."),
+    "res_feu":      opt("Résistance au feu", 5, 45, ["bijou"], "feu", desc="Moins de brûlures."),
+    "res_glace":    opt("Résistance à la glace", 5, 45, ["bijou"], "eau", desc="Moins de gels, ralentissements plus faibles."),
+    "res_foudre":   opt("Résistance à la foudre", 5, 45, ["bijou"], "vent", desc="Moins de chocs."),
+    "res_poison":   opt("Résistance au poison", 5, 45, ["bijou"], "eau", desc="Poison plus faible."),
+    "res_terre":    opt("Résistance à la terre", 5, 45, ["bijou"], "pierre", desc="Moins d'étourdissements."),
 }
 R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1],
                  "recul_a_partir_de": 4, "bonus_par_niveau": 0.08,
-                 # attributs (comme les pierres de Silkroad) : tablette + elements sur un equipement
-                 "tablette_chance": 0.02, "tablette_chance_boss": 0.6, "attribut_niveau_max": 10,
-                 "attribut_reussite": 0.9, "attribut_baisse": 0.07, "attribut_reussite_min": 0.2,
-                 "elements_par_niveau": 5, "poudre_bonus": 0.15}
+                 "tablette_chance": 0.02, "tablette_chance_boss": 0.6, "poudre_bonus": 0.15,
+                 # tablettes (magic stones de Silkroad) : une chance sur deux, puis la qualite de l'option au hasard.
+                 # [qualite en %, chance]. L'ancienne valeur est remplacee, meme si elle etait meilleure.
+                 "tablette_reussite": 0.5, "elements_par_tablette": 5, "qualite_belle": 61,
+                 "qualites": [[0, 0.2], [22, 0.5], [42, 0.19], [61, 0.08], [81, 0.025], [100, 0.005]],
+                 # charges (Lucky, Steady)
+                 "charges_max": 6, "chance_bonus": 0.05,
+                 # elixir rate a partir de +5 : une fois sur deux, la solidite maximum baisse (points de %)
+                 "abime_a_partir_de": 5, "abime_chance": 0.5, "abime_perte": 10, "abime_max": 70}
 R["elements"] = {"feu": "Élément de feu", "pierre": "Élément de pierre", "eau": "Élément d'eau", "vent": "Élément de vent"}
 R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
     # equipement tombe : chance d'un sceau (Etoile, Lune, Soleil), x selon le monstre
@@ -194,10 +203,10 @@ OBJ["couronne_gloubi"].update({"prix": tresor_prix(12), "pile": 20, "tresor": Tr
 for el, lab in R["elements"].items():
     OBJ["elem_" + el] = {"label": lab, "type": "element", "element": el, "prix": 2, "pile": 5000}
 OBJ["poudre_chance"] = {"label": "Poudre de chance", "type": "poudre", "prix": 80, "pile": 1000,
-                        "desc": "Utilisée toute seule à l'alchimie (élixir ou tablette) : +15 % de chances."}
+                        "desc": "Utilisée toute seule à l'alchimie . Élixir : +15 % de chances. Tablette : deux tirages, le meilleur est gardé."}
 for k, od in R["options"].items():
     OBJ["tablette_" + k] = {"label": "Tablette : " + od["label"].lower(), "type": "tablette", "option": k, "prix": 200, "pile": 50,
-                           "desc": "Avec des éléments de %s, ajoute ou renforce « %s » sur : %s.%s" % (od["element"], od["label"].lower(),
+                           "desc": "Avec des éléments de %s, ajoute « %s » ou refait son tirage sur : %s.%s" % (od["element"], od["label"].lower(),
                                ", ".join(od["pour"]), " " + od["desc"] if "desc" in od else "")}
 R["objets"] = OBJ
 

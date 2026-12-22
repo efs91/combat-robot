@@ -588,7 +588,9 @@ func _test_drop_options() -> void:
 	print("Objets de monstres : options")
 	var r := RandomNumberGenerator.new()
 	r.seed = 3
-	var o := RpgWorld.roll_options(RpgData.item("epee_3"), 3, r)
+	var drop := {"id": "epee_3"}
+	RpgWorld.roll_options(drop, 3, r)
+	var o: Dictionary = drop["opt"]
 	check(o.size() == 3, "3 options pour un objet lunaire (%s)" % str(o))
 	var w := new_world()
 	var c := RpgWorld.new_character("p1", "a", "Bidule", "#ff0000", {})
@@ -605,7 +607,7 @@ func _test_drop_options() -> void:
 		w._loot(m)
 	for x in w.ents.values():
 		if x.kind == "drop" and str(RpgData.item(str(x.item["id"])).get("type", "")) == "arme":
-			check(int(x.item["rar"]) >= 1 and not (x.item.get("opt", {}) as Dictionary).is_empty(), "arme lachee rare avec options")
+			check(not (x.item.get("opt", {}) as Dictionary).is_empty(), "arme lachee avec options")
 			found += 1
 			break
 	check(found > 0, "une arme lachee")

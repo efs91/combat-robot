@@ -188,13 +188,10 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	if d.has("effet") and d.has("valeur"):
 		lines.append("Rend %d %s" % [int(d["valeur"]), "points de vie" if str(d["effet"]) == "vie" else "points de mana"])
 	var opt: Dictionary = it.get("opt", {})
-	var defs := RpgData.section("options")
 	if ty in ["arme", "armure", "bijou"]:
 		lines.append("Options magiques : %d / %d" % [opt.size(), RpgWorld.options_for(d).size()])
 	for k in opt:
-		var od: Dictionary = defs.get(k, {})
-		lines.append("★ %s +%d%s  (niveau %d / %d)" % [od.get("label", k), int(opt[k]), " %" if od.get("pct", false) else "",
-			RpgWorld.attr_level(it, str(k)), int(RpgData.section("alchimie").get("attribut_niveau_max", 10))])
+		lines.append("★ " + option_text(it, str(k)))
 	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport"]:
 		lines.append(str(d["desc"]))
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
@@ -202,6 +199,15 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	if sell >= 0:
 		lines.append("Revente : %d or" % sell)
 	return "\n".join(lines)
+
+
+## « Résistance au feu +14 % (+22 %) » : la valeur, puis sa qualite (100 % : la meilleure possible). « Chance (2 charges) ».
+static func option_text(it: Dictionary, k: String) -> String:
+	var od: Dictionary = RpgData.section("options").get(k, {})
+	var v := int((it.get("opt", {}) as Dictionary).get(k, 0))
+	if RpgWorld.is_charge(k):
+		return "%s (%d charge%s)" % [od["label"], v, "s" if v > 1 else ""]
+	return "%s +%d%s (+%d %%)" % [od.get("label", k), v, " %" if od.get("pct", false) else "", RpgWorld.option_quality(it, k)]
 
 
 ## Lignes de stats, dans l'ordre de Silkroad : cle, nom, unite, et si l'arme la donne en « mini ~ maxi »
