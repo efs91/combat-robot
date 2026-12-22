@@ -56,6 +56,12 @@ var _map_biome := Callable()
 var _overview := false
 var buildings: Array = []
 var _visible_buildings: Array[Dictionary] = []
+# batiments photographies dans Rare Earth Road Online (tools/batiments_2d.py), du fond vers l'avant
+const PHOTOS := "res://rpg/batiments.json"
+const PHOTO_PATH := "res://assets/rpg/batiments/"
+var _photos: Array = []
+var _photo_cells := {}             # case de mur cachee par une photo -> 1 s'il y a de l'herbe a cote
+var _shop_photos := {}             # coin de la boutique -> sa photo
 var cam := Vector2.ZERO
 var zoom := 1.0
 var rows: Array = []
@@ -113,6 +119,7 @@ func setup(p_w: int, p_h: int, p_tile: int, p_sector: int, overview: Image = nul
 	_overview = overview != null
 	_terrain_texture = null
 	_terrain_dirty = true
+	_load_photos()
 	if _map_biome.is_valid():
 		var texture_data := Image.create_empty(w, h, false, Image.FORMAT_RG8)
 		texture_data.fill(Color(1.0, 0.0, 0.0))
@@ -137,6 +144,29 @@ func setup(p_w: int, p_h: int, p_tile: int, p_sector: int, overview: Image = nul
 	mini_img.fill(Color("0f141b"))
 
 
+## Les photos des villes n'existent que pour le monde des Grandes Routes.
+func _load_photos() -> void:
+	_photos.clear()
+	_photo_cells.clear()
+	_shop_photos.clear()
+	if not _map_biome.is_valid() or not FileAccess.file_exists(PHOTOS):
+		return
+	var towns: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PHOTOS))
+	for id in towns:
+		for p: Dictionary in towns[id]["photos"]:
+			var body: Array = p["corps"]
+			var photo := {"tex": PHOTO_PATH + str(p["image"]), "alpha": 1.0, "depth": float(p["sol"]) * tile,
+				"rect": Rect2(p["x"] * tile, p["y"] * tile, p["l"] * tile, p["h"] * tile),
+				"body": Rect2(body[0] * tile, body[1] * tile, body[2] * tile, body[3] * tile)}
+			if p.has("boutique"):
+				photo["shop"] = Vector2i(int(p["boutique"][0]), int(p["boutique"][1]))
+				_shop_photos[photo["shop"]] = photo
+			_photos.append(photo)
+		for c: Array in towns[id]["cases"]:
+			_photo_cells[Vector2i(int(c[0]), int(c[1]))] = int(c[2])
+	_photos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["depth"] < b["depth"])
+
+
 ## Recoit le terrain d'un secteur (sx, sy) : sector * sector octets.
 func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
 	for y in sector:
@@ -146,6 +176,8 @@ func set_sector(sx: int, sy: int, data: PackedByteArray) -> void:
 			if gx >= 0 and gy >= 0 and gx < w and gy < h and y * sector + x < data.size():
 				terr[gy * w + gx] = data[y * sector + x]
 				_terrain_pixels[(gy * w + gx) * 2] = terr[gy * w + gx]
+				if _photo_cells.has(Vector2i(gx, gy)):   # sous une maison photographiee : le sol d'a cote
+					_terrain_pixels[(gy * w + gx) * 2] = RpgWorld.T_GRASS if _photo_cells[Vector2i(gx, gy)] == 1 else RpgWorld.T_TOWN
 				_terrain_dirty = true
 				if _map_biome.is_valid():
 					_terrain_pixels[(gy * w + gx) * 2 + 1] = _map_biome.call(gx, gy)
@@ -391,8 +423,14 @@ func _draw() -> void:
 		if bounds.intersects(building.rect.grow(2)):
 			_visible_buildings.append(building)
 	var props := _draw_ground_details(bounds)
+	var photos: Array = []
+	var seen := Rect2(tl, br - tl)
+	for photo: Dictionary in _photos:
+		if seen.intersects(photo["rect"]):
+			photos.append(photo)
 	for building in _visible_buildings:
-		_draw_building(building)
+		if not _shop_photos.has(building.rect.position) or _building_open(building):
+			_draw_building(building)
 	_draw_skill_fx(true)
 	var sorted := rows.duplicate()
 	sorted.sort_custom(func(a: Array, b: Array) -> bool:
@@ -401,14 +439,12 @@ func _draw() -> void:
 		if ka != kb:
 			return ka < kb
 		return _pos(a).y < _pos(b).y)
-	var prop_index := 0
+	var next := [0, 0]   # prochain decor, prochaine photo
 	for r in sorted:
 		if _under_roof(_pos(r)):
 			continue
 		if str(r[1]) != "drop":
-			while prop_index < props.size() and _prop_depth(props[prop_index]) <= _pos(r).y:
-				_draw_tall_prop(props[prop_index])
-				prop_index += 1
+			_draw_behind(_pos(r).y, props, photos, next)
 		match str(r[1]):
 			"drop": _draw_drop(r)
 			"mob": _draw_mob(r)
@@ -417,9 +453,7 @@ func _draw() -> void:
 			"pet": _draw_pet(r)
 		if int(r[8]) & (32 | 64 | 128 | 256 | 512) != 0:
 			_draw_status(r)
-	while prop_index < props.size():
-		_draw_tall_prop(props[prop_index])
-		prop_index += 1
+	_draw_behind(INF, props, photos, next)
 	_draw_skill_fx(false)
 	for r in sorted:
 		if not _under_roof(_pos(r)):
@@ -432,6 +466,44 @@ func _draw() -> void:
 		col.a = 1.0 - maxf(0.0, age - (1.6 if big else 1.0)) / 0.5
 		var fs := 26 if big else (22 if f[4] else 16)
 		_text_center(p, str(f[1]), fs, col)
+
+
+## Les decors et les batiments plus au fond que y, dans l'ordre.
+func _draw_behind(y: float, props: Array[Vector2i], photos: Array, next: Array) -> void:
+	while true:
+		var prop := _prop_depth(props[next[0]]) if next[0] < props.size() else INF
+		var photo: float = photos[next[1]]["depth"] if next[1] < photos.size() else INF
+		if minf(prop, photo) > y or minf(prop, photo) == INF:
+			return
+		if prop <= photo:
+			_draw_tall_prop(props[next[0]])
+			next[0] += 1
+		else:
+			_draw_photo(photos[next[1]])
+			next[1] += 1
+
+
+## Batiment photographie. Il devient transparent quand je suis derriere ; une boutique ouverte montre son interieur.
+func _draw_photo(photo: Dictionary) -> void:
+	var building := {}
+	if photo.has("shop"):
+		for b in _visible_buildings:
+			if b.rect.position == photo["shop"]:
+				building = b
+		if not building.is_empty() and _building_open(building):
+			photo["alpha"] = 1.0
+			return
+	var me := row(me_id)
+	var hides := false
+	if not me.is_empty() and _pos(me).y < photo["depth"]:
+		hides = (photo["body"] as Rect2).intersects(Rect2(_pos(me) - Vector2(0.4, 1.6) * tile, Vector2(0.8, 1.5) * tile))
+	photo["alpha"] = move_toward(photo["alpha"], 0.4 if hides else 1.0, get_process_delta_time() * 4.0)
+	var tex := _tex(photo["tex"])
+	if tex != null:
+		var rect: Rect2 = photo["rect"]
+		draw_texture_rect(tex, Rect2(to_screen(rect.position), rect.size * zoom), false, Color(1, 1, 1, photo["alpha"]))
+	if not building.is_empty():
+		_draw_sign(building)
 
 
 func _draw_skill_fx(on_ground: bool) -> void:
@@ -484,7 +556,8 @@ func _draw_ground_details(bounds: Rect2i) -> Array[Vector2i]:
 			var pos := Vector2((x + 0.5) * tile, (y + 0.66) * tile)
 			match kind:
 				RpgWorld.T_FOREST, RpgWorld.T_WALL, RpgWorld.T_ROCK:
-					if kind != RpgWorld.T_WALL or _building_at(Vector2(x + 0.5, y + 0.5) * tile).is_empty():
+					if kind != RpgWorld.T_WALL or (not _photo_cells.has(Vector2i(x, y))
+							and _building_at(Vector2(x + 0.5, y + 0.5) * tile).is_empty()):
 						tall.append(Vector2i(x, y))
 				RpgWorld.T_FLOWERS:
 					_draw_scenery("fleurs", pos, 0.88, 0.42)
@@ -504,7 +577,8 @@ func _draw_ground_details(bounds: Rect2i) -> Array[Vector2i]:
 					if variation % 6 == 0 and _tile_kind(x, y + 1) == RpgWorld.T_MUD:
 						_draw_scenery("nenuphars", pos, 0.66, 0.43)
 				RpgWorld.T_TOWN:
-					if variation % 4 == 0 and _tile_kind(x, y - 1) == RpgWorld.T_WALL and _building_at(pos).is_empty():
+					if variation % 4 == 0 and _tile_kind(x, y - 1) == RpgWorld.T_WALL and _building_at(pos).is_empty() \
+							and not _photo_cells.has(Vector2i(x, y - 1)):
 						tall.append(Vector2i(x, y))
 	return tall
 
@@ -587,12 +661,19 @@ func _draw_building(building: Dictionary) -> void:
 					var position := to_screen((Vector2(counter.position) + Vector2(0.75, -0.05)) * tile)
 					draw_texture_rect_region(icon, Rect2(position, Vector2.ONE * unit * 0.6), RpgItemIcon.image_region(item, icon))
 	if not interior:
-		var label := str(building.label)
-		var text_size := clampi(roundi(unit * 0.48), 9, 17)
-		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
-		var text_position := origin + Vector2((extent.x * unit - width) * 0.5, (extent.y - 1.42) * unit)
-		draw_rect(Rect2(text_position - Vector2(5, text_size), Vector2(width + 10, text_size + 4)), frame)
-		draw_string(font, text_position, label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color("f5d6a0"))
+		_draw_sign(building)
+
+
+## Le nom de la boutique, au-dessus de sa porte.
+func _draw_sign(building: Dictionary) -> void:
+	var extent := Vector2(building.rect.size)
+	var unit := tile * zoom
+	var label := str(building.label)
+	var text_size := clampi(roundi(unit * 0.48), 9, 17)
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+	var text_position := to_screen(Vector2(building.rect.position) * tile) + Vector2((extent.x * unit - width) * 0.5, (extent.y - 1.42) * unit)
+	draw_rect(Rect2(text_position - Vector2(5, text_size), Vector2(width + 10, text_size + 4)), Color("3c2824"))
+	draw_string(font, text_position, label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color("f5d6a0"))
 
 
 func _draw_tall_prop(cell: Vector2i) -> void:

@@ -204,13 +204,15 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	return "\n".join(lines)
 
 
-## « Résistance au feu +14 % (+22 %) » : la valeur, puis sa qualite (100 % : la meilleure possible). « Chance (2 charges) ».
-static func option_text(it: Dictionary, k: String) -> String:
+## « Résistance au feu +14 % », « Chance (2 charges) ». quality : ajoute la qualite du tirage (a l'alchimie, pour savoir s'il vaut
+## le coup de le refaire ; 100 : la meilleure valeur possible).
+static func option_text(it: Dictionary, k: String, quality := false) -> String:
 	var od: Dictionary = RpgData.section("options").get(k, {})
 	var v := int((it.get("opt", {}) as Dictionary).get(k, 0))
 	if RpgWorld.is_charge(k):
 		return "%s (%d charge%s)" % [od["label"], v, "s" if v > 1 else ""]
-	return "%s +%d%s (+%d %%)" % [od.get("label", k), v, " %" if od.get("pct", false) else "", RpgWorld.option_quality(it, k)]
+	var out := "%s +%d%s" % [od.get("label", k), v, " %" if od.get("pct", false) else ""]
+	return out + (" (qualité %d sur 100)" % RpgWorld.option_quality(it, k) if quality else "")
 
 
 ## Lignes de stats, dans l'ordre de Silkroad : cle, nom, unite, et si l'arme la donne en « mini ~ maxi »

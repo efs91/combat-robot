@@ -3270,7 +3270,7 @@ func _fill_alc() -> void:
 			else:
 				info = "%s : une valeur au hasard, de +%d à +%d%s" % [od["label"], RpgWorld.option_value(k, d, 0.0), RpgWorld.option_value(k, d, 100.0), unit]
 				if opt.has(k):
-					info += "\nMaintenant : %s\nRéussi, l'ancienne valeur est remplacée, même si elle était meilleure." % RpgItemIcon.option_text(it, k)
+					info += "\nMaintenant : %s\nRéussi, l'ancienne valeur est remplacée, même si elle était meilleure." % RpgItemIcon.option_text(it, k, true)
 			info += "\nCoûte %d × %s (j'en ai %d)" % [cost, RpgData.label(el).to_lower(), have]
 			if have < cost:
 				ok = false
@@ -3293,7 +3293,7 @@ func _fill_alc() -> void:
 			var q := RpgWorld.option_quality(it, k) if tab and not RpgWorld.is_charge(k) and (it.get("opt", {}) as Dictionary).has(k) else 0
 			if q >= int(RpgData.section("alchimie").get("qualite_belle", 61)):
 				_imbue_cmd = {"i": ie, "x": ix, "eq": str(it["id"]), "tab": str(tool["id"])}
-				imbue_confirm.dialog_text = "Cet objet a déjà une belle option :\n%s\n\nSi ça réussit, elle est remplacée par un nouveau tirage,\nmême s'il est moins bon. Retenter ?" % RpgItemIcon.option_text(it, k)
+				imbue_confirm.dialog_text = "Cet objet a déjà une belle option :\n%s\n\nSi ça réussit, elle est remplacée par un nouveau tirage,\nmême s'il est moins bon. Retenter ?" % RpgItemIcon.option_text(it, k, true)
 				imbue_confirm.popup_centered()
 			else:
 				_alc_launch("imbue" if tab else "enhance", ie, ix), Color("7e57c2")))
