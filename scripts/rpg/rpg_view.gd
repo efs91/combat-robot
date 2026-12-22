@@ -74,6 +74,7 @@ var _snap_dt := 0.1                # intervalle moyen entre deux instantanes
 var mini_img: Image                # mini-carte, mise a jour secteur par secteur
 var _t := 0.0
 var _motion_time := 0.0
+var _lag := {}                     # id -> temps perdu par un monstre ralenti ou fige : son animation suit
 var _snapshot_time := -1.0
 var _snapshot_received := 0.0
 var _paused := false
@@ -237,7 +238,7 @@ func set_view(v: Dictionary) -> void:
 					n += 1
 			fp += Vector2((18.0 if n % 2 == 1 else -18.0) * float(mini(n, 1)), -24.0 * n)
 			var k := str(f["k"])
-			floating.append([fp, str(f["txt"]), _fx_color(k), 0.0, k in ["crit", "level", "xp"], k == "xp"])
+			floating.append([fp, str(f["txt"]), _fx_color(k), 0.0, k in ["crit", "level", "xp", "burn"], k == "xp"])
 	if fx_seen.size() > 400:
 		for k in fx_seen.keys():
 			if _t - float(fx_seen[k]) > 5.0:
@@ -249,6 +250,7 @@ func _fx_color(k: String) -> Color:
 	match k:
 		"hurt": return Color("ff5252")
 		"crit": return Color("ffd740")
+		"burn": return Color("ff8a3d")
 		"heal": return Color("69f0ae")
 		"mana": return Color("40c4ff")
 		"xp": return Color("b388ff")
@@ -294,7 +296,13 @@ func _process(delta: float) -> void:
 		var a: Vector2 = _from.get(id, p)
 		var b: Vector2 = _to.get(id, p)
 		nd[id] = a.lerp(b, f)
+		if str(r[1]) == "mob" and int(r[8]) & (512 | 256 | 32) != 0 and not _paused:
+			_lag[id] = float(_lag.get(id, 0.0)) + delta * (1.0 if int(r[8]) & (256 | 32) != 0 else 0.55)
 	_disp = nd
+	if _lag.size() > 100:
+		for id in _lag.keys():
+			if not nd.has(id):
+				_lag.erase(id)
 	if me_id != 0:
 		var target: Vector2 = _disp.get(me_id, me_pos())
 		cam = target if cam.distance_to(target) > 400.0 else cam.lerp(target, minf(1.0, delta * 10.0))
@@ -1144,11 +1152,13 @@ func _draw_mob_art(r: Array, sp: Vector2, tex: Texture2D, animated: bool, data: 
 	var phase := _age(r, ACTION_AGE, RpgWorld.ACTION_TIME) / RpgWorld.ACTION_TIME
 	var impact := 1.0 - _age(r, HIT_AGE, RpgWorld.IMPACT_TIME) / RpgWorld.IMPACT_TIME
 	var clips := has_clips(tex)
-	var cycle := fposmod(_motion_time * (4.0 if heavy else 6.0) + float(r[0]) * 0.43, 1.0)
+	var clock := _motion_time - float(_lag.get(int(r[0]), 0.0))
+	var cycle := fposmod(clock * (4.0 if heavy else 6.0) + float(r[0]) * 0.43, 1.0)
 	var facing := -1.0 if float(r[9]) < 0.0 else 1.0
 	var dir := _direction(r)
-	var tint := Color.WHITE.lerp(Color("ff9e92"), 0.52 * impact)
-	var stretch := sin(_motion_time * 4.0 + float(r[0])) * (0.045 if spring else 0.022)
+	var tint := Color.WHITE.lerp(Color("8fd3ff"), 0.45) if int(r[8]) & 512 != 0 else Color.WHITE   # ralenti : bleu de froid
+	tint = tint.lerp(Color("ff9e92"), 0.52 * impact)
+	var stretch := sin(clock * 4.0 + float(r[0])) * (0.045 if spring else 0.022)
 	var squash := Vector2(1.0 - stretch, 1.0 + stretch)
 	var lean := 0.0
 	if dead:
@@ -1170,8 +1180,8 @@ func _draw_mob_art(r: Array, sp: Vector2, tex: Texture2D, animated: bool, data: 
 		lean = 0.16 * facing * lunge
 	else:
 		if flying:
-			sp.y -= (0.095 + 0.05 * sin(_motion_time * 7.0 + float(r[0]))) * sz
-			frame = int(_motion_time * 13.0 + float(r[0])) % 2
+			sp.y -= (0.095 + 0.05 * sin(clock * 7.0 + float(r[0]))) * sz
+			frame = int(clock * 13.0 + float(r[0])) % 2
 		elif moving:
 			var lift := sin(cycle * PI)
 			if form != "serpent":
@@ -1182,7 +1192,7 @@ func _draw_mob_art(r: Array, sp: Vector2, tex: Texture2D, animated: bool, data: 
 		sp.x += sin(impact * TAU * 2.0) * impact * sz * 0.035
 	var src := _pose_source(tex, frame if animated else 0)
 	if clips:
-		var cell := clip_cell(_motion_time + float(r[0]) * 0.43, moving, phase, dead)
+		var cell := clip_cell(clock + float(r[0]) * 0.43, moving, phase, dead)
 		src = clip_source(tex, cell)
 	_sprite_pose(tex, sp, sz, src, facing, tint, squash, lean)
 	if not dead and phase < 1.0:

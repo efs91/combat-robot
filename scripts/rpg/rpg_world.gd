@@ -852,7 +852,7 @@ func _apply_status(a: Ent, t: Ent, el: String, dmg: float, mult: float) -> void:
 	var keep := 1.0 - resist_of(t, el)
 	if el == "glace" and (mult < 1.0 or a.kind == "mob"):
 		# arme impregnee de glace : toujours ralenti (les sorts de glace ralentissent deja)
-		var ral := float(et.get("ralenti", 0.3)) * keep
+		var ral := float(et.get("ralenti_joueur" if t.kind == "pc" else "ralenti", 0.3)) * keep
 		if not t.buffs.has("vitesse") or float(t.buffs["vitesse"][0]) > -ral:
 			t.buffs["vitesse"] = [-ral, time + float(et.get("ralenti_duree", 3.0)), a.id, el, a.level]
 	var odds := float(et.get("chance", 0.0)) * mult
@@ -894,6 +894,13 @@ func speed_of(e: Ent) -> float:
 	return base
 
 
+## Rythme des coups d'un monstre ralenti (1 : normal). Un joueur ralenti marche moins vite, mais frappe comme avant.
+static func attack_pace(e: Ent) -> float:
+	if e.kind != "mob" or not e.buffs.has("vitesse"):
+		return 1.0
+	return clampf(1.0 + float(e.buffs["vitesse"][0]), 0.4, 1.0)
+
+
 ## Effets temporaires : fin, poison, regeneration.
 func _tick_buffs(e: Ent) -> void:
 	for k in e.buffs.keys():
@@ -907,7 +914,9 @@ func _tick_buffs(e: Ent) -> void:
 			if e.kind == "pc":
 				dmg = minf(dmg, maxf(0.0, e.hp - 1.0))   # le poison d'un duel ne met pas K.O.
 			e.hp -= dmg
-			_fx(e.pos, str(int(dmg)), "hit")
+			_fx(e.pos, str(int(dmg)), "burn" if k == "brulure" else "hit")
+			if e.kind == "mob":
+				e.hit_at = time   # il sursaute, comme sous un coup
 			if e.hp <= 0.0:
 				var src: Ent = ents.get(int(e.buffs[k][2])) if (e.buffs[k] as Array).size() > 2 else null
 				if src != null:
@@ -1163,7 +1172,7 @@ func _fight(e: Ent, t: Ent) -> void:
 	if e.cool > 0.0:
 		_face(e, t.pos - e.pos)
 		return
-	e.cool = float(st["cadence"])
+	e.cool = float(st["cadence"]) / attack_pace(e)
 	_start_action(e, Action.ATTACK, t.pos)
 	# coup simple : l'attaque magique ne compte que pour un baton ou un sceptre (et les monstres)
 	_hit(e, t, float(st["phys"]), float(st["mag"]) if st.get("coup_magique", true) else 0.0)
@@ -3231,7 +3240,10 @@ func _skill_hit(e: Ent, t: Ent, phys: float, mag: float, slow: float, el: String
 	if el != "" and dmg > 0.0:
 		_apply_status(e, t, el, dmg, 1.0)
 	if slow > 0.0 and not t.dead:
-		t.buffs["vitesse"] = [-slow * (1.0 - (resist_of(t, "glace") if el == "glace" else 0.0)), time + 4.0]
+		slow *= 1.0 - (resist_of(t, "glace") if el == "glace" else 0.0)
+		if t.buffs.has("vitesse"):
+			slow = maxf(slow, -float(t.buffs["vitesse"][0]))   # un petit ralentissement n'en efface pas un plus fort
+		t.buffs["vitesse"] = [-slow, time + 4.0]
 
 
 func _cooldowns(e: Ent) -> Dictionary:

@@ -246,8 +246,8 @@ R["competences"] = {
     "boule_feu": sk("Boule de feu", "feu", "attaque", 1, 50, 10, 3, portee=220, mult=1.9, magique=True, desc="Une boule de feu brûlante."),
     "brasier": sk("Brasier", "feu", "zone", 5, 200, 25, 10, portee=200, mult=1.4, rayon=90, magique=True, desc="Le sol prend feu autour de la cible."),
     "meteore": sk("Météore", "feu", "attaque", 10, 400, 40, 20, portee=240, mult=4.0, magique=True, desc="Un énorme rocher en feu."),
-    "eclat_glace": sk("Éclat de glace", "glace", "attaque", 1, 50, 10, 3, portee=220, mult=1.6, magique=True, ralenti=0.4, desc="Ralentit la cible."),
-    "blizzard": sk("Blizzard", "glace", "zone", 5, 200, 25, 12, portee=200, mult=1.2, rayon=100, magique=True, ralenti=0.5, desc="Gèle tout autour de la cible."),
+    "eclat_glace": sk("Éclat de glace", "glace", "attaque", 1, 50, 10, 3, portee=220, mult=1.6, magique=True, ralenti=0.5, desc="Ralentit la cible."),
+    "blizzard": sk("Blizzard", "glace", "zone", 5, 200, 25, 12, portee=200, mult=1.2, rayon=100, magique=True, ralenti=0.6, desc="Gèle tout autour de la cible."),
     "armure_givre": sk("Armure de givre", "glace", "buff", 8, 300, 20, 30, duree=20, stat="def_mag", bonus=0.5, desc="+50 % de protection magique."),
     "eclair": sk("Éclair", "foudre", "attaque", 1, 50, 10, 2.5, portee=230, mult=1.7, magique=True, desc="Rapide comme l'éclair."),
     "chaine": sk("Chaîne d'éclairs", "foudre", "multi", 5, 200, 22, 8, portee=230, mult=1.0, coups=3, magique=True, desc="L'éclair rebondit 3 fois."),
@@ -264,7 +264,8 @@ R["competences"] = {
 }
 
 # états anormaux (comme Silkroad) : un sort élémentaire, ou un coup d'arme sous imprégnation, peut les donner.
-#   glace  : toujours ralenti ; parfois gelé (ne bouge plus, n'attaque plus)
+#   glace  : toujours ralenti (un monstre marche et attaque moins vite ; "ralenti_joueur" : la marche d'un joueur) ;
+#            parfois gelé (ne bouge plus, n'attaque plus)
 #   feu    : brûlure, des dégâts chaque seconde (une part du coup qui l'a donnée)
 #   foudre : choc, l'esquive et la défense baissent
 #   terre  : étourdi, court (comme gelé)
@@ -272,7 +273,7 @@ R["competences"] = {
 # "immunises" : variantes de monstres qui ne peuvent pas être gelées ni étourdies.
 # "resistance" : après un gel ou un étourdissement, on ne peut plus l'être pendant ce temps (pas de blocage sans fin).
 R["etats"] = {
-    "glace":  {"etat": "gel", "label": "Gelé", "chance": 0.15, "duree": 1.5, "ralenti": 0.3, "ralenti_duree": 3.0},
+    "glace":  {"etat": "gel", "label": "Gelé", "chance": 0.15, "duree": 1.5, "ralenti": 0.5, "ralenti_joueur": 0.3, "ralenti_duree": 3.0},
     "feu":    {"etat": "brulure", "label": "Brûlure", "chance": 0.3, "duree": 4.0, "part": 0.15},
     "foudre": {"etat": "choc", "label": "Choc", "chance": 0.3, "duree": 5.0, "esquive": -0.5, "defense": -0.2},
     "terre":  {"etat": "etourdi", "label": "Étourdi", "chance": 0.12, "duree": 1.0},
@@ -326,10 +327,10 @@ R["competences"].update({
     "coeur_ardent": sk("Cœur ardent", "feu", "buff", 60, 1400, 35, 40, duree=20, stat="mag", bonus=0.35, fx="brasier", desc="+35 % de dégâts magiques."),
     "pluie_meteores": sk("Pluie de météores", "feu", "zone", 80, 2200, 80, 20, portee=240, mult=3.3, rayon=140, magique=True, fx="meteore", desc="Des météores tombent sur toute la zone."),
     # glace
-    "lance_glace": sk("Lance de glace", "glace", "attaque", 20, 500, 22, 4, portee=230, mult=2.5, magique=True, ralenti=0.5, fx="eclat_glace", desc="Transperce et ralentit beaucoup."),
+    "lance_glace": sk("Lance de glace", "glace", "attaque", 20, 500, 22, 4, portee=230, mult=2.5, magique=True, ralenti=0.6, fx="eclat_glace", desc="Transperce et ralentit beaucoup."),
     "froid_mordant": sk("Froid mordant", "glace", "debuff", 40, 900, 30, 15, portee=220, duree=10, stat="phys", bonus=-0.3, magique=True, fx="eclat_glace", desc="La cible fait 30 % de dégâts en moins."),
-    "tempete_neige": sk("Tempête de neige", "glace", "zone", 60, 1400, 50, 14, portee=220, mult=2.5, rayon=130, magique=True, ralenti=0.6, fx="blizzard", desc="Une tempête qui gèle tout."),
-    "zero_absolu": sk("Zéro absolu", "glace", "attaque", 80, 2200, 70, 15, portee=240, mult=5.0, magique=True, ralenti=0.7, fx="eclat_glace", desc="Le froid le plus terrible."),
+    "tempete_neige": sk("Tempête de neige", "glace", "zone", 60, 1400, 50, 14, portee=220, mult=2.5, rayon=130, magique=True, ralenti=0.7, fx="blizzard", desc="Une tempête qui gèle tout."),
+    "zero_absolu": sk("Zéro absolu", "glace", "attaque", 80, 2200, 70, 15, portee=240, mult=5.0, magique=True, ralenti=0.8, fx="eclat_glace", desc="Le froid le plus terrible."),
     # foudre
     "etincelles": sk("Étincelles", "foudre", "multi", 20, 500, 20, 4, portee=230, mult=1.2, coups=2, magique=True, fx="eclair", desc="Deux petits éclairs."),
     "foudre_boule": sk("Foudre en boule", "foudre", "attaque", 40, 900, 35, 6, portee=240, mult=3.1, magique=True, fx="eclair", desc="Une boule d'électricité."),
@@ -821,7 +822,7 @@ lines = ["# Monstres du jeu de rôle et leurs attaques", "",
          "- **États** : chance par coup reçu. Un monstre normal qui ne fait pas de magie n'en donne jamais ; "
          "magique ×%s, champion et de groupe ×%s, géant et unique ×%s." % (EM["magique"], EM["champion"], EM["geant"]),
          "- Effets : " + " ; ".join("**%s** (%s) %s s" % (ET[el]["label"].lower(), el, ET[el]["duree"]) for el in ["glace", "feu", "foudre", "terre"])
-         + ". La glace ralentit aussi à chaque coup (%s %% pendant %s s). Une pilule universelle de force ≥ niveau du monstre soigne l'état." % (int(ET["glace"]["ralenti"] * 100), ET["glace"]["ralenti_duree"]),
+         + ". La glace ralentit aussi à chaque coup (%s %% pendant %s s). Une pilule universelle de force ≥ niveau du monstre soigne l'état." % (int(ET["glace"]["ralenti_joueur"] * 100), ET["glace"]["ralenti_duree"]),
          ""]
 order = ["plaine", "marais", "desert", "neige", "forges", "citadelle", "archives", "bandits"]
 for reg in order:

@@ -6398,7 +6398,7 @@
    "mult": 1.6,
    "desc": "Ralentit la cible.",
    "magique": true,
-   "ralenti": 0.4,
+   "ralenti": 0.5,
    "rangs": 10
   },
   "blizzard": {
@@ -6415,7 +6415,7 @@
    "desc": "Gèle tout autour de la cible.",
    "rayon": 100,
    "magique": true,
-   "ralenti": 0.5,
+   "ralenti": 0.6,
    "rangs": 10
   },
   "armure_givre": {
@@ -6946,7 +6946,7 @@
    "mult": 2.5,
    "desc": "Transperce et ralentit beaucoup.",
    "magique": true,
-   "ralenti": 0.5,
+   "ralenti": 0.6,
    "rangs": 9
   },
   "froid_mordant": {
@@ -6981,7 +6981,7 @@
    "desc": "Une tempête qui gèle tout.",
    "rayon": 130,
    "magique": true,
-   "ralenti": 0.6,
+   "ralenti": 0.7,
    "rangs": 5
   },
   "zero_absolu": {
@@ -6997,7 +6997,7 @@
    "mult": 5.0,
    "desc": "Le froid le plus terrible.",
    "magique": true,
-   "ralenti": 0.7,
+   "ralenti": 0.8,
    "rangs": 3
   },
   "etincelles": {
@@ -7266,7 +7266,8 @@
    "label": "Gelé",
    "chance": 0.15,
    "duree": 1.5,
-   "ralenti": 0.3,
+   "ralenti": 0.5,
+   "ralenti_joueur": 0.3,
    "ralenti_duree": 3.0
   },
   "feu": {
