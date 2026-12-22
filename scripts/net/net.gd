@@ -9,9 +9,13 @@ extends Node
 ##
 ## Tout passe par WebSocket (compatible navigateur / WebGL).
 
+const LinkNode := preload("res://scripts/net/net_link.gd")
+
 signal connected_ok
 signal connection_failed(msg: String)
 signal disconnected(msg: String)
+signal outdated                            # ma version du jeu n'est pas celle du serveur
+signal replaced                            # mon personnage vient d'entrer en jeu sur une autre connexion
 signal error_msg(msg: String)
 signal lobby_changed
 signal program_changed(key: String)
@@ -88,6 +92,7 @@ var web: WebServer = null
 var accounts: Accounts = null  # mode comptes (serveur dedie) ; null sinon
 var mailer: Mailer = null
 var site_url := "https://combat-robot.efs91.fr"
+var link: LinkNode                         # version du jeu et personnage remplace (voir net_link.gd)
 
 
 func _ready() -> void:
@@ -96,6 +101,15 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	link = LinkNode.new()
+	link.name = "Link"
+	add_child(link)
+	link.outdated.connect(func() -> void:
+		reset()
+		outdated.emit())
+	link.replaced.connect(func() -> void:
+		reset()
+		replaced.emit())
 
 
 # ================================================================ connexion
@@ -276,6 +290,11 @@ func _on_connected_to_server() -> void:
 func _on_connection_failed() -> void:
 	connection_failed.emit("Impossible de joindre le serveur.")
 	reset()
+
+
+## Connexion ouverte mais plus aucune nouvelle du serveur (en panne, reseau coupe) : comme une deconnexion.
+func server_silent() -> void:
+	_on_server_disconnected()
 
 
 func _on_server_disconnected() -> void:
@@ -480,8 +499,9 @@ func s_sim_ended(mid: int, res: Dictionary) -> void:
 
 # ================================================================ serveur : connexions
 
-func _on_peer_connected(_pid: int) -> void:
-	pass   # on attend c_hello
+func _on_peer_connected(pid: int) -> void:
+	if multiplayer.is_server():
+		link.s_version.rpc_id(pid, LinkNode.version())   # la suite avec c_hello ou a_...
 
 
 func _on_peer_disconnected(pid: int) -> void:
@@ -2008,7 +2028,7 @@ func _leave_room(pid: int) -> void:
 const RPG_CMDS := ["move", "attack", "pickup", "follow", "talk", "stop", "use", "equip", "unequip", "stat", "buy", "sell", "repair",
 	"stock_put", "stock_take", "throw", "prog_save", "prog_load", "prog_del", "stock_move", "inv_split", "quest_accept", "quest_done", "quest_drop", "respawn", "say", "prog_set", "prog_run", "debug",
 	"mastery_up", "learn", "skill", "enhance", "imbue", "break", "party_invite", "party_accept", "party_refuse", "party_leave", "ping",
-	"job_set", "job_suit", "cart_buy", "cart_dismiss", "cart_ride", "goods_buy", "goods_sell",
+	"job_set", "job_suit", "cart_buy", "cart_dismiss", "cart_ride", "horse_buy", "horse_ride", "corps", "goods_buy", "goods_sell",
 	"duel_ask", "duel_accept", "duel_refuse", "revive", "travel", "button", "hotbar",
 	"inv_move", "party_mode", "trade_ask", "trade_accept", "trade_refuse", "trade_put", "trade_take", "trade_gold", "trade_ok", "trade_cancel"]
 const RPG_MAX_CHARS := 5
@@ -2128,6 +2148,8 @@ func c_rpg_join(kind: String, cid: String) -> void:
 	for other in _rpg_peers.keys():
 		if str(_rpg_peers[other]["wid"]) == wid and str(_rpg_peers[other]["cid"]) == cid:
 			_rpg_peers.erase(other)
+			if multiplayer.get_peers().has(other):
+				link.s_replaced.rpc_id(other)
 	var c: Dictionary = w.chars.get(cid, {})
 	if c.is_empty():
 		c = w.store.load_char(cid)

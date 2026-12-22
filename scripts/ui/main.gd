@@ -3,6 +3,7 @@ extends Control
 ## Ligne de commande (serveur dedie, sans fenetre) :
 ##   godot --headless --path . -- --server [--code=prof]
 
+const ServerLost := preload("res://scripts/ui/server_lost.gd")
 const SETTINGS := "user://reglages.cfg"
 const ONLINE_URL := "wss://combat-robot.efs91.fr/ws"
 
@@ -14,6 +15,7 @@ var code_edit: LineEdit
 var status: Label
 var account_screen: AccountScreen = null
 var _cfg := ConfigFile.new()
+var _free: Control = null   # jeu de role ou strategie, lance depuis le compte (sans classe)
 var _guest := false   # partie en invite lancee depuis l'ecran des comptes
 
 
@@ -23,6 +25,9 @@ func _ready() -> void:
 	Net.connected_ok.connect(_on_connected)
 	Net.connection_failed.connect(_on_failed)
 	Net.disconnected.connect(_on_disconnected)
+	Net.outdated.connect(_on_outdated)
+	Net.replaced.connect(func() -> void: _reload_box("Personnage déjà en jeu",
+		"Ton personnage vient d'entrer en jeu dans une autre fenêtre.", "pour le reprendre ici"))
 	Net.left_class.connect(_on_left_class)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--server"):
@@ -87,6 +92,7 @@ func _free_play(mode: String) -> void:
 				account_screen.connect_server()
 				Sfx.music("music_menu"))
 			add_child(rpg)
+			_free = rpg
 		"rts":
 			account_screen.visible = false
 			var rts := RtsScreen.new()
@@ -96,6 +102,7 @@ func _free_play(mode: String) -> void:
 				account_screen.connect_server()
 				Sfx.music("music_menu"))
 			add_child(rts)
+			_free = rts
 		_:
 			# course / combat : partie locale (comme en invite), retour au compte ensuite
 			Net.reset()
@@ -421,6 +428,34 @@ func _on_failed(msg: String) -> void:
 
 
 func _on_disconnected(msg: String) -> void:
+	if is_instance_valid(_free) and _free is RtsScreen:
+		return   # partie locale : elle continue, on se reconnecte en la quittant
+	if screen != null or is_instance_valid(_free):
+		_reload_box("Le serveur ne répond plus", "La connexion au serveur est perdue.", "pour reprendre la partie")
+		return
+	_reconnect(msg)
+
+
+func _on_outdated() -> void:
+	_reload_box("Nouvelle version du jeu", "Le serveur a été mis à jour, ta version du jeu est trop ancienne.", "pour la mettre à jour")
+
+
+## Fenetre qui demande d'actualiser la page (hors navigateur : retour au menu).
+func _reload_box(title: String, text: String, why: String) -> void:
+	if OS.has_feature("web"):
+		ServerLost.show_box(self, title, "%s\nActualise la page %s." % [text, why], "Actualiser la page",
+			func() -> void: JavaScriptBridge.eval("window.location.reload()", true))
+	else:
+		ServerLost.show_box(self, title, text, "Retour au menu", func() -> void:
+			if is_instance_valid(_free):
+				_free.queue_free()
+			if account_screen != null:
+				account_screen.visible = false
+			_back_to_menu(title))
+
+
+## Rien en cours : on se reconnecte tout seul.
+func _reconnect(msg: String) -> void:
 	if account_screen != null:
 		_close_screen()
 		account_screen.visible = true

@@ -192,7 +192,10 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		lines.append("Options magiques : %d / %d" % [opt.size(), RpgWorld.options_for(d).size()])
 	for k in opt:
 		lines.append("★ " + option_text(it, str(k)))
-	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport"]:
+	if str(d.get("type", "")) == "monture":
+		lines.append("Monture : niveau %d · ×%s plus vite qu'à pied" % [int(d.get("niveau", 0)),
+			str(RpgData.section("chevaux").get(str(d.get("monture", "")), {}).get("vitesse", 1)).replace(".", ",")])
+	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport", "monture"]:
 		lines.append(str(d["desc"]))
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
 		lines.append("Clic droit (hors marchand) : casser pour des éléments")

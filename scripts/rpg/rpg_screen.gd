@@ -41,6 +41,8 @@ var _npc := ""                      # PNJ dont la fenetre est ouverte
 var _npc_id := 0
 var _pending_cmd: Dictionary = {}
 var _inv_sig := ""
+const SILENCE_MAX := 10.0   # en ligne, sans aucune nouvelle du serveur (il envoie 10 vues par seconde)
+var _silence := 0.0
 var _mini_dirty := true
 
 var select_root: Control
@@ -73,6 +75,9 @@ var run_btn: Button
 var halt_btn: Button
 var stow_btn: Button                # ranger mon transport dans le sac
 var ride_btn: Button                # monter sur mon transport / en descendre
+var horse_btn: Button               # monter à cheval / en descendre
+var horse_bar: ProgressBar          # vie de mon cheval
+var horse_lbl: Label
 var target_bar: ProgressBar
 var my_states: RichTextLabel       # mes etats (gel, brulure...) et leur temps restant
 var target_states: RichTextLabel   # ceux de ma cible
@@ -88,6 +93,13 @@ var map_frame: Control              # cadre de la grande carte (coupe ce qui dep
 var _map_zoom := 1.0
 var _map_drag := false
 var _pings: Array = []              # points places sur la carte : {x, y, nom, t}
+var _map_town := ""                 # ville affichée en plan ("" : carte du monde)
+var _map_click := {}                # dernier « y aller » sur la carte : {p (pixels du monde), t}
+var _map_press := Vector2(-1, -1)   # où le clic gauche a commencé (un clic sans glisser ouvre une ville)
+var map_title: Label
+var map_back: Button
+var map_side: VBoxContainer         # plan de ville : liste des personnages
+var map_leg: Label
 var mini_dot: Control
 var win_char: PanelContainer
 var win_quests: PanelContainer
@@ -422,6 +434,8 @@ func _process(delta: float) -> void:
 		return
 	if game_root == null:
 		return
+	if not _map_click.is_empty() and win_map != null and win_map.visible:
+		big_dot.queue_redraw()   # l'onde du clic droit, à chaque image
 	if remote:
 		if Net.rpg.is_empty():
 			return
@@ -431,7 +445,13 @@ func _process(delta: float) -> void:
 		Net.rpg["sectors"] = []
 		if Net.rpg.get("new", false):
 			Net.rpg["new"] = false
+			_silence = 0.0
 			_apply_view(Net.rpg["view"])
+		else:
+			_silence += minf(delta, 0.25)   # un gel du jeu (chargement, onglet cache) ne compte pas
+			if _silence > SILENCE_MAX:
+				_silence = 0.0
+				Net.server_silent()
 		return
 	if world == null:
 		return
@@ -796,6 +816,22 @@ func _build_game() -> void:
 	cart_bar = cr[0]
 	cart_lbl = cr[1]
 	cart_bar.get_parent().visible = false
+	# --- le cheval : un bouton pour monter / descendre, et sa vie (à cheval, c'est lui qui prend les coups)
+	horse_btn = UiTheme.button("Monter à cheval", func() -> void:
+		if bool((_me.get("cheval", {}) as Dictionary).get("monte", false)):
+			_ask_dismount()
+		else:
+			_order({"k": "horse_ride", "on": true}), UiTheme.ACCENT.darkened(0.3))
+	horse_btn.add_theme_font_size_override("font_size", 12)
+	horse_btn.focus_mode = Control.FOCUS_NONE
+	horse_btn.tooltip_text = "À cheval, j'avance plus vite et je me bats en selle.\nC'est mon cheval qui prend les coups : s'il tombe, je le perds.\n" \
+		+ "Si je descends, il s'en va (il faut descendre pour le téléporteur)."
+	horse_btn.visible = false
+	rr.add_child(horse_btn)
+	var hr := _bar_row(bars, Color("c8a165"))
+	horse_bar = hr[0]
+	horse_lbl = hr[1]
+	horse_bar.get_parent().visible = false
 	# --- haut milieu : cible
 	target_box = UiTheme.panel(Color(UiTheme.PANEL, 0.9), 6)
 	target_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -1067,15 +1103,31 @@ func _window(title: String, w_px: float) -> Array:
 func _build_map_window() -> void:
 	var wm := _window("Carte du monde", 920)
 	win_map = wm[0]
+	map_title = wm[2]
 	win_map.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	win_map.position = Vector2(160, 12)
+	map_back = UiTheme.button("◀ Carte du monde", func() -> void: _map_show_town(""), UiTheme.ACCENT.darkened(0.3))
+	map_back.focus_mode = Control.FOCUS_NONE
+	map_back.visible = false
+	(map_title.get_parent() as HBoxContainer).add_child(map_back)
+	(map_title.get_parent() as HBoxContainer).move_child(map_back, 1)
+	var body := UiTheme.hbox(8)
+	wm[1].add_child(body)
 	map_frame = Control.new()
 	map_frame.custom_minimum_size = Vector2(900, 600)
 	map_frame.clip_contents = true
 	map_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	map_frame.gui_input.connect(_map_input)
 	map_frame.resized.connect(_map_fit)
-	wm[1].add_child(map_frame)
+	body.add_child(map_frame)
+	var side_scroll := ScrollContainer.new()
+	side_scroll.custom_minimum_size = Vector2(250, 600)
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.visible = false
+	body.add_child(side_scroll)
+	map_side = UiTheme.vbox(4)
+	map_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.add_child(map_side)
 	big_map = TextureRect.new()
 	big_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big_map.stretch_mode = TextureRect.STRETCH_SCALE
@@ -1087,22 +1139,27 @@ func _build_map_window() -> void:
 	big_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	big_dot.draw.connect(_draw_big_map)
 	big_map.add_child(big_dot)
-	var leg := UiTheme.label("Molette : zoomer · clic gauche glissé : déplacer la carte · clic droit : y aller · clic molette : placer un point pour mon groupe.\nCercles : zones de monstres (vert = facile, jaune = à ma taille, rouge = dangereux, ★ = unique).", 12, UiTheme.TEXT_DIM)
-	leg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	leg.custom_minimum_size.x = 660
-	wm[1].add_child(leg)
+	map_leg = UiTheme.label("", 12, UiTheme.TEXT_DIM)
+	map_leg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_leg.custom_minimum_size.x = 660
+	wm[1].add_child(map_leg)
+	_map_show_town("")
 
 
 ## Taille de base de la carte (tout le monde visible dans le cadre), puis zoom et decalage.
 func _map_base() -> Vector2:
 	if view == null or view.w == 0:
 		return map_frame.size
-	var k := minf(map_frame.size.x / float(view.w), map_frame.size.y / float(view.h))
+	var frame := map_frame.size if map_frame.size.x > 10.0 else map_frame.custom_minimum_size
+	var k := minf(frame.x / float(view.w), frame.y / float(view.h))
 	return Vector2(view.w, view.h) * k
 
 
 func _map_fit() -> void:
 	if big_map == null:
+		return
+	if _map_town != "":
+		_map_center_town()
 		return
 	big_map.size = _map_base() * _map_zoom
 	_map_clamp()
@@ -1133,10 +1190,14 @@ func _map_input(ev: InputEvent) -> void:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_map_drag = mb.pressed
+			if mb.pressed:
+				_map_press = mb.position
+			elif _map_press.distance_to(mb.position) < 6.0:
+				_map_left_click(mb.position)
 		elif not mb.pressed:
 			pass
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			var z := clampf(_map_zoom * (1.25 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 1.0, 10.0)
+			var z := clampf(_map_zoom * (1.25 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 1.0, 24.0)
 			var u := (mb.position - big_map.position) / big_map.size
 			_map_zoom = z
 			big_map.size = _map_base() * z
@@ -1145,6 +1206,7 @@ func _map_input(ev: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			var p := _map_world(mb.position)
 			_order({"k": "move", "x": p.x, "y": p.y})
+			_map_click = {"p": p, "t": Time.get_ticks_msec() / 1000.0}
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
 			var p := _map_world(mb.position)
 			_order({"k": "ping", "x": p.x, "y": p.y})
@@ -1161,8 +1223,134 @@ func _toggle_map() -> void:
 	win_map.visible = not win_map.visible
 	if win_map.visible:
 		big_map.texture = mini.texture
-		_map_fit()
+		_map_show_town(_town_here())   # en ville : le plan de la ville, sinon la carte du monde
 		big_dot.queue_redraw()
+
+
+## La ville où je suis ("" dehors).
+func _town_here() -> String:
+	if view == null or view.w == 0:
+		return ""
+	var me := view.me_pos() / float(view.tile)
+	for tid in _map_towns():
+		var t: Dictionary = _map_towns()[tid]
+		if me.distance_to(Vector2(float(t["x"]), float(t["y"]))) <= float(t.get("rayon", 10)) + 2.0:
+			return str(tid)
+	return ""
+
+
+func _map_npcs() -> Dictionary:
+	return map_layout.get("pnj", RpgData.section("pnj"))
+
+
+## Case (en cases de la carte) d'un personnage d'une ville.
+func _npc_cell(n: Dictionary) -> Vector2:
+	var t: Dictionary = _map_towns().get(str(n.get("ville", "")), {})
+	return Vector2(float(t.get("x", 0)) + float(n.get("dx", 0)), float(t.get("y", 0)) + float(n.get("dy", 0)))
+
+
+## Ce que fait un personnage, en un mot (pour la couleur de son point et la liste).
+static func npc_kind(n: Dictionary) -> Array:
+	var role := str(n.get("role", "")).to_lower()
+	for row in [["arme", "Armes", "ef5350"], ["armure", "Armures", "64b5f6"], ["potion", "Potions", "66bb6a"],
+			["bijou", "Bijoux", "ce93d8"], ["quête", "Quêtes", "ffd54f"], ["forgeron", "Réparations", "ff8a65"],
+			["coffre", "Coffre", "a1887f"], ["maître d'armes", "Compétences", "4dd0e1"], ["alchimiste", "Alchimie", "26a69a"],
+			["téléport", "Téléporteur", "f06292"], ["métier", "Métiers", "ffb74d"], ["comptoir", "Marchandises", "ffd740"],
+			["transport", "Transports et chevaux", "bcaaa4"], ["receleur", "Receleur", "9e9e9e"]]:
+		if role.contains(str(row[0])):
+			return [row[1], Color(str(row[2]))]
+	return [str(n.get("role", "")), Color("e0e0e0")]
+
+
+## Plan d'une ville (tid) ou carte du monde ("").
+func _map_show_town(tid: String) -> void:
+	_map_town = tid
+	var t: Dictionary = _map_towns().get(tid, {})
+	map_back.visible = tid != ""
+	map_title.text = ("Plan de %s" % str(t.get("label", tid))) if tid != "" else "Carte du monde"
+	(map_side.get_parent() as Control).visible = tid != ""
+	map_leg.text = ("Clic sur un personnage (sur le plan ou dans la liste) : aller lui parler · clic droit : y aller · molette : zoomer · clic gauche glissé : déplacer le plan.") if tid != "" \
+		else ("Clic sur une ville : son plan · molette : zoomer · clic gauche glissé : déplacer la carte · clic droit : y aller · clic molette : placer un point pour mon groupe.\nCercles : zones de monstres (vert = facile, jaune = à ma taille, rouge = dangereux, ★ = unique).")
+	for ch in map_side.get_children():
+		ch.queue_free()
+	# plan de ville : la fenêtre prend tout l'écran (moins la liste des personnages) ; carte du monde : taille normale
+	var screen := game_root.size if game_root != null and game_root.size.x > 100.0 else Vector2(1600, 900)
+	if tid != "":
+		map_frame.custom_minimum_size = Vector2(maxf(600.0, screen.x - 330.0), maxf(400.0, screen.y - 150.0))
+		(map_side.get_parent() as Control).custom_minimum_size.y = map_frame.custom_minimum_size.y
+		win_map.position = Vector2(12, 12)
+		big_map.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		map_frame.custom_minimum_size = Vector2(900, 600)
+		win_map.position = Vector2(160, 12)
+		big_map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	win_map.reset_size()
+	_map_zoom = 1.0
+	_map_fit()
+	if tid == "":
+		return
+	map_side.add_child(UiTheme.label("Les personnages", 15, UiTheme.WARN))
+	var npcs := _map_npcs()
+	var ids: Array = []
+	for nid in npcs:
+		if str(npcs[nid].get("ville", "")) == tid:
+			ids.append(nid)
+	ids.sort_custom(func(a: String, b: String) -> bool: return str(npc_kind(npcs[a])[0]) < str(npc_kind(npcs[b])[0]))
+	for nid in ids:
+		var n: Dictionary = npcs[nid]
+		var k := npc_kind(n)
+		var b := UiTheme.button("%s\n%s" % [str(n.get("label", nid)), str(k[0])], _map_talk.bind(str(nid)), Color(k[1] as Color, 0.35))
+		b.focus_mode = Control.FOCUS_NONE
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.tooltip_text = "%s — %s\nClic : aller lui parler" % [str(n.get("label", nid)), str(n.get("role", ""))]
+		b.add_theme_font_size_override("font_size", 12)
+		map_side.add_child(b)
+
+
+## Plan de ville : la ville remplit le cadre.
+func _map_center_town() -> void:
+	var t: Dictionary = _map_towns().get(_map_town, {})
+	if view == null or view.w == 0 or t.is_empty():
+		return
+	var frame := map_frame.size if map_frame.size.x > 10.0 else map_frame.custom_minimum_size
+	var r := float(t.get("rayon", 10)) + 3.0
+	var center := Vector2(float(t["x"]) + 0.5, float(t["y"]) + 0.5)
+	var base := _map_base()
+	_map_zoom = clampf(minf(frame.x, frame.y) / (2.0 * r) / (base.x / float(view.w)), 1.0, 24.0)
+	big_map.size = base * _map_zoom
+	big_map.position = frame * 0.5 - center * (big_map.size.x / float(view.w))
+	_map_clamp()
+
+
+func _map_talk(nid: String) -> void:
+	_order({"k": "talk", "npc": nid})
+	_play("ui_snap", -10.0)
+
+
+## Clic gauche sans glisser : sur la carte du monde, une ville ouvre son plan ; sur un plan, un personnage.
+func _map_left_click(at: Vector2) -> void:
+	var cell := big_map.size / Vector2(view.w, view.h)
+	var local := at - big_map.position
+	if _map_town == "":
+		for tid in _map_towns():
+			var t: Dictionary = _map_towns()[tid]
+			var p := Vector2(float(t["x"]) + 0.5, float(t["y"]) + 0.5) * cell
+			if local.distance_to(p) <= maxf(14.0, float(t.get("rayon", 10)) * cell.x * 0.6):
+				_map_show_town(str(tid))
+				return
+		return
+	var npcs := _map_npcs()
+	var best := ""
+	var best_d := 16.0
+	for nid in npcs:
+		if str(npcs[nid].get("ville", "")) != _map_town:
+			continue
+		var d := local.distance_to((_npc_cell(npcs[nid]) + Vector2(0.5, 0.5)) * cell)
+		if d < best_d:
+			best_d = d
+			best = str(nid)
+	if best != "":
+		_map_talk(best)
 
 
 func _draw_big_map() -> void:
@@ -1172,7 +1360,9 @@ func _draw_big_map() -> void:
 	var cell := big_map.size / Vector2(view.w, view.h)   # pixels d'ecran par case
 	var lvl := int(_me.get("niveau", 1))
 	var seen := {}
-	for z in map_layout.get("zones", RpgData.rules().get("zones", [])):
+	if _map_town != "":
+		_draw_town_plan(font, cell)
+	for z in ([] if _map_town != "" else map_layout.get("zones", RpgData.rules().get("zones", []))):
 		var md := RpgData.monster(str(z["monstre"]))
 		var c := Vector2(float(z["x"]) + 0.5, float(z["y"]) + 0.5) * cell
 		var r := float(z.get("rayon_cercle", z["rayon"])) * minf(cell.x, cell.y)
@@ -1202,7 +1392,7 @@ func _draw_big_map() -> void:
 		c.x = clampf(c.x, w * 0.5 + 2, big_map.size.x - w * 0.5 - 2)
 		big_dot.draw_string_outline(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
 		big_dot.draw_string(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
-	for tid in _map_towns():
+	for tid in ([] if _map_town != "" else _map_towns().keys()):
 		var t: Dictionary = _map_towns()[tid]
 		var p := Vector2(float(t["x"]) + 0.5, float(t["y"]) + 0.5) * cell
 		big_dot.draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), Color("ffd740"))
@@ -1221,9 +1411,84 @@ func _draw_big_map() -> void:
 		var pw := font.get_string_size(pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		big_dot.draw_string_outline(font, pp + Vector2(-pw / 2.0, -18), pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
 		big_dot.draw_string(font, pp + Vector2(-pw / 2.0, -18), pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ff80ab"))
+	if not _map_click.is_empty():
+		var age := now - float(_map_click["t"])
+		if age > 0.8:
+			_map_click = {}
+		else:
+			var cp: Vector2 = (_map_click["p"] as Vector2) / float(view.tile) * cell
+			for i in 2:
+				var a := clampf((age - i * 0.12) / 0.6, 0.0, 1.0)
+				if a > 0.0 and a < 1.0:
+					big_dot.draw_arc(cp, lerpf(22.0, 4.0, a), 0.0, TAU, 32, Color(0.49, 1.0, 0.61, 1.0 - a), 2.5, true)
+			big_dot.draw_circle(cp, 3.0, Color(0.49, 1.0, 0.61, 1.0 - age / 0.8))
 	var me := view.me_pos() / float(view.tile) * cell
 	big_dot.draw_circle(me, 7.0, Color.BLACK)
 	big_dot.draw_circle(me, 5.0, Color("69f0ae"))
+
+
+## Plan d'une ville : boutiques (rectangles de couleur), personnages (point de couleur, nom et métier).
+## Le texte grandit avec le zoom ; les étiquettes qui se chevauchent sont décalées.
+func _draw_town_plan(font: Font, cell: Vector2) -> void:
+	for b in map_layout.get("buildings", {}).values():
+		if str(b.get("town", "")) != _map_town:
+			continue
+		var rect: Rect2i = b["rect"]
+		var r := Rect2(Vector2(rect.position) * cell, Vector2(rect.size) * cell)
+		var col: Color = b.get("color", Color("8d6e63"))
+		big_dot.draw_rect(r, Color(col, 0.6))
+		big_dot.draw_rect(r, Color(col.lightened(0.45), 0.95), false, 3.0)
+	var fs := int(clampf(cell.x * 1.1, 13.0, 22.0))      # taille du nom
+	var fr := maxi(11, fs - 3)                           # taille du métier
+	var dot := clampf(cell.x * 0.45, 6.0, 11.0)
+	var npcs := _map_npcs()
+	var placed: Array[Rect2] = []
+	# d'abord les points (toujours à leur place), puis les étiquettes
+	var rows: Array = []
+	for nid in npcs:
+		var n: Dictionary = npcs[nid]
+		if str(n.get("ville", "")) != _map_town:
+			continue
+		var k := npc_kind(n)
+		var p := (_npc_cell(n) + Vector2(0.5, 0.5)) * cell
+		big_dot.draw_circle(p, dot + 2.0, Color.BLACK)
+		big_dot.draw_circle(p, dot, k[1])
+		placed.append(Rect2(p - Vector2(dot, dot), Vector2(dot, dot) * 2.0))
+		rows.append([p, str(n.get("label", nid)), str(k[0]), k[1]])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).y < (b[0] as Vector2).y)
+	for row in rows:
+		var p: Vector2 = row[0]
+		var nm: String = row[1]
+		var role: String = row[2]
+		var col: Color = row[3]
+		var nw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var rw := font.get_string_size(role, HORIZONTAL_ALIGNMENT_LEFT, -1, fr).x
+		var bw := maxf(nw, rw) + 10.0
+		var bh := float(fs + fr) + 8.0
+		# au-dessus, en dessous, à droite, à gauche, puis plus loin : la première place libre
+		var spots := [Vector2(-bw * 0.5, -dot - 4.0 - bh), Vector2(-bw * 0.5, dot + 4.0), Vector2(dot + 6.0, -bh * 0.5),
+			Vector2(-dot - 6.0 - bw, -bh * 0.5), Vector2(-bw * 0.5, -dot - 8.0 - bh * 2.0), Vector2(-bw * 0.5, dot + 8.0 + bh),
+			Vector2(dot + 6.0, -bh * 1.6), Vector2(-dot - 6.0 - bw, bh * 0.6)]
+		var box := Rect2(p + spots[0], Vector2(bw, bh))
+		for o: Vector2 in spots:
+			var cand := Rect2(p + o, Vector2(bw, bh))
+			var free := true
+			for q in placed:
+				if q.intersects(cand):
+					free = false
+					break
+			if free:
+				box = cand
+				break
+		placed.append(box)
+		if not box.has_point(p) and box.position.distance_to(p) > bh:
+			big_dot.draw_line(p, box.get_center(), Color(0, 0, 0, 0.6), 2.0)
+		big_dot.draw_rect(box, Color(0.05, 0.06, 0.08, 0.78))
+		big_dot.draw_rect(box, Color(col, 0.9), false, 1.5)
+		big_dot.draw_string(font, Vector2(box.get_center().x - nw * 0.5, box.position.y + fs + 1.0), nm,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		big_dot.draw_string(font, Vector2(box.get_center().x - rw * 0.5, box.position.y + fs + fr + 4.0), role,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fr, col.lightened(0.25))
 
 
 func _build_windows() -> void:
@@ -1547,10 +1812,11 @@ func _update_quick() -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
 		return   # clic en cours sur la barre : on attend qu'il soit fini
 	quick.set_meta("sig", sig)
-	for c in quick.get_children():
-		c.queue_free()
 	for i in RpgWorld.HOTBAR_SIZE:
 		var sl: Dictionary = bar[i] if i < bar.size() and bar[i] is Dictionary else {}
+		var slot_key := JSON.stringify(sl) + str((_me.get("competences", {}) as Dictionary).has(str(sl.get("id", ""))))
+		if _keep_quick(i, slot_key, sl, cds):
+			continue
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(58, 58)
 		b.focus_mode = Control.FOCUS_NONE
@@ -1576,15 +1842,16 @@ func _update_quick() -> void:
 				ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 				b.add_child(ic)
 				var cd := float(cds.get(sid, 0.0))
-				if cd > 0.0:
-					var cl := UiTheme.label("%d" % ceili(cd), 20, Color.WHITE)
-					cl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-					cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-					cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-					cl.add_theme_color_override("font_outline_color", Color.BLACK)
-					cl.add_theme_constant_override("outline_size", 5)
-					cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					b.add_child(cl)
+				var cl := UiTheme.label("%d" % ceili(cd), 20, Color.WHITE)
+				cl.visible = cd > 0.0
+				cl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				cl.add_theme_color_override("font_outline_color", Color.BLACK)
+				cl.add_theme_constant_override("outline_size", 5)
+				cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b.add_child(cl)
+				b.set_meta("recharge", cl)
 				tip += " : %s\n%s" % [d.get("label", sid), d.get("desc", "")]
 			_:
 				tip += " : vide\nGlisse ici une compétence (fenêtre K) ou une potion / un parchemin (sac)."
@@ -1609,11 +1876,19 @@ func _update_quick() -> void:
 			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("hot"),
 			func(_p: Vector2, data: Variant) -> void:
 				var from := int(data.get("from", -1))
+				var now: Array = _me.get("barre", [])
 				if from >= 0 and from != idx:
-					_hot_set(from, bar[idx] if idx < bar.size() else {}, false)   # echange
+					_hot_set(from, now[idx] if idx < now.size() else {}, false)   # echange
 				_hot_set(idx, data["hot"]))
-		quick.add_child(b)
+		_put_cell(quick, i, b, b, slot_key)
 	# boutons crees par le programme (evenement « quand je clique sur le bouton »)
+	var names := JSON.stringify(_me.get("boutons", []))
+	if str(quick.get_meta("boutons", "[]")) == names:
+		return
+	quick.set_meta("boutons", names)
+	for c in quick.get_children().slice(RpgWorld.HOTBAR_SIZE):
+		quick.remove_child(c)
+		c.queue_free()
 	for nm in _me.get("boutons", []):
 		var bn: String = str(nm)
 		var pb := UiTheme.button(bn, func() -> void:
@@ -1624,6 +1899,29 @@ func _update_quick() -> void:
 		pb.add_theme_font_size_override("font_size", 13)
 		pb.tooltip_text = "Bouton de mon programme : lance « quand je clique sur le bouton %s »" % bn
 		quick.add_child(pb)
+
+
+## Case de la barre deja bonne : seuls la quantite et le temps de recharge changent. false s'il faut la refaire.
+func _keep_quick(i: int, key: String, sl: Dictionary, cds: Dictionary) -> bool:
+	if i >= quick.get_child_count() or str(quick.get_child(i).get_meta("key", "")) != key:
+		return false
+	var b: Button = quick.get_child(i)
+	var id := str(sl.get("id", ""))
+	match str(sl.get("t", "")):
+		"item":
+			var n := _hot_count(id)
+			var icon: RpgItemIcon = b.get_child(0)
+			if int(icon.item.get("q", -1)) != n:
+				icon.dim = n == 0
+				icon.set_item({"id": id, "q": n})
+				b.tooltip_text = b.tooltip_text.replace(b.tooltip_text.get_slice("\n", 0),
+					b.tooltip_text.get_slice(" : ", 0) + " : %s (%d)" % [RpgData.label(id), n])
+		"skill":
+			var cl: Label = b.get_meta("recharge")
+			var cd := float(cds.get(id, 0.0))
+			cl.text = "%d" % ceili(cd)
+			cl.visible = cd > 0.0
+	return true
 
 
 ## Nombre d'objets pour une case : l'objet exact, sinon toute sa famille (potion_vie_2 -> potion_vie_*).
@@ -1922,6 +2220,8 @@ func _send_trade_gold() -> bool:
 func _update_windows() -> void:
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
 		return   # un clic est en cours : on reconstruit apres (sinon le bouton disparait sous la souris)
+	if get_viewport().gui_is_dragging():
+		return
 	_update_trade()
 	if progs_dlg != null and progs_dlg.visible:
 		_fill_progs()
@@ -1932,6 +2232,9 @@ func _update_windows() -> void:
 		(_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type")])
 	if sig == _inv_sig:
 		return
+	if _inv_sig == "":   # demande de tout refaire
+		for win in [win_quests, win_npc, win_skills, win_alc]:
+			win.set_meta("sig", "")
 	_inv_sig = sig
 	if skills_btn != null:
 		var ups := _ups_in(false, "") + _ups_in(true, "")
@@ -1939,15 +2242,69 @@ func _update_windows() -> void:
 		skills_btn.add_theme_color_override("font_color", Color("69f0ae") if ups > 0 else UiTheme.TEXT)
 	if win_char.visible:
 		_fill_char()
-	if win_quests.visible:
-		_fill_quests()
+	# chaque fenetre ne se refait que si ce qu'elle montre a change : en combat, l'usure, l'XP et l'or bougent sans arret
+	var inv := m_inv()
+	var bag: Array = inv.map(func(it: Variant) -> Variant: return [it["id"], it.get("q", 1), it.get("plus", 0)] if it != null else null)
+	_refill(win_quests, [_me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), bag], [], _fill_quests)
 	_fill_tracker()
-	if win_npc.visible:
-		_fill_npc()
-	if win_skills.visible:
-		_fill_skills()
-	if win_alc.visible:
-		_fill_alc()
+	_refill(win_npc, [_npc, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("or"),
+		_me.get("sp"), _me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
+		_me.get("metier_niv"), (_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type"),
+		(_me.get("cheval", {}) as Dictionary).get("id"), win_alc.visible], [_me.get("reparation")], _fill_npc)
+	_refill(win_skills, [_me.get("maitrises"), _me.get("competences"), _me.get("niveau")], [_me.get("sp")], _fill_skills)
+	_refill(win_alc, [_alc_eq, _alc_tool, inv[_alc_eq] if _alc_eq >= 0 and _alc_eq < inv.size() else null,
+		inv[_alc_tool] if _alc_tool >= 0 and _alc_tool < inv.size() else null,
+		RpgWorld.POCHE.map(func(id: String) -> int: return RpgWorld.count_in(inv, id))], [], _fill_alc)
+
+
+## Refait une fenetre ouverte si main a change. later (moins important) attend que la souris ne soit plus dessus,
+## pour ne pas fermer l'infobulle qu'on lit.
+func _refill(win: Control, main: Array, later: Array, fill: Callable) -> void:
+	if not win.visible:
+		win.set_meta("sig", "")
+		return
+	var a := JSON.stringify(main)
+	var b := JSON.stringify(later)
+	if str(win.get_meta("sig", "")) == a:
+		if str(win.get_meta("later", "")) == b:
+			return
+		var over := get_viewport().gui_get_hovered_control()
+		if over != null and win.is_ancestor_of(over):
+			_inv_sig = "-"   # on y revient a la prochaine vue
+			return
+	win.set_meta("sig", a)
+	win.set_meta("later", b)
+	fill.call()
+
+
+## Cases du sac et de l'equipement : gardees d'une vue a l'autre (infobulle, glisser), refaites seulement si l'objet change.
+static func _cell_key(it: Variant) -> String:
+	return "%s/%d" % [it["id"], int(it.get("uid", 0))] if it != null else "vide"
+
+
+## La case n convient deja : on met a jour son objet et son texte. false s'il faut la refaire.
+func _keep_cell(grid: Container, n: int, key: String, it: Variant, tip: String) -> bool:
+	if n >= grid.get_child_count() or str(grid.get_child(n).get_meta("key", "")) != key:
+		return false
+	var b: RpgTipButton = grid.get_child(n).get_meta("case")
+	var now: Dictionary = it if it is Dictionary else {}
+	if b.item != now:
+		b.item = now
+		(b.get_child(0) as RpgItemIcon).set_item(now)
+	if b.tooltip_text != tip:
+		b.tooltip_text = tip
+	return true
+
+
+func _put_cell(grid: Container, n: int, cell: Control, b: Button, key: String) -> void:
+	cell.set_meta("key", key)
+	cell.set_meta("case", b)
+	if n < grid.get_child_count():
+		var old := grid.get_child(n)
+		grid.remove_child(old)
+		old.queue_free()
+	grid.add_child(cell)
+	grid.move_child(cell, n)
 
 
 func _fill_skills() -> void:
@@ -2192,15 +2549,18 @@ func _slot_button(it, size_px := 54.0) -> Button:
 
 
 func _fill_char() -> void:
-	for c in eq_grid.get_children():
-		c.queue_free()
+	var n := 0
 	var eq: Dictionary = _me.get("eq", {})
 	var labels: Dictionary = RpgData.rules().get("emplacements_labels", {})
 	for slot in RpgData.rules().get("emplacements", []):
-		var v := UiTheme.vbox(0)
 		var it = eq.get(slot, null)
+		var tip := (RpgItemIcon.tooltip(it) + "\nClic : enlever\nGlisser : vers une case du sac") if it != null else str(labels.get(slot, slot))
+		n += 1
+		if _keep_cell(eq_grid, n - 1, _cell_key(it), it, tip):
+			continue
+		var v := UiTheme.vbox(0)
 		var b := _slot_button(it, 50)
-		b.tooltip_text = (RpgItemIcon.tooltip(it) + "\nClic : enlever") if it != null else str(labels.get(slot, slot))
+		b.tooltip_text = tip
 		var s: String = slot
 		b.pressed.connect(func() -> void: _send({"k": "unequip", "slot": s}))
 		var has_it: bool = it != null
@@ -2214,18 +2574,25 @@ func _fill_char() -> void:
 			func(_p: Vector2, data: Variant) -> void:
 				if _send({"k": "equip", "i": int(data["inv"]), "slot": s}) == "":
 					_play("ui_snap", -8.0))
-		if it != null:
-			b.tooltip_text += "\nGlisser : vers une case du sac"
 		v.add_child(b)
 		var l := UiTheme.label(str(labels.get(slot, slot)), 10, UiTheme.TEXT_DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size.x = 60
 		l.clip_text = true
 		v.add_child(l)
-		eq_grid.add_child(v)
+		_put_cell(eq_grid, n - 1, v, b, _cell_key(it))
+	_fill_stats()
+	_fill_bag()
+
+
+func _fill_stats() -> void:
+	var st: Dictionary = _me.get("st", {})
+	var sig := JSON.stringify([st, _me.get("points"), _me.get("str"), _me.get("int")])
+	if str(stats_box.get_meta("sig", "")) == sig:
+		return
+	stats_box.set_meta("sig", sig)
 	for c in stats_box.get_children():
 		c.queue_free()
-	var st: Dictionary = _me.get("st", {})
 	var pts := int(_me.get("points", 0))
 	for k in ["str", "int"]:
 		var h := UiTheme.hbox(6)
@@ -2244,37 +2611,50 @@ func _fill_char() -> void:
 		stats_box.add_child(UiTheme.label("%d point(s) à répartir" % pts, 14, UiTheme.WARN))
 	for line in _stat_lines(st):
 		stats_box.add_child(UiTheme.label(line, 13, UiTheme.TEXT_DIM))
-	for c in inv_grid.get_children() + poche_grid.get_children():
-		c.queue_free()
+
+
+func _fill_bag() -> void:
 	var inv: Array = m_inv()
 	var shop := win_npc.visible and RpgData.npc(_npc).has("vend")
 	var stock: bool = win_npc.visible and RpgData.npc(_npc).get("stockage", false)
 	for i in inv.size():
 		var it = inv[i]
-		var b := _slot_button(it)
+		var pk := i - RpgWorld.bag_places()   # case de la sacoche d'alchimie (0 ou plus)
+		if pk >= RpgWorld.POCHE.size():
+			continue
+		var tip := ""
 		if it != null:
 			var price := RpgWorld.sell_price(it)
 			var ity := str(RpgData.item(str(it["id"])).get("type", ""))
 			var is_elixir := ity in ["elixir", "tablette"]
 			var to_alc := win_alc.visible and (is_elixir or ity in ["arme", "armure", "bijou"])
-			b.tooltip_text = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
+			tip = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
 				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else \
 				("\nClic droit : mettre dans l'alchimie" if to_alc or is_elixir else \
 				("\nClic droit : casser (donne des éléments)" if _breakable(it) else ""))))
-			if i == _alc_eq or i == _alc_tool:
-				b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.6, 0.3, 0.9, 0.5), 6, 2, Color.WHITE))
-		var idx := i
-		if it != null:
-			b.tooltip_text += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
-			b.tooltip_text += "\nGlisser sur une autre case : ranger · sur l'équipement : équiper · par terre : jeter"
+			tip += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
+			tip += "\nGlisser sur une autre case : ranger · sur l'équipement : équiper · par terre : jeter"
 			if int(it.get("q", 1)) > 1:
-				b.tooltip_text += "\nCtrl + clic : séparer la pile"
+				tip += "\nCtrl + clic : séparer la pile"
+		elif pk >= 0:
+			tip = "Case réservée : %s" % RpgData.label(RpgWorld.POCHE[pk])
+		var lit := i == _alc_eq or i == _alc_tool
+		var grid := poche_grid if pk >= 0 else inv_grid
+		var at := pk if pk >= 0 else i
+		var key := _cell_key(it) + (" alchimie" if lit else "")
+		if _keep_cell(grid, at, key, it, tip):
+			continue
+		var b := _slot_button(it)
+		b.tooltip_text = tip
+		if lit:
+			b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.6, 0.3, 0.9, 0.5), 6, 2, Color.WHITE))
+		var idx := i   # l'objet se relit dans le sac au moment du clic : la case reste, le sac change
 		b.set_drag_forwarding(
 			func(_p: Vector2) -> Variant:
-				if inv[idx] == null:
+				if m_inv()[idx] == null:
 					return null
 				_dragged = true
-				var hs := {"t": "item", "id": str(inv[idx]["id"])}
+				var hs := {"t": "item", "id": str(m_inv()[idx]["id"])}
 				b.set_drag_preview(_drag_preview(hs))
 				return {"hot": hs, "inv": idx},
 			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq") or data.has("stock")),
@@ -2289,12 +2669,15 @@ func _fill_char() -> void:
 		b.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
 				_dragged = false
-			if ev is InputEventMouseButton and inv[idx] != null and (ev.pressed or ev.button_index == MOUSE_BUTTON_LEFT):
+			if ev is InputEventMouseButton and m_inv()[idx] != null and (ev.pressed or ev.button_index == MOUSE_BUTTON_LEFT):
 				if ev.button_index == MOUSE_BUTTON_LEFT:
 					if ev.pressed or _dragged:
 						return
 					if ev.ctrl_pressed:
 						_ask_split(idx)
+					elif str(m_inv()[idx]["id"]) == str((_me.get("cheval", {}) as Dictionary).get("id", "")) \
+							and bool((_me.get("cheval", {}) as Dictionary).get("monte", false)):
+						_ask_dismount()   # le cheval sur lequel je suis : descendre, c'est le perdre
 					elif _send({"k": "use", "i": idx}) == "":
 						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
@@ -2304,26 +2687,19 @@ func _fill_char() -> void:
 						_ask_sell(idx)
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
 						_send({"k": "stock_put", "i": idx})
-					elif _alc_put(idx, str(RpgData.item(str(inv[idx]["id"])).get("type", "")) in ["elixir", "tablette"] or win_alc.visible):
+					elif _alc_put(idx, str(RpgData.item(str(m_inv()[idx]["id"])).get("type", "")) in ["elixir", "tablette"] or win_alc.visible):
 						pass
-					elif _breakable(inv[idx]):
+					elif _breakable(m_inv()[idx]):
 						_ask_break(idx))
-		if i >= RpgWorld.bag_places():
-			var k := i - RpgWorld.bag_places()
-			if k >= RpgWorld.POCHE.size():
-				b.queue_free()
-				continue
+		if pk >= 0:
 			b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.25, 0.15, 0.35, 0.45), 6, 2, Color(0.8, 0.6, 1, 0.35)))
 			if it == null:
-				var ghost := RpgItemIcon.new({"id": RpgWorld.POCHE[k], "q": 1})
+				var ghost := RpgItemIcon.new({"id": RpgWorld.POCHE[pk], "q": 1})
 				ghost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 				ghost.modulate = Color(1, 1, 1, 0.25)
 				ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				b.add_child(ghost)
-				b.tooltip_text = "Case réservée : %s" % RpgData.label(RpgWorld.POCHE[k])
-			poche_grid.add_child(b)
-		else:
-			inv_grid.add_child(b)
+		_put_cell(grid, at, b, b, key)
 
 
 func _quest_progress_text(q: String, st: Dictionary) -> String:
@@ -2416,6 +2792,23 @@ func _shop_group(id: String) -> String:
 	return "Tout"
 
 
+## Descendre de cheval, c'est le perdre : on demande d'abord.
+var _dismount_dlg: ConfirmationDialog
+
+
+func _ask_dismount() -> void:
+	if _dismount_dlg == null:
+		_dismount_dlg = ConfirmationDialog.new()
+		_dismount_dlg.title = "Descendre de cheval"
+		_dismount_dlg.ok_button_text = "Descendre"
+		_dismount_dlg.cancel_button_text = "Rester en selle"
+		_dismount_dlg.confirmed.connect(func() -> void: _order({"k": "horse_ride", "on": false}))
+		add_child(_dismount_dlg)
+	var lab := RpgData.label(str((_me.get("cheval", {}) as Dictionary).get("id", "")))
+	_dismount_dlg.dialog_text = "Si je descends, mon %s s'en va : je le perds.\nDescendre quand même ?" % lab.to_lower()
+	_dismount_dlg.popup_centered()
+
+
 func _toggle_ride() -> void:
 	_order({"k": "cart_ride", "on": not bool((_me.get("transport", {}) as Dictionary).get("monte", false))})
 
@@ -2438,6 +2831,15 @@ func _update_job() -> void:
 	cart_bar.get_parent().visible = not tr.is_empty()
 	ride_btn.visible = not tr.is_empty()
 	stow_btn.visible = not tr.is_empty()
+	var hv: Dictionary = _me.get("cheval", {})
+	var mounted := bool(hv.get("monte", false))
+	horse_btn.visible = not hv.is_empty()
+	horse_btn.text = "Descendre de cheval" if mounted else "Monter à cheval"
+	horse_bar.get_parent().visible = mounted
+	if mounted:
+		horse_bar.max_value = maxf(1.0, float(hv.get("vie_max", 1.0)))
+		horse_bar.value = float(hv.get("vie", 0.0))
+		horse_lbl.text = "%s : %d / %d" % [RpgData.label(str(hv.get("id", ""))), int(float(hv.get("vie", 0.0))), int(float(hv.get("vie_max", 0.0)))]
 	# le groupe se place sous le panneau, quelle que soit sa hauteur
 	var high := top_panel.get_combined_minimum_size().y
 	top_panel.size.y = high
@@ -2496,6 +2898,31 @@ func _fill_trade_npc(d: Dictionary) -> void:
 			h.add_child(UiTheme.button("Acheter", func() -> void: _send({"k": "cart_buy", "t": tt}), UiTheme.GOOD.darkened(0.3)))
 		if not tr.is_empty():
 			npc_box.add_child(UiTheme.button("Ranger mon transport dans mon sac", func() -> void: _send({"k": "cart_dismiss"}), UiTheme.BAD.darkened(0.4)))
+		# chevaux : pour tout le monde (pas besoin de métier), selon le niveau
+		npc_box.add_child(UiTheme.label("Chevaux (pour tout le monde) : je clique sur le cheval dans mon sac pour monter.\n"
+			+ "On se bat en selle, mais c'est le cheval qui prend les coups : s'il tombe, il est perdu.\n"
+			+ "Si je descends (obligatoire pour le téléporteur), le cheval s'en va.", 14, UiTheme.WARN))
+		var lvl := int(_me.get("niveau", 1))
+		for hk in RpgData.section("chevaux"):
+			var hd: Dictionary = RpgData.section("chevaux")[hk]
+			var h := UiTheme.hbox(8)
+			npc_box.add_child(h)
+			var ic := RpgItemIcon.new({"id": str(hk), "q": 1})
+			ic.custom_minimum_size = Vector2(48, 48)
+			h.add_child(ic)
+			var low := lvl < int(hd["niveau"])
+			var l := UiTheme.label("%s — %s plus vite qu'à pied\n%d or · niveau %d" % [str(hd["label"]),
+				("×%s" % str(hd["vitesse"]).replace(".", ",")), int(hd["prix"]), int(hd["niveau"])], 13, UiTheme.BAD if low else UiTheme.TEXT)
+			l.tooltip_text = str(hd.get("desc", ""))
+			l.mouse_filter = Control.MOUSE_FILTER_STOP
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var hh := str(hk)
+			var b := UiTheme.button("Acheter", func() -> void:
+				if _send({"k": "horse_buy", "h": hh}) == "":
+					_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3))
+			b.disabled = low
+			h.add_child(b)
 	if d.get("comptoir", false):
 		var here := str(d.get("ville", ""))
 		npc_box.add_child(UiTheme.label("Marchandises de %s (pour les marchands, à charger dans ton transport) :" % str(RpgData.town(here).get("label", "")), 13, UiTheme.TEXT_DIM))

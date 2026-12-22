@@ -28,6 +28,9 @@ const LOOK := 20                   # equipement visible (personnages)
 const ACTION_SKILL := 21
 const MOUNT := 23                  # transport chevauche (0 : a pied)
 const RIDE_HEIGHT := 24.0          # hauteur du cavalier au-dessus du sol
+const HORSE := 24                  # niveau du cheval monte (0 : a pied)
+const HORSE_SIZE := 112.0          # cote d'une case de la planche du cheval (tools/chevaux_2d.py)
+const HORSE_FRAMES := 9            # colonnes : a l'arret, puis 8 images de galop ; lignes : profil, face, dos
 const JOB := 22                    # metier du personnage en tenue ("" sinon)
 const SKILL_FX_PATH := "res://assets/rpg/effets/"
 const WORN_TINTS := [Color("c39466"), Color("ef9a6b"), Color("dcb56b"),
@@ -772,7 +775,8 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 	else:
 		mod = mod.lerp(Color("ff9387"), 0.45 * (1.0 - _age(r, HIT_AGE, RpgWorld.IMPACT_TIME) / RpgWorld.IMPACT_TIME))
 	var sp := to_screen(p)
-	draw_ellipse_shadow(sp, sz * 0.32)
+	if _horse(r) == 0:
+		draw_ellipse_shadow(sp, sz * 0.32)
 	var lift := sin(phase * PI) * sz * 0.10 if attacking and spell else 0.0
 	var step := heading * sin(phase * PI) * sz * 0.11 if attacking and not spell else Vector2.ZERO
 	var back := tex == GLOUPON_DIRECTIONS and col == 1   # vu de dos
@@ -855,12 +859,51 @@ func _draw_pc(r: Array) -> void:
 	var p := _pos(r)
 	if int(r[0]) == target_id or int(r[0]) == me_id:
 		_ring(to_screen(p), 22.0 * zoom, Color("69f0ae") if int(r[0]) == me_id else Color("ffd740"))
-	if _rides(r):
-		# assis sur son transport : plus haut, et sans marcher
+	var seat := _seat(r)
+	var front := false
+	var ground := p
+	var foot := r
+	if seat > 0.0:
+		# assis sur son transport ou son cheval : plus haut, et sans marcher
 		r = r.duplicate()
 		r[8] = int(r[8]) & ~2
-		p.y -= RIDE_HEIGHT
+		p.y -= seat
+	if _horse(foot) > 0:
+		draw_ellipse_shadow(to_screen(ground), 34.0 * zoom)
+		front = _direction(foot).y > absf(_direction(foot).x)
+		if not front:
+			_draw_horse(ground, foot)
 	_draw_gloupon(p, r, Color.html(str(r[12])), 1.0)
+	if front:
+		_draw_horse(ground, foot)   # de face, l'encolure passe devant le cavalier
+
+
+func _horse(r: Array) -> int:
+	return int(r[HORSE]) if r.size() > HORSE and int(r[8]) & 1 == 0 else 0
+
+
+## Hauteur du cavalier : 0 a pied.
+func _seat(r: Array) -> float:
+	if _rides(r):
+		return RIDE_HEIGHT
+	if _horse(r) == 0:
+		return 0.0
+	return 46.0 if _direction(r).y > absf(_direction(r).x) else 38.0
+
+
+func _draw_horse(p: Vector2, r: Array) -> void:
+	var tex := _tex("res://assets/rpg/animations/montures/cheval_%d.png" % _horse(r))
+	if tex == null:
+		return
+	var heading := _direction(r)
+	var line := 0
+	var face := -1.0 if float(r[9]) < 0.0 else 1.0
+	if absf(heading.y) > absf(heading.x):
+		line = 1 if heading.y > 0.0 else 2
+		face = 1.0
+	var frame := 1 + int(_motion_time * 14.0) % (HORSE_FRAMES - 1) if int(r[8]) & 2 != 0 else 0
+	var side := float(tex.get_width()) / HORSE_FRAMES
+	_sprite_pose(tex, to_screen(p), HORSE_SIZE * zoom, Rect2(frame * side, line * side, side, side), face, Color.WHITE)
 
 
 func _rides(r: Array) -> bool:
@@ -1199,8 +1242,8 @@ func _draw_status(r: Array) -> void:
 	if f & 1 != 0:
 		return
 	var sp := to_screen(_pos(r))
-	if str(r[1]) == "pc" and _rides(r):
-		sp.y -= RIDE_HEIGHT * zoom
+	if str(r[1]) == "pc" and _seat(r) > 0.0:
+		sp.y -= _seat(r) * zoom
 	var s := (_size_of(r) if str(r[1]) == "mob" else 1.0) * zoom
 	var mid := sp + Vector2(0, -24.0 * s)
 	var t := _motion_time
@@ -1251,8 +1294,8 @@ func _draw_overhead(r: Array) -> void:
 	var sp := to_screen(_pos(r))
 	var s := _size_of(r)
 	var top := sp + Vector2(0, (-62.0 if k != "mob" else -55.0 * s) * zoom)
-	if k == "pc" and _rides(r):
-		top.y -= RIDE_HEIGHT * zoom
+	if k == "pc" and _seat(r) > 0.0:
+		top.y -= _seat(r) * zoom
 	if k == "drop":
 		if int(r[0]) == hover_id or RpgWorld.is_goods(str(r[2])):
 			_text_center(sp + Vector2(0, -16), str(r[11]), 13, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))
