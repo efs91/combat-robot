@@ -134,7 +134,7 @@ class Ent:
 	var cart := 0                  # personnage : entite de son transport (commerce)
 	var riding := false            # personnage : assis sur son transport
 	var horse := 0                 # personnage : niveau du cheval sur lequel il est monté (0 : à pied)
-	var corps_h := 0               # personnage : empreinte de sa morphologie 3D (Ben-TPS), 0 : aucune
+	var corps_h := 0               # personnage : empreinte de sa morphologie 3D (Rare Earth Road Online), 0 : aucune
 	var bandit_of := 0             # bandit : transport qu'il attaque
 	var ambush := 0.0              # transport charge : distance a parcourir avant la prochaine attaque
 
@@ -547,6 +547,7 @@ func join(c: Dictionary) -> int:
 		return int(pc_of[cid])
 	chars[cid] = c
 	fix_bag(c)
+	fix_items(c)
 	var pos := Vector2.ZERO
 	var pa: Array = c.get("pos", [])
 	if pa.size() >= 2:
@@ -641,6 +642,60 @@ func save_all() -> void:
 const ABS_MAX := 50.0   # absorption maximale des bijoux (%)
 
 
+const RESISTANCES := {"feu": "res_feu", "glace": "res_glace", "foudre": "res_foudre", "poison": "res_poison", "terre": "res_terre"}
+const ITEM_STATS := ["degats", "magie", "renf_phys", "renf_mag", "taux_attaque", "critique", "def_phys", "def_mag", "parade",
+	"taux_blocage", "abs_phys", "abs_mag"]
+
+
+## Ce que le +N, le sceau et l'usure font aux valeurs d'un objet.
+static func item_bonus(it: Dictionary) -> float:
+	var bonus := 1.0 + float(RpgData.section("alchimie").get("bonus_par_niveau", 0.08)) * int(it.get("plus", 0)) \
+		+ float(RpgData.rarity(int(it.get("rar", 0))).get("bonus", 0.0))
+	return bonus * wear_mult(it)
+
+
+## Equipement casse : presque inutile.
+static func wear_mult(it: Dictionary) -> float:
+	return 0.3 if float(it.get("dur", 1.0)) <= 0.0 and RpgData.item(str(it["id"])).has("durabilite") else 1.0
+
+
+## Multiplicateur d'une stat de cet exemplaire par rapport a l'objet d'origine
+## (le critique et le blocage, deja des %, ne montent pas avec le +N ni le sceau).
+static func stat_mult(it: Dictionary, k: String) -> float:
+	return bs_mult(it, k) * (wear_mult(it) if k in ["critique", "taux_blocage"] else item_bonus(it))
+
+
+## Toutes les stats de combat de cet exemplaire (sans ses options en bleu). Sert au combat et a l'infobulle.
+static func item_stats(it: Dictionary) -> Dictionary:
+	var d := RpgData.item(str(it["id"]))
+	var out := {}
+	for k: String in ITEM_STATS:
+		if d.has(k):
+			out[k] = float(d[k]) * stat_mult(it, k)
+	return out
+
+
+## Taux d'attaque d'un monstre : comme un joueur de son niveau avec une arme de son niveau.
+static func mob_rate(lvl: int) -> float:
+	var m: Array = RpgData.section("stats").get("mob_taux", [14, 0.95])
+	return RpgData.num("stats", "taux_base", 10.0) + lvl + float(m[0]) + float(m[1]) * (lvl - 1)
+
+
+## Part de l'esquive selon la parade du defenseur et le taux d'attaque de l'attaquant (1 : egaux).
+static func parry_ratio(parry: float, rate: float) -> float:
+	return pow(parry / maxf(1.0, rate), 2.0)
+
+
+## Chance d'esquiver un coup.
+static func dodge_chance(esquive: float, parry: float, rate: float) -> float:
+	return clampf(esquive * parry_ratio(parry, rate), 0.0, RpgData.num("stats", "esquive_max", 0.5))
+
+
+## Part (0 a 1) d'un etat de l'element el que la cible annule.
+func resist_of(t: Ent, el: String) -> float:
+	return float(stats_of(t).get(RESISTANCES.get(el, ""), 0.0)) / 100.0
+
+
 func _derive(e: Ent) -> void:
 	var c: Dictionary = chars.get(e.cid, {})
 	var st := map_section("stats")
@@ -648,63 +703,62 @@ func _derive(e: Ent) -> void:
 	var s := float(c.get("str", 10))
 	var it := float(c.get("int", 10))
 	var eq: Dictionary = c.get("eq", {})
-	var alc: Dictionary = RpgData.section("alchimie")
 	var w_id := ""
 	var wd := {}
-	var atk := 3.0
-	var mag := 0.0
-	var defp := 0.0
-	var defm := 0.0
 	var spd := float(st.get("vitesse", 110.0))
-	var block := 0.0
-	var absp := 0.0
-	var absm := 0.0
-	var opt := {}   # options des objets lâchés par les monstres
+	var tot := {"degats": 3.0, "renf_phys": 6.0}   # a mains nues ; une arme les remplace
+	var opt := {}   # options magiques (en bleu) de tout l'equipement
 	for slot in eq:
 		var oo: Dictionary = eq[slot].get("opt", {})
 		for k in oo:
 			opt[k] = float(opt.get(k, 0.0)) + float(oo[k])
 	s += float(opt.get("str", 0.0))
 	it += float(opt.get("int", 0.0))
+	var arm := {"renf_phys": 0.0, "renf_mag": 0.0}   # renfort des armures (a part de celui de l'arme)
 	for slot in eq:
 		var o: Dictionary = eq[slot]
 		var d := RpgData.item(str(o["id"]))
-		var bonus := 1.0 + float(alc.get("bonus_par_niveau", 0.08)) * int(o.get("plus", 0)) \
-			+ float(RpgData.rarity(int(o.get("rar", 0))).get("bonus", 0.0))
-		if float(o.get("dur", 1.0)) <= 0.0 and d.has("durabilite"):
-			bonus *= 0.3   # equipement casse : presque inutile
+		var v := item_stats(o)
+		var own: Dictionary = o.get("opt", {})
+		for k in ["taux_attaque", "parade"]:   # ces options (en %) renforcent la piece qui les porte
+			if v.has(k):
+				v[k] = float(v[k]) * (1.0 + float(own.get(k, 0.0)) / 100.0)
 		if str(d.get("type", "")) == "arme":
 			w_id = str(d["arme"])
 			wd = RpgData.weapon_kind(w_id).duplicate()
 			wd["portee"] = float(wd.get("portee", 40)) * bs_mult(o, "portee")
-			wd["cadence"] = float(wd.get("cadence", 1.2)) / bs_mult(o, "cadence")
-			atk = float(d.get("degats", 0)) * bonus * bs_mult(o, "degats")
-			mag = float(d.get("magie", 0)) * bonus * bs_mult(o, "magie")
-		defp += float(d.get("def_phys", 0)) * bonus * bs_mult(o, "def_phys")
-		defm += float(d.get("def_mag", 0)) * bonus * bs_mult(o, "def_mag")
-		absp += float(d.get("abs_phys", 0)) * bonus * bs_mult(o, "abs_phys")
-		absm += float(d.get("abs_mag", 0)) * bonus * bs_mult(o, "abs_mag")
+			for k in ["degats", "magie", "renf_phys", "renf_mag", "taux_attaque", "critique"]:
+				tot[k] = float(v.get(k, 0.0))
+			continue
+		for k in v:
+			if arm.has(k):
+				arm[k] = float(arm[k]) + float(v[k])
+			else:
+				tot[k] = float(tot.get(k, 0.0)) + float(v[k])
 		if d.has("armure"):
 			spd = minf(spd, float(st.get("vitesse", 110.0)) * float(RpgData.section("armures")[str(d["armure"])]["vitesse"]))
-		if d.get("blocage", false):
-			block = float(st.get("blocage_bouclier", 0.15)) * bs_mult(o, "blocage")
 	e.level = lvl
 	e.hp_max = float(st["vie_base"]) + float(st["vie_niveau"]) * lvl + float(st["vie_str"]) * s + float(opt.get("vie", 0.0))
 	e.mp_max = float(st["mana_base"]) + float(st["mana_niveau"]) * lvl + float(st["mana_int"]) * it + float(opt.get("mana", 0.0))
-	atk *= 1.0 + float(opt.get("degats", 0.0)) / 100.0
-	mag *= 1.0 + float(opt.get("degats", 0.0)) / 100.0
-	defp *= 1.0 + float(opt.get("protection", 0.0)) / 100.0
-	defm *= 1.0 + float(opt.get("protection", 0.0)) / 100.0
 	e.speed = spd
 	var mast: Dictionary = c.get("maitrises", {})
 	var wtree := str(wd.get("arbre", ""))
-	atk *= 1.0 + 0.01 * int(mast.get(wtree, 0))
-	e.st = {"arme": w_id, "phys": atk * (1.0 + s / 50.0), "mag": mag * (1.0 + it / 50.0),
-		"def_phys": defp + s * 0.3, "def_mag": defm + it * 0.3,
-		"abs_phys": minf(absp, ABS_MAX), "abs_mag": minf(absm, ABS_MAX),
+	var rate := float(st.get("taux_base", 10)) + lvl
+	# comme Silkroad : la valeur de l'objet + ma force (ou mon intelligence) x son renfort
+	e.st = {"arme": w_id, "str": s, "int": it,
+		"phys": (float(tot["degats"]) + s * float(tot["renf_phys"]) / 100.0) * (1.0 + 0.01 * int(mast.get(wtree, 0))),
+		"mag": float(tot.get("magie", 0.0)) + it * float(tot.get("renf_mag", 0.0)) / 100.0,
+		"coup_magique": bool(wd.get("coup_magique", false)),
+		"def_phys": float(tot.get("def_phys", 0.0)) + s * float(arm["renf_phys"]) / 100.0,
+		"def_mag": float(tot.get("def_mag", 0.0)) + it * float(arm["renf_mag"]) / 100.0,
+		"abs_phys": minf(float(tot.get("abs_phys", 0.0)), ABS_MAX), "abs_mag": minf(float(tot.get("abs_mag", 0.0)), ABS_MAX),
 		"portee": float(wd.get("portee", 40)), "cadence": float(wd.get("cadence", 1.2)),
-		"critique": float(st.get("critique", 0.05)) + float(opt.get("critique", 0.0)) / 100.0,
-		"esquive": float(st.get("esquive", 0.03)) + float(opt.get("esquive", 0.0)) / 100.0, "blocage": block}
+		"taux_attaque": rate + float(tot.get("taux_attaque", 0.0)), "parade": rate + float(tot.get("parade", 0.0)),
+		"critique": float(st.get("critique", 0.01)) + float(tot.get("critique", 4.0)) / 100.0,
+		"esquive": float(st.get("esquive", 0.06)), "blocage": float(tot.get("taux_blocage", 0.0)) / 100.0,
+		"crit_parade": minf(float(opt.get("crit_parade", 0.0)), float(st.get("crit_parade_max", 80)))}
+	for k in RESISTANCES.values():
+		e.st[k] = minf(float(opt.get(k, 0.0)), float(st.get("resistance_max", 75)))
 	for sid in c.get("competences", {}):
 		var sd := RpgData.skill(str(sid))
 		if str(sd.get("type", "")) == "passif" and e.st.has(str(sd.get("stat", ""))):
@@ -720,7 +774,8 @@ func _mob_stats(e: Ent) -> Dictionary:
 	var magic: bool = d.get("magie", false)
 	return {"phys": 0.0 if magic else dmg, "mag": dmg if magic else 0.0, "def_phys": float(d["defense"]),
 		"def_mag": float(d["defense"]) * 0.8, "portee": float(d.get("portee", 40)), "cadence": float(d.get("cadence", 1.6)),
-		"critique": 0.03, "esquive": 0.02, "blocage": 0.0}
+		"taux_attaque": mob_rate(e.level), "parade": RpgData.num("stats", "taux_base", 10.0) + e.level,
+		"critique": 0.03, "esquive": RpgData.num("stats", "esquive", 0.06), "blocage": 0.0}
 
 
 func stats_of(e: Ent) -> Dictionary:
@@ -794,12 +849,17 @@ func _apply_status(a: Ent, t: Ent, el: String, dmg: float, mult: float) -> void:
 	var et: Dictionary = RpgData.section("etats").get(el, {})
 	if et.is_empty() or t.dead or not (t.kind == "mob" or t.kind == "pc"):
 		return
+	var keep := 1.0 - resist_of(t, el)
 	if el == "glace" and (mult < 1.0 or a.kind == "mob"):
 		# arme impregnee de glace : toujours ralenti (les sorts de glace ralentissent deja)
-		var ral := float(et.get("ralenti", 0.3))
+		var ral := float(et.get("ralenti", 0.3)) * keep
 		if not t.buffs.has("vitesse") or float(t.buffs["vitesse"][0]) > -ral:
 			t.buffs["vitesse"] = [-ral, time + float(et.get("ralenti_duree", 3.0)), a.id, el, a.level]
-	if rng.randf() >= float(et.get("chance", 0.0)) * mult:
+	var odds := float(et.get("chance", 0.0)) * mult
+	var roll := rng.randf()
+	if roll >= odds * keep:
+		if roll < odds:
+			_fx(t.pos + Vector2(0, -34), "Résisté", "miss")
 		return
 	var k := str(et["etat"])
 	var dur := float(et.get("duree", 2.0))
@@ -1105,7 +1165,8 @@ func _fight(e: Ent, t: Ent) -> void:
 		return
 	e.cool = float(st["cadence"])
 	_start_action(e, Action.ATTACK, t.pos)
-	_hit(e, t, float(st["phys"]), float(st["mag"]))
+	# coup simple : l'attaque magique ne compte que pour un baton ou un sceptre (et les monstres)
+	_hit(e, t, float(st["phys"]), float(st["mag"]) if st.get("coup_magique", true) else 0.0)
 
 
 ## Un coup de a sur t. Renvoie les degats infliges.
@@ -1116,11 +1177,12 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var sd := stats_of(t)
 	a.fight_t = time
 	t.fight_t = time
-	var dodge_rate := float(sd["esquive"])
+	var dodge_rate := dodge_chance(float(sd["esquive"]), float(sd.get("parade", 0.0)), float(sa.get("taux_attaque", 1.0)))
 	var dodge_roll := rng.randf()
 	if dodge_roll < dodge_rate:
 		_fx(t.pos, "Esquive", "miss")
-		_passive_combat_fx(t, "pas_chasseur", "esquive", dodge_roll, dodge_rate)
+		_passive_combat_fx(t, "pas_chasseur", "esquive", dodge_roll, dodge_rate,
+			parry_ratio(float(sd.get("parade", 0.0)), float(sa.get("taux_attaque", 1.0))))
 		return 0.0
 	if rng.randf() < float(sd["blocage"]):
 		_fx(t.pos, "Bloqué", "miss")
@@ -1133,16 +1195,17 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var abs_m := float(sd.get("abs_mag", 0.0)) / 100.0
 	if a.kind == "pc" and phys > 0.0 and a.buffs.has("impregnation") and chars.has(a.cid):
 		# impregnation : chaque coup d'arme ajoute des degats magiques de l'element
-		mag += float(a.buffs["impregnation"][0]) * (float(sa["mag"]) + float(chars[a.cid].get("int", 0)) * 0.8 + a.level * 3.0)
+		mag += float(a.buffs["impregnation"][0]) * (float(sa["mag"]) + float(sa.get("int", 0.0)) * 0.8 + a.level * 3.0)
 	var dmg := (phys * (1.0 - red_p) * (1.0 - abs_p) + mag * (1.0 - red_m) * (1.0 - abs_m)) * rng.randf_range(0.9, 1.1)
 	if a.kind == "pc" and job_of(a.cid) == "chasseur" and suited(a) and (t.bandit_of != 0 or (t.kind == "pc" and job_of(t.cid) == "voleur")):
 		dmg *= 1.0 + job_bonus(a.cid)   # le chasseur frappe plus fort les voleurs et les bandits
-	var critical_rate := float(sa["critique"])
+	var crit_keep := 1.0 - float(sd.get("crit_parade", 0.0)) / 100.0   # bouclier : resistance aux coups critiques
+	var critical_rate := float(sa["critique"]) * crit_keep
 	var roll := rng.randf()
 	var crit := roll < critical_rate
 	if crit:
 		dmg *= 2.0
-		_passive_combat_fx(a, "oeil_aigle", "critique", roll, critical_rate)
+		_passive_combat_fx(a, "oeil_aigle", "critique", roll, critical_rate, crit_keep)
 	dmg = maxf(1.0, round(dmg))
 	t.hit_at = time
 	if a.kind == "pc" and t.kind == "pc" and is_duel(a, t):
@@ -1208,7 +1271,8 @@ func _wear(e: Ent, slot: String, amount: float) -> void:
 		if not RpgData.item(str(o["id"])).has("durabilite"):
 			continue
 		var before := float(o.get("dur", 0.0))
-		o["dur"] = maxf(0.0, before - amount)
+		var steady := minf(float((o.get("opt", {}) as Dictionary).get("stable", 0.0)), RpgData.num("stats", "stable_max", 90.0))
+		o["dur"] = maxf(0.0, before - amount * (1.0 - steady / 100.0))
 		if before > 0.0 and float(o["dur"]) <= 0.0:
 			_derive(e)
 			tell(e, "Mon équipement est cassé : %s. Il faut le réparer chez le forgeron." % RpgData.item_name(o), "warn")
@@ -1352,7 +1416,7 @@ func _loot(m: Ent) -> void:
 					it["id"] = str(pool[rng.randi_range(0, pool.size() - 1)])
 					idf = RpgData.item(str(it["id"]))
 				# objet de monstre : sceau (regles "butin"), deja ameliore parfois, et des options
-				# (Normal 1 ou 2, Etoile 2 ou 3, Lune 3 ou 4, Soleil 4)
+				# (Normal 1 ou 2, Etoile 2 ou 3, Lune 3 ou 4, Soleil 4 ou 5)
 				var bt := RpgData.section("butin")
 				var sc: Dictionary = bt.get("sceau_chance", {})
 				var r := rng.randf() / float((bt.get("sceau_x", {}) as Dictionary).get(m.variant, 1.0))
@@ -1370,7 +1434,7 @@ func _loot(m: Ent) -> void:
 				if m.variant in ["geant", "unique"] and int(it["plus"]) > 0:
 					it["plus"] = int(it["plus"]) + 1
 				var nopt := int(it["rar"]) + 1 + (1 if rng.randf() < float(bt.get("option_en_plus", 0.0)) else 0)
-				it["opt"] = roll_options(idf, mini(4, nopt), rng)
+				it["opt"] = roll_options(idf, nopt, rng)
 				it["bs"] = roll_base(idf, int(it["rar"]), rng)
 			if idf.has("durabilite"):
 				it["dur"] = max_dur(it)
@@ -1674,6 +1738,56 @@ static func fix_bag(c: Dictionary) -> void:
 			if inv[i] == null:
 				inv[i] = it
 				break
+
+
+## Objets d'avant les stats facon Silkroad : meme puissance, options retirees remplacees au meme niveau. Une seule fois.
+const OLD_OPTIONS := {
+	"arme": {"degats": "taux_attaque", "critique": "chance"},
+	"armure": {"esquive": "parade", "protection": "durabilite"},
+	"bouclier": {"vie": "crit_parade", "mana": "chance", "esquive": "stable", "protection": "durabilite"},
+	"bijou": {"vie": "res_feu", "mana": "res_glace", "critique": "res_foudre", "esquive": "res_poison"}}
+const OLD_TABLETS := {"tablette_degats": "tablette_taux_attaque", "tablette_critique": "tablette_chance",
+	"tablette_esquive": "tablette_parade", "tablette_protection": "tablette_durabilite"}
+const OLD_BASE := {"degats": "renf_phys", "magie": "renf_mag", "def_phys": "renf_phys", "def_mag": "renf_mag"}
+
+
+static func fix_items(c: Dictionary) -> void:
+	if int(c.get("objets_v", 1)) >= 2:
+		return
+	c["objets_v"] = 2
+	for it in (c.get("inv", []) as Array) + (c.get("stock", []) as Array) + (c.get("eq", {}) as Dictionary).values():
+		if it is Dictionary:
+			_fix_item(it)
+
+
+static func _fix_item(it: Dictionary) -> void:
+	it["id"] = OLD_TABLETS.get(str(it["id"]), it["id"])
+	var d := RpgData.item(str(it["id"]))
+	if it.has("bs"):
+		var bs: Dictionary = it["bs"]
+		for k in OLD_BASE:   # le renfort suit la stat dont il est sorti
+			if bs.has(k):
+				bs[OLD_BASE[k]] = bs[k]
+		for k in ["cadence", "blocage"]:
+			if bs.has(k):
+				bs["taux_attaque" if k == "cadence" else "taux_blocage"] = bs[k]
+				bs.erase(k)
+	if not it.has("opt"):
+		return
+	var good := options_for(d)
+	var opt: Dictionary = it["opt"]
+	var optn: Dictionary = it.get("optn", {})
+	for k: String in opt.keys():
+		if good.has(k):
+			continue
+		var lvl := int(optn.get(k, 1))
+		var to := str(OLD_OPTIONS.get(opt_kind(d), {}).get(k, ""))
+		opt.erase(k)
+		optn.erase(k)
+		if to != "" and not opt.has(to):
+			opt[to] = option_step(to, d) * (lvl + 1)   # le niveau 1 vaut la moyenne d'un butin : deux pas
+			if lvl > 1:
+				optn[to] = lvl
 
 
 ## Case libre pour l'objet id (sa case de sacoche d'abord), ou -1.
@@ -3043,7 +3157,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	var phys := 0.0 if magic else float(e.st["phys"]) * mult
 	var mag := 0.0
 	if magic:
-		mag = (float(e.st["mag"]) + float(c["int"]) * 0.8 + e.level * 3.0) * mult
+		mag = (float(e.st["mag"]) + float(e.st["int"]) * 0.8 + e.level * 3.0) * mult
 	var slow := float(d.get("ralenti", 0.0))
 	var el := str(d["arbre"]) if magic and ELEMENTS.has(str(d["arbre"])) else ""   # etat anormal possible
 	if str(e.task.get("src", "")) == "prog" or _cast_src == "prog":
@@ -3084,9 +3198,10 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 			follow = t.id
 			_skill_hit(e, t, phys, mag, 0.0, el)
 			if not t.dead:
-				t.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"]), e.id]
+				var keep := 1.0 - (resist_of(t, "poison") if str(d["stat"]) == "poison" else 0.0)
+				t.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank) * keep, time + float(d["duree"]), e.id]
 		"soin":
-			var heal := float(d.get("valeur", 50)) * (1.0 + float(c["int"]) / 50.0) * mast * rank_power(rank)
+			var heal := float(d.get("valeur", 50)) * (1.0 + float(e.st["int"]) / 50.0) * mast * rank_power(rank)
 			var targets: Array[Ent] = []
 			if d.has("rayon"):
 				center = e.pos
@@ -3121,7 +3236,7 @@ func _skill_hit(e: Ent, t: Ent, phys: float, mag: float, slow: float, el: String
 	if el != "" and dmg > 0.0:
 		_apply_status(e, t, el, dmg, 1.0)
 	if slow > 0.0 and not t.dead:
-		t.buffs["vitesse"] = [-slow, time + 4.0]
+		t.buffs["vitesse"] = [-slow * (1.0 - (resist_of(t, "glace") if el == "glace" else 0.0)), time + 4.0]
 
 
 func _cooldowns(e: Ent) -> Dictionary:
@@ -3165,7 +3280,8 @@ func _enhance(e: Ent, i: int, x: int) -> String:
 	if plus >= 10:
 		return _err(e, "Cet objet est déjà au maximum (+10).")
 	_take(e.cid, x, 1)
-	if rng.randf() < enhance_chance(plus) + _use_powder(e, enhance_chance(plus)):
+	var ch := with_luck(it, enhance_chance(plus))
+	if rng.randf() < ch + _use_powder(e, ch):
 		it["plus"] = plus + 1
 		_quest_progress(e, "alchimie", "")
 		_fx(e.pos + Vector2(0, -30), "+%d !" % (plus + 1), "level")
@@ -3221,6 +3337,29 @@ static func imbue_chance(lvl: int) -> float:
 	return maxf(float(a.get("attribut_reussite_min", 0.2)), float(a.get("attribut_reussite", 0.9)) - float(a.get("attribut_baisse", 0.07)) * lvl)
 
 
+## Option « Chance » de l'objet : ajoutee a la reussite de toute alchimie sur lui.
+static func with_luck(it: Dictionary, base: float) -> float:
+	return minf(1.0, base + float((it.get("opt", {}) as Dictionary).get("chance", 0.0)) / 100.0)
+
+
+## Categorie d'un equipement pour les options magiques : arme, armure, bouclier ou bijou.
+static func opt_kind(d: Dictionary) -> String:
+	return "bouclier" if d.get("blocage", false) else str(d.get("type", ""))
+
+
+## Toutes les options qui vont sur cet equipement (il peut les porter toutes).
+static func options_for(d: Dictionary) -> Array:
+	var defs := RpgData.section("options")
+	return defs.keys().filter(func(k: String) -> bool: return (defs[k].get("pour", []) as Array).has(opt_kind(d)))
+
+
+## Ce qu'un niveau d'alchimie ajoute a l'option k sur cet objet.
+static func option_step(k: String, d: Dictionary) -> int:
+	var od: Dictionary = RpgData.section("options")[k]
+	var step := maxi(1, int(round((float(od["min"]) + float(od["max"])) / 4.0)))
+	return step * maxi(1, int(d.get("degre", 1))) if od.get("par_degre", false) else step
+
+
 ## Elements necessaires pour monter un attribut du niveau lvl.
 static func imbue_cost(lvl: int) -> int:
 	return int(RpgData.section("alchimie").get("elements_par_niveau", 5)) * (lvl + 1)
@@ -3238,13 +3377,11 @@ func _imbue(e: Ent, i: int, x: int) -> String:
 		return _err(e, "Ce n'est pas une tablette.")
 	var k := str(dt["option"])
 	var od: Dictionary = RpgData.section("options").get(k, {})
-	if not (od.get("pour", []) as Array).has(str(d.get("type", ""))):
+	if not (od.get("pour", []) as Array).has(opt_kind(d)):
 		return _err(e, "« %s » ne va pas sur cet objet." % str(od.get("label", k)))
 	var alc := RpgData.section("alchimie")
 	var opt: Dictionary = it.get("opt", {})
 	var lvl := attr_level(it, k)
-	if lvl == 0 and opt.size() >= int(alc.get("attributs_max", 4)):
-		return _err(e, "Cet objet a déjà %d attributs : c'est le maximum." % opt.size())
 	if lvl >= int(alc.get("attribut_niveau_max", 10)):
 		return _err(e, "« %s » est déjà au niveau maximum sur cet objet." % str(od["label"]))
 	var el := "elem_" + str(od.get("element", "feu"))
@@ -3253,11 +3390,9 @@ func _imbue(e: Ent, i: int, x: int) -> String:
 		return _err(e, "Il me faut %d × %s (j'en ai %d)." % [cost, RpgData.label(el).to_lower(), count_item(e.cid, el)])
 	_take(e.cid, x, 1)
 	_take_id(e.cid, el, cost)
-	if rng.randf() < imbue_chance(lvl) + _use_powder(e, imbue_chance(lvl)):
-		var step := maxi(1, int(round((float(od["min"]) + float(od["max"])) / 4.0)))
-		if od.get("par_degre", false):
-			step *= maxi(1, int(d.get("degre", 1)))
-		opt[k] = int(opt.get(k, 0)) + step
+	var ch := with_luck(it, imbue_chance(lvl))
+	if rng.randf() < ch + _use_powder(e, ch):
+		opt[k] = int(opt.get(k, 0)) + option_step(k, d)
 		it["opt"] = opt
 		if not it.has("optn"):
 			it["optn"] = {}
@@ -3328,7 +3463,7 @@ func _break(e: Ent, i: int) -> String:
 	return ""
 
 
-## Morphologie 3D (Ben-TPS) : choisie à la page de création, gardée dans le personnage (« corps ») et montrée
+## Morphologie 3D (Rare Earth Road Online) : choisie à la page de création, gardée dans le personnage (« corps ») et montrée
 ## aux autres joueurs : chaque ligne de personnage porte son empreinte, et la vue joint les corps toutes les 2 s.
 ## {macros: {nom: 0..1}, reglages: {id: -1..1}, visage: 0..1, peau, coupe, couleur_cheveux}
 const CORPS_TEXTES := {"peau": 32, "coupe": 32, "couleur_cheveux": 9}
@@ -3529,28 +3664,21 @@ func _buy(e: Ent, id: String, n: int) -> String:
 ## Options au hasard pour un équipement de monstre : autant d'options que le niveau de rareté.
 ## Stats de base d'un equipement (celles qu'un drop de monstre peut modifier).
 static func base_keys(d: Dictionary) -> Array:
-	var out: Array = []
-	match str(d.get("type", "")):
-		"arme":
-			out = ["degats", "portee", "cadence", "dur"]
-			if float(d.get("magie", 0)) > 0:
-				out.insert(1, "magie")
-		"armure":
-			out = ["def_phys", "def_mag", "dur"]
-			if d.get("blocage", false):
-				out.insert(2, "blocage")
-		"bijou":
-			out = ["abs_phys", "abs_mag"]
+	var out: Array = ITEM_STATS.filter(func(k: String) -> bool: return d.has(k))
+	if str(d.get("type", "")) == "arme":
+		out.append("portee")
+	if d.has("durabilite"):
+		out.append("dur")
 	return out
 
 
-## Drop de monstre : 2 ou 3 stats de base changees au hasard.
+## Drop de monstre : la moitie de ses stats de base au moins, changees au hasard (les deux absorptions d'un bijou).
 ## Normal : -5 a +40 % · Etoile : +30 a +100 % · Lune : +50 a +100 % · Soleil : +75 a +100 %.
 ## La premiere stat changee est toujours une stat de combat (jamais la seule solidite).
 static func roll_base(d: Dictionary, rar: int, r: RandomNumberGenerator) -> Dictionary:
 	var pool := base_keys(d)
 	var out := {}
-	for i in mini(r.randi_range(2, 3), pool.size()):
+	for i in r.randi_range(ceili(pool.size() / 2.0), pool.size() - 1) if pool.size() > 2 else pool.size():
 		var choices: Array = pool if i > 0 else pool.filter(func(x: String) -> bool: return x != "dur")
 		if choices.is_empty():
 			choices = pool
@@ -3568,15 +3696,13 @@ static func bs_mult(it: Dictionary, k: String) -> float:
 
 ## Solidite maximale de cet exemplaire.
 static func max_dur(it: Dictionary) -> float:
-	return round(float(RpgData.item(str(it["id"])).get("durabilite", 0)) * bs_mult(it, "dur"))
+	return round(float(RpgData.item(str(it["id"])).get("durabilite", 0)) * bs_mult(it, "dur")
+		* (1.0 + float((it.get("opt", {}) as Dictionary).get("durabilite", 0)) / 100.0))
 
 
 static func roll_options(d: Dictionary, n: int, r: RandomNumberGenerator) -> Dictionary:
 	var defs := RpgData.section("options")
-	var pool: Array = []
-	for k in defs:
-		if (defs[k].get("pour", []) as Array).has(str(d.get("type", ""))):
-			pool.append(k)
+	var pool := options_for(d)
 	var out := {}
 	var deg := maxi(1, int(d.get("degre", 1)))
 	for i in mini(n, pool.size()):
@@ -3875,7 +4001,7 @@ func _skill_fx(sid: String, label: String, origin: Vector2, center: Vector2,
 	fx.back()["skill"] = {"id": sid, "from": origin, "at": center, "follow": follow, "links": links}
 
 
-func _passive_combat_fx(e: Ent, sid: String, stat: String, roll: float, rate: float) -> void:
+func _passive_combat_fx(e: Ent, sid: String, stat: String, roll: float, rate: float, share := 1.0) -> void:
 	if e.kind != "pc":
 		return
 	var rank := rank_of(chars[e.cid], sid)
@@ -3885,7 +4011,7 @@ func _passive_combat_fx(e: Ent, sid: String, stat: String, roll: float, rate: fl
 	var bonus := float(skill["bonus"]) * rank_effect(rank)
 	if e.buffs.has(stat):
 		bonus *= 1.0 + float(e.buffs[stat][0])
-	if roll >= rate - bonus:
+	if roll >= rate - bonus * share:
 		_skill_fx(str(skill.get("fx", sid)), "", e.pos, e.pos, e.id)
 
 

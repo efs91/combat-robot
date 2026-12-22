@@ -513,3 +513,13 @@ Les 40 planches ci-dessous sont dans `assets/rpg/effets/<id>.png`, au format 512
 - `esprit_vif.png` : Esprit vif (buff)
 - `ailes_vent.png` : Ailes du vent (buff)
 - `benediction.png` : Bénédiction (buff)
+
+## Statistiques des équipements (façon Silkroad)
+
+- **Attaque et défense** : `valeur des objets + STR × renfort physique %` (INT et renfort magique pour la magie). Le renfort de l'arme sert à l'attaque, celui des armures et du bouclier à la défense.
+- **Attaque magique** : toutes les armes en ont une. Elle sert aux sorts et à l'imprégnation ; le coup simple ne l'utilise qu'avec un bâton ou un sceptre (`coup_magique`).
+- **Esquive** : `6 % × (parade / taux d'attaque)²`, au plus 50 %.
+- **Options magiques (en bleu)** : section `options`, sans limite de nombre. Le bouclier est une catégorie à part (`RpgWorld.opt_kind`).
+- **Chance** : réussite à l'alchimie en plus sur l'objet. **Stabilité** : usure plus lente. **Résistances** : moins d'états, et poison, gel et ralentissement plus faibles.
+- `RpgWorld.item_stats` sert au combat, `RpgWorld.stat_mult` à l'infobulle : les deux affichent donc la même chose. Les anciens objets sont convertis une fois par `RpgWorld.fix_items` à l'entrée en jeu.
+- Test : `godot --headless --path . -s res://tests/test_rpg_stats.gd`

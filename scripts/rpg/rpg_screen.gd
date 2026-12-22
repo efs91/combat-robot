@@ -1910,7 +1910,7 @@ func _update_windows() -> void:
 	_update_trade()
 	if progs_dlg != null and progs_dlg.visible:
 		_fill_progs()
-	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
+	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("st"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
 		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible,
 		_me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
@@ -2135,6 +2135,34 @@ func _skill_icon(id: String, px: int, lit: bool, learned: bool) -> Button:
 		b.add_child(badge)
 	return b
 
+## Mes stats completes (niveau, force, intelligence et tout l'equipement porte), comme dans Silkroad.
+func _stat_lines(st: Dictionary) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var f := func(k: String) -> float: return float(st.get(k, 0.0))
+	var lv := int(_me.get("niveau", 1))
+	out.append("Attaque physique : %d ~ %d" % [roundi(f.call("phys") * 0.9), roundi(f.call("phys") * 1.1)])
+	out.append("Attaque magique : %d ~ %d" % [roundi(f.call("mag") * 0.9), roundi(f.call("mag") * 1.1)])
+	out.append("Défense : %d physique, %d magique" % [roundi(f.call("def_phys")), roundi(f.call("def_mag"))])
+	out.append("Absorption : %.1f %% physique, %.1f %% magique" % [f.call("abs_phys"), f.call("abs_mag")])
+	# contre un monstre de mon niveau (parade d'un monstre : taux_base + niveau)
+	var hit := 1.0 - RpgWorld.dodge_chance(RpgData.num("stats", "esquive"), RpgData.num("stats", "taux_base") + lv, f.call("taux_attaque"))
+	out.append("Taux d'attaque : %d  (touche %d %% à mon niveau)" % [roundi(f.call("taux_attaque")), roundi(hit * 100.0)])
+	out.append("Taux de parade : %d  (esquive %.1f %% à mon niveau)" % [roundi(f.call("parade")),
+		RpgWorld.dodge_chance(f.call("esquive"), f.call("parade"), RpgWorld.mob_rate(lv)) * 100.0])
+	out.append("Critique : %.1f %% · blocage : %.1f %%" % [f.call("critique") * 100.0, f.call("blocage") * 100.0])
+	out.append("Distance d'attaque : %d · un coup toutes les %s s" % [roundi(f.call("portee")), str(snappedf(f.call("cadence"), 0.01))])
+	if f.call("crit_parade") > 0.0:
+		out.append("Résistance aux critiques : %d %%" % roundi(f.call("crit_parade")))
+	var res: PackedStringArray = []
+	for el in RpgWorld.RESISTANCES:
+		var v: float = f.call(RpgWorld.RESISTANCES[el])
+		if v > 0.0:
+			res.append("%s %d %%" % [el, roundi(v)])
+	if not res.is_empty():
+		out.append("Résistances : " + ", ".join(res))
+	return out
+
+
 func _slot_button(it, size_px := 54.0) -> Button:
 	var b := RpgTipButton.new()
 	b.item = it if it is Dictionary else {}
@@ -2199,10 +2227,8 @@ func _fill_char() -> void:
 			h.add_child(UiTheme.button("+1", func() -> void: _send({"k": "stat", "s": kk, "n": 1}), UiTheme.GOOD.darkened(0.3)))
 	if pts > 0:
 		stats_box.add_child(UiTheme.label("%d point(s) à répartir" % pts, 14, UiTheme.WARN))
-	stats_box.add_child(UiTheme.label("Dégâts : %d physiques, %d magiques" % [int(st.get("phys", 0)), int(st.get("mag", 0))], 13, UiTheme.TEXT_DIM))
-	stats_box.add_child(UiTheme.label("Protection : %d physique, %d magique" % [int(st.get("def_phys", 0)), int(st.get("def_mag", 0))], 13, UiTheme.TEXT_DIM))
-	stats_box.add_child(UiTheme.label("Absorption (bijoux) : %.1f %% physique, %.1f %% magique" % [float(st.get("abs_phys", 0)), float(st.get("abs_mag", 0))], 13, UiTheme.TEXT_DIM))
-	stats_box.add_child(UiTheme.label("Portée : %d · coup toutes les %s s" % [int(st.get("portee", 0)), str(st.get("cadence", 0))], 13, UiTheme.TEXT_DIM))
+	for line in _stat_lines(st):
+		stats_box.add_child(UiTheme.label(line, 13, UiTheme.TEXT_DIM))
 	for c in inv_grid.get_children() + poche_grid.get_children():
 		c.queue_free()
 	var inv: Array = m_inv()
@@ -2747,7 +2773,7 @@ func _fill_alc() -> void:
 	var tab := str(dt.get("type", "")) == "tablette"
 	if not tab:
 		var plus := int(it.get("plus", 0))
-		ch = RpgWorld.enhance_chance(plus)
+		ch = RpgWorld.with_luck(it, RpgWorld.enhance_chance(plus))
 		if str(d.get("type", "")) != str(dt.get("pour", "?")):
 			info = "Cet élixir ne va pas sur cet objet (il sert pour : %s)." % str(dt.get("pour", "?"))
 			ok = false
@@ -2767,16 +2793,12 @@ func _fill_alc() -> void:
 		var el := "elem_" + str(od.get("element", "feu"))
 		var have := RpgWorld.count_in(inv, el)
 		var cost := RpgWorld.imbue_cost(lvl)
-		ch = RpgWorld.imbue_chance(lvl)
-		var opt: Dictionary = it.get("opt", {})
-		if not (od.get("pour", []) as Array).has(str(d.get("type", ""))):
+		ch = RpgWorld.with_luck(it, RpgWorld.imbue_chance(lvl))
+		if not (od.get("pour", []) as Array).has(RpgWorld.opt_kind(d)):
 			info = "« %s » ne va pas sur cet objet." % str(od.get("label", k))
 			ok = false
 		elif lvl >= int(RpgData.section("alchimie").get("attribut_niveau_max", 10)):
 			info = "%s est déjà au niveau maximum." % str(od.get("label", k))
-			ok = false
-		elif not opt.has(k) and opt.size() >= int(RpgData.section("alchimie").get("attributs_max", 4)):
-			info = "Cet objet a déjà %d attributs (maximum)." % opt.size()
 			ok = false
 		else:
 			info = "%s : niveau %d → %d\nCoûte %d × %s (j'en ai %d)" % [od.get("label", k), lvl, lvl + 1, cost, RpgData.label(el).to_lower(), have]

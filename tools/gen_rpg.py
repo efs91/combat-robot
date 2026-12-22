@@ -26,7 +26,12 @@ R["stats"] = {
     "vie_base": 60, "vie_niveau": 12, "vie_str": 10,
     "mana_base": 40, "mana_niveau": 8, "mana_int": 10,
     "str_depart": 10, "int_depart": 10,
-    "critique": 0.05, "esquive": 0.03, "blocage_bouclier": 0.15,
+    "critique": 0.01,                        # + le critique de l'arme
+    # esquive = "esquive" x (parade du defenseur / taux d'attaque de l'attaquant) au carre, au plus "esquive_max"
+    "esquive": 0.06, "esquive_max": 0.5,
+    "taux_base": 10,                         # taux d'attaque et parade sans equipement : taux_base + niveau
+    "mob_taux": [14, 0.95],                  # monstres : + l'arme qu'aurait un joueur de leur niveau (degre 1, par niveau)
+    "resistance_max": 75, "crit_parade_max": 80, "stable_max": 90,
     "regen_vie": 0.0,                        # la vie ne remonte pas toute seule (potions, soins)
     "regen_mana": 0.0,                       # le mana ne remonte qu'avec des potions (comme la vie)
     "delai_hors_combat": 5.0,
@@ -48,22 +53,37 @@ R["raretes"] = [
     {"id": "lunaire",   "label": "Sceau du Soleil",     "couleur": "#ff9800", "bonus": 0.5},
     {"id": "solaire",   "label": "Sceau du Soleil ✦",   "couleur": "#ff6d00", "bonus": 0.8},
 ]
-# options des equipements lâchés par les monstres (comme les « options bleues » de Silkroad).
+# options magiques (en bleu, comme Silkroad) : un objet peut porter toutes celles de sa categorie.
 # valeur = hasard entre min et max, multiplié par le degré de l'objet (sauf les %).
+# "bouclier" est une categorie a part (les autres armures : "armure").
+def opt(label, mini, maxi, pour, element, par_degre=False, desc=""):
+    d = {"label": label, "min": mini, "max": maxi, "par_degre": par_degre, "pour": pour, "element": element}
+    if not par_degre:
+        d["pct"] = True
+    if desc:
+        d["desc"] = desc
+    return d
 R["options"] = {
-    "str":        {"label": "Force",         "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"], "element": "feu"},
-    "int":        {"label": "Intelligence",  "min": 1,  "max": 2,  "par_degre": True,  "pour": ["arme", "armure", "bijou"], "element": "eau"},
-    "vie":        {"label": "Vie",           "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"], "element": "pierre"},
-    "mana":       {"label": "Mana",          "min": 8,  "max": 20, "par_degre": True,  "pour": ["armure", "bijou"], "element": "eau"},
-    "degats":     {"label": "Dégâts",        "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["arme"], "element": "feu"},
-    "critique":   {"label": "Coup critique", "min": 1,  "max": 4,  "par_degre": False, "pct": True, "pour": ["arme", "bijou"], "element": "vent"},
-    "esquive":    {"label": "Esquive",       "min": 1,  "max": 3,  "par_degre": False, "pct": True, "pour": ["armure", "bijou"], "element": "vent"},
-    "protection": {"label": "Protection",    "min": 4,  "max": 12, "par_degre": False, "pct": True, "pour": ["armure"], "element": "pierre"},
+    "str":          opt("Force", 1, 2, ["arme", "armure", "bouclier", "bijou"], "feu", True),
+    "int":          opt("Intelligence", 1, 2, ["arme", "armure", "bouclier", "bijou"], "eau", True),
+    "vie":          opt("Vie maximum", 8, 20, ["armure"], "pierre", True),
+    "mana":         opt("Mana maximum", 8, 20, ["armure"], "eau", True),
+    "taux_attaque": opt("Taux d'attaque", 5, 15, ["arme"], "vent", desc="Touche plus souvent."),
+    "parade":       opt("Parade", 5, 15, ["armure"], "vent", desc="Esquive plus souvent."),
+    "crit_parade":  opt("Résistance aux coups critiques", 5, 15, ["bouclier"], "pierre", desc="Moins de coups critiques reçus."),
+    "durabilite":   opt("Solidité", 10, 30, ["arme", "armure", "bouclier"], "pierre", desc="Solidité maximum en plus."),
+    "chance":       opt("Chance", 1, 3, ["arme", "armure", "bouclier", "bijou"], "vent", desc="Plus de réussite à l'alchimie sur cet objet."),
+    "stable":       opt("Stabilité", 5, 15, ["arme", "armure", "bouclier"], "pierre", desc="L'objet s'use moins vite."),
+    "res_feu":      opt("Résistance au feu", 3, 9, ["bijou"], "feu", desc="Moins de brûlures."),
+    "res_glace":    opt("Résistance à la glace", 3, 9, ["bijou"], "eau", desc="Moins de gels, ralentissements plus faibles."),
+    "res_foudre":   opt("Résistance à la foudre", 3, 9, ["bijou"], "vent", desc="Moins de chocs."),
+    "res_poison":   opt("Résistance au poison", 3, 9, ["bijou"], "eau", desc="Poison plus faible."),
+    "res_terre":    opt("Résistance à la terre", 3, 9, ["bijou"], "pierre", desc="Moins d'étourdissements."),
 }
 R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1],
                  "recul_a_partir_de": 4, "bonus_par_niveau": 0.08,
                  # attributs (comme les pierres de Silkroad) : tablette + elements sur un equipement
-                 "tablette_chance": 0.02, "tablette_chance_boss": 0.6, "attribut_niveau_max": 10, "attributs_max": 4,
+                 "tablette_chance": 0.02, "tablette_chance_boss": 0.6, "attribut_niveau_max": 10,
                  "attribut_reussite": 0.9, "attribut_baisse": 0.07, "attribut_reussite_min": 0.2,
                  "elements_par_niveau": 5, "poudre_bonus": 0.15}
 R["elements"] = {"feu": "Élément de feu", "pierre": "Élément de pierre", "eau": "Élément d'eau", "vent": "Élément de vent"}
@@ -73,26 +93,28 @@ R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
     "sceau_x": {"normal": 1.0, "champion": 2.0, "groupe": 3.0, "geant": 4.0, "unique": 5.0},
     # equipement tombe deja ameliore : chance de +1, +2, +3, +4 (+1 de plus pour un geant ou un unique)
     "plus_chance": [0.2, 0.06, 0.02, 0.005],
-    # chance d'une option en plus (Normal : 1 ou 2, Etoile : 2 ou 3, Lune : 3 ou 4, Soleil : 4)
+    # chance d'une option en plus (Normal : 1 ou 2, Etoile : 2 ou 3, Lune : 3 ou 4, Soleil : 4 ou 5)
     "option_en_plus": 0.5}
 R["inventaire"] = {"places": 30, "stockage": 200}
 
 # ---------------------------------------------------------------- armes et armures
+# "taux" : precision de l'arme ; "critique" : en % ; "coup_magique" : le coup simple fait aussi les degats magiques
+# (pour les autres armes, l'attaque magique ne sert qu'aux sorts et a l'impregnation)
 ARMES = {
-    "epee":      {"label": "Épée",          "portee": 48,  "cadence": 1.1, "degats": 1.0,  "magie": 0.0, "arbre": "epee"},
-    "lame":      {"label": "Lame",          "portee": 52,  "cadence": 1.0, "degats": 1.1,  "magie": 0.0, "arbre": "epee", "deux_mains": True},
-    "lance":     {"label": "Lance",         "portee": 70,  "cadence": 1.3, "degats": 1.25, "magie": 0.0, "arbre": "lance", "deux_mains": True},
-    "hallebarde":{"label": "Hallebarde",    "portee": 75,  "cadence": 1.5, "degats": 1.45, "magie": 0.0, "arbre": "lance", "deux_mains": True},
-    "arc":       {"label": "Arc",           "portee": 260, "cadence": 1.2, "degats": 0.9,  "magie": 0.0, "arbre": "archerie", "deux_mains": True},
-    "dagues":    {"label": "Dagues",        "portee": 40,  "cadence": 0.6, "degats": 0.55, "magie": 0.0, "arbre": "dagues", "deux_mains": True},
-    "baton":     {"label": "Bâton magique", "portee": 200, "cadence": 1.4, "degats": 0.3,  "magie": 1.2, "arbre": "feu", "deux_mains": True},
-    "sceptre":   {"label": "Sceptre",       "portee": 180, "cadence": 1.1, "degats": 0.3,  "magie": 0.9, "arbre": "soins"},
+    "epee":      {"label": "Épée",          "portee": 48,  "cadence": 1.1, "degats": 1.0,  "magie": 0.4, "taux": 1.0, "critique": 5, "arbre": "epee"},
+    "lame":      {"label": "Lame",          "portee": 52,  "cadence": 1.0, "degats": 1.1,  "magie": 0.4, "taux": 1.0, "critique": 6, "arbre": "epee", "deux_mains": True},
+    "lance":     {"label": "Lance",         "portee": 70,  "cadence": 1.3, "degats": 1.25, "magie": 0.55, "taux": 1.0, "critique": 4, "arbre": "lance", "deux_mains": True},
+    "hallebarde":{"label": "Hallebarde",    "portee": 75,  "cadence": 1.5, "degats": 1.45, "magie": 0.55, "taux": 0.9, "critique": 3, "arbre": "lance", "deux_mains": True},
+    "arc":       {"label": "Arc",           "portee": 260, "cadence": 1.2, "degats": 0.9,  "magie": 0.3, "taux": 1.1, "critique": 7, "arbre": "archerie", "deux_mains": True},
+    "dagues":    {"label": "Dagues",        "portee": 40,  "cadence": 0.6, "degats": 0.55, "magie": 0.25, "taux": 1.15, "critique": 10, "arbre": "dagues", "deux_mains": True},
+    "baton":     {"label": "Bâton magique", "portee": 200, "cadence": 1.4, "degats": 0.3,  "magie": 1.2, "taux": 1.0, "critique": 4, "coup_magique": True, "arbre": "feu", "deux_mains": True},
+    "sceptre":   {"label": "Sceptre",       "portee": 180, "cadence": 1.1, "degats": 0.3,  "magie": 0.9, "taux": 1.0, "critique": 4, "coup_magique": True, "arbre": "soins"},
 }
 R["armes"] = ARMES
 R["armures"] = {
-    "lourde":        {"label": "Lourde",        "phys": 1.4, "mag": 0.6, "vitesse": 0.92},
-    "intermediaire": {"label": "Intermédiaire", "phys": 1.0, "mag": 1.0, "vitesse": 0.97},
-    "legere":        {"label": "Légère",        "phys": 0.6, "mag": 1.4, "vitesse": 1.0},
+    "lourde":        {"label": "Lourde",        "phys": 1.4, "mag": 0.6, "parade": 0.8, "vitesse": 0.92},
+    "intermediaire": {"label": "Intermédiaire", "phys": 1.0, "mag": 1.0, "parade": 1.0, "vitesse": 0.97},
+    "legere":        {"label": "Légère",        "phys": 0.6, "mag": 1.4, "parade": 1.2, "vitesse": 1.0},
 }
 R["emplacements"] = ["casque", "epaules", "torse", "gants", "pantalon", "bottes",
                      "arme", "secondaire", "collier", "boucles", "anneau1", "anneau2"]
@@ -108,20 +130,28 @@ OBJ = {}
 for d in range(1, 11):
     nv = (d - 1) * 10 + 1
     prix = int(40 * d ** 2.2)
+    # comme Silkroad : attaque = arme + STR (ou INT) x renfort %, defense = armure + STR (ou INT) x renfort %
+    taux = 14 + 9.5 * (d - 1)                # taux d'attaque d'une arme, parade d'une armure complete
+    renf = 10 + 3 * d                        # renfort (%) d'une armure complete
     for a, w in ARMES.items():
         OBJ["%s_%d" % (a, d)] = {"label": "%s %s" % (w["label"], DEGRE_NOMS[d - 1]), "type": "arme", "arme": a,
             "degre": d, "niveau": nv, "degats": round(8 * d ** 1.35 * w["degats"], 1),
-            "magie": round(8 * d ** 1.35 * w["magie"], 1), "prix": prix, "durabilite": 60 + 10 * d}
+            "magie": round(8 * d ** 1.35 * w["magie"], 1),
+            "renf_phys": round(16 * d ** 1.35 * w["degats"], 1), "renf_mag": round(16 * d ** 1.35 * w["magie"], 1),
+            "taux_attaque": round(taux * w["taux"], 1), "critique": w["critique"], "prix": prix, "durabilite": 60 + 10 * d}
     for k, ak in R["armures"].items():
         for slot, (nom, part) in ARMURE_PIECES.items():
             OBJ["%s_%s_%d" % (slot, k, d)] = {"label": "%s %s %s" % (nom, ak["label"].lower(), DEGRE_NOMS[d - 1]),
                 "type": "armure", "slot": slot, "armure": k, "degre": d, "niveau": nv,
                 "def_phys": round(30 * d ** 1.3 * part * ak["phys"], 1),
-                "def_mag": round(30 * d ** 1.3 * part * ak["mag"], 1), "prix": int(prix * part * 1.5),
+                "def_mag": round(30 * d ** 1.3 * part * ak["mag"], 1),
+                "renf_phys": round(renf * part * ak["phys"], 1), "renf_mag": round(renf * part * ak["mag"], 1),
+                "parade": round(taux * part * ak["parade"], 1), "prix": int(prix * part * 1.5),
                 "durabilite": 60 + 10 * d}
     OBJ["bouclier_%d" % d] = {"label": "Bouclier %s" % DEGRE_NOMS[d - 1], "type": "armure", "slot": "secondaire",
         "degre": d, "niveau": nv, "def_phys": round(9 * d ** 1.3, 1), "def_mag": round(4 * d ** 1.3, 1),
-        "blocage": True, "prix": prix, "durabilite": 60 + 10 * d}
+        "renf_phys": round(renf * 0.25, 1), "renf_mag": round(renf * 0.15, 1),
+        "blocage": True, "taux_blocage": round(12 + 0.5 * d, 1), "prix": prix, "durabilite": 60 + 10 * d}
     # bijoux (comme Silkroad) : absorption = % des degats recus retires (collier > boucles > anneau)
     for slot, nom, f in [("collier", "Collier", 1.0), ("boucles", "Boucles d'oreilles", 0.75), ("anneau", "Anneau", 0.6)]:
         ab = (1.5 + 0.9 * (d - 1)) * f
@@ -167,7 +197,8 @@ OBJ["poudre_chance"] = {"label": "Poudre de chance", "type": "poudre", "prix": 8
                         "desc": "Utilisée toute seule à l'alchimie (élixir ou tablette) : +15 % de chances."}
 for k, od in R["options"].items():
     OBJ["tablette_" + k] = {"label": "Tablette : " + od["label"].lower(), "type": "tablette", "option": k, "prix": 200, "pile": 50,
-                           "desc": "Avec des éléments de %s, ajoute ou renforce « %s » sur un équipement." % (od["element"], od["label"].lower())}
+                           "desc": "Avec des éléments de %s, ajoute ou renforce « %s » sur : %s.%s" % (od["element"], od["label"].lower(),
+                               ", ".join(od["pour"]), " " + od["desc"] if "desc" in od else "")}
 R["objets"] = OBJ
 
 # ---------------------------------------------------------------- arbres de competences et competences

@@ -23,9 +23,17 @@
   "mana_int": 10,
   "str_depart": 10,
   "int_depart": 10,
-  "critique": 0.05,
-  "esquive": 0.03,
-  "blocage_bouclier": 0.15,
+  "critique": 0.01,
+  "esquive": 0.06,
+  "esquive_max": 0.5,
+  "taux_base": 10,
+  "mob_taux": [
+   14,
+   0.95
+  ],
+  "resistance_max": 75,
+  "crit_parade_max": 80,
+  "stable_max": 90,
   "regen_vie": 0.0,
   "regen_mana": 0.0,
   "delai_hors_combat": 5.0,
@@ -118,6 +126,7 @@
    "pour": [
     "arme",
     "armure",
+    "bouclier",
     "bijou"
    ],
    "element": "feu"
@@ -130,77 +139,169 @@
    "pour": [
     "arme",
     "armure",
+    "bouclier",
     "bijou"
    ],
    "element": "eau"
   },
   "vie": {
-   "label": "Vie",
+   "label": "Vie maximum",
    "min": 8,
    "max": 20,
    "par_degre": true,
-   "pour": [
-    "armure",
-    "bijou"
-   ],
-   "element": "pierre"
-  },
-  "mana": {
-   "label": "Mana",
-   "min": 8,
-   "max": 20,
-   "par_degre": true,
-   "pour": [
-    "armure",
-    "bijou"
-   ],
-   "element": "eau"
-  },
-  "degats": {
-   "label": "Dégâts",
-   "min": 4,
-   "max": 12,
-   "par_degre": false,
-   "pct": true,
-   "pour": [
-    "arme"
-   ],
-   "element": "feu"
-  },
-  "critique": {
-   "label": "Coup critique",
-   "min": 1,
-   "max": 4,
-   "par_degre": false,
-   "pct": true,
-   "pour": [
-    "arme",
-    "bijou"
-   ],
-   "element": "vent"
-  },
-  "esquive": {
-   "label": "Esquive",
-   "min": 1,
-   "max": 3,
-   "par_degre": false,
-   "pct": true,
-   "pour": [
-    "armure",
-    "bijou"
-   ],
-   "element": "vent"
-  },
-  "protection": {
-   "label": "Protection",
-   "min": 4,
-   "max": 12,
-   "par_degre": false,
-   "pct": true,
    "pour": [
     "armure"
    ],
    "element": "pierre"
+  },
+  "mana": {
+   "label": "Mana maximum",
+   "min": 8,
+   "max": 20,
+   "par_degre": true,
+   "pour": [
+    "armure"
+   ],
+   "element": "eau"
+  },
+  "taux_attaque": {
+   "label": "Taux d'attaque",
+   "min": 5,
+   "max": 15,
+   "par_degre": false,
+   "pour": [
+    "arme"
+   ],
+   "element": "vent",
+   "pct": true,
+   "desc": "Touche plus souvent."
+  },
+  "parade": {
+   "label": "Parade",
+   "min": 5,
+   "max": 15,
+   "par_degre": false,
+   "pour": [
+    "armure"
+   ],
+   "element": "vent",
+   "pct": true,
+   "desc": "Esquive plus souvent."
+  },
+  "crit_parade": {
+   "label": "Résistance aux coups critiques",
+   "min": 5,
+   "max": 15,
+   "par_degre": false,
+   "pour": [
+    "bouclier"
+   ],
+   "element": "pierre",
+   "pct": true,
+   "desc": "Moins de coups critiques reçus."
+  },
+  "durabilite": {
+   "label": "Solidité",
+   "min": 10,
+   "max": 30,
+   "par_degre": false,
+   "pour": [
+    "arme",
+    "armure",
+    "bouclier"
+   ],
+   "element": "pierre",
+   "pct": true,
+   "desc": "Solidité maximum en plus."
+  },
+  "chance": {
+   "label": "Chance",
+   "min": 1,
+   "max": 3,
+   "par_degre": false,
+   "pour": [
+    "arme",
+    "armure",
+    "bouclier",
+    "bijou"
+   ],
+   "element": "vent",
+   "pct": true,
+   "desc": "Plus de réussite à l'alchimie sur cet objet."
+  },
+  "stable": {
+   "label": "Stabilité",
+   "min": 5,
+   "max": 15,
+   "par_degre": false,
+   "pour": [
+    "arme",
+    "armure",
+    "bouclier"
+   ],
+   "element": "pierre",
+   "pct": true,
+   "desc": "L'objet s'use moins vite."
+  },
+  "res_feu": {
+   "label": "Résistance au feu",
+   "min": 3,
+   "max": 9,
+   "par_degre": false,
+   "pour": [
+    "bijou"
+   ],
+   "element": "feu",
+   "pct": true,
+   "desc": "Moins de brûlures."
+  },
+  "res_glace": {
+   "label": "Résistance à la glace",
+   "min": 3,
+   "max": 9,
+   "par_degre": false,
+   "pour": [
+    "bijou"
+   ],
+   "element": "eau",
+   "pct": true,
+   "desc": "Moins de gels, ralentissements plus faibles."
+  },
+  "res_foudre": {
+   "label": "Résistance à la foudre",
+   "min": 3,
+   "max": 9,
+   "par_degre": false,
+   "pour": [
+    "bijou"
+   ],
+   "element": "vent",
+   "pct": true,
+   "desc": "Moins de chocs."
+  },
+  "res_poison": {
+   "label": "Résistance au poison",
+   "min": 3,
+   "max": 9,
+   "par_degre": false,
+   "pour": [
+    "bijou"
+   ],
+   "element": "eau",
+   "pct": true,
+   "desc": "Poison plus faible."
+  },
+  "res_terre": {
+   "label": "Résistance à la terre",
+   "min": 3,
+   "max": 9,
+   "par_degre": false,
+   "pour": [
+    "bijou"
+   ],
+   "element": "pierre",
+   "pct": true,
+   "desc": "Moins d'étourdissements."
   }
  },
  "alchimie": {
@@ -221,7 +322,6 @@
   "tablette_chance": 0.02,
   "tablette_chance_boss": 0.6,
   "attribut_niveau_max": 10,
-  "attributs_max": 4,
   "attribut_reussite": 0.9,
   "attribut_baisse": 0.07,
   "attribut_reussite_min": 0.2,
@@ -268,7 +368,9 @@
    "portee": 48,
    "cadence": 1.1,
    "degats": 1.0,
-   "magie": 0.0,
+   "magie": 0.4,
+   "taux": 1.0,
+   "critique": 5,
    "arbre": "epee"
   },
   "lame": {
@@ -276,7 +378,9 @@
    "portee": 52,
    "cadence": 1.0,
    "degats": 1.1,
-   "magie": 0.0,
+   "magie": 0.4,
+   "taux": 1.0,
+   "critique": 6,
    "arbre": "epee",
    "deux_mains": true
   },
@@ -285,7 +389,9 @@
    "portee": 70,
    "cadence": 1.3,
    "degats": 1.25,
-   "magie": 0.0,
+   "magie": 0.55,
+   "taux": 1.0,
+   "critique": 4,
    "arbre": "lance",
    "deux_mains": true
   },
@@ -294,7 +400,9 @@
    "portee": 75,
    "cadence": 1.5,
    "degats": 1.45,
-   "magie": 0.0,
+   "magie": 0.55,
+   "taux": 0.9,
+   "critique": 3,
    "arbre": "lance",
    "deux_mains": true
   },
@@ -303,7 +411,9 @@
    "portee": 260,
    "cadence": 1.2,
    "degats": 0.9,
-   "magie": 0.0,
+   "magie": 0.3,
+   "taux": 1.1,
+   "critique": 7,
    "arbre": "archerie",
    "deux_mains": true
   },
@@ -312,7 +422,9 @@
    "portee": 40,
    "cadence": 0.6,
    "degats": 0.55,
-   "magie": 0.0,
+   "magie": 0.25,
+   "taux": 1.15,
+   "critique": 10,
    "arbre": "dagues",
    "deux_mains": true
   },
@@ -322,6 +434,9 @@
    "cadence": 1.4,
    "degats": 0.3,
    "magie": 1.2,
+   "taux": 1.0,
+   "critique": 4,
+   "coup_magique": true,
    "arbre": "feu",
    "deux_mains": true
   },
@@ -331,6 +446,9 @@
    "cadence": 1.1,
    "degats": 0.3,
    "magie": 0.9,
+   "taux": 1.0,
+   "critique": 4,
+   "coup_magique": true,
    "arbre": "soins"
   }
  },
@@ -339,18 +457,21 @@
    "label": "Lourde",
    "phys": 1.4,
    "mag": 0.6,
+   "parade": 0.8,
    "vitesse": 0.92
   },
   "intermediaire": {
    "label": "Intermédiaire",
    "phys": 1.0,
    "mag": 1.0,
+   "parade": 1.0,
    "vitesse": 0.97
   },
   "legere": {
    "label": "Légère",
    "phys": 0.6,
    "mag": 1.4,
+   "parade": 1.2,
    "vitesse": 1.0
   }
  },
@@ -409,7 +530,11 @@
    "degre": 1,
    "niveau": 1,
    "degats": 8.0,
-   "magie": 0.0,
+   "magie": 3.2,
+   "renf_phys": 16.0,
+   "renf_mag": 6.4,
+   "taux_attaque": 14.0,
+   "critique": 5,
    "prix": 40,
    "durabilite": 70
   },
@@ -420,7 +545,11 @@
    "degre": 1,
    "niveau": 1,
    "degats": 8.8,
-   "magie": 0.0,
+   "magie": 3.2,
+   "renf_phys": 17.6,
+   "renf_mag": 6.4,
+   "taux_attaque": 14.0,
+   "critique": 6,
    "prix": 40,
    "durabilite": 70
   },
@@ -431,7 +560,11 @@
    "degre": 1,
    "niveau": 1,
    "degats": 10.0,
-   "magie": 0.0,
+   "magie": 4.4,
+   "renf_phys": 20.0,
+   "renf_mag": 8.8,
+   "taux_attaque": 14.0,
+   "critique": 4,
    "prix": 40,
    "durabilite": 70
   },
@@ -442,7 +575,11 @@
    "degre": 1,
    "niveau": 1,
    "degats": 11.6,
-   "magie": 0.0,
+   "magie": 4.4,
+   "renf_phys": 23.2,
+   "renf_mag": 8.8,
+   "taux_attaque": 12.6,
+   "critique": 3,
    "prix": 40,
    "durabilite": 70
   },
@@ -453,7 +590,11 @@
    "degre": 1,
    "niveau": 1,
    "degats": 7.2,
-   "magie": 0.0,
+   "magie": 2.4,
+   "renf_phys": 14.4,
+   "renf_mag": 4.8,
+   "taux_attaque": 15.4,
+   "critique": 7,
    "prix": 40,
    "durabilite": 70
   },
@@ -464,7 +605,11 @@
    "degre": 1,
    "niveau": 1,
    "degats": 4.4,
-   "magie": 0.0,
+   "magie": 2.0,
+   "renf_phys": 8.8,
+   "renf_mag": 4.0,
+   "taux_attaque": 16.1,
+   "critique": 10,
    "prix": 40,
    "durabilite": 70
   },
@@ -476,6 +621,10 @@
    "niveau": 1,
    "degats": 2.4,
    "magie": 9.6,
+   "renf_phys": 4.8,
+   "renf_mag": 19.2,
+   "taux_attaque": 14.0,
+   "critique": 4,
    "prix": 40,
    "durabilite": 70
   },
@@ -487,6 +636,10 @@
    "niveau": 1,
    "degats": 2.4,
    "magie": 7.2,
+   "renf_phys": 4.8,
+   "renf_mag": 14.4,
+   "taux_attaque": 14.0,
+   "critique": 4,
    "prix": 40,
    "durabilite": 70
   },
@@ -499,6 +652,9 @@
    "niveau": 1,
    "def_phys": 5.0,
    "def_mag": 2.2,
+   "renf_phys": 2.2,
+   "renf_mag": 0.9,
+   "parade": 1.3,
    "prix": 7,
    "durabilite": 70
   },
@@ -511,6 +667,9 @@
    "niveau": 1,
    "def_phys": 4.2,
    "def_mag": 1.8,
+   "renf_phys": 1.8,
+   "renf_mag": 0.8,
+   "parade": 1.1,
    "prix": 6,
    "durabilite": 70
   },
@@ -523,6 +682,9 @@
    "niveau": 1,
    "def_phys": 12.6,
    "def_mag": 5.4,
+   "renf_phys": 5.5,
+   "renf_mag": 2.3,
+   "parade": 3.4,
    "prix": 18,
    "durabilite": 70
   },
@@ -535,6 +697,9 @@
    "niveau": 1,
    "def_phys": 4.2,
    "def_mag": 1.8,
+   "renf_phys": 1.8,
+   "renf_mag": 0.8,
+   "parade": 1.1,
    "prix": 6,
    "durabilite": 70
   },
@@ -547,6 +712,9 @@
    "niveau": 1,
    "def_phys": 9.2,
    "def_mag": 4.0,
+   "renf_phys": 4.0,
+   "renf_mag": 1.7,
+   "parade": 2.5,
    "prix": 13,
    "durabilite": 70
   },
@@ -559,6 +727,9 @@
    "niveau": 1,
    "def_phys": 6.7,
    "def_mag": 2.9,
+   "renf_phys": 2.9,
+   "renf_mag": 1.2,
+   "parade": 1.8,
    "prix": 9,
    "durabilite": 70
   },
@@ -571,6 +742,9 @@
    "niveau": 1,
    "def_phys": 3.6,
    "def_mag": 3.6,
+   "renf_phys": 1.6,
+   "renf_mag": 1.6,
+   "parade": 1.7,
    "prix": 7,
    "durabilite": 70
   },
@@ -583,6 +757,9 @@
    "niveau": 1,
    "def_phys": 3.0,
    "def_mag": 3.0,
+   "renf_phys": 1.3,
+   "renf_mag": 1.3,
+   "parade": 1.4,
    "prix": 6,
    "durabilite": 70
   },
@@ -595,6 +772,9 @@
    "niveau": 1,
    "def_phys": 9.0,
    "def_mag": 9.0,
+   "renf_phys": 3.9,
+   "renf_mag": 3.9,
+   "parade": 4.2,
    "prix": 18,
    "durabilite": 70
   },
@@ -607,6 +787,9 @@
    "niveau": 1,
    "def_phys": 3.0,
    "def_mag": 3.0,
+   "renf_phys": 1.3,
+   "renf_mag": 1.3,
+   "parade": 1.4,
    "prix": 6,
    "durabilite": 70
   },
@@ -619,6 +802,9 @@
    "niveau": 1,
    "def_phys": 6.6,
    "def_mag": 6.6,
+   "renf_phys": 2.9,
+   "renf_mag": 2.9,
+   "parade": 3.1,
    "prix": 13,
    "durabilite": 70
   },
@@ -631,6 +817,9 @@
    "niveau": 1,
    "def_phys": 4.8,
    "def_mag": 4.8,
+   "renf_phys": 2.1,
+   "renf_mag": 2.1,
+   "parade": 2.2,
    "prix": 9,
    "durabilite": 70
   },
@@ -643,6 +832,9 @@
    "niveau": 1,
    "def_phys": 2.2,
    "def_mag": 5.0,
+   "renf_phys": 0.9,
+   "renf_mag": 2.2,
+   "parade": 2.0,
    "prix": 7,
    "durabilite": 70
   },
@@ -655,6 +847,9 @@
    "niveau": 1,
    "def_phys": 1.8,
    "def_mag": 4.2,
+   "renf_phys": 0.8,
+   "renf_mag": 1.8,
+   "parade": 1.7,
    "prix": 6,
    "durabilite": 70
   },
@@ -667,6 +862,9 @@
    "niveau": 1,
    "def_phys": 5.4,
    "def_mag": 12.6,
+   "renf_phys": 2.3,
+   "renf_mag": 5.5,
+   "parade": 5.0,
    "prix": 18,
    "durabilite": 70
   },
@@ -679,6 +877,9 @@
    "niveau": 1,
    "def_phys": 1.8,
    "def_mag": 4.2,
+   "renf_phys": 0.8,
+   "renf_mag": 1.8,
+   "parade": 1.7,
    "prix": 6,
    "durabilite": 70
   },
@@ -691,6 +892,9 @@
    "niveau": 1,
    "def_phys": 4.0,
    "def_mag": 9.2,
+   "renf_phys": 1.7,
+   "renf_mag": 4.0,
+   "parade": 3.7,
    "prix": 13,
    "durabilite": 70
   },
@@ -703,6 +907,9 @@
    "niveau": 1,
    "def_phys": 2.9,
    "def_mag": 6.7,
+   "renf_phys": 1.2,
+   "renf_mag": 2.9,
+   "parade": 2.7,
    "prix": 9,
    "durabilite": 70
   },
@@ -714,7 +921,10 @@
    "niveau": 1,
    "def_phys": 9.0,
    "def_mag": 4.0,
+   "renf_phys": 3.2,
+   "renf_mag": 1.9,
    "blocage": true,
+   "taux_blocage": 12.5,
    "prix": 40,
    "durabilite": 70
   },
@@ -779,7 +989,11 @@
    "degre": 2,
    "niveau": 11,
    "degats": 20.4,
-   "magie": 0.0,
+   "magie": 8.2,
+   "renf_phys": 40.8,
+   "renf_mag": 16.3,
+   "taux_attaque": 23.5,
+   "critique": 5,
    "prix": 183,
    "durabilite": 80
   },
@@ -790,7 +1004,11 @@
    "degre": 2,
    "niveau": 11,
    "degats": 22.4,
-   "magie": 0.0,
+   "magie": 8.2,
+   "renf_phys": 44.9,
+   "renf_mag": 16.3,
+   "taux_attaque": 23.5,
+   "critique": 6,
    "prix": 183,
    "durabilite": 80
   },
@@ -801,7 +1019,11 @@
    "degre": 2,
    "niveau": 11,
    "degats": 25.5,
-   "magie": 0.0,
+   "magie": 11.2,
+   "renf_phys": 51.0,
+   "renf_mag": 22.4,
+   "taux_attaque": 23.5,
+   "critique": 4,
    "prix": 183,
    "durabilite": 80
   },
@@ -812,7 +1034,11 @@
    "degre": 2,
    "niveau": 11,
    "degats": 29.6,
-   "magie": 0.0,
+   "magie": 11.2,
+   "renf_phys": 59.1,
+   "renf_mag": 22.4,
+   "taux_attaque": 21.2,
+   "critique": 3,
    "prix": 183,
    "durabilite": 80
   },
@@ -823,7 +1049,11 @@
    "degre": 2,
    "niveau": 11,
    "degats": 18.4,
-   "magie": 0.0,
+   "magie": 6.1,
+   "renf_phys": 36.7,
+   "renf_mag": 12.2,
+   "taux_attaque": 25.9,
+   "critique": 7,
    "prix": 183,
    "durabilite": 80
   },
@@ -834,7 +1064,11 @@
    "degre": 2,
    "niveau": 11,
    "degats": 11.2,
-   "magie": 0.0,
+   "magie": 5.1,
+   "renf_phys": 22.4,
+   "renf_mag": 10.2,
+   "taux_attaque": 27.0,
+   "critique": 10,
    "prix": 183,
    "durabilite": 80
   },
@@ -846,6 +1080,10 @@
    "niveau": 11,
    "degats": 6.1,
    "magie": 24.5,
+   "renf_phys": 12.2,
+   "renf_mag": 48.9,
+   "taux_attaque": 23.5,
+   "critique": 4,
    "prix": 183,
    "durabilite": 80
   },
@@ -857,6 +1095,10 @@
    "niveau": 11,
    "degats": 6.1,
    "magie": 18.4,
+   "renf_phys": 12.2,
+   "renf_mag": 36.7,
+   "taux_attaque": 23.5,
+   "critique": 4,
    "prix": 183,
    "durabilite": 80
   },
@@ -869,6 +1111,9 @@
    "niveau": 11,
    "def_phys": 12.4,
    "def_mag": 5.3,
+   "renf_phys": 2.7,
+   "renf_mag": 1.2,
+   "parade": 2.3,
    "prix": 32,
    "durabilite": 80
   },
@@ -881,6 +1126,9 @@
    "niveau": 11,
    "def_phys": 10.3,
    "def_mag": 4.4,
+   "renf_phys": 2.2,
+   "renf_mag": 1.0,
+   "parade": 1.9,
    "prix": 27,
    "durabilite": 80
   },
@@ -893,6 +1141,9 @@
    "niveau": 11,
    "def_phys": 31.0,
    "def_mag": 13.3,
+   "renf_phys": 6.7,
+   "renf_mag": 2.9,
+   "parade": 5.6,
    "prix": 82,
    "durabilite": 80
   },
@@ -905,6 +1156,9 @@
    "niveau": 11,
    "def_phys": 10.3,
    "def_mag": 4.4,
+   "renf_phys": 2.2,
+   "renf_mag": 1.0,
+   "parade": 1.9,
    "prix": 27,
    "durabilite": 80
   },
@@ -917,6 +1171,9 @@
    "niveau": 11,
    "def_phys": 22.8,
    "def_mag": 9.8,
+   "renf_phys": 4.9,
+   "renf_mag": 2.1,
+   "parade": 4.1,
    "prix": 60,
    "durabilite": 80
   },
@@ -929,6 +1186,9 @@
    "niveau": 11,
    "def_phys": 16.5,
    "def_mag": 7.1,
+   "renf_phys": 3.6,
+   "renf_mag": 1.5,
+   "parade": 3.0,
    "prix": 43,
    "durabilite": 80
   },
@@ -941,6 +1201,9 @@
    "niveau": 11,
    "def_phys": 8.9,
    "def_mag": 8.9,
+   "renf_phys": 1.9,
+   "renf_mag": 1.9,
+   "parade": 2.8,
    "prix": 32,
    "durabilite": 80
   },
@@ -953,6 +1216,9 @@
    "niveau": 11,
    "def_phys": 7.4,
    "def_mag": 7.4,
+   "renf_phys": 1.6,
+   "renf_mag": 1.6,
+   "parade": 2.4,
    "prix": 27,
    "durabilite": 80
   },
@@ -965,6 +1231,9 @@
    "niveau": 11,
    "def_phys": 22.2,
    "def_mag": 22.2,
+   "renf_phys": 4.8,
+   "renf_mag": 4.8,
+   "parade": 7.0,
    "prix": 82,
    "durabilite": 80
   },
@@ -977,6 +1246,9 @@
    "niveau": 11,
    "def_phys": 7.4,
    "def_mag": 7.4,
+   "renf_phys": 1.6,
+   "renf_mag": 1.6,
+   "parade": 2.4,
    "prix": 27,
    "durabilite": 80
   },
@@ -989,6 +1261,9 @@
    "niveau": 11,
    "def_phys": 16.3,
    "def_mag": 16.3,
+   "renf_phys": 3.5,
+   "renf_mag": 3.5,
+   "parade": 5.2,
    "prix": 60,
    "durabilite": 80
   },
@@ -1001,6 +1276,9 @@
    "niveau": 11,
    "def_phys": 11.8,
    "def_mag": 11.8,
+   "renf_phys": 2.6,
+   "renf_mag": 2.6,
+   "parade": 3.8,
    "prix": 43,
    "durabilite": 80
   },
@@ -1013,6 +1291,9 @@
    "niveau": 11,
    "def_phys": 5.3,
    "def_mag": 12.4,
+   "renf_phys": 1.2,
+   "renf_mag": 2.7,
+   "parade": 3.4,
    "prix": 32,
    "durabilite": 80
   },
@@ -1025,6 +1306,9 @@
    "niveau": 11,
    "def_phys": 4.4,
    "def_mag": 10.3,
+   "renf_phys": 1.0,
+   "renf_mag": 2.2,
+   "parade": 2.8,
    "prix": 27,
    "durabilite": 80
   },
@@ -1037,6 +1321,9 @@
    "niveau": 11,
    "def_phys": 13.3,
    "def_mag": 31.0,
+   "renf_phys": 2.9,
+   "renf_mag": 6.7,
+   "parade": 8.5,
    "prix": 82,
    "durabilite": 80
   },
@@ -1049,6 +1336,9 @@
    "niveau": 11,
    "def_phys": 4.4,
    "def_mag": 10.3,
+   "renf_phys": 1.0,
+   "renf_mag": 2.2,
+   "parade": 2.8,
    "prix": 27,
    "durabilite": 80
   },
@@ -1061,6 +1351,9 @@
    "niveau": 11,
    "def_phys": 9.8,
    "def_mag": 22.8,
+   "renf_phys": 2.1,
+   "renf_mag": 4.9,
+   "parade": 6.2,
    "prix": 60,
    "durabilite": 80
   },
@@ -1073,6 +1366,9 @@
    "niveau": 11,
    "def_phys": 7.1,
    "def_mag": 16.5,
+   "renf_phys": 1.5,
+   "renf_mag": 3.6,
+   "parade": 4.5,
    "prix": 43,
    "durabilite": 80
   },
@@ -1084,7 +1380,10 @@
    "niveau": 11,
    "def_phys": 22.2,
    "def_mag": 9.8,
+   "renf_phys": 4.0,
+   "renf_mag": 2.4,
    "blocage": true,
+   "taux_blocage": 13.0,
    "prix": 183,
    "durabilite": 80
   },
@@ -1149,7 +1448,11 @@
    "degre": 3,
    "niveau": 21,
    "degats": 35.3,
-   "magie": 0.0,
+   "magie": 14.1,
+   "renf_phys": 70.5,
+   "renf_mag": 28.2,
+   "taux_attaque": 33.0,
+   "critique": 5,
    "prix": 448,
    "durabilite": 90
   },
@@ -1160,7 +1463,11 @@
    "degre": 3,
    "niveau": 21,
    "degats": 38.8,
-   "magie": 0.0,
+   "magie": 14.1,
+   "renf_phys": 77.6,
+   "renf_mag": 28.2,
+   "taux_attaque": 33.0,
+   "critique": 6,
    "prix": 448,
    "durabilite": 90
   },
@@ -1171,7 +1478,11 @@
    "degre": 3,
    "niveau": 21,
    "degats": 44.1,
-   "magie": 0.0,
+   "magie": 19.4,
+   "renf_phys": 88.1,
+   "renf_mag": 38.8,
+   "taux_attaque": 33.0,
+   "critique": 4,
    "prix": 448,
    "durabilite": 90
   },
@@ -1182,7 +1493,11 @@
    "degre": 3,
    "niveau": 21,
    "degats": 51.1,
-   "magie": 0.0,
+   "magie": 19.4,
+   "renf_phys": 102.2,
+   "renf_mag": 38.8,
+   "taux_attaque": 29.7,
+   "critique": 3,
    "prix": 448,
    "durabilite": 90
   },
@@ -1193,7 +1508,11 @@
    "degre": 3,
    "niveau": 21,
    "degats": 31.7,
-   "magie": 0.0,
+   "magie": 10.6,
+   "renf_phys": 63.5,
+   "renf_mag": 21.2,
+   "taux_attaque": 36.3,
+   "critique": 7,
    "prix": 448,
    "durabilite": 90
   },
@@ -1204,7 +1523,11 @@
    "degre": 3,
    "niveau": 21,
    "degats": 19.4,
-   "magie": 0.0,
+   "magie": 8.8,
+   "renf_phys": 38.8,
+   "renf_mag": 17.6,
+   "taux_attaque": 37.9,
+   "critique": 10,
    "prix": 448,
    "durabilite": 90
   },
@@ -1216,6 +1539,10 @@
    "niveau": 21,
    "degats": 10.6,
    "magie": 42.3,
+   "renf_phys": 21.2,
+   "renf_mag": 84.6,
+   "taux_attaque": 33.0,
+   "critique": 4,
    "prix": 448,
    "durabilite": 90
   },
@@ -1227,6 +1554,10 @@
    "niveau": 21,
    "degats": 10.6,
    "magie": 31.7,
+   "renf_phys": 21.2,
+   "renf_mag": 63.5,
+   "taux_attaque": 33.0,
+   "critique": 4,
    "prix": 448,
    "durabilite": 90
   },
@@ -1239,6 +1570,9 @@
    "niveau": 21,
    "def_phys": 21.0,
    "def_mag": 9.0,
+   "renf_phys": 3.2,
+   "renf_mag": 1.4,
+   "parade": 3.2,
    "prix": 80,
    "durabilite": 90
   },
@@ -1251,6 +1585,9 @@
    "niveau": 21,
    "def_phys": 17.5,
    "def_mag": 7.5,
+   "renf_phys": 2.7,
+   "renf_mag": 1.1,
+   "parade": 2.6,
    "prix": 67,
    "durabilite": 90
   },
@@ -1263,6 +1600,9 @@
    "niveau": 21,
    "def_phys": 52.6,
    "def_mag": 22.5,
+   "renf_phys": 8.0,
+   "renf_mag": 3.4,
+   "parade": 7.9,
    "prix": 201,
    "durabilite": 90
   },
@@ -1275,6 +1615,9 @@
    "niveau": 21,
    "def_phys": 17.5,
    "def_mag": 7.5,
+   "renf_phys": 2.7,
+   "renf_mag": 1.1,
+   "parade": 2.6,
    "prix": 67,
    "durabilite": 90
   },
@@ -1287,6 +1630,9 @@
    "niveau": 21,
    "def_phys": 38.5,
    "def_mag": 16.5,
+   "renf_phys": 5.9,
+   "renf_mag": 2.5,
+   "parade": 5.8,
    "prix": 147,
    "durabilite": 90
   },
@@ -1299,6 +1645,9 @@
    "niveau": 21,
    "def_phys": 28.0,
    "def_mag": 12.0,
+   "renf_phys": 4.3,
+   "renf_mag": 1.8,
+   "parade": 4.2,
    "prix": 107,
    "durabilite": 90
   },
@@ -1311,6 +1660,9 @@
    "niveau": 21,
    "def_phys": 15.0,
    "def_mag": 15.0,
+   "renf_phys": 2.3,
+   "renf_mag": 2.3,
+   "parade": 4.0,
    "prix": 80,
    "durabilite": 90
   },
@@ -1323,6 +1675,9 @@
    "niveau": 21,
    "def_phys": 12.5,
    "def_mag": 12.5,
+   "renf_phys": 1.9,
+   "renf_mag": 1.9,
+   "parade": 3.3,
    "prix": 67,
    "durabilite": 90
   },
@@ -1335,6 +1690,9 @@
    "niveau": 21,
    "def_phys": 37.5,
    "def_mag": 37.5,
+   "renf_phys": 5.7,
+   "renf_mag": 5.7,
+   "parade": 9.9,
    "prix": 201,
    "durabilite": 90
   },
@@ -1347,6 +1705,9 @@
    "niveau": 21,
    "def_phys": 12.5,
    "def_mag": 12.5,
+   "renf_phys": 1.9,
+   "renf_mag": 1.9,
+   "parade": 3.3,
    "prix": 67,
    "durabilite": 90
   },
@@ -1359,6 +1720,9 @@
    "niveau": 21,
    "def_phys": 27.5,
    "def_mag": 27.5,
+   "renf_phys": 4.2,
+   "renf_mag": 4.2,
+   "parade": 7.3,
    "prix": 147,
    "durabilite": 90
   },
@@ -1371,6 +1735,9 @@
    "niveau": 21,
    "def_phys": 20.0,
    "def_mag": 20.0,
+   "renf_phys": 3.0,
+   "renf_mag": 3.0,
+   "parade": 5.3,
    "prix": 107,
    "durabilite": 90
   },
@@ -1383,6 +1750,9 @@
    "niveau": 21,
    "def_phys": 9.0,
    "def_mag": 21.0,
+   "renf_phys": 1.4,
+   "renf_mag": 3.2,
+   "parade": 4.8,
    "prix": 80,
    "durabilite": 90
   },
@@ -1395,6 +1765,9 @@
    "niveau": 21,
    "def_phys": 7.5,
    "def_mag": 17.5,
+   "renf_phys": 1.1,
+   "renf_mag": 2.7,
+   "parade": 4.0,
    "prix": 67,
    "durabilite": 90
   },
@@ -1407,6 +1780,9 @@
    "niveau": 21,
    "def_phys": 22.5,
    "def_mag": 52.6,
+   "renf_phys": 3.4,
+   "renf_mag": 8.0,
+   "parade": 11.9,
    "prix": 201,
    "durabilite": 90
   },
@@ -1419,6 +1795,9 @@
    "niveau": 21,
    "def_phys": 7.5,
    "def_mag": 17.5,
+   "renf_phys": 1.1,
+   "renf_mag": 2.7,
+   "parade": 4.0,
    "prix": 67,
    "durabilite": 90
   },
@@ -1431,6 +1810,9 @@
    "niveau": 21,
    "def_phys": 16.5,
    "def_mag": 38.5,
+   "renf_phys": 2.5,
+   "renf_mag": 5.9,
+   "parade": 8.7,
    "prix": 147,
    "durabilite": 90
   },
@@ -1443,6 +1825,9 @@
    "niveau": 21,
    "def_phys": 12.0,
    "def_mag": 28.0,
+   "renf_phys": 1.8,
+   "renf_mag": 4.3,
+   "parade": 6.3,
    "prix": 107,
    "durabilite": 90
   },
@@ -1454,7 +1839,10 @@
    "niveau": 21,
    "def_phys": 37.5,
    "def_mag": 16.7,
+   "renf_phys": 4.8,
+   "renf_mag": 2.9,
    "blocage": true,
+   "taux_blocage": 13.5,
    "prix": 448,
    "durabilite": 90
   },
@@ -1519,7 +1907,11 @@
    "degre": 4,
    "niveau": 31,
    "degats": 52.0,
-   "magie": 0.0,
+   "magie": 20.8,
+   "renf_phys": 104.0,
+   "renf_mag": 41.6,
+   "taux_attaque": 42.5,
+   "critique": 5,
    "prix": 844,
    "durabilite": 100
   },
@@ -1530,7 +1922,11 @@
    "degre": 4,
    "niveau": 31,
    "degats": 57.2,
-   "magie": 0.0,
+   "magie": 20.8,
+   "renf_phys": 114.4,
+   "renf_mag": 41.6,
+   "taux_attaque": 42.5,
+   "critique": 6,
    "prix": 844,
    "durabilite": 100
   },
@@ -1541,7 +1937,11 @@
    "degre": 4,
    "niveau": 31,
    "degats": 65.0,
-   "magie": 0.0,
+   "magie": 28.6,
+   "renf_phys": 130.0,
+   "renf_mag": 57.2,
+   "taux_attaque": 42.5,
+   "critique": 4,
    "prix": 844,
    "durabilite": 100
   },
@@ -1552,7 +1952,11 @@
    "degre": 4,
    "niveau": 31,
    "degats": 75.4,
-   "magie": 0.0,
+   "magie": 28.6,
+   "renf_phys": 150.8,
+   "renf_mag": 57.2,
+   "taux_attaque": 38.2,
+   "critique": 3,
    "prix": 844,
    "durabilite": 100
   },
@@ -1563,7 +1967,11 @@
    "degre": 4,
    "niveau": 31,
    "degats": 46.8,
-   "magie": 0.0,
+   "magie": 15.6,
+   "renf_phys": 93.6,
+   "renf_mag": 31.2,
+   "taux_attaque": 46.8,
+   "critique": 7,
    "prix": 844,
    "durabilite": 100
   },
@@ -1574,7 +1982,11 @@
    "degre": 4,
    "niveau": 31,
    "degats": 28.6,
-   "magie": 0.0,
+   "magie": 13.0,
+   "renf_phys": 57.2,
+   "renf_mag": 26.0,
+   "taux_attaque": 48.9,
+   "critique": 10,
    "prix": 844,
    "durabilite": 100
   },
@@ -1586,6 +1998,10 @@
    "niveau": 31,
    "degats": 15.6,
    "magie": 62.4,
+   "renf_phys": 31.2,
+   "renf_mag": 124.8,
+   "taux_attaque": 42.5,
+   "critique": 4,
    "prix": 844,
    "durabilite": 100
   },
@@ -1597,6 +2013,10 @@
    "niveau": 31,
    "degats": 15.6,
    "magie": 46.8,
+   "renf_phys": 31.2,
+   "renf_mag": 93.6,
+   "taux_attaque": 42.5,
+   "critique": 4,
    "prix": 844,
    "durabilite": 100
   },
@@ -1609,6 +2029,9 @@
    "niveau": 31,
    "def_phys": 30.6,
    "def_mag": 13.1,
+   "renf_phys": 3.7,
+   "renf_mag": 1.6,
+   "parade": 4.1,
    "prix": 151,
    "durabilite": 100
   },
@@ -1621,6 +2044,9 @@
    "niveau": 31,
    "def_phys": 25.5,
    "def_mag": 10.9,
+   "renf_phys": 3.1,
+   "renf_mag": 1.3,
+   "parade": 3.4,
    "prix": 126,
    "durabilite": 100
   },
@@ -1633,6 +2059,9 @@
    "niveau": 31,
    "def_phys": 76.4,
    "def_mag": 32.7,
+   "renf_phys": 9.2,
+   "renf_mag": 4.0,
+   "parade": 10.2,
    "prix": 379,
    "durabilite": 100
   },
@@ -1645,6 +2074,9 @@
    "niveau": 31,
    "def_phys": 25.5,
    "def_mag": 10.9,
+   "renf_phys": 3.1,
+   "renf_mag": 1.3,
+   "parade": 3.4,
    "prix": 126,
    "durabilite": 100
   },
@@ -1657,6 +2089,9 @@
    "niveau": 31,
    "def_phys": 56.0,
    "def_mag": 24.0,
+   "renf_phys": 6.8,
+   "renf_mag": 2.9,
+   "parade": 7.5,
    "prix": 278,
    "durabilite": 100
   },
@@ -1669,6 +2104,9 @@
    "niveau": 31,
    "def_phys": 40.7,
    "def_mag": 17.5,
+   "renf_phys": 4.9,
+   "renf_mag": 2.1,
+   "parade": 5.4,
    "prix": 202,
    "durabilite": 100
   },
@@ -1681,6 +2119,9 @@
    "niveau": 31,
    "def_phys": 21.8,
    "def_mag": 21.8,
+   "renf_phys": 2.6,
+   "renf_mag": 2.6,
+   "parade": 5.1,
    "prix": 151,
    "durabilite": 100
   },
@@ -1693,6 +2134,9 @@
    "niveau": 31,
    "def_phys": 18.2,
    "def_mag": 18.2,
+   "renf_phys": 2.2,
+   "renf_mag": 2.2,
+   "parade": 4.2,
    "prix": 126,
    "durabilite": 100
   },
@@ -1705,6 +2149,9 @@
    "niveau": 31,
    "def_phys": 54.6,
    "def_mag": 54.6,
+   "renf_phys": 6.6,
+   "renf_mag": 6.6,
+   "parade": 12.8,
    "prix": 379,
    "durabilite": 100
   },
@@ -1717,6 +2164,9 @@
    "niveau": 31,
    "def_phys": 18.2,
    "def_mag": 18.2,
+   "renf_phys": 2.2,
+   "renf_mag": 2.2,
+   "parade": 4.2,
    "prix": 126,
    "durabilite": 100
   },
@@ -1729,6 +2179,9 @@
    "niveau": 31,
    "def_phys": 40.0,
    "def_mag": 40.0,
+   "renf_phys": 4.8,
+   "renf_mag": 4.8,
+   "parade": 9.3,
    "prix": 278,
    "durabilite": 100
   },
@@ -1741,6 +2194,9 @@
    "niveau": 31,
    "def_phys": 29.1,
    "def_mag": 29.1,
+   "renf_phys": 3.5,
+   "renf_mag": 3.5,
+   "parade": 6.8,
    "prix": 202,
    "durabilite": 100
   },
@@ -1753,6 +2209,9 @@
    "niveau": 31,
    "def_phys": 13.1,
    "def_mag": 30.6,
+   "renf_phys": 1.6,
+   "renf_mag": 3.7,
+   "parade": 6.1,
    "prix": 151,
    "durabilite": 100
   },
@@ -1765,6 +2224,9 @@
    "niveau": 31,
    "def_phys": 10.9,
    "def_mag": 25.5,
+   "renf_phys": 1.3,
+   "renf_mag": 3.1,
+   "parade": 5.1,
    "prix": 126,
    "durabilite": 100
   },
@@ -1777,6 +2239,9 @@
    "niveau": 31,
    "def_phys": 32.7,
    "def_mag": 76.4,
+   "renf_phys": 4.0,
+   "renf_mag": 9.2,
+   "parade": 15.3,
    "prix": 379,
    "durabilite": 100
   },
@@ -1789,6 +2254,9 @@
    "niveau": 31,
    "def_phys": 10.9,
    "def_mag": 25.5,
+   "renf_phys": 1.3,
+   "renf_mag": 3.1,
+   "parade": 5.1,
    "prix": 126,
    "durabilite": 100
   },
@@ -1801,6 +2269,9 @@
    "niveau": 31,
    "def_phys": 24.0,
    "def_mag": 56.0,
+   "renf_phys": 2.9,
+   "renf_mag": 6.8,
+   "parade": 11.2,
    "prix": 278,
    "durabilite": 100
   },
@@ -1813,6 +2284,9 @@
    "niveau": 31,
    "def_phys": 17.5,
    "def_mag": 40.7,
+   "renf_phys": 2.1,
+   "renf_mag": 4.9,
+   "parade": 8.2,
    "prix": 202,
    "durabilite": 100
   },
@@ -1824,7 +2298,10 @@
    "niveau": 31,
    "def_phys": 54.6,
    "def_mag": 24.3,
+   "renf_phys": 5.5,
+   "renf_mag": 3.3,
    "blocage": true,
+   "taux_blocage": 14.0,
    "prix": 844,
    "durabilite": 100
   },
@@ -1889,7 +2366,11 @@
    "degre": 5,
    "niveau": 41,
    "degats": 70.3,
-   "magie": 0.0,
+   "magie": 28.1,
+   "renf_phys": 140.5,
+   "renf_mag": 56.2,
+   "taux_attaque": 52.0,
+   "critique": 5,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1900,7 +2381,11 @@
    "degre": 5,
    "niveau": 41,
    "degats": 77.3,
-   "magie": 0.0,
+   "magie": 28.1,
+   "renf_phys": 154.6,
+   "renf_mag": 56.2,
+   "taux_attaque": 52.0,
+   "critique": 6,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1911,7 +2396,11 @@
    "degre": 5,
    "niveau": 41,
    "degats": 87.8,
-   "magie": 0.0,
+   "magie": 38.6,
+   "renf_phys": 175.6,
+   "renf_mag": 77.3,
+   "taux_attaque": 52.0,
+   "critique": 4,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1922,7 +2411,11 @@
    "degre": 5,
    "niveau": 41,
    "degats": 101.9,
-   "magie": 0.0,
+   "magie": 38.6,
+   "renf_phys": 203.7,
+   "renf_mag": 77.3,
+   "taux_attaque": 46.8,
+   "critique": 3,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1933,7 +2426,11 @@
    "degre": 5,
    "niveau": 41,
    "degats": 63.2,
-   "magie": 0.0,
+   "magie": 21.1,
+   "renf_phys": 126.5,
+   "renf_mag": 42.2,
+   "taux_attaque": 57.2,
+   "critique": 7,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1944,7 +2441,11 @@
    "degre": 5,
    "niveau": 41,
    "degats": 38.6,
-   "magie": 0.0,
+   "magie": 17.6,
+   "renf_phys": 77.3,
+   "renf_mag": 35.1,
+   "taux_attaque": 59.8,
+   "critique": 10,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1956,6 +2457,10 @@
    "niveau": 41,
    "degats": 21.1,
    "magie": 84.3,
+   "renf_phys": 42.2,
+   "renf_mag": 168.6,
+   "taux_attaque": 52.0,
+   "critique": 4,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1967,6 +2472,10 @@
    "niveau": 41,
    "degats": 21.1,
    "magie": 63.2,
+   "renf_phys": 42.2,
+   "renf_mag": 126.5,
+   "taux_attaque": 52.0,
+   "critique": 4,
    "prix": 1379,
    "durabilite": 110
   },
@@ -1979,6 +2488,9 @@
    "niveau": 41,
    "def_phys": 40.8,
    "def_mag": 17.5,
+   "renf_phys": 4.2,
+   "renf_mag": 1.8,
+   "parade": 5.0,
    "prix": 248,
    "durabilite": 110
   },
@@ -1991,6 +2503,9 @@
    "niveau": 41,
    "def_phys": 34.0,
    "def_mag": 14.6,
+   "renf_phys": 3.5,
+   "renf_mag": 1.5,
+   "parade": 4.2,
    "prix": 206,
    "durabilite": 110
   },
@@ -2003,6 +2518,9 @@
    "niveau": 41,
    "def_phys": 102.1,
    "def_mag": 43.8,
+   "renf_phys": 10.5,
+   "renf_mag": 4.5,
+   "parade": 12.5,
    "prix": 620,
    "durabilite": 110
   },
@@ -2015,6 +2533,9 @@
    "niveau": 41,
    "def_phys": 34.0,
    "def_mag": 14.6,
+   "renf_phys": 3.5,
+   "renf_mag": 1.5,
+   "parade": 4.2,
    "prix": 206,
    "durabilite": 110
   },
@@ -2027,6 +2548,9 @@
    "niveau": 41,
    "def_phys": 74.9,
    "def_mag": 32.1,
+   "renf_phys": 7.7,
+   "renf_mag": 3.3,
+   "parade": 9.2,
    "prix": 455,
    "durabilite": 110
   },
@@ -2039,6 +2563,9 @@
    "niveau": 41,
    "def_phys": 54.5,
    "def_mag": 23.3,
+   "renf_phys": 5.6,
+   "renf_mag": 2.4,
+   "parade": 6.7,
    "prix": 330,
    "durabilite": 110
   },
@@ -2051,6 +2578,9 @@
    "niveau": 41,
    "def_phys": 29.2,
    "def_mag": 29.2,
+   "renf_phys": 3.0,
+   "renf_mag": 3.0,
+   "parade": 6.2,
    "prix": 248,
    "durabilite": 110
   },
@@ -2063,6 +2593,9 @@
    "niveau": 41,
    "def_phys": 24.3,
    "def_mag": 24.3,
+   "renf_phys": 2.5,
+   "renf_mag": 2.5,
+   "parade": 5.2,
    "prix": 206,
    "durabilite": 110
   },
@@ -2075,6 +2608,9 @@
    "niveau": 41,
    "def_phys": 72.9,
    "def_mag": 72.9,
+   "renf_phys": 7.5,
+   "renf_mag": 7.5,
+   "parade": 15.6,
    "prix": 620,
    "durabilite": 110
   },
@@ -2087,6 +2623,9 @@
    "niveau": 41,
    "def_phys": 24.3,
    "def_mag": 24.3,
+   "renf_phys": 2.5,
+   "renf_mag": 2.5,
+   "parade": 5.2,
    "prix": 206,
    "durabilite": 110
   },
@@ -2099,6 +2638,9 @@
    "niveau": 41,
    "def_phys": 53.5,
    "def_mag": 53.5,
+   "renf_phys": 5.5,
+   "renf_mag": 5.5,
+   "parade": 11.4,
    "prix": 455,
    "durabilite": 110
   },
@@ -2111,6 +2653,9 @@
    "niveau": 41,
    "def_phys": 38.9,
    "def_mag": 38.9,
+   "renf_phys": 4.0,
+   "renf_mag": 4.0,
+   "parade": 8.3,
    "prix": 330,
    "durabilite": 110
   },
@@ -2123,6 +2668,9 @@
    "niveau": 41,
    "def_phys": 17.5,
    "def_mag": 40.8,
+   "renf_phys": 1.8,
+   "renf_mag": 4.2,
+   "parade": 7.5,
    "prix": 248,
    "durabilite": 110
   },
@@ -2135,6 +2683,9 @@
    "niveau": 41,
    "def_phys": 14.6,
    "def_mag": 34.0,
+   "renf_phys": 1.5,
+   "renf_mag": 3.5,
+   "parade": 6.2,
    "prix": 206,
    "durabilite": 110
   },
@@ -2147,6 +2698,9 @@
    "niveau": 41,
    "def_phys": 43.8,
    "def_mag": 102.1,
+   "renf_phys": 4.5,
+   "renf_mag": 10.5,
+   "parade": 18.7,
    "prix": 620,
    "durabilite": 110
   },
@@ -2159,6 +2713,9 @@
    "niveau": 41,
    "def_phys": 14.6,
    "def_mag": 34.0,
+   "renf_phys": 1.5,
+   "renf_mag": 3.5,
+   "parade": 6.2,
    "prix": 206,
    "durabilite": 110
   },
@@ -2171,6 +2728,9 @@
    "niveau": 41,
    "def_phys": 32.1,
    "def_mag": 74.9,
+   "renf_phys": 3.3,
+   "renf_mag": 7.7,
+   "parade": 13.7,
    "prix": 455,
    "durabilite": 110
   },
@@ -2183,6 +2743,9 @@
    "niveau": 41,
    "def_phys": 23.3,
    "def_mag": 54.5,
+   "renf_phys": 2.4,
+   "renf_mag": 5.6,
+   "parade": 10.0,
    "prix": 330,
    "durabilite": 110
   },
@@ -2194,7 +2757,10 @@
    "niveau": 41,
    "def_phys": 72.9,
    "def_mag": 32.4,
+   "renf_phys": 6.2,
+   "renf_mag": 3.8,
    "blocage": true,
+   "taux_blocage": 14.5,
    "prix": 1379,
    "durabilite": 110
   },
@@ -2259,7 +2825,11 @@
    "degre": 6,
    "niveau": 51,
    "degats": 89.9,
-   "magie": 0.0,
+   "magie": 35.9,
+   "renf_phys": 179.7,
+   "renf_mag": 71.9,
+   "taux_attaque": 61.5,
+   "critique": 5,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2270,7 +2840,11 @@
    "degre": 6,
    "niveau": 51,
    "degats": 98.9,
-   "magie": 0.0,
+   "magie": 35.9,
+   "renf_phys": 197.7,
+   "renf_mag": 71.9,
+   "taux_attaque": 61.5,
+   "critique": 6,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2281,7 +2855,11 @@
    "degre": 6,
    "niveau": 51,
    "degats": 112.3,
-   "magie": 0.0,
+   "magie": 49.4,
+   "renf_phys": 224.7,
+   "renf_mag": 98.9,
+   "taux_attaque": 61.5,
+   "critique": 4,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2292,7 +2870,11 @@
    "degre": 6,
    "niveau": 51,
    "degats": 130.3,
-   "magie": 0.0,
+   "magie": 49.4,
+   "renf_phys": 260.6,
+   "renf_mag": 98.9,
+   "taux_attaque": 55.4,
+   "critique": 3,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2303,7 +2885,11 @@
    "degre": 6,
    "niveau": 51,
    "degats": 80.9,
-   "magie": 0.0,
+   "magie": 27.0,
+   "renf_phys": 161.8,
+   "renf_mag": 53.9,
+   "taux_attaque": 67.7,
+   "critique": 7,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2314,7 +2900,11 @@
    "degre": 6,
    "niveau": 51,
    "degats": 49.4,
-   "magie": 0.0,
+   "magie": 22.5,
+   "renf_phys": 98.9,
+   "renf_mag": 44.9,
+   "taux_attaque": 70.7,
+   "critique": 10,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2326,6 +2916,10 @@
    "niveau": 51,
    "degats": 27.0,
    "magie": 107.8,
+   "renf_phys": 53.9,
+   "renf_mag": 215.7,
+   "taux_attaque": 61.5,
+   "critique": 4,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2337,6 +2931,10 @@
    "niveau": 51,
    "degats": 27.0,
    "magie": 80.9,
+   "renf_phys": 53.9,
+   "renf_mag": 161.8,
+   "taux_attaque": 61.5,
+   "critique": 4,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2349,6 +2947,9 @@
    "niveau": 51,
    "def_phys": 51.8,
    "def_mag": 22.2,
+   "renf_phys": 4.7,
+   "renf_mag": 2.0,
+   "parade": 5.9,
    "prix": 370,
    "durabilite": 120
   },
@@ -2361,6 +2962,9 @@
    "niveau": 51,
    "def_phys": 43.1,
    "def_mag": 18.5,
+   "renf_phys": 3.9,
+   "renf_mag": 1.7,
+   "parade": 4.9,
    "prix": 309,
    "durabilite": 120
   },
@@ -2373,6 +2977,9 @@
    "niveau": 51,
    "def_phys": 129.4,
    "def_mag": 55.5,
+   "renf_phys": 11.8,
+   "renf_mag": 5.0,
+   "parade": 14.8,
    "prix": 927,
    "durabilite": 120
   },
@@ -2385,6 +2992,9 @@
    "niveau": 51,
    "def_phys": 43.1,
    "def_mag": 18.5,
+   "renf_phys": 3.9,
+   "renf_mag": 1.7,
+   "parade": 4.9,
    "prix": 309,
    "durabilite": 120
   },
@@ -2397,6 +3007,9 @@
    "niveau": 51,
    "def_phys": 94.9,
    "def_mag": 40.7,
+   "renf_phys": 8.6,
+   "renf_mag": 3.7,
+   "parade": 10.8,
    "prix": 679,
    "durabilite": 120
   },
@@ -2409,6 +3022,9 @@
    "niveau": 51,
    "def_phys": 69.0,
    "def_mag": 29.6,
+   "renf_phys": 6.3,
+   "renf_mag": 2.7,
+   "parade": 7.9,
    "prix": 494,
    "durabilite": 120
   },
@@ -2421,6 +3037,9 @@
    "niveau": 51,
    "def_phys": 37.0,
    "def_mag": 37.0,
+   "renf_phys": 3.4,
+   "renf_mag": 3.4,
+   "parade": 7.4,
    "prix": 370,
    "durabilite": 120
   },
@@ -2433,6 +3052,9 @@
    "niveau": 51,
    "def_phys": 30.8,
    "def_mag": 30.8,
+   "renf_phys": 2.8,
+   "renf_mag": 2.8,
+   "parade": 6.2,
    "prix": 309,
    "durabilite": 120
   },
@@ -2445,6 +3067,9 @@
    "niveau": 51,
    "def_phys": 92.4,
    "def_mag": 92.4,
+   "renf_phys": 8.4,
+   "renf_mag": 8.4,
+   "parade": 18.4,
    "prix": 927,
    "durabilite": 120
   },
@@ -2457,6 +3082,9 @@
    "niveau": 51,
    "def_phys": 30.8,
    "def_mag": 30.8,
+   "renf_phys": 2.8,
+   "renf_mag": 2.8,
+   "parade": 6.2,
    "prix": 309,
    "durabilite": 120
   },
@@ -2469,6 +3097,9 @@
    "niveau": 51,
    "def_phys": 67.8,
    "def_mag": 67.8,
+   "renf_phys": 6.2,
+   "renf_mag": 6.2,
+   "parade": 13.5,
    "prix": 679,
    "durabilite": 120
   },
@@ -2481,6 +3112,9 @@
    "niveau": 51,
    "def_phys": 49.3,
    "def_mag": 49.3,
+   "renf_phys": 4.5,
+   "renf_mag": 4.5,
+   "parade": 9.8,
    "prix": 494,
    "durabilite": 120
   },
@@ -2493,6 +3127,9 @@
    "niveau": 51,
    "def_phys": 22.2,
    "def_mag": 51.8,
+   "renf_phys": 2.0,
+   "renf_mag": 4.7,
+   "parade": 8.9,
    "prix": 370,
    "durabilite": 120
   },
@@ -2505,6 +3142,9 @@
    "niveau": 51,
    "def_phys": 18.5,
    "def_mag": 43.1,
+   "renf_phys": 1.7,
+   "renf_mag": 3.9,
+   "parade": 7.4,
    "prix": 309,
    "durabilite": 120
   },
@@ -2517,6 +3157,9 @@
    "niveau": 51,
    "def_phys": 55.5,
    "def_mag": 129.4,
+   "renf_phys": 5.0,
+   "renf_mag": 11.8,
+   "parade": 22.1,
    "prix": 927,
    "durabilite": 120
   },
@@ -2529,6 +3172,9 @@
    "niveau": 51,
    "def_phys": 18.5,
    "def_mag": 43.1,
+   "renf_phys": 1.7,
+   "renf_mag": 3.9,
+   "parade": 7.4,
    "prix": 309,
    "durabilite": 120
   },
@@ -2541,6 +3187,9 @@
    "niveau": 51,
    "def_phys": 40.7,
    "def_mag": 94.9,
+   "renf_phys": 3.7,
+   "renf_mag": 8.6,
+   "parade": 16.2,
    "prix": 679,
    "durabilite": 120
   },
@@ -2553,6 +3202,9 @@
    "niveau": 51,
    "def_phys": 29.6,
    "def_mag": 69.0,
+   "renf_phys": 2.7,
+   "renf_mag": 6.3,
+   "parade": 11.8,
    "prix": 494,
    "durabilite": 120
   },
@@ -2564,7 +3216,10 @@
    "niveau": 51,
    "def_phys": 92.4,
    "def_mag": 41.1,
+   "renf_phys": 7.0,
+   "renf_mag": 4.2,
    "blocage": true,
+   "taux_blocage": 15.0,
    "prix": 2060,
    "durabilite": 120
   },
@@ -2629,7 +3284,11 @@
    "degre": 7,
    "niveau": 61,
    "degats": 110.7,
-   "magie": 0.0,
+   "magie": 44.3,
+   "renf_phys": 221.3,
+   "renf_mag": 88.5,
+   "taux_attaque": 71.0,
+   "critique": 5,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2640,7 +3299,11 @@
    "degre": 7,
    "niveau": 61,
    "degats": 121.7,
-   "magie": 0.0,
+   "magie": 44.3,
+   "renf_phys": 243.4,
+   "renf_mag": 88.5,
+   "taux_attaque": 71.0,
+   "critique": 6,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2651,7 +3314,11 @@
    "degre": 7,
    "niveau": 61,
    "degats": 138.3,
-   "magie": 0.0,
+   "magie": 60.9,
+   "renf_phys": 276.6,
+   "renf_mag": 121.7,
+   "taux_attaque": 71.0,
+   "critique": 4,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2662,7 +3329,11 @@
    "degre": 7,
    "niveau": 61,
    "degats": 160.5,
-   "magie": 0.0,
+   "magie": 60.9,
+   "renf_phys": 320.9,
+   "renf_mag": 121.7,
+   "taux_attaque": 63.9,
+   "critique": 3,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2673,7 +3344,11 @@
    "degre": 7,
    "niveau": 61,
    "degats": 99.6,
-   "magie": 0.0,
+   "magie": 33.2,
+   "renf_phys": 199.2,
+   "renf_mag": 66.4,
+   "taux_attaque": 78.1,
+   "critique": 7,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2684,7 +3359,11 @@
    "degre": 7,
    "niveau": 61,
    "degats": 60.9,
-   "magie": 0.0,
+   "magie": 27.7,
+   "renf_phys": 121.7,
+   "renf_mag": 55.3,
+   "taux_attaque": 81.6,
+   "critique": 10,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2696,6 +3375,10 @@
    "niveau": 61,
    "degats": 33.2,
    "magie": 132.8,
+   "renf_phys": 66.4,
+   "renf_mag": 265.6,
+   "taux_attaque": 71.0,
+   "critique": 4,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2707,6 +3390,10 @@
    "niveau": 61,
    "degats": 33.2,
    "magie": 99.6,
+   "renf_phys": 66.4,
+   "renf_mag": 199.2,
+   "taux_attaque": 71.0,
+   "critique": 4,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2719,6 +3406,9 @@
    "niveau": 61,
    "def_phys": 63.2,
    "def_mag": 27.1,
+   "renf_phys": 5.2,
+   "renf_mag": 2.2,
+   "parade": 6.8,
    "prix": 520,
    "durabilite": 130
   },
@@ -2731,6 +3421,9 @@
    "niveau": 61,
    "def_phys": 52.7,
    "def_mag": 22.6,
+   "renf_phys": 4.3,
+   "renf_mag": 1.9,
+   "parade": 5.7,
    "prix": 433,
    "durabilite": 130
   },
@@ -2743,6 +3436,9 @@
    "niveau": 61,
    "def_phys": 158.1,
    "def_mag": 67.8,
+   "renf_phys": 13.0,
+   "renf_mag": 5.6,
+   "parade": 17.0,
    "prix": 1301,
    "durabilite": 130
   },
@@ -2755,6 +3451,9 @@
    "niveau": 61,
    "def_phys": 52.7,
    "def_mag": 22.6,
+   "renf_phys": 4.3,
+   "renf_mag": 1.9,
+   "parade": 5.7,
    "prix": 433,
    "durabilite": 130
   },
@@ -2767,6 +3466,9 @@
    "niveau": 61,
    "def_phys": 116.0,
    "def_mag": 49.7,
+   "renf_phys": 9.5,
+   "renf_mag": 4.1,
+   "parade": 12.5,
    "prix": 954,
    "durabilite": 130
   },
@@ -2779,6 +3481,9 @@
    "niveau": 61,
    "def_phys": 84.3,
    "def_mag": 36.1,
+   "renf_phys": 6.9,
+   "renf_mag": 3.0,
+   "parade": 9.1,
    "prix": 694,
    "durabilite": 130
   },
@@ -2791,6 +3496,9 @@
    "niveau": 61,
    "def_phys": 45.2,
    "def_mag": 45.2,
+   "renf_phys": 3.7,
+   "renf_mag": 3.7,
+   "parade": 8.5,
    "prix": 520,
    "durabilite": 130
   },
@@ -2803,6 +3511,9 @@
    "niveau": 61,
    "def_phys": 37.6,
    "def_mag": 37.6,
+   "renf_phys": 3.1,
+   "renf_mag": 3.1,
+   "parade": 7.1,
    "prix": 433,
    "durabilite": 130
   },
@@ -2815,6 +3526,9 @@
    "niveau": 61,
    "def_phys": 112.9,
    "def_mag": 112.9,
+   "renf_phys": 9.3,
+   "renf_mag": 9.3,
+   "parade": 21.3,
    "prix": 1301,
    "durabilite": 130
   },
@@ -2827,6 +3541,9 @@
    "niveau": 61,
    "def_phys": 37.6,
    "def_mag": 37.6,
+   "renf_phys": 3.1,
+   "renf_mag": 3.1,
+   "parade": 7.1,
    "prix": 433,
    "durabilite": 130
   },
@@ -2839,6 +3556,9 @@
    "niveau": 61,
    "def_phys": 82.8,
    "def_mag": 82.8,
+   "renf_phys": 6.8,
+   "renf_mag": 6.8,
+   "parade": 15.6,
    "prix": 954,
    "durabilite": 130
   },
@@ -2851,6 +3571,9 @@
    "niveau": 61,
    "def_phys": 60.2,
    "def_mag": 60.2,
+   "renf_phys": 5.0,
+   "renf_mag": 5.0,
+   "parade": 11.4,
    "prix": 694,
    "durabilite": 130
   },
@@ -2863,6 +3586,9 @@
    "niveau": 61,
    "def_phys": 27.1,
    "def_mag": 63.2,
+   "renf_phys": 2.2,
+   "renf_mag": 5.2,
+   "parade": 10.2,
    "prix": 520,
    "durabilite": 130
   },
@@ -2875,6 +3601,9 @@
    "niveau": 61,
    "def_phys": 22.6,
    "def_mag": 52.7,
+   "renf_phys": 1.9,
+   "renf_mag": 4.3,
+   "parade": 8.5,
    "prix": 433,
    "durabilite": 130
   },
@@ -2887,6 +3616,9 @@
    "niveau": 61,
    "def_phys": 67.8,
    "def_mag": 158.1,
+   "renf_phys": 5.6,
+   "renf_mag": 13.0,
+   "parade": 25.6,
    "prix": 1301,
    "durabilite": 130
   },
@@ -2899,6 +3631,9 @@
    "niveau": 61,
    "def_phys": 22.6,
    "def_mag": 52.7,
+   "renf_phys": 1.9,
+   "renf_mag": 4.3,
+   "parade": 8.5,
    "prix": 433,
    "durabilite": 130
   },
@@ -2911,6 +3646,9 @@
    "niveau": 61,
    "def_phys": 49.7,
    "def_mag": 116.0,
+   "renf_phys": 4.1,
+   "renf_mag": 9.5,
+   "parade": 18.7,
    "prix": 954,
    "durabilite": 130
   },
@@ -2923,6 +3661,9 @@
    "niveau": 61,
    "def_phys": 36.1,
    "def_mag": 84.3,
+   "renf_phys": 3.0,
+   "renf_mag": 6.9,
+   "parade": 13.6,
    "prix": 694,
    "durabilite": 130
   },
@@ -2934,7 +3675,10 @@
    "niveau": 61,
    "def_phys": 112.9,
    "def_mag": 50.2,
+   "renf_phys": 7.8,
+   "renf_mag": 4.6,
    "blocage": true,
+   "taux_blocage": 15.5,
    "prix": 2892,
    "durabilite": 130
   },
@@ -2999,7 +3743,11 @@
    "degre": 8,
    "niveau": 71,
    "degats": 132.5,
-   "magie": 0.0,
+   "magie": 53.0,
+   "renf_phys": 265.0,
+   "renf_mag": 106.0,
+   "taux_attaque": 80.5,
+   "critique": 5,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3010,7 +3758,11 @@
    "degre": 8,
    "niveau": 71,
    "degats": 145.8,
-   "magie": 0.0,
+   "magie": 53.0,
+   "renf_phys": 291.5,
+   "renf_mag": 106.0,
+   "taux_attaque": 80.5,
+   "critique": 6,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3021,7 +3773,11 @@
    "degre": 8,
    "niveau": 71,
    "degats": 165.6,
-   "magie": 0.0,
+   "magie": 72.9,
+   "renf_phys": 331.3,
+   "renf_mag": 145.8,
+   "taux_attaque": 80.5,
+   "critique": 4,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3032,7 +3788,11 @@
    "degre": 8,
    "niveau": 71,
    "degats": 192.1,
-   "magie": 0.0,
+   "magie": 72.9,
+   "renf_phys": 384.3,
+   "renf_mag": 145.8,
+   "taux_attaque": 72.5,
+   "critique": 3,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3043,7 +3803,11 @@
    "degre": 8,
    "niveau": 71,
    "degats": 119.3,
-   "magie": 0.0,
+   "magie": 39.8,
+   "renf_phys": 238.5,
+   "renf_mag": 79.5,
+   "taux_attaque": 88.6,
+   "critique": 7,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3054,7 +3818,11 @@
    "degre": 8,
    "niveau": 71,
    "degats": 72.9,
-   "magie": 0.0,
+   "magie": 33.1,
+   "renf_phys": 145.8,
+   "renf_mag": 66.3,
+   "taux_attaque": 92.6,
+   "critique": 10,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3066,6 +3834,10 @@
    "niveau": 71,
    "degats": 39.8,
    "magie": 159.0,
+   "renf_phys": 79.5,
+   "renf_mag": 318.0,
+   "taux_attaque": 80.5,
+   "critique": 4,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3077,6 +3849,10 @@
    "niveau": 71,
    "degats": 39.8,
    "magie": 119.3,
+   "renf_phys": 79.5,
+   "renf_mag": 238.5,
+   "taux_attaque": 80.5,
+   "critique": 4,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3089,6 +3865,9 @@
    "niveau": 71,
    "def_phys": 75.2,
    "def_mag": 32.2,
+   "renf_phys": 5.7,
+   "renf_mag": 2.4,
+   "parade": 7.7,
    "prix": 698,
    "durabilite": 140
   },
@@ -3101,6 +3880,9 @@
    "niveau": 71,
    "def_phys": 62.7,
    "def_mag": 26.9,
+   "renf_phys": 4.8,
+   "renf_mag": 2.0,
+   "parade": 6.4,
    "prix": 582,
    "durabilite": 140
   },
@@ -3113,6 +3895,9 @@
    "niveau": 71,
    "def_phys": 188.1,
    "def_mag": 80.6,
+   "renf_phys": 14.3,
+   "renf_mag": 6.1,
+   "parade": 19.3,
    "prix": 1746,
    "durabilite": 140
   },
@@ -3125,6 +3910,9 @@
    "niveau": 71,
    "def_phys": 62.7,
    "def_mag": 26.9,
+   "renf_phys": 4.8,
+   "renf_mag": 2.0,
+   "parade": 6.4,
    "prix": 582,
    "durabilite": 140
   },
@@ -3137,6 +3925,9 @@
    "niveau": 71,
    "def_phys": 137.9,
    "def_mag": 59.1,
+   "renf_phys": 10.5,
+   "renf_mag": 4.5,
+   "parade": 14.2,
    "prix": 1280,
    "durabilite": 140
   },
@@ -3149,6 +3940,9 @@
    "niveau": 71,
    "def_phys": 100.3,
    "def_mag": 43.0,
+   "renf_phys": 7.6,
+   "renf_mag": 3.3,
+   "parade": 10.3,
    "prix": 931,
    "durabilite": 140
   },
@@ -3161,6 +3955,9 @@
    "niveau": 71,
    "def_phys": 53.7,
    "def_mag": 53.7,
+   "renf_phys": 4.1,
+   "renf_mag": 4.1,
+   "parade": 9.7,
    "prix": 698,
    "durabilite": 140
   },
@@ -3173,6 +3970,9 @@
    "niveau": 71,
    "def_phys": 44.8,
    "def_mag": 44.8,
+   "renf_phys": 3.4,
+   "renf_mag": 3.4,
+   "parade": 8.1,
    "prix": 582,
    "durabilite": 140
   },
@@ -3185,6 +3985,9 @@
    "niveau": 71,
    "def_phys": 134.4,
    "def_mag": 134.4,
+   "renf_phys": 10.2,
+   "renf_mag": 10.2,
+   "parade": 24.1,
    "prix": 1746,
    "durabilite": 140
   },
@@ -3197,6 +4000,9 @@
    "niveau": 71,
    "def_phys": 44.8,
    "def_mag": 44.8,
+   "renf_phys": 3.4,
+   "renf_mag": 3.4,
+   "parade": 8.1,
    "prix": 582,
    "durabilite": 140
   },
@@ -3209,6 +4015,9 @@
    "niveau": 71,
    "def_phys": 98.5,
    "def_mag": 98.5,
+   "renf_phys": 7.5,
+   "renf_mag": 7.5,
+   "parade": 17.7,
    "prix": 1280,
    "durabilite": 140
   },
@@ -3221,6 +4030,9 @@
    "niveau": 71,
    "def_phys": 71.7,
    "def_mag": 71.7,
+   "renf_phys": 5.4,
+   "renf_mag": 5.4,
+   "parade": 12.9,
    "prix": 931,
    "durabilite": 140
   },
@@ -3233,6 +4045,9 @@
    "niveau": 71,
    "def_phys": 32.2,
    "def_mag": 75.2,
+   "renf_phys": 2.4,
+   "renf_mag": 5.7,
+   "parade": 11.6,
    "prix": 698,
    "durabilite": 140
   },
@@ -3245,6 +4060,9 @@
    "niveau": 71,
    "def_phys": 26.9,
    "def_mag": 62.7,
+   "renf_phys": 2.0,
+   "renf_mag": 4.8,
+   "parade": 9.7,
    "prix": 582,
    "durabilite": 140
   },
@@ -3257,6 +4075,9 @@
    "niveau": 71,
    "def_phys": 80.6,
    "def_mag": 188.1,
+   "renf_phys": 6.1,
+   "renf_mag": 14.3,
+   "parade": 29.0,
    "prix": 1746,
    "durabilite": 140
   },
@@ -3269,6 +4090,9 @@
    "niveau": 71,
    "def_phys": 26.9,
    "def_mag": 62.7,
+   "renf_phys": 2.0,
+   "renf_mag": 4.8,
+   "parade": 9.7,
    "prix": 582,
    "durabilite": 140
   },
@@ -3281,6 +4105,9 @@
    "niveau": 71,
    "def_phys": 59.1,
    "def_mag": 137.9,
+   "renf_phys": 4.5,
+   "renf_mag": 10.5,
+   "parade": 21.3,
    "prix": 1280,
    "durabilite": 140
   },
@@ -3293,6 +4120,9 @@
    "niveau": 71,
    "def_phys": 43.0,
    "def_mag": 100.3,
+   "renf_phys": 3.3,
+   "renf_mag": 7.6,
+   "parade": 15.5,
    "prix": 931,
    "durabilite": 140
   },
@@ -3304,7 +4134,10 @@
    "niveau": 71,
    "def_phys": 134.4,
    "def_mag": 59.7,
+   "renf_phys": 8.5,
+   "renf_mag": 5.1,
    "blocage": true,
+   "taux_blocage": 16.0,
    "prix": 3880,
    "durabilite": 140
   },
@@ -3369,7 +4202,11 @@
    "degre": 9,
    "niveau": 81,
    "degats": 155.4,
-   "magie": 0.0,
+   "magie": 62.1,
+   "renf_phys": 310.7,
+   "renf_mag": 124.3,
+   "taux_attaque": 90.0,
+   "critique": 5,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3380,7 +4217,11 @@
    "degre": 9,
    "niveau": 81,
    "degats": 170.9,
-   "magie": 0.0,
+   "magie": 62.1,
+   "renf_phys": 341.8,
+   "renf_mag": 124.3,
+   "taux_attaque": 90.0,
+   "critique": 6,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3391,7 +4232,11 @@
    "degre": 9,
    "niveau": 81,
    "degats": 194.2,
-   "magie": 0.0,
+   "magie": 85.4,
+   "renf_phys": 388.4,
+   "renf_mag": 170.9,
+   "taux_attaque": 90.0,
+   "critique": 4,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3402,7 +4247,11 @@
    "degre": 9,
    "niveau": 81,
    "degats": 225.3,
-   "magie": 0.0,
+   "magie": 85.4,
+   "renf_phys": 450.5,
+   "renf_mag": 170.9,
+   "taux_attaque": 81.0,
+   "critique": 3,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3413,7 +4262,11 @@
    "degre": 9,
    "niveau": 81,
    "degats": 139.8,
-   "magie": 0.0,
+   "magie": 46.6,
+   "renf_phys": 279.6,
+   "renf_mag": 93.2,
+   "taux_attaque": 99.0,
+   "critique": 7,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3424,7 +4277,11 @@
    "degre": 9,
    "niveau": 81,
    "degats": 85.4,
-   "magie": 0.0,
+   "magie": 38.8,
+   "renf_phys": 170.9,
+   "renf_mag": 77.7,
+   "taux_attaque": 103.5,
+   "critique": 10,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3436,6 +4293,10 @@
    "niveau": 81,
    "degats": 46.6,
    "magie": 186.4,
+   "renf_phys": 93.2,
+   "renf_mag": 372.8,
+   "taux_attaque": 90.0,
+   "critique": 4,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3447,6 +4308,10 @@
    "niveau": 81,
    "degats": 46.6,
    "magie": 139.8,
+   "renf_phys": 93.2,
+   "renf_mag": 279.6,
+   "taux_attaque": 90.0,
+   "critique": 4,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3459,6 +4324,9 @@
    "niveau": 81,
    "def_phys": 87.7,
    "def_mag": 37.6,
+   "renf_phys": 6.2,
+   "renf_mag": 2.7,
+   "parade": 8.6,
    "prix": 904,
    "durabilite": 150
   },
@@ -3471,6 +4339,9 @@
    "niveau": 81,
    "def_phys": 73.1,
    "def_mag": 31.3,
+   "renf_phys": 5.2,
+   "renf_mag": 2.2,
+   "parade": 7.2,
    "prix": 754,
    "durabilite": 150
   },
@@ -3483,6 +4354,9 @@
    "niveau": 81,
    "def_phys": 219.2,
    "def_mag": 94.0,
+   "renf_phys": 15.5,
+   "renf_mag": 6.7,
+   "parade": 21.6,
    "prix": 2262,
    "durabilite": 150
   },
@@ -3495,6 +4369,9 @@
    "niveau": 81,
    "def_phys": 73.1,
    "def_mag": 31.3,
+   "renf_phys": 5.2,
+   "renf_mag": 2.2,
+   "parade": 7.2,
    "prix": 754,
    "durabilite": 150
   },
@@ -3507,6 +4384,9 @@
    "niveau": 81,
    "def_phys": 160.8,
    "def_mag": 68.9,
+   "renf_phys": 11.4,
+   "renf_mag": 4.9,
+   "parade": 15.8,
    "prix": 1658,
    "durabilite": 150
   },
@@ -3519,6 +4399,9 @@
    "niveau": 81,
    "def_phys": 116.9,
    "def_mag": 50.1,
+   "renf_phys": 8.3,
+   "renf_mag": 3.6,
+   "parade": 11.5,
    "prix": 1206,
    "durabilite": 150
   },
@@ -3531,6 +4414,9 @@
    "niveau": 81,
    "def_phys": 62.6,
    "def_mag": 62.6,
+   "renf_phys": 4.4,
+   "renf_mag": 4.4,
+   "parade": 10.8,
    "prix": 904,
    "durabilite": 150
   },
@@ -3543,6 +4429,9 @@
    "niveau": 81,
    "def_phys": 52.2,
    "def_mag": 52.2,
+   "renf_phys": 3.7,
+   "renf_mag": 3.7,
+   "parade": 9.0,
    "prix": 754,
    "durabilite": 150
   },
@@ -3555,6 +4444,9 @@
    "niveau": 81,
    "def_phys": 156.6,
    "def_mag": 156.6,
+   "renf_phys": 11.1,
+   "renf_mag": 11.1,
+   "parade": 27.0,
    "prix": 2262,
    "durabilite": 150
   },
@@ -3567,6 +4459,9 @@
    "niveau": 81,
    "def_phys": 52.2,
    "def_mag": 52.2,
+   "renf_phys": 3.7,
+   "renf_mag": 3.7,
+   "parade": 9.0,
    "prix": 754,
    "durabilite": 150
   },
@@ -3579,6 +4474,9 @@
    "niveau": 81,
    "def_phys": 114.8,
    "def_mag": 114.8,
+   "renf_phys": 8.1,
+   "renf_mag": 8.1,
+   "parade": 19.8,
    "prix": 1658,
    "durabilite": 150
   },
@@ -3591,6 +4489,9 @@
    "niveau": 81,
    "def_phys": 83.5,
    "def_mag": 83.5,
+   "renf_phys": 5.9,
+   "renf_mag": 5.9,
+   "parade": 14.4,
    "prix": 1206,
    "durabilite": 150
   },
@@ -3603,6 +4504,9 @@
    "niveau": 81,
    "def_phys": 37.6,
    "def_mag": 87.7,
+   "renf_phys": 2.7,
+   "renf_mag": 6.2,
+   "parade": 13.0,
    "prix": 904,
    "durabilite": 150
   },
@@ -3615,6 +4519,9 @@
    "niveau": 81,
    "def_phys": 31.3,
    "def_mag": 73.1,
+   "renf_phys": 2.2,
+   "renf_mag": 5.2,
+   "parade": 10.8,
    "prix": 754,
    "durabilite": 150
   },
@@ -3627,6 +4534,9 @@
    "niveau": 81,
    "def_phys": 94.0,
    "def_mag": 219.2,
+   "renf_phys": 6.7,
+   "renf_mag": 15.5,
+   "parade": 32.4,
    "prix": 2262,
    "durabilite": 150
   },
@@ -3639,6 +4549,9 @@
    "niveau": 81,
    "def_phys": 31.3,
    "def_mag": 73.1,
+   "renf_phys": 2.2,
+   "renf_mag": 5.2,
+   "parade": 10.8,
    "prix": 754,
    "durabilite": 150
   },
@@ -3651,6 +4564,9 @@
    "niveau": 81,
    "def_phys": 68.9,
    "def_mag": 160.8,
+   "renf_phys": 4.9,
+   "renf_mag": 11.4,
+   "parade": 23.8,
    "prix": 1658,
    "durabilite": 150
   },
@@ -3663,6 +4579,9 @@
    "niveau": 81,
    "def_phys": 50.1,
    "def_mag": 116.9,
+   "renf_phys": 3.6,
+   "renf_mag": 8.3,
+   "parade": 17.3,
    "prix": 1206,
    "durabilite": 150
   },
@@ -3674,7 +4593,10 @@
    "niveau": 81,
    "def_phys": 156.6,
    "def_mag": 69.6,
+   "renf_phys": 9.2,
+   "renf_mag": 5.5,
    "blocage": true,
+   "taux_blocage": 16.5,
    "prix": 5027,
    "durabilite": 150
   },
@@ -3739,7 +4661,11 @@
    "degre": 10,
    "niveau": 91,
    "degats": 179.1,
-   "magie": 0.0,
+   "magie": 71.6,
+   "renf_phys": 358.2,
+   "renf_mag": 143.3,
+   "taux_attaque": 99.5,
+   "critique": 5,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3750,7 +4676,11 @@
    "degre": 10,
    "niveau": 91,
    "degats": 197.0,
-   "magie": 0.0,
+   "magie": 71.6,
+   "renf_phys": 394.0,
+   "renf_mag": 143.3,
+   "taux_attaque": 99.5,
+   "critique": 6,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3761,7 +4691,11 @@
    "degre": 10,
    "niveau": 91,
    "degats": 223.9,
-   "magie": 0.0,
+   "magie": 98.5,
+   "renf_phys": 447.7,
+   "renf_mag": 197.0,
+   "taux_attaque": 99.5,
+   "critique": 4,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3772,7 +4706,11 @@
    "degre": 10,
    "niveau": 91,
    "degats": 259.7,
-   "magie": 0.0,
+   "magie": 98.5,
+   "renf_phys": 519.4,
+   "renf_mag": 197.0,
+   "taux_attaque": 89.5,
+   "critique": 3,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3783,7 +4721,11 @@
    "degre": 10,
    "niveau": 91,
    "degats": 161.2,
-   "magie": 0.0,
+   "magie": 53.7,
+   "renf_phys": 322.4,
+   "renf_mag": 107.5,
+   "taux_attaque": 109.5,
+   "critique": 7,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3794,7 +4736,11 @@
    "degre": 10,
    "niveau": 91,
    "degats": 98.5,
-   "magie": 0.0,
+   "magie": 44.8,
+   "renf_phys": 197.0,
+   "renf_mag": 89.5,
+   "taux_attaque": 114.4,
+   "critique": 10,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3806,6 +4752,10 @@
    "niveau": 91,
    "degats": 53.7,
    "magie": 214.9,
+   "renf_phys": 107.5,
+   "renf_mag": 429.8,
+   "taux_attaque": 99.5,
+   "critique": 4,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3817,6 +4767,10 @@
    "niveau": 91,
    "degats": 53.7,
    "magie": 161.2,
+   "renf_phys": 107.5,
+   "renf_mag": 322.4,
+   "taux_attaque": 99.5,
+   "critique": 4,
    "prix": 6339,
    "durabilite": 160
   },
@@ -3829,6 +4783,9 @@
    "niveau": 91,
    "def_phys": 100.6,
    "def_mag": 43.1,
+   "renf_phys": 6.7,
+   "renf_mag": 2.9,
+   "parade": 9.6,
    "prix": 1141,
    "durabilite": 160
   },
@@ -3841,6 +4798,9 @@
    "niveau": 91,
    "def_phys": 83.8,
    "def_mag": 35.9,
+   "renf_phys": 5.6,
+   "renf_mag": 2.4,
+   "parade": 8.0,
    "prix": 950,
    "durabilite": 160
   },
@@ -3853,6 +4813,9 @@
    "niveau": 91,
    "def_phys": 251.4,
    "def_mag": 107.7,
+   "renf_phys": 16.8,
+   "renf_mag": 7.2,
+   "parade": 23.9,
    "prix": 2852,
    "durabilite": 160
   },
@@ -3865,6 +4828,9 @@
    "niveau": 91,
    "def_phys": 83.8,
    "def_mag": 35.9,
+   "renf_phys": 5.6,
+   "renf_mag": 2.4,
+   "parade": 8.0,
    "prix": 950,
    "durabilite": 160
   },
@@ -3877,6 +4843,9 @@
    "niveau": 91,
    "def_phys": 184.4,
    "def_mag": 79.0,
+   "renf_phys": 12.3,
+   "renf_mag": 5.3,
+   "parade": 17.5,
    "prix": 2091,
    "durabilite": 160
   },
@@ -3889,6 +4858,9 @@
    "niveau": 91,
    "def_phys": 134.1,
    "def_mag": 57.5,
+   "renf_phys": 9.0,
+   "renf_mag": 3.8,
+   "parade": 12.7,
    "prix": 1521,
    "durabilite": 160
   },
@@ -3901,6 +4873,9 @@
    "niveau": 91,
    "def_phys": 71.8,
    "def_mag": 71.8,
+   "renf_phys": 4.8,
+   "renf_mag": 4.8,
+   "parade": 11.9,
    "prix": 1141,
    "durabilite": 160
   },
@@ -3913,6 +4888,9 @@
    "niveau": 91,
    "def_phys": 59.9,
    "def_mag": 59.9,
+   "renf_phys": 4.0,
+   "renf_mag": 4.0,
+   "parade": 10.0,
    "prix": 950,
    "durabilite": 160
   },
@@ -3925,6 +4903,9 @@
    "niveau": 91,
    "def_phys": 179.6,
    "def_mag": 179.6,
+   "renf_phys": 12.0,
+   "renf_mag": 12.0,
+   "parade": 29.8,
    "prix": 2852,
    "durabilite": 160
   },
@@ -3937,6 +4918,9 @@
    "niveau": 91,
    "def_phys": 59.9,
    "def_mag": 59.9,
+   "renf_phys": 4.0,
+   "renf_mag": 4.0,
+   "parade": 10.0,
    "prix": 950,
    "durabilite": 160
   },
@@ -3949,6 +4933,9 @@
    "niveau": 91,
    "def_phys": 131.7,
    "def_mag": 131.7,
+   "renf_phys": 8.8,
+   "renf_mag": 8.8,
+   "parade": 21.9,
    "prix": 2091,
    "durabilite": 160
   },
@@ -3961,6 +4948,9 @@
    "niveau": 91,
    "def_phys": 95.8,
    "def_mag": 95.8,
+   "renf_phys": 6.4,
+   "renf_mag": 6.4,
+   "parade": 15.9,
    "prix": 1521,
    "durabilite": 160
   },
@@ -3973,6 +4963,9 @@
    "niveau": 91,
    "def_phys": 43.1,
    "def_mag": 100.6,
+   "renf_phys": 2.9,
+   "renf_mag": 6.7,
+   "parade": 14.3,
    "prix": 1141,
    "durabilite": 160
   },
@@ -3985,6 +4978,9 @@
    "niveau": 91,
    "def_phys": 35.9,
    "def_mag": 83.8,
+   "renf_phys": 2.4,
+   "renf_mag": 5.6,
+   "parade": 11.9,
    "prix": 950,
    "durabilite": 160
   },
@@ -3997,6 +4993,9 @@
    "niveau": 91,
    "def_phys": 107.7,
    "def_mag": 251.4,
+   "renf_phys": 7.2,
+   "renf_mag": 16.8,
+   "parade": 35.8,
    "prix": 2852,
    "durabilite": 160
   },
@@ -4009,6 +5008,9 @@
    "niveau": 91,
    "def_phys": 35.9,
    "def_mag": 83.8,
+   "renf_phys": 2.4,
+   "renf_mag": 5.6,
+   "parade": 11.9,
    "prix": 950,
    "durabilite": 160
   },
@@ -4021,6 +5023,9 @@
    "niveau": 91,
    "def_phys": 79.0,
    "def_mag": 184.4,
+   "renf_phys": 5.3,
+   "renf_mag": 12.3,
+   "parade": 26.3,
    "prix": 2091,
    "durabilite": 160
   },
@@ -4033,6 +5038,9 @@
    "niveau": 91,
    "def_phys": 57.5,
    "def_mag": 134.1,
+   "renf_phys": 3.8,
+   "renf_mag": 9.0,
+   "parade": 19.1,
    "prix": 1521,
    "durabilite": 160
   },
@@ -4044,7 +5052,10 @@
    "niveau": 91,
    "def_phys": 179.6,
    "def_mag": 79.8,
+   "renf_phys": 10.0,
+   "renf_mag": 6.0,
    "blocage": true,
+   "taux_blocage": 17.0,
    "prix": 6339,
    "durabilite": 160
   },
@@ -4365,7 +5376,7 @@
    "option": "str",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de feu, ajoute ou renforce « force » sur un équipement."
+   "desc": "Avec des éléments de feu, ajoute ou renforce « force » sur : arme, armure, bouclier, bijou."
   },
   "tablette_int": {
    "label": "Tablette : intelligence",
@@ -4373,55 +5384,111 @@
    "option": "int",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute ou renforce « intelligence » sur un équipement."
+   "desc": "Avec des éléments de eau, ajoute ou renforce « intelligence » sur : arme, armure, bouclier, bijou."
   },
   "tablette_vie": {
-   "label": "Tablette : vie",
+   "label": "Tablette : vie maximum",
    "type": "tablette",
    "option": "vie",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute ou renforce « vie » sur un équipement."
+   "desc": "Avec des éléments de pierre, ajoute ou renforce « vie maximum » sur : armure."
   },
   "tablette_mana": {
-   "label": "Tablette : mana",
+   "label": "Tablette : mana maximum",
    "type": "tablette",
    "option": "mana",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de eau, ajoute ou renforce « mana » sur un équipement."
+   "desc": "Avec des éléments de eau, ajoute ou renforce « mana maximum » sur : armure."
   },
-  "tablette_degats": {
-   "label": "Tablette : dégâts",
+  "tablette_taux_attaque": {
+   "label": "Tablette : taux d'attaque",
    "type": "tablette",
-   "option": "degats",
+   "option": "taux_attaque",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de feu, ajoute ou renforce « dégâts » sur un équipement."
+   "desc": "Avec des éléments de vent, ajoute ou renforce « taux d'attaque » sur : arme. Touche plus souvent."
   },
-  "tablette_critique": {
-   "label": "Tablette : coup critique",
+  "tablette_parade": {
+   "label": "Tablette : parade",
    "type": "tablette",
-   "option": "critique",
+   "option": "parade",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute ou renforce « coup critique » sur un équipement."
+   "desc": "Avec des éléments de vent, ajoute ou renforce « parade » sur : armure. Esquive plus souvent."
   },
-  "tablette_esquive": {
-   "label": "Tablette : esquive",
+  "tablette_crit_parade": {
+   "label": "Tablette : résistance aux coups critiques",
    "type": "tablette",
-   "option": "esquive",
+   "option": "crit_parade",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de vent, ajoute ou renforce « esquive » sur un équipement."
+   "desc": "Avec des éléments de pierre, ajoute ou renforce « résistance aux coups critiques » sur : bouclier. Moins de coups critiques reçus."
   },
-  "tablette_protection": {
-   "label": "Tablette : protection",
+  "tablette_durabilite": {
+   "label": "Tablette : solidité",
    "type": "tablette",
-   "option": "protection",
+   "option": "durabilite",
    "prix": 200,
    "pile": 50,
-   "desc": "Avec des éléments de pierre, ajoute ou renforce « protection » sur un équipement."
+   "desc": "Avec des éléments de pierre, ajoute ou renforce « solidité » sur : arme, armure, bouclier. Solidité maximum en plus."
+  },
+  "tablette_chance": {
+   "label": "Tablette : chance",
+   "type": "tablette",
+   "option": "chance",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de vent, ajoute ou renforce « chance » sur : arme, armure, bouclier, bijou. Plus de réussite à l'alchimie sur cet objet."
+  },
+  "tablette_stable": {
+   "label": "Tablette : stabilité",
+   "type": "tablette",
+   "option": "stable",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de pierre, ajoute ou renforce « stabilité » sur : arme, armure, bouclier. L'objet s'use moins vite."
+  },
+  "tablette_res_feu": {
+   "label": "Tablette : résistance au feu",
+   "type": "tablette",
+   "option": "res_feu",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de feu, ajoute ou renforce « résistance au feu » sur : bijou. Moins de brûlures."
+  },
+  "tablette_res_glace": {
+   "label": "Tablette : résistance à la glace",
+   "type": "tablette",
+   "option": "res_glace",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de eau, ajoute ou renforce « résistance à la glace » sur : bijou. Moins de gels, ralentissements plus faibles."
+  },
+  "tablette_res_foudre": {
+   "label": "Tablette : résistance à la foudre",
+   "type": "tablette",
+   "option": "res_foudre",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de vent, ajoute ou renforce « résistance à la foudre » sur : bijou. Moins de chocs."
+  },
+  "tablette_res_poison": {
+   "label": "Tablette : résistance au poison",
+   "type": "tablette",
+   "option": "res_poison",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de eau, ajoute ou renforce « résistance au poison » sur : bijou. Poison plus faible."
+  },
+  "tablette_res_terre": {
+   "label": "Tablette : résistance à la terre",
+   "type": "tablette",
+   "option": "res_terre",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de pierre, ajoute ou renforce « résistance à la terre » sur : bijou. Moins d'étourdissements."
   },
   "grenouillard_trophee": {
    "label": "Patte de grenouillard",

@@ -3,6 +3,8 @@ extends Button
 ## Case d'objet (sac, equipement, coffre, marchand, echange) avec une infobulle en couleurs, comme Silkroad :
 ## nom de la couleur de sa rarete, attributs en bleu, prix en jaune, aides en gris.
 
+const STATS := ["Attaque", "Défense", "Absorption", "Distance", "Taux", "Critique", "Renfort", "Vitesse de marche"]
+
 var item: Dictionary = {}
 
 
@@ -53,14 +55,14 @@ static func colorize(text: String, it: Dictionary) -> String:
 			out.append("[color=#bdbdbd]%s[/color]" % _pct_colors(l))
 		elif l.begins_with("Niveau"):
 			out.append("[color=#ffcc80]%s[/color]" % l)
-		elif l.begins_with("Attributs :"):
+		elif l.begins_with("Options magiques :"):
 			out.append("[color=#b0bec5]%s[/color]" % l)
-		elif l.begins_with("Dégâts") or l.begins_with("Magie") or l.begins_with("Portée") or l.begins_with("Cadence") or l.begins_with("Blocage") or l.begins_with("Vitesse de marche") or l.begins_with("Protection") or l.begins_with("Absorption") or l.contains("portée"):
+		elif STATS.any(func(s: String) -> bool: return l.begins_with(s)):
 			out.append("[color=#e0f7fa]%s[/color]" % _pct_colors(l))
 		else:
 			out.append(l)
 		# separation apres l'en-tete (nom, rarete, niveau) et avant les attributs
-		if i + 1 < lines.size() and lines[i + 1].begins_with("Attributs :"):
+		if i + 1 < lines.size() and lines[i + 1].begins_with("Options magiques :"):
 			out.append("[color=#3a4150]────────────────[/color]")
 	return "\n".join(out)
 

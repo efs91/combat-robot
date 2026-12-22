@@ -163,45 +163,34 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		lines.append("Niveau %d (degré %d)" % [maxi(1, int(d.get("niveau", 1))), int(d["degre"])])
 	elif d.has("niveau") and int(d["niveau"]) > 1:
 		lines.append("Niveau requis : %d" % int(d["niveau"]))
-	# valeurs reelles de cet exemplaire (+N, rarete, attributs), et l'ecart avec l'objet d'origine
-	var o0: Dictionary = it.get("opt", {})
-	var bonus := 1.0 + float(RpgData.section("alchimie").get("bonus_par_niveau", 0.08)) * int(it.get("plus", 0)) \
-		+ float(RpgData.rarity(int(it.get("rar", 0))).get("bonus", 0.0))
-	if float(it.get("dur", 1.0)) <= 0.0 and d.has("durabilite"):
-		bonus *= 0.3
-	var m_atk := bonus * (1.0 + float(o0.get("degats", 0)) / 100.0)
-	var m_def := bonus * (1.0 + float(o0.get("protection", 0)) / 100.0)
+	# valeurs reelles de cet exemplaire (+N, sceau, stats du butin), et l'ecart avec l'objet d'origine
 	var ty := str(d.get("type", ""))
 	if ty == "arme":
 		var wk := RpgData.weapon_kind(str(d["arme"]))
 		lines.append("%s%s" % [wk.get("label", ""), " · deux mains" if wk.get("deux_mains", false) else ""])
-		lines.append("Dégâts physiques %s" % _stat(float(d.get("degats", 0)), m_atk * RpgWorld.bs_mult(it, "degats")))
-		if float(d.get("magie", 0)) > 0:
-			lines.append("Dégâts magiques %s" % _stat(float(d["magie"]), m_atk * RpgWorld.bs_mult(it, "magie")))
-		lines.append("Portée %s" % _stat(float(wk.get("portee", 40)), RpgWorld.bs_mult(it, "portee")))
-		var cm := RpgWorld.bs_mult(it, "cadence")
-		lines.append("Cadence 1 coup / %.2f s (%s%d %%)" % [float(wk.get("cadence", 1.2)) / cm, "+" if cm >= 1.0 else "",
-			int(round((cm - 1.0) * 100.0))])
-	elif ty == "armure":
-		if d.has("armure"):
-			lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
-		lines.append("Protection physique %s" % _stat(float(d.get("def_phys", 0)), m_def * RpgWorld.bs_mult(it, "def_phys")))
-		lines.append("Protection magique %s" % _stat(float(d.get("def_mag", 0)), m_def * RpgWorld.bs_mult(it, "def_mag")))
-		if d.get("blocage", false):
-			lines.append("Blocage %s" % _stat(float(RpgData.section("stats").get("blocage_bouclier", 0.15)) * 100.0,
-				RpgWorld.bs_mult(it, "blocage"), " %"))
-		if d.has("armure"):
-			var vf := float(RpgData.section("armures")[str(d["armure"])].get("vitesse", 1.0))
-			lines.append("Vitesse de marche %d %% (%s%d %%)" % [int(round(vf * 100.0)), "+" if vf >= 1.0 else "", int(round((vf - 1.0) * 100.0))])
-	elif ty == "bijou":
-		lines.append("Absorption physique %s" % _stat(float(d.get("abs_phys", 0)), bonus * RpgWorld.bs_mult(it, "abs_phys"), " %"))
-		lines.append("Absorption magique %s" % _stat(float(d.get("abs_mag", 0)), bonus * RpgWorld.bs_mult(it, "abs_mag"), " %"))
+	elif d.has("armure"):
+		lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
+	for row in STAT_ROWS:
+		var k := str(row[0])
+		if k == "dur":
+			if d.has("durabilite"):
+				var dm := RpgWorld.max_dur(it) / maxf(1.0, float(d["durabilite"]))
+				lines.append("Solidité %d / %d (%s%d %%)" % [ceili(float(it.get("dur", 0))), int(RpgWorld.max_dur(it)),
+					"+" if dm >= 0.995 else "", int(round((dm - 1.0) * 100.0))])
+		elif k == "portee":
+			if ty == "arme":
+				lines.append("%s %s" % [row[1], _stat(float(RpgData.weapon_kind(str(d["arme"])).get("portee", 40)), RpgWorld.bs_mult(it, "portee"))])
+		elif d.has(k):
+			lines.append("%s %s" % [row[1], _stat(float(d[k]), RpgWorld.stat_mult(it, k), row[2], ty == "arme" and row[3])])
+	if d.has("armure"):
+		var vf := float(RpgData.section("armures")[str(d["armure"])].get("vitesse", 1.0))
+		lines.append("Vitesse de marche %d %% (%s%d %%)" % [int(round(vf * 100.0)), "+" if vf >= 1.0 else "", int(round((vf - 1.0) * 100.0))])
 	if d.has("effet") and d.has("valeur"):
 		lines.append("Rend %d %s" % [int(d["valeur"]), "points de vie" if str(d["effet"]) == "vie" else "points de mana"])
 	var opt: Dictionary = it.get("opt", {})
 	var defs := RpgData.section("options")
-	if str(d.get("type", "")) in ["arme", "armure", "bijou"]:
-		lines.append("Attributs : %d / %d" % [opt.size(), int(RpgData.section("alchimie").get("attributs_max", 4))])
+	if ty in ["arme", "armure", "bijou"]:
+		lines.append("Options magiques : %d / %d" % [opt.size(), RpgWorld.options_for(d).size()])
 	for k in opt:
 		var od: Dictionary = defs.get(k, {})
 		lines.append("★ %s +%d%s  (niveau %d / %d)" % [od.get("label", k), int(opt[k]), " %" if od.get("pct", false) else "",
@@ -210,21 +199,33 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 		lines.append(str(d["desc"]))
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
 		lines.append("Clic droit (hors marchand) : casser pour des éléments")
-	if d.has("durabilite"):
-		var dm := RpgWorld.bs_mult(it, "dur")
-		lines.append("Solidité %d / %d (%s%d %%)" % [int(it.get("dur", 0)), int(RpgWorld.max_dur(it)), "+" if dm >= 1.0 else "",
-			int(round((dm - 1.0) * 100.0))])
 	if sell >= 0:
 		lines.append("Revente : %d or" % sell)
 	return "\n".join(lines)
 
 
-## "52 (+15 %)" : valeur de cet exemplaire et son ecart avec l'objet d'origine (meme 0 %).
-static func _stat(base: float, mult: float, unit := "") -> String:
+## Lignes de stats, dans l'ordre de Silkroad : cle, nom, unite, et si l'arme la donne en « mini ~ maxi »
+## (un coup varie de -10 a +10 %, voir RpgWorld._hit).
+const STAT_ROWS := [
+	["degats", "Attaque physique", "", true], ["magie", "Attaque magique", "", true],
+	["def_phys", "Défense physique", "", false], ["def_mag", "Défense magique", "", false],
+	["abs_phys", "Absorption physique", " %", false], ["abs_mag", "Absorption magique", " %", false],
+	["dur", "Solidité", "", false], ["portee", "Distance d'attaque", "", false],
+	["taux_attaque", "Taux d'attaque", "", false], ["parade", "Taux de parade", "", false],
+	["taux_blocage", "Taux de blocage", " %", false], ["critique", "Critique", " %", false],
+	["renf_phys", "Renfort physique", " %", true], ["renf_mag", "Renfort magique", " %", true]]
+
+
+## "52 (+15 %)" ou "47 ~ 57 (+15 %)" : valeur de cet exemplaire et son ecart avec l'objet d'origine (meme 0 %).
+static func _stat(base: float, mult: float, unit := "", spread := false) -> String:
 	var v := base * mult
-	var txt := str(int(round(v))) if absf(v - round(v)) < 0.05 or v >= 20.0 else "%.1f" % v
+	var txt := (_num(v * 0.9) + unit + " ~ " + _num(v * 1.1) + unit) if spread else _num(v) + unit
 	var pct := int(round((mult - 1.0) * 100.0))
-	return "%s%s (%s%d %%)" % [txt, unit, "+" if pct >= 0 else "", pct]
+	return "%s (%s%d %%)" % [txt, "+" if pct >= 0 else "", pct]
+
+
+static func _num(v: float) -> String:
+	return str(int(round(v))) if absf(v - round(v)) < 0.05 or v >= 100.0 else "%.1f" % v
 
 
 ## Image d'un objet : objets/<id>.png, sinon la planche de sa famille objets/<famille>.png

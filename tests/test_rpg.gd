@@ -569,7 +569,7 @@ func _test_jewels() -> void:
 	var e: RpgWorld.Ent = w.ents[w.join(c)]
 	var m := _nearest_mob(w, e, "gloubi")
 	var before := 0.0
-	for i in 200:
+	for i in 4000:   # beaucoup de coups : a ce niveau, un sur deux est esquive
 		before += w._hit(m, e, 100.0, 100.0)
 		e.hp = e.hp_max
 	for id in ["collier_10", "boucles_10", "anneau_10"]:
@@ -578,7 +578,7 @@ func _test_jewels() -> void:
 	var st := w.stats_of(e)
 	check(float(st["abs_phys"]) > 15.0 and float(st["abs_mag"]) > 18.0, "absorption des bijoux (%.1f / %.1f)" % [float(st["abs_phys"]), float(st["abs_mag"])])
 	var after := 0.0
-	for i in 200:
+	for i in 4000:   # beaucoup de coups : a ce niveau, un sur deux est esquive
 		after += w._hit(m, e, 100.0, 100.0)
 		e.hp = e.hp_max
 	check(after < before * 0.9, "moins de degats recus (%d -> %d)" % [int(before), int(after)])
@@ -595,11 +595,10 @@ func _test_drop_options() -> void:
 	c["niveau"] = 30
 	var e: RpgWorld.Ent = w.ents[w.join(c)]
 	var hp0 := e.hp_max
-	var crit0 := float(w.stats_of(e)["critique"])
-	w._add_item("p1", {"id": "collier_1", "q": 1, "plus": 0, "rar": 2, "opt": {"vie": 50, "critique": 3}})
+	w._add_item("p1", {"id": "collier_1", "q": 1, "plus": 0, "rar": 2, "opt": {"str": 5, "res_feu": 3}})
 	w.command("p1", {"k": "use", "i": w.find_item("p1", "collier_1")})
-	check(e.hp_max >= hp0 + 50.0, "option vie appliquee (%d -> %d)" % [int(hp0), int(e.hp_max)])
-	check(absf(float(w.stats_of(e)["critique"]) - crit0 - 0.03) < 0.001, "option critique appliquee")
+	check(e.hp_max >= hp0 + 50.0, "option force appliquee : vie (%d -> %d)" % [int(hp0), int(e.hp_max)])
+	check(absf(float(w.stats_of(e)["res_feu"]) - 3.0) < 0.001, "option resistance au feu appliquee")
 	var m := _nearest_mob(w, e, "piquerat")
 	var found := 0
 	for i in 200:
