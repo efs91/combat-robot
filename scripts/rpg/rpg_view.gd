@@ -1108,6 +1108,8 @@ func _draw_npc(r: Array) -> void:
 	var p := _pos(r)
 	var npc_id := str(r[2])
 	var tex := _tex("res://assets/rpg/pnj/%s.png" % npc_id)
+	if tex == null and npc_id.begins_with("passeur_"):   # Le Murmure : le meme dans toutes les villes
+		tex = _tex("res://assets/rpg/pnj/passeur.png")
 	if tex == null:
 		var template := str(RpgData.npc(npc_id).get("sprite", ""))
 		if template != "":
