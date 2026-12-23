@@ -2299,7 +2299,12 @@ func command(cid: String, cmd: Dictionary) -> String:
 
 ## Equipement visible : [arme, casque, torse, main gauche, bottes, pantalon, epaules, gants] (ids, "" si vide).
 func _look(e: Ent) -> Array:
-	var eq: Dictionary = chars.get(e.cid, {}).get("eq", {})
+	return look_of(chars.get(e.cid, {}))
+
+
+## Même ordre pour les personnages de la carte et ceux de la sélection.
+static func look_of(c: Dictionary) -> Array:
+	var eq: Dictionary = c.get("eq", {})
 	var out: Array = []
 	for s in ["arme", "casque", "torse", "secondaire", "bottes", "pantalon", "epaules", "gants"]:   # 6, 7 : lus par le client 3D
 		out.append(str(eq[s]["id"]) if eq.has(s) else "")

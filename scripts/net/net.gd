@@ -2090,9 +2090,11 @@ func _rpg_ok(peer: int) -> bool:
 func _rpg_send_list(peer: int, kind: String) -> void:
 	var w := _rpg_world(_rpg_wid(peer, kind))
 	var out: Array = []
-	for c in w.store.chars_of(_rpg_owner(peer)):
+	for saved in w.store.chars_of(_rpg_owner(peer)):
+		var c: Dictionary = w.chars.get(saved["id"], saved)
 		out.append({"id": c["id"], "nom": c["nom"], "niveau": c["niveau"], "or": c["or"], "couleur": c.get("couleur", "#ffffff"),
-			"xp": c.get("xp", 0), "corps": c.get("corps", {})})   # corps : morphologie 3D de Rare Earth Road Online
+			"xp": c.get("xp", 0), "corps": c.get("corps", {}),
+			"look": RpgWorld.look_of(c), "metier": c.get("metier", ""), "tenue": c.get("tenue", false)})
 	# choix du monde (classe / principal) seulement pour qui est dans une classe
 	_send(peer, "s_rpg_chars", [kind, out, accounts != null and str(_peers.get(peer, {}).get("role", "")) != "account"])
 
