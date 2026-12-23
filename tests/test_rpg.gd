@@ -261,6 +261,18 @@ func _test_shop_quest() -> void:
 	check(w.command("p1", {"k": "quest_done", "q": "q_bienvenue"}) == "", "quete rendue")
 	check(int(c["xp"]) > xp or int(c["niveau"]) > 1, "recompense recue")
 	check(w.command("p1", {"k": "quest_done", "q": "q_bienvenue"}) != "", "pas deux fois la recompense")
+	# un PNJ n'annonce que ses propres quetes : « Trop de gloubis » est au maitre des quetes, pas a Maitre Hop
+	var hop: RpgWorld.Ent = w.ents[w.npc_ids["entraineur"]]
+	w._talk(e, hop)
+	check(w.quests_available("p1").has("q_gloubis") and hop.say == Langue.m("jeu.reviens_me_voir_plus_tard"), "Maitre Hop n'annonce pas la quete d'un autre")
+	w._talk(e, qm)
+	check(qm.say == Langue.m("jeu.j_ai_une_quete_pour_toi", [RpgData.label("q_gloubis")]), "le maitre des quetes annonce la sienne")
+	c["quetes"]["q_gloubis"] = {"etat": "en_cours", "n": 8}
+	w._talk(e, hop)
+	check(not hop.say.contains("q_gloubis"), "Maitre Hop ne felicite pas pour la quete d'un autre")
+	w._talk(e, qm)
+	check(qm.say == Langue.m("jeu.bravo_tu_as_termine", [RpgData.label("q_gloubis")]), "le maitre des quetes felicite")
+	c["quetes"].erase("q_gloubis")
 
 
 func _nearest_mob(w: RpgWorld, e: RpgWorld.Ent, type: String) -> RpgWorld.Ent:

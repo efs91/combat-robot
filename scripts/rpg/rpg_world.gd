@@ -1955,8 +1955,9 @@ func _talk(e: Ent, n: Ent) -> void:
 	e.task = {"k": "idle"}
 	_quest_talk(e, n.type)
 	if d.get("quetes", false):
-		var avail := quests_available(e.cid)
-		var ready := quests_ready(e.cid)
+		var mine := func(q: Variant) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == n.type   # il ne parle que des siennes
+		var avail := quests_available(e.cid).filter(mine)
+		var ready := quests_ready(e.cid).filter(mine)
 		if not ready.is_empty():
 			n.say = Langue.m("jeu.bravo_tu_as_termine", [RpgData.label(str(ready[0]))])
 		elif not avail.is_empty():
