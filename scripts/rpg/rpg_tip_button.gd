@@ -27,7 +27,7 @@ func _make_custom_tooltip(for_text: String) -> Object:
 	rt.custom_minimum_size = Vector2(330, 0)
 	rt.add_theme_font_size_override("normal_font_size", 14)
 	rt.add_theme_font_size_override("bold_font_size", 14)
-	rt.text = colorize(for_text, item)
+	rt.text = colorize(tooltip_text if tooltip_text != "" else for_text, item)
 	p.add_child(rt)
 	return p
 
@@ -35,44 +35,46 @@ func _make_custom_tooltip(for_text: String) -> Object:
 ## Texte d'infobulle (lignes de RpgItemIcon.tooltip + aides) mis en couleurs.
 static func colorize(text: String, it: Dictionary) -> String:
 	var out: PackedStringArray = []
-	var lines := text.split("\n")
+	var lines := Langue.lire(text).split("\n")
+	var fr := Langue.lire(text, "fr").split("\n")   # la couleur se choisit sur la phrase française
 	var rc := str(RpgData.rarity(int(it.get("rar", 0))).get("couleur", "#e0e0e0"))
 	for i in lines.size():
 		var l := lines[i].replace("[", "[lb]")
+		var f := fr[i] if i < fr.size() else ""
 		if i == 0:
 			out.append("[font_size=17][b][color=%s]%s[/color][/b][/font_size]" % [rc, l])
-		elif l.begins_with("★"):
+		elif f.begins_with("★"):
 			out.append("[b][color=#64b5f6]%s[/color][/b]" % l)
-		elif l.begins_with("Sceau") or l.begins_with("Rareté"):
+		elif i == 1 and int(it.get("rar", 0)) > 0:
 			out.append("[b][color=%s]%s[/color][/b]" % [rc, l])
-		elif l.begins_with("Revente") or l.begins_with("Prix"):
+		elif f.begins_with("Revente") or f.begins_with("Prix"):
 			out.append("[color=#ffd54f]%s[/color]" % l)
-		elif l.begins_with("Clic") or l.begins_with("Glisse") or l.begins_with("Glisser"):
+		elif f.begins_with("Clic") or f.begins_with("Glisse"):
 			out.append("[font_size=12][color=#8a93a3]%s[/color][/font_size]" % l)
-		elif l.begins_with("✖") or l.begins_with("Il faut") or l.contains("pas le niveau"):
+		elif f.begins_with("✖") or f.begins_with("Il faut") or f.contains("pas le niveau"):
 			out.append("[color=#ef5350]%s[/color]" % l)
-		elif l.begins_with("Solidité"):
+		elif f.begins_with("Solidité"):
 			out.append("[color=#bdbdbd]%s[/color]" % _pct_colors(l))
-		elif l.begins_with("Niveau"):
+		elif f.begins_with("Niveau"):
 			out.append("[color=#ffcc80]%s[/color]" % l)
-		elif l.begins_with("Options magiques :"):
+		elif f.begins_with("Options magiques :"):
 			out.append("[color=#b0bec5]%s[/color]" % l)
-		elif STATS.any(func(s: String) -> bool: return l.begins_with(s)):
+		elif STATS.any(func(s: String) -> bool: return f.begins_with(s)):
 			out.append("[color=#e0f7fa]%s[/color]" % _pct_colors(l))
 		else:
 			out.append(l)
 		# separation apres l'en-tete (nom, rarete, niveau) et avant les attributs
-		if i + 1 < lines.size() and lines[i + 1].begins_with("Options magiques :"):
+		if i + 1 < fr.size() and fr[i + 1].begins_with("Options magiques :"):
 			out.append("[color=#3a4150]────────────────[/color]")
 	return "\n".join(out)
 
 
 ## Ecart avec l'objet d'origine : vert si mieux, rouge si moins bien, gris si pareil.
 static func _pct_colors(l: String) -> String:
-	var re := RegEx.create_from_string("\\(([+-]\\d+) %\\)$")
+	var re := RegEx.create_from_string("\\(([+-]\\d+) ?%\\)$")
 	var m := re.search(l)
 	if m == null:
 		return l
 	var v := int(m.get_string(1))
 	var col := "#69f0ae" if v > 0 else ("#ef5350" if v < 0 else "#8a93a3")
-	return l.substr(0, m.get_start()) + "[color=%s](%s %%)[/color]" % [col, m.get_string(1)]
+	return l.substr(0, m.get_start()) + "[color=%s]%s[/color]" % [col, m.get_string()]

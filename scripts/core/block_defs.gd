@@ -22,35 +22,35 @@ extends RefCounted
 ## V = texte saisi ("10", "x"...) ou bloc-valeur ; B = bloc booleen ou null (case vide).
 
 const CATEGORIES := [
-	{"id": "evenements", "name": "Événements", "color": "ffbf00"},
-	{"id": "auto", "name": "Pilote auto", "color": "9b5de5"},
-	{"id": "mouvement", "name": "Mouvement", "color": "4c97ff"},
-	{"id": "capteurs", "name": "Capteurs", "color": "2bb673"},
-	{"id": "operateurs", "name": "Opérateurs", "color": "59c059"},
-	{"id": "controle", "name": "Contrôle", "color": "ffab19"},
-	{"id": "actions", "name": "Actions", "color": "e6505f"},
-	{"id": "variables", "name": "Variables", "color": "ff7a1a"},
-	{"id": "console", "name": "Console", "color": "7e57c2"},
-	{"id": "r_depl", "name": "Déplacement", "color": "4c97ff"},
-	{"id": "r_eco", "name": "Économie", "color": "a0682d"},
-	{"id": "r_constr", "name": "Construction", "color": "8d6e63"},
-	{"id": "r_prod", "name": "Production", "color": "26a69a"},
-	{"id": "r_tech", "name": "Technologies", "color": "5c6bc0"},
-	{"id": "r_combat", "name": "Combat", "color": "e6505f"},
-	{"id": "r_info", "name": "Infos", "color": "2bb673"},
-	{"id": "r_groupes", "name": "Groupes et ordres", "color": "f06292"},
-	{"id": "r_transport", "name": "Transport", "color": "00acc1"},
-	{"id": "r_msg", "name": "Messages", "color": "e0a800"},
-	{"id": "r_zones", "name": "Zones", "color": "7cb342"},
-	{"id": "fonctions", "name": "Fonctions", "color": "ff6680"},
-	{"id": "g_depl", "name": "Déplacement", "color": "4c97ff"},
-	{"id": "g_combat", "name": "Combat", "color": "e6505f"},
-	{"id": "g_moi", "name": "Mon Gloupon", "color": "2bb673"},
-	{"id": "g_sac", "name": "Sac et marchands", "color": "a0682d"},
-	{"id": "g_quetes", "name": "Quêtes", "color": "5c6bc0"},
-	{"id": "g_comp", "name": "Compétences", "color": "9c4dcc"},
-	{"id": "g_groupe", "name": "Groupe", "color": "26a69a"},
-	{"id": "g_metier", "name": "Métier et commerce", "color": "c49000"},
+	{"id": "evenements", "name": "⟦bloc.evenements⟧", "color": "ffbf00"},
+	{"id": "auto", "name": "⟦bloc.pilote_auto⟧", "color": "9b5de5"},
+	{"id": "mouvement", "name": "⟦bloc.mouvement⟧", "color": "4c97ff"},
+	{"id": "capteurs", "name": "⟦bloc.capteurs⟧", "color": "2bb673"},
+	{"id": "operateurs", "name": "⟦bloc.operateurs⟧", "color": "59c059"},
+	{"id": "controle", "name": "⟦bloc.controle⟧", "color": "ffab19"},
+	{"id": "actions", "name": "⟦bloc.actions⟧", "color": "e6505f"},
+	{"id": "variables", "name": "⟦bloc.variables⟧", "color": "ff7a1a"},
+	{"id": "console", "name": "⟦bloc.console⟧", "color": "7e57c2"},
+	{"id": "r_depl", "name": "⟦bloc.deplacement⟧", "color": "4c97ff"},
+	{"id": "r_eco", "name": "⟦bloc.economie⟧", "color": "a0682d"},
+	{"id": "r_constr", "name": "⟦bloc.construction⟧", "color": "8d6e63"},
+	{"id": "r_prod", "name": "⟦bloc.production⟧", "color": "26a69a"},
+	{"id": "r_tech", "name": "⟦bloc.technologies⟧", "color": "5c6bc0"},
+	{"id": "r_combat", "name": "⟦bloc.combat⟧", "color": "e6505f"},
+	{"id": "r_info", "name": "⟦bloc.infos⟧", "color": "2bb673"},
+	{"id": "r_groupes", "name": "⟦bloc.groupes_et_ordres⟧", "color": "f06292"},
+	{"id": "r_transport", "name": "⟦bloc.transport⟧", "color": "00acc1"},
+	{"id": "r_msg", "name": "⟦bloc.messages⟧", "color": "e0a800"},
+	{"id": "r_zones", "name": "⟦bloc.zones⟧", "color": "7cb342"},
+	{"id": "fonctions", "name": "⟦bloc.fonctions⟧", "color": "ff6680"},
+	{"id": "g_depl", "name": "⟦bloc.deplacement⟧", "color": "4c97ff"},
+	{"id": "g_combat", "name": "⟦bloc.combat⟧", "color": "e6505f"},
+	{"id": "g_moi", "name": "⟦bloc.mon_gloupon⟧", "color": "2bb673"},
+	{"id": "g_sac", "name": "⟦bloc.sac_et_marchands⟧", "color": "a0682d"},
+	{"id": "g_quetes", "name": "⟦bloc.quetes⟧", "color": "5c6bc0"},
+	{"id": "g_comp", "name": "⟦bloc.competences⟧", "color": "9c4dcc"},
+	{"id": "g_groupe", "name": "⟦bloc.groupe⟧", "color": "26a69a"},
+	{"id": "g_metier", "name": "⟦bloc.metier_et_commerce⟧", "color": "c49000"},
 ]
 const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac", "g_quetes", "g_metier"]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
@@ -92,317 +92,317 @@ const RTS_CATS := ["r_depl", "r_eco", "r_constr", "r_prod", "r_tech", "r_combat"
 
 ## shape : "stack" (bloc simple), "c" (contient des blocs), "c2" (si/sinon), "hat" (evenement)
 const DEFS := {
-	"start": {"cat": "evenements", "text": "quand le programme est lancé", "p": {}, "shape": "hat"},
-	"goto": {"cat": "auto", "text": "aller {d}", "p": {"d": "hopital"}},
-	"repair": {"cat": "auto", "text": "aller à l'hôpital et se réparer", "p": {}},
-	"aim": {"cat": "auto", "text": "tirer sur l'ennemi le plus proche", "p": {}},
-	"move": {"cat": "mouvement", "text": "avancer de {n} pas", "p": {"n": "50"}},
-	"back": {"cat": "mouvement", "text": "reculer de {n} pas", "p": {"n": "50"}},
-	"turn_r": {"cat": "mouvement", "text": "pivoter à droite de {n} degrés", "p": {"n": "90"}},
-	"turn_l": {"cat": "mouvement", "text": "pivoter à gauche de {n} degrés", "p": {"n": "90"}},
-	"add_x": {"cat": "mouvement", "text": "ajouter {n} à x", "p": {"n": "10"}},
-	"add_y": {"cat": "mouvement", "text": "ajouter {n} à y", "p": {"n": "10"}},
-	"jump": {"cat": "mouvement", "text": "sauter", "p": {}},
-	"shoot": {"cat": "actions", "text": "tirer", "p": {}},
-	"shield_on": {"cat": "actions", "text": "sortir le bouclier", "p": {}},
-	"shield_off": {"cat": "actions", "text": "ranger le bouclier", "p": {}},
-	"wait": {"cat": "controle", "text": "attendre {n} secondes", "p": {"n": "1"}},
-	"repeat": {"cat": "controle", "text": "répéter {n} fois", "p": {"n": "10"}, "shape": "c"},
-	"forever": {"cat": "controle", "text": "répéter indéfiniment", "p": {}, "shape": "c"},
-	"until": {"cat": "controle", "text": "répéter jusqu'à {cond}", "p": {"cond": null}, "shape": "c"},
-	"if": {"cat": "controle", "text": "si {cond} alors", "p": {"cond": null}, "shape": "c"},
-	"if_else": {"cat": "controle", "text": "si {cond} alors", "p": {"cond": null}, "shape": "c2"},
-	"wait_until": {"cat": "controle", "text": "attendre jusqu'à {cond}", "p": {"cond": null}},
-	"print": {"cat": "console", "text": "écrire {s} dans la console", "p": {"s": "Bonjour"}},
-	"say": {"cat": "console", "text": "dire {s}", "p": {"s": "Bonjour !"}},
-	"say_for": {"cat": "console", "text": "dire {s} pendant {n} secondes", "p": {"s": "Bonjour !", "n": "2"}},
-	"set_var": {"cat": "variables", "text": "mettre {v} à {n}", "p": {"v": "compteur", "n": "0"}},
-	"change_var": {"cat": "variables", "text": "ajouter {n} à {v}", "p": {"n": "1", "v": "compteur"}},
-	"list_add": {"cat": "variables", "text": "ajouter {s} à {l}", "p": {"s": "truc", "l": "liste"}},
-	"list_del": {"cat": "variables", "text": "supprimer l'élément {n} de {l}", "p": {"n": "1", "l": "liste"}},
-	"save_var": {"cat": "variables", "text": "sauvegarder {v}", "p": {"v": "compteur"}},
-	"load_var": {"cat": "variables", "text": "charger {v}", "p": {"v": "compteur"}},
-	"save_list": {"cat": "variables", "text": "sauvegarder la liste {l}", "p": {"l": "liste"}},
-	"load_list": {"cat": "variables", "text": "charger la liste {l}", "p": {"l": "liste"}},
-	"forget_all": {"cat": "variables", "text": "tout oublier (effacer la sauvegarde)", "p": {}},
-	"list_clear": {"cat": "variables", "text": "supprimer tous les éléments de {l}", "p": {"l": "liste"}},
+	"start": {"cat": "evenements", "text": "⟦bloc.quand_le_programme_est_lance⟧", "p": {}, "shape": "hat"},
+	"goto": {"cat": "auto", "text": "⟦bloc.aller⟧", "p": {"d": "hopital"}},
+	"repair": {"cat": "auto", "text": "⟦bloc.aller_a_l_hopital_et_se_reparer⟧", "p": {}},
+	"aim": {"cat": "auto", "text": "⟦bloc.tirer_sur_l_ennemi_le_plus⟧", "p": {}},
+	"move": {"cat": "mouvement", "text": "⟦bloc.avancer_de_pas⟧", "p": {"n": "50"}},
+	"back": {"cat": "mouvement", "text": "⟦bloc.reculer_de_pas⟧", "p": {"n": "50"}},
+	"turn_r": {"cat": "mouvement", "text": "⟦bloc.pivoter_a_droite_de_degres⟧", "p": {"n": "90"}},
+	"turn_l": {"cat": "mouvement", "text": "⟦bloc.pivoter_a_gauche_de_degres⟧", "p": {"n": "90"}},
+	"add_x": {"cat": "mouvement", "text": "⟦bloc.ajouter_a_x⟧", "p": {"n": "10"}},
+	"add_y": {"cat": "mouvement", "text": "⟦bloc.ajouter_a_y⟧", "p": {"n": "10"}},
+	"jump": {"cat": "mouvement", "text": "⟦bloc.sauter⟧", "p": {}},
+	"shoot": {"cat": "actions", "text": "⟦bloc.tirer⟧", "p": {}},
+	"shield_on": {"cat": "actions", "text": "⟦bloc.sortir_le_bouclier⟧", "p": {}},
+	"shield_off": {"cat": "actions", "text": "⟦bloc.ranger_le_bouclier⟧", "p": {}},
+	"wait": {"cat": "controle", "text": "⟦bloc.attendre_secondes⟧", "p": {"n": "1"}},
+	"repeat": {"cat": "controle", "text": "⟦bloc.repeter_fois⟧", "p": {"n": "10"}, "shape": "c"},
+	"forever": {"cat": "controle", "text": "⟦bloc.repeter_indefiniment⟧", "p": {}, "shape": "c"},
+	"until": {"cat": "controle", "text": "⟦bloc.repeter_jusqu_a⟧", "p": {"cond": null}, "shape": "c"},
+	"if": {"cat": "controle", "text": "⟦bloc.si_alors⟧", "p": {"cond": null}, "shape": "c"},
+	"if_else": {"cat": "controle", "text": "⟦bloc.si_alors⟧", "p": {"cond": null}, "shape": "c2"},
+	"wait_until": {"cat": "controle", "text": "⟦bloc.attendre_jusqu_a⟧", "p": {"cond": null}},
+	"print": {"cat": "console", "text": "⟦bloc.ecrire_dans_la_console⟧", "p": {"s": "⟦bloc.ex_bonjour⟧"}},
+	"say": {"cat": "console", "text": "⟦bloc.dire⟧", "p": {"s": "⟦bloc.ex_bonjour_2⟧"}},
+	"say_for": {"cat": "console", "text": "⟦bloc.dire_pendant_secondes⟧", "p": {"s": "⟦bloc.ex_bonjour_2⟧", "n": "2"}},
+	"set_var": {"cat": "variables", "text": "⟦bloc.mettre_a⟧", "p": {"v": "compteur", "n": "0"}},
+	"change_var": {"cat": "variables", "text": "⟦bloc.ajouter_a⟧", "p": {"n": "1", "v": "compteur"}},
+	"list_add": {"cat": "variables", "text": "⟦bloc.ajouter_a_2⟧", "p": {"s": "⟦bloc.ex_truc⟧", "l": "liste"}},
+	"list_del": {"cat": "variables", "text": "⟦bloc.supprimer_l_element_de⟧", "p": {"n": "1", "l": "liste"}},
+	"save_var": {"cat": "variables", "text": "⟦bloc.sauvegarder⟧", "p": {"v": "compteur"}},
+	"load_var": {"cat": "variables", "text": "⟦bloc.charger⟧", "p": {"v": "compteur"}},
+	"save_list": {"cat": "variables", "text": "⟦bloc.sauvegarder_la_liste⟧", "p": {"l": "liste"}},
+	"load_list": {"cat": "variables", "text": "⟦bloc.charger_la_liste⟧", "p": {"l": "liste"}},
+	"forget_all": {"cat": "variables", "text": "⟦bloc.tout_oublier_effacer_la⟧", "p": {}},
+	"list_clear": {"cat": "variables", "text": "⟦bloc.supprimer_tous_les_elements_de⟧", "p": {"l": "liste"}},
 	# ---- mode RTS (civilisation) : evenements
-	"ev_created": {"cat": "evenements", "text": "quand je suis créé", "p": {}, "shape": "hat"},
-	"ev_msg": {"cat": "evenements", "text": "quand je reçois le message {m}", "p": {"m": "attaque"}, "shape": "hat"},
-	"ev_enemy": {"cat": "evenements", "text": "quand un ennemi est repéré", "p": {}, "shape": "hat"},
-	"ev_attacked": {"cat": "evenements", "text": "quand je suis attaqué", "p": {}, "shape": "hat"},
-	"ev_full": {"cat": "evenements", "text": "quand mon sac est plein", "p": {}, "shape": "hat"},
-	"ev_depleted": {"cat": "evenements", "text": "quand ma ressource est épuisée", "p": {}, "shape": "hat"},
-	"ev_built": {"cat": "evenements", "text": "quand une construction est terminée", "p": {}, "shape": "hat"},
-	"ev_produced": {"cat": "evenements", "text": "quand une unité est produite", "p": {}, "shape": "hat"},
-	"ev_research": {"cat": "evenements", "text": "quand une recherche est terminée", "p": {}, "shape": "hat"},
-	"ev_failed": {"cat": "evenements", "text": "quand une tâche échoue", "p": {}, "shape": "hat"},
-	"ev_damaged": {"cat": "evenements", "text": "quand un bâtiment est endommagé", "p": {}, "shape": "hat"},
-	"ev_destroyed": {"cat": "evenements", "text": "quand une de mes unités est détruite", "p": {}, "shape": "hat"},
-	"ev_low": {"cat": "evenements", "text": "quand le stock de {rs} passe sous {n}", "p": {"rs": "nourriture", "n": "50"}, "shape": "hat"},
-	"ev_zone_in": {"cat": "evenements", "text": "quand une unité entre dans la zone {zn}", "p": {"zn": "base"}, "shape": "hat"},
-	"ev_zone_out": {"cat": "evenements", "text": "quand une unité sort de la zone {zn}", "p": {"zn": "base"}, "shape": "hat"},
-	"ev_manual": {"cat": "evenements", "text": "quand ma tâche manuelle est finie", "p": {}, "shape": "hat"},
+	"ev_created": {"cat": "evenements", "text": "⟦bloc.quand_je_suis_cree⟧", "p": {}, "shape": "hat"},
+	"ev_msg": {"cat": "evenements", "text": "⟦bloc.quand_je_recois_le_message⟧", "p": {"m": "⟦bloc.ex_attaque⟧"}, "shape": "hat"},
+	"ev_enemy": {"cat": "evenements", "text": "⟦bloc.quand_un_ennemi_est_repere⟧", "p": {}, "shape": "hat"},
+	"ev_attacked": {"cat": "evenements", "text": "⟦bloc.quand_je_suis_attaque⟧", "p": {}, "shape": "hat"},
+	"ev_full": {"cat": "evenements", "text": "⟦bloc.quand_mon_sac_est_plein⟧", "p": {}, "shape": "hat"},
+	"ev_depleted": {"cat": "evenements", "text": "⟦bloc.quand_ma_ressource_est_epuisee⟧", "p": {}, "shape": "hat"},
+	"ev_built": {"cat": "evenements", "text": "⟦bloc.quand_une_construction_est⟧", "p": {}, "shape": "hat"},
+	"ev_produced": {"cat": "evenements", "text": "⟦bloc.quand_une_unite_est_produite⟧", "p": {}, "shape": "hat"},
+	"ev_research": {"cat": "evenements", "text": "⟦bloc.quand_une_recherche_est⟧", "p": {}, "shape": "hat"},
+	"ev_failed": {"cat": "evenements", "text": "⟦bloc.quand_une_tache_echoue⟧", "p": {}, "shape": "hat"},
+	"ev_damaged": {"cat": "evenements", "text": "⟦bloc.quand_un_batiment_est_endommage⟧", "p": {}, "shape": "hat"},
+	"ev_destroyed": {"cat": "evenements", "text": "⟦bloc.quand_une_de_mes_unites_est⟧", "p": {}, "shape": "hat"},
+	"ev_low": {"cat": "evenements", "text": "⟦bloc.quand_le_stock_de_passe_sous⟧", "p": {"rs": "nourriture", "n": "50"}, "shape": "hat"},
+	"ev_zone_in": {"cat": "evenements", "text": "⟦bloc.quand_une_unite_entre_dans_la⟧", "p": {"zn": "base"}, "shape": "hat"},
+	"ev_zone_out": {"cat": "evenements", "text": "⟦bloc.quand_une_unite_sort_de_la_zone⟧", "p": {"zn": "base"}, "shape": "hat"},
+	"ev_manual": {"cat": "evenements", "text": "⟦bloc.quand_ma_tache_manuelle_est⟧", "p": {}, "shape": "hat"},
 	# deplacement
-	"go_xy": {"cat": "r_depl", "text": "aller à x {x} y {y}", "p": {"x": "500", "y": "500"}},
-	"go_ent": {"cat": "r_depl", "text": "aller vers n° {id}", "p": {"id": "1"}},
-	"follow": {"cat": "r_depl", "text": "suivre n° {id}", "p": {"id": "1"}},
-	"patrol": {"cat": "r_depl", "text": "patrouiller jusqu'à x {x} y {y}", "p": {"x": "500", "y": "500"}},
-	"explore": {"cat": "r_depl", "text": "explorer la carte", "p": {}},
-	"go_zone": {"cat": "r_depl", "text": "aller dans la zone {zn}", "p": {"zn": "base"}},
-	"formation": {"cat": "r_depl", "text": "déplacer le groupe {g} en formation à x {x} y {y}", "p": {"g": "armée", "x": "500", "y": "500"}},
-	"stop": {"cat": "r_depl", "text": "arrêter", "p": {}},
+	"go_xy": {"cat": "r_depl", "text": "⟦bloc.aller_a_x_y⟧", "p": {"x": "500", "y": "500"}},
+	"go_ent": {"cat": "r_depl", "text": "⟦bloc.aller_vers_n⟧", "p": {"id": "1"}},
+	"follow": {"cat": "r_depl", "text": "⟦bloc.suivre_n⟧", "p": {"id": "1"}},
+	"patrol": {"cat": "r_depl", "text": "⟦bloc.patrouiller_jusqu_a_x_y⟧", "p": {"x": "500", "y": "500"}},
+	"explore": {"cat": "r_depl", "text": "⟦bloc.explorer_la_carte⟧", "p": {}},
+	"go_zone": {"cat": "r_depl", "text": "⟦bloc.aller_dans_la_zone⟧", "p": {"zn": "base"}},
+	"formation": {"cat": "r_depl", "text": "⟦bloc.deplacer_le_groupe_en_formation⟧", "p": {"g": "armée", "x": "500", "y": "500"}},
+	"stop": {"cat": "r_depl", "text": "⟦bloc.arreter⟧", "p": {}},
 	# economie
-	"gather": {"cat": "r_eco", "text": "récolter {rs}", "p": {"rs": "bois"}},
-	"gather_id": {"cat": "r_eco", "text": "récolter la ressource n° {id}", "p": {"id": "1"}},
-	"deposit": {"cat": "r_eco", "text": "déposer mes ressources", "p": {}},
+	"gather": {"cat": "r_eco", "text": "⟦bloc.recolter⟧", "p": {"rs": "bois"}},
+	"gather_id": {"cat": "r_eco", "text": "⟦bloc.recolter_la_ressource_n⟧", "p": {"id": "1"}},
+	"deposit": {"cat": "r_eco", "text": "⟦bloc.deposer_mes_ressources⟧", "p": {}},
 	# construction
-	"build": {"cat": "r_constr", "text": "construire {bt} à x {x} y {y}", "p": {"bt": "maison", "x": "500", "y": "500"}},
-	"build_near": {"cat": "r_constr", "text": "construire {bt} près de moi", "p": {"bt": "maison"}},
-	"wall": {"cat": "r_constr", "text": "construire un mur de x {x} y {y} à x {x2} y {y2}", "p": {"x": "400", "y": "400", "x2": "600", "y2": "400"}},
-	"fix": {"cat": "r_constr", "text": "réparer n° {id}", "p": {"id": "1"}},
-	"upgrade": {"cat": "r_constr", "text": "améliorer le bâtiment n° {id}", "p": {"id": "1"}},
-	"gate_open": {"cat": "r_constr", "text": "ouvrir la porte n° {id}", "p": {"id": "1"}},
-	"gate_close": {"cat": "r_constr", "text": "fermer la porte n° {id}", "p": {"id": "1"}},
+	"build": {"cat": "r_constr", "text": "⟦bloc.construire_a_x_y⟧", "p": {"bt": "maison", "x": "500", "y": "500"}},
+	"build_near": {"cat": "r_constr", "text": "⟦bloc.construire_pres_de_moi⟧", "p": {"bt": "maison"}},
+	"wall": {"cat": "r_constr", "text": "⟦bloc.construire_un_mur_de_x_y_a⟧", "p": {"x": "400", "y": "400", "x2": "600", "y2": "400"}},
+	"fix": {"cat": "r_constr", "text": "⟦bloc.reparer_n⟧", "p": {"id": "1"}},
+	"upgrade": {"cat": "r_constr", "text": "⟦bloc.ameliorer_le_batiment_n⟧", "p": {"id": "1"}},
+	"gate_open": {"cat": "r_constr", "text": "⟦bloc.ouvrir_la_porte_n⟧", "p": {"id": "1"}},
+	"gate_close": {"cat": "r_constr", "text": "⟦bloc.fermer_la_porte_n⟧", "p": {"id": "1"}},
 	# production
-	"produce": {"cat": "r_prod", "text": "produire {ut}", "p": {"ut": "villageois"}},
-	"produce_n": {"cat": "r_prod", "text": "produire {n} {ut}", "p": {"n": "3", "ut": "villageois"}},
-	"cancel_prod": {"cat": "r_prod", "text": "annuler la dernière production", "p": {}},
-	"rally": {"cat": "r_prod", "text": "point de rassemblement à x {x} y {y}", "p": {"x": "500", "y": "500"}},
+	"produce": {"cat": "r_prod", "text": "⟦bloc.produire⟧", "p": {"ut": "villageois"}},
+	"produce_n": {"cat": "r_prod", "text": "⟦bloc.produire_2⟧", "p": {"n": "3", "ut": "villageois"}},
+	"cancel_prod": {"cat": "r_prod", "text": "⟦bloc.annuler_la_derniere_production⟧", "p": {}},
+	"rally": {"cat": "r_prod", "text": "⟦bloc.point_de_rassemblement_a_x_y⟧", "p": {"x": "500", "y": "500"}},
 	# technologies
-	"research": {"cat": "r_tech", "text": "rechercher {tc}", "p": {"tc": "archerie"}},
+	"research": {"cat": "r_tech", "text": "⟦bloc.rechercher⟧", "p": {"tc": "archerie"}},
 	# combat
-	"attack": {"cat": "r_combat", "text": "attaquer n° {id}", "p": {"id": "1"}},
-	"attack_xy": {"cat": "r_combat", "text": "attaquer la position x {x} y {y}", "p": {"x": "500", "y": "500"}},
-	"defend_zone": {"cat": "r_combat", "text": "défendre la zone {zn}", "p": {"zn": "base"}},
-	"guard": {"cat": "r_combat", "text": "protéger n° {id}", "p": {"id": "1"}},
-	"retreat": {"cat": "r_combat", "text": "battre en retraite", "p": {}},
-	"stance": {"cat": "r_combat", "text": "posture {st}", "p": {"st": "defensive"}},
+	"attack": {"cat": "r_combat", "text": "⟦bloc.attaquer_n⟧", "p": {"id": "1"}},
+	"attack_xy": {"cat": "r_combat", "text": "⟦bloc.attaquer_la_position_x_y⟧", "p": {"x": "500", "y": "500"}},
+	"defend_zone": {"cat": "r_combat", "text": "⟦bloc.defendre_la_zone⟧", "p": {"zn": "base"}},
+	"guard": {"cat": "r_combat", "text": "⟦bloc.proteger_n⟧", "p": {"id": "1"}},
+	"retreat": {"cat": "r_combat", "text": "⟦bloc.battre_en_retraite⟧", "p": {}},
+	"stance": {"cat": "r_combat", "text": "⟦bloc.posture⟧", "p": {"st": "defensive"}},
 	# groupes et ordres
-	"fill_q": {"cat": "r_groupes", "text": "mettre dans {l} : {q}", "p": {"l": "liste", "q": "villageois_inactifs"}},
-	"fill_task": {"cat": "r_groupes", "text": "mettre dans {l} mes unités qui font : {tk}", "p": {"l": "liste", "tk": "recolte_bois"}},
-	"fill_u": {"cat": "r_groupes", "text": "mettre dans {l} mes {ut}", "p": {"l": "liste", "ut": "villageois"}},
-	"fill_b": {"cat": "r_groupes", "text": "mettre dans {l} mes {bt}", "p": {"l": "liste", "bt": "maison"}},
-	"fill_g": {"cat": "r_groupes", "text": "mettre dans {l} le groupe {g}", "p": {"l": "liste", "g": "armée"}},
-	"for_each": {"cat": "r_groupes", "text": "pour chaque {v} de {l}", "p": {"v": "compteur", "l": "liste"}, "shape": "c"},
-	"group_add": {"cat": "r_groupes", "text": "ajouter n° {id} au groupe {g}", "p": {"id": "1", "g": "armée"}},
-	"group_del": {"cat": "r_groupes", "text": "retirer n° {id} du groupe {g}", "p": {"id": "1", "g": "armée"}},
-	"group_clear": {"cat": "r_groupes", "text": "vider le groupe {g}", "p": {"g": "armée"}},
-	"order": {"cat": "r_groupes", "text": "ordonner à n° {id} : {ac} {x} {y}", "p": {"id": "1", "ac": "aller", "x": "500", "y": "500"}},
-	"order_g": {"cat": "r_groupes", "text": "ordonner au groupe {g} : {ac} {x} {y}", "p": {"g": "armée", "ac": "aller", "x": "500", "y": "500"}},
-	"order_l": {"cat": "r_groupes", "text": "ordonner à la liste {l} : {ac} {x} {y}", "p": {"l": "liste", "ac": "aller", "x": "500", "y": "500"}},
-	"order_prod": {"cat": "r_groupes", "text": "demander à n° {id} de produire {ut}", "p": {"id": "1", "ut": "villageois"}},
-	"order_research": {"cat": "r_groupes", "text": "demander à n° {id} de rechercher {tc}", "p": {"id": "1", "tc": "archerie"}},
-	"order_build": {"cat": "r_groupes", "text": "demander à n° {id} de construire {bt} à x {x} y {y}", "p": {"id": "1", "bt": "maison", "x": "500", "y": "500"}},
+	"fill_q": {"cat": "r_groupes", "text": "⟦bloc.mettre_dans⟧", "p": {"l": "liste", "q": "villageois_inactifs"}},
+	"fill_task": {"cat": "r_groupes", "text": "⟦bloc.mettre_dans_mes_unites_qui_font⟧", "p": {"l": "liste", "tk": "recolte_bois"}},
+	"fill_u": {"cat": "r_groupes", "text": "⟦bloc.mettre_dans_mes⟧", "p": {"l": "liste", "ut": "villageois"}},
+	"fill_b": {"cat": "r_groupes", "text": "⟦bloc.mettre_dans_mes_2⟧", "p": {"l": "liste", "bt": "maison"}},
+	"fill_g": {"cat": "r_groupes", "text": "⟦bloc.mettre_dans_le_groupe⟧", "p": {"l": "liste", "g": "armée"}},
+	"for_each": {"cat": "r_groupes", "text": "⟦bloc.pour_chaque_de⟧", "p": {"v": "compteur", "l": "liste"}, "shape": "c"},
+	"group_add": {"cat": "r_groupes", "text": "⟦bloc.ajouter_n_au_groupe⟧", "p": {"id": "1", "g": "armée"}},
+	"group_del": {"cat": "r_groupes", "text": "⟦bloc.retirer_n_du_groupe⟧", "p": {"id": "1", "g": "armée"}},
+	"group_clear": {"cat": "r_groupes", "text": "⟦bloc.vider_le_groupe⟧", "p": {"g": "armée"}},
+	"order": {"cat": "r_groupes", "text": "⟦bloc.ordonner_a_n⟧", "p": {"id": "1", "ac": "aller", "x": "500", "y": "500"}},
+	"order_g": {"cat": "r_groupes", "text": "⟦bloc.ordonner_au_groupe⟧", "p": {"g": "armée", "ac": "aller", "x": "500", "y": "500"}},
+	"order_l": {"cat": "r_groupes", "text": "⟦bloc.ordonner_a_la_liste⟧", "p": {"l": "liste", "ac": "aller", "x": "500", "y": "500"}},
+	"order_prod": {"cat": "r_groupes", "text": "⟦bloc.demander_a_n_de_produire⟧", "p": {"id": "1", "ut": "villageois"}},
+	"order_research": {"cat": "r_groupes", "text": "⟦bloc.demander_a_n_de_rechercher⟧", "p": {"id": "1", "tc": "archerie"}},
+	"order_build": {"cat": "r_groupes", "text": "⟦bloc.demander_a_n_de_construire_a_x⟧", "p": {"id": "1", "bt": "maison", "x": "500", "y": "500"}},
 	# transport
-	"embark": {"cat": "r_transport", "text": "monter dans n° {id}", "p": {"id": "1"}},
-	"unload": {"cat": "r_transport", "text": "débarquer à x {x} y {y}", "p": {"x": "500", "y": "500"}},
+	"embark": {"cat": "r_transport", "text": "⟦bloc.monter_dans_n⟧", "p": {"id": "1"}},
+	"unload": {"cat": "r_transport", "text": "⟦bloc.debarquer_a_x_y⟧", "p": {"x": "500", "y": "500"}},
 	# messages
-	"send_all": {"cat": "r_msg", "text": "envoyer {m} à tout le monde avec {n}", "p": {"m": "attaque", "n": "0"}},
-	"send_id": {"cat": "r_msg", "text": "envoyer {m} à n° {id} avec {n}", "p": {"m": "attaque", "id": "1", "n": "0"}},
-	"send_g": {"cat": "r_msg", "text": "envoyer {m} au groupe {g} avec {n}", "p": {"m": "attaque", "g": "armée", "n": "0"}},
-	"send_f": {"cat": "r_msg", "text": "envoyer {m} à la famille {fm} avec {n}", "p": {"m": "attaque", "fm": "soldats", "n": "0"}},
+	"send_all": {"cat": "r_msg", "text": "⟦bloc.envoyer_a_tout_le_monde_avec⟧", "p": {"m": "⟦bloc.ex_attaque⟧", "n": "0"}},
+	"send_id": {"cat": "r_msg", "text": "⟦bloc.envoyer_a_n_avec⟧", "p": {"m": "⟦bloc.ex_attaque⟧", "id": "1", "n": "0"}},
+	"send_g": {"cat": "r_msg", "text": "⟦bloc.envoyer_au_groupe_avec⟧", "p": {"m": "⟦bloc.ex_attaque⟧", "g": "armée", "n": "0"}},
+	"send_f": {"cat": "r_msg", "text": "⟦bloc.envoyer_a_la_famille_avec⟧", "p": {"m": "⟦bloc.ex_attaque⟧", "fm": "soldats", "n": "0"}},
 	# zones
-	"zone_new": {"cat": "r_zones", "text": "créer la zone {zn} en x {x} y {y} rayon {r}", "p": {"zn": "base", "x": "500", "y": "500", "r": "200"}},
-	"zone_on": {"cat": "r_zones", "text": "créer la zone {zn} autour de n° {id} rayon {r}", "p": {"zn": "escorte", "id": "1", "r": "150"}},
-	"zone_del": {"cat": "r_zones", "text": "supprimer la zone {zn}", "p": {"zn": "base"}},
-	"fill_zone": {"cat": "r_zones", "text": "mettre dans {l} : {q2} de la zone {zn}", "p": {"l": "liste", "q2": "ennemis", "zn": "base"}},
+	"zone_new": {"cat": "r_zones", "text": "⟦bloc.creer_la_zone_en_x_y_rayon⟧", "p": {"zn": "base", "x": "500", "y": "500", "r": "200"}},
+	"zone_on": {"cat": "r_zones", "text": "⟦bloc.creer_la_zone_autour_de_n_rayon⟧", "p": {"zn": "escorte", "id": "1", "r": "150"}},
+	"zone_del": {"cat": "r_zones", "text": "⟦bloc.supprimer_la_zone⟧", "p": {"zn": "base"}},
+	"fill_zone": {"cat": "r_zones", "text": "⟦bloc.mettre_dans_de_la_zone⟧", "p": {"l": "liste", "q2": "ennemis", "zn": "base"}},
 	# fonctions
-	"fn_def": {"cat": "fonctions", "text": "définir la fonction {fn}", "p": {"fn": "ma fonction"}, "shape": "hat"},
-	"call": {"cat": "fonctions", "text": "appeler {fn} avec {a1} , {a2} , {a3} et {a4}", "p": {"fn": "ma fonction", "a1": "0", "a2": "0", "a3": "0", "a4": "0"}},
-	"ret": {"cat": "fonctions", "text": "retourner {n}", "p": {"n": "0"}},
-	"list_set": {"cat": "variables", "text": "remplacer l'élément {n} de {l} par {s}", "p": {"n": "1", "l": "liste", "s": "truc"}},
+	"fn_def": {"cat": "fonctions", "text": "⟦bloc.definir_la_fonction⟧", "p": {"fn": "⟦bloc.ex_ma_fonction⟧"}, "shape": "hat"},
+	"call": {"cat": "fonctions", "text": "⟦bloc.appeler_avec_et⟧", "p": {"fn": "⟦bloc.ex_ma_fonction⟧", "a1": "0", "a2": "0", "a3": "0", "a4": "0"}},
+	"ret": {"cat": "fonctions", "text": "⟦bloc.retourner⟧", "p": {"n": "0"}},
+	"list_set": {"cat": "variables", "text": "⟦bloc.remplacer_l_element_de_par⟧", "p": {"n": "1", "l": "liste", "s": "⟦bloc.ex_truc⟧"}},
 	# ---- mode Jeu de role (g_ = Gloupon)
-	"ev_hp_low": {"cat": "evenements", "text": "quand ma vie passe sous {n} %", "p": {"n": "40"}, "shape": "hat"},
-	"ev_mp_low": {"cat": "evenements", "text": "quand mon mana passe sous {n} %", "p": {"n": "20"}, "shape": "hat"},
-	"ev_kill": {"cat": "evenements", "text": "quand je bats un monstre", "p": {}, "shape": "hat"},
-	"ev_level": {"cat": "evenements", "text": "quand je gagne un niveau", "p": {}, "shape": "hat"},
-	"ev_dead": {"cat": "evenements", "text": "quand je suis K.O.", "p": {}, "shape": "hat"},
-	"ev_revive": {"cat": "evenements", "text": "quand je reviens en jeu", "p": {}, "shape": "hat"},
-	"ev_drop": {"cat": "evenements", "text": "quand un objet tombe pour moi", "p": {}, "shape": "hat"},
-	"ev_no_potion": {"cat": "evenements", "text": "quand je n'ai plus de potion", "p": {}, "shape": "hat"},
-	"ev_worn": {"cat": "evenements", "text": "quand mon équipement s'abîme", "p": {}, "shape": "hat"},
-	"ev_quest": {"cat": "evenements", "text": "quand une quête est terminée", "p": {}, "shape": "hat"},
-	"ev_spotted": {"cat": "evenements", "text": "quand un monstre me repère", "p": {}, "shape": "hat"},
-	"ev_button": {"cat": "evenements", "text": "quand je clique sur le bouton {b}", "p": {"b": "chasse"}, "shape": "hat"},
-	"ev_bandits": {"cat": "evenements", "text": "quand des bandits attaquent mon transport", "p": {}, "shape": "hat"},
-	"ev_cart_hit": {"cat": "evenements", "text": "quand mon transport est attaqué", "p": {}, "shape": "hat"},
-	"ev_cart_lost": {"cat": "evenements", "text": "quand mon transport est détruit", "p": {}, "shape": "hat"},
-	"g_suit_on": {"cat": "g_metier", "text": "mettre ma tenue de métier", "p": {}},
-	"g_suit_off": {"cat": "g_metier", "text": "enlever ma tenue de métier", "p": {}},
-	"g_cart_out": {"cat": "g_metier", "text": "sortir mon transport", "p": {}},
-	"g_cart_in": {"cat": "g_metier", "text": "ranger mon transport dans mon sac", "p": {}},
-	"g_ride": {"cat": "g_metier", "text": "monter sur mon transport", "p": {}},
-	"g_unride": {"cat": "g_metier", "text": "descendre de mon transport", "p": {}},
-	"g_goods_buy": {"cat": "g_metier", "text": "charger {n} caisses de {ma}", "p": {"n": "10", "ma": "m_gelee_sucree"}},
-	"g_goods_sell": {"cat": "g_metier", "text": "vendre toute ma cargaison", "p": {}},
-	"g_attack_cart": {"cat": "g_metier", "text": "attaquer le transport ennemi le plus proche", "p": {}},
-	"g_attack_job": {"cat": "g_metier", "text": "attaquer l'ennemi de métier le plus proche", "p": {}},
-	"g_button_add": {"cat": "g_moi", "text": "ajouter le bouton {b} à ma barre", "p": {"b": "chasse"}},
-	"g_button_del": {"cat": "g_moi", "text": "retirer le bouton {b} de ma barre", "p": {"b": "chasse"}},
-	"g_go_xy": {"cat": "g_depl", "text": "aller à x {x} y {y}", "p": {"x": "3000", "y": "3000"}},
-	"g_go_ent": {"cat": "g_depl", "text": "aller vers le n° {id}", "p": {"id": "1"}},
-	"g_go_npc": {"cat": "g_depl", "text": "aller voir {pn}", "p": {"pn": "marchand_potions"}},
-	"g_go_town": {"cat": "g_depl", "text": "retourner en ville", "p": {}},
-	"g_travel": {"cat": "g_depl", "text": "voyager jusqu'à {vi}", "p": {"vi": "ville_2"}},
-	"g_stop": {"cat": "g_depl", "text": "s'arrêter", "p": {}},
-	"g_target_near": {"cat": "g_combat", "text": "cibler {cq} le plus proche", "p": {"cq": "monstre"}},
-	"g_target_type": {"cat": "g_combat", "text": "cibler le {mo} le plus proche", "p": {"mo": "gloubi"}},
-	"g_target_lvl": {"cat": "g_combat", "text": "cibler un monstre de niveau {a} à {b}", "p": {"a": "1", "b": "5"}},
-	"g_attack": {"cat": "g_combat", "text": "attaquer ma cible", "p": {}},
-	"g_attack_go": {"cat": "g_combat", "text": "commencer à attaquer ma cible", "p": {}},
-	"g_attack_id": {"cat": "g_combat", "text": "attaquer le n° {id}", "p": {"id": "1"}},
-	"g_revive": {"cat": "g_combat", "text": "revenir en ville après un K.O.", "p": {}},
-	"g_use": {"cat": "g_sac", "text": "utiliser {ob}", "p": {"ob": "potion_vie_1"}},
-	"g_throw": {"cat": "g_sac", "text": "jeter {ob} par terre", "p": {"ob": "potion_vie_1"}},
-	"g_break_loot": {"cat": "g_sac", "text": "casser tout le butin de monstres de mon sac", "p": {}},
-	"g_skill": {"cat": "g_comp", "text": "utiliser la compétence {sk}", "p": {"sk": "coup_puissant"}},
-	"g_follow": {"cat": "g_groupe", "text": "suivre ma cible", "p": {}},
-	"g_follow_leader": {"cat": "g_groupe", "text": "suivre le chef du groupe", "p": {}},
-	"g_group_list": {"cat": "g_groupe", "text": "mettre les noms de mon groupe dans {l}", "p": {"l": "groupe"}},
-	"g_untarget": {"cat": "g_combat", "text": "ne plus cibler", "p": {}},
-	"g_stop_attack": {"cat": "g_combat", "text": "arrêter d'attaquer", "p": {}},
-	"g_target_name": {"cat": "g_combat", "text": "cibler celui dont le nom contient {s}", "p": {"s": "gloubi"}},
-	"g_learn": {"cat": "g_comp", "text": "apprendre la compétence {sk}", "p": {"sk": "coup_puissant"}},
-	"g_mastery_up": {"cat": "g_comp", "text": "monter la maîtrise {ar}", "p": {"ar": "epee"}},
-	"g_skill_ally": {"cat": "g_comp", "text": "utiliser {sk} sur l'allié le plus blessé", "p": {"sk": "soin"}},
-	"g_revive_ally": {"cat": "g_comp", "text": "relever un allié K.O. près de moi", "p": {}},
-	"g_pickup": {"cat": "g_sac", "text": "ramasser : {fi}", "p": {"fi": "tout"}},
-	"g_buy": {"cat": "g_sac", "text": "acheter {n} {ob}", "p": {"n": "5", "ob": "potion_vie_1"}},
-	"g_sell_loot": {"cat": "g_sac", "text": "vendre tout mon butin", "p": {}},
-	"g_repair": {"cat": "g_sac", "text": "réparer mon équipement", "p": {}},
-	"g_stat": {"cat": "g_moi", "text": "ajouter {n} point(s) en {ca}", "p": {"n": "1", "ca": "str"}},
-	"g_quest_accept": {"cat": "g_quetes", "text": "accepter les quêtes proposées", "p": {}},
-	"g_quest_done": {"cat": "g_quetes", "text": "rendre les quêtes terminées", "p": {}},
+	"ev_hp_low": {"cat": "evenements", "text": "⟦bloc.quand_ma_vie_passe_sous⟧", "p": {"n": "40"}, "shape": "hat"},
+	"ev_mp_low": {"cat": "evenements", "text": "⟦bloc.quand_mon_mana_passe_sous⟧", "p": {"n": "20"}, "shape": "hat"},
+	"ev_kill": {"cat": "evenements", "text": "⟦bloc.quand_je_bats_un_monstre⟧", "p": {}, "shape": "hat"},
+	"ev_level": {"cat": "evenements", "text": "⟦bloc.quand_je_gagne_un_niveau⟧", "p": {}, "shape": "hat"},
+	"ev_dead": {"cat": "evenements", "text": "⟦bloc.quand_je_suis_k_o⟧", "p": {}, "shape": "hat"},
+	"ev_revive": {"cat": "evenements", "text": "⟦bloc.quand_je_reviens_en_jeu⟧", "p": {}, "shape": "hat"},
+	"ev_drop": {"cat": "evenements", "text": "⟦bloc.quand_un_objet_tombe_pour_moi⟧", "p": {}, "shape": "hat"},
+	"ev_no_potion": {"cat": "evenements", "text": "⟦bloc.quand_je_n_ai_plus_de_potion⟧", "p": {}, "shape": "hat"},
+	"ev_worn": {"cat": "evenements", "text": "⟦bloc.quand_mon_equipement_s_abime⟧", "p": {}, "shape": "hat"},
+	"ev_quest": {"cat": "evenements", "text": "⟦bloc.quand_une_quete_est_terminee⟧", "p": {}, "shape": "hat"},
+	"ev_spotted": {"cat": "evenements", "text": "⟦bloc.quand_un_monstre_me_repere⟧", "p": {}, "shape": "hat"},
+	"ev_button": {"cat": "evenements", "text": "⟦bloc.quand_je_clique_sur_le_bouton⟧", "p": {"b": "⟦bloc.ex_chasse⟧"}, "shape": "hat"},
+	"ev_bandits": {"cat": "evenements", "text": "⟦bloc.quand_des_bandits_attaquent_mon⟧", "p": {}, "shape": "hat"},
+	"ev_cart_hit": {"cat": "evenements", "text": "⟦bloc.quand_mon_transport_est_attaque⟧", "p": {}, "shape": "hat"},
+	"ev_cart_lost": {"cat": "evenements", "text": "⟦bloc.quand_mon_transport_est_detruit⟧", "p": {}, "shape": "hat"},
+	"g_suit_on": {"cat": "g_metier", "text": "⟦bloc.mettre_ma_tenue_de_metier⟧", "p": {}},
+	"g_suit_off": {"cat": "g_metier", "text": "⟦bloc.enlever_ma_tenue_de_metier⟧", "p": {}},
+	"g_cart_out": {"cat": "g_metier", "text": "⟦bloc.sortir_mon_transport⟧", "p": {}},
+	"g_cart_in": {"cat": "g_metier", "text": "⟦bloc.ranger_mon_transport_dans_mon⟧", "p": {}},
+	"g_ride": {"cat": "g_metier", "text": "⟦bloc.monter_sur_mon_transport⟧", "p": {}},
+	"g_unride": {"cat": "g_metier", "text": "⟦bloc.descendre_de_mon_transport⟧", "p": {}},
+	"g_goods_buy": {"cat": "g_metier", "text": "⟦bloc.charger_caisses_de⟧", "p": {"n": "10", "ma": "m_gelee_sucree"}},
+	"g_goods_sell": {"cat": "g_metier", "text": "⟦bloc.vendre_toute_ma_cargaison⟧", "p": {}},
+	"g_attack_cart": {"cat": "g_metier", "text": "⟦bloc.attaquer_le_transport_ennemi_le⟧", "p": {}},
+	"g_attack_job": {"cat": "g_metier", "text": "⟦bloc.attaquer_l_ennemi_de_metier_le⟧", "p": {}},
+	"g_button_add": {"cat": "g_moi", "text": "⟦bloc.ajouter_le_bouton_a_ma_barre⟧", "p": {"b": "⟦bloc.ex_chasse⟧"}},
+	"g_button_del": {"cat": "g_moi", "text": "⟦bloc.retirer_le_bouton_de_ma_barre⟧", "p": {"b": "⟦bloc.ex_chasse⟧"}},
+	"g_go_xy": {"cat": "g_depl", "text": "⟦bloc.aller_a_x_y⟧", "p": {"x": "3000", "y": "3000"}},
+	"g_go_ent": {"cat": "g_depl", "text": "⟦bloc.aller_vers_le_n⟧", "p": {"id": "1"}},
+	"g_go_npc": {"cat": "g_depl", "text": "⟦bloc.aller_voir⟧", "p": {"pn": "marchand_potions"}},
+	"g_go_town": {"cat": "g_depl", "text": "⟦bloc.retourner_en_ville⟧", "p": {}},
+	"g_travel": {"cat": "g_depl", "text": "⟦bloc.voyager_jusqu_a⟧", "p": {"vi": "ville_2"}},
+	"g_stop": {"cat": "g_depl", "text": "⟦bloc.s_arreter⟧", "p": {}},
+	"g_target_near": {"cat": "g_combat", "text": "⟦bloc.cibler_le_plus_proche⟧", "p": {"cq": "monstre"}},
+	"g_target_type": {"cat": "g_combat", "text": "⟦bloc.cibler_le_le_plus_proche⟧", "p": {"mo": "gloubi"}},
+	"g_target_lvl": {"cat": "g_combat", "text": "⟦bloc.cibler_un_monstre_de_niveau_a⟧", "p": {"a": "1", "b": "5"}},
+	"g_attack": {"cat": "g_combat", "text": "⟦bloc.attaquer_ma_cible⟧", "p": {}},
+	"g_attack_go": {"cat": "g_combat", "text": "⟦bloc.commencer_a_attaquer_ma_cible⟧", "p": {}},
+	"g_attack_id": {"cat": "g_combat", "text": "⟦bloc.attaquer_le_n⟧", "p": {"id": "1"}},
+	"g_revive": {"cat": "g_combat", "text": "⟦bloc.revenir_en_ville_apres_un_k_o⟧", "p": {}},
+	"g_use": {"cat": "g_sac", "text": "⟦bloc.utiliser⟧", "p": {"ob": "potion_vie_1"}},
+	"g_throw": {"cat": "g_sac", "text": "⟦bloc.jeter_par_terre⟧", "p": {"ob": "potion_vie_1"}},
+	"g_break_loot": {"cat": "g_sac", "text": "⟦bloc.casser_tout_le_butin_de⟧", "p": {}},
+	"g_skill": {"cat": "g_comp", "text": "⟦bloc.utiliser_la_competence⟧", "p": {"sk": "coup_puissant"}},
+	"g_follow": {"cat": "g_groupe", "text": "⟦bloc.suivre_ma_cible⟧", "p": {}},
+	"g_follow_leader": {"cat": "g_groupe", "text": "⟦bloc.suivre_le_chef_du_groupe⟧", "p": {}},
+	"g_group_list": {"cat": "g_groupe", "text": "⟦bloc.mettre_les_noms_de_mon_groupe⟧", "p": {"l": "groupe"}},
+	"g_untarget": {"cat": "g_combat", "text": "⟦bloc.ne_plus_cibler⟧", "p": {}},
+	"g_stop_attack": {"cat": "g_combat", "text": "⟦bloc.arreter_d_attaquer⟧", "p": {}},
+	"g_target_name": {"cat": "g_combat", "text": "⟦bloc.cibler_celui_dont_le_nom⟧", "p": {"s": "⟦bloc.ex_gloubi⟧"}},
+	"g_learn": {"cat": "g_comp", "text": "⟦bloc.apprendre_la_competence⟧", "p": {"sk": "coup_puissant"}},
+	"g_mastery_up": {"cat": "g_comp", "text": "⟦bloc.monter_la_maitrise⟧", "p": {"ar": "epee"}},
+	"g_skill_ally": {"cat": "g_comp", "text": "⟦bloc.utiliser_sur_l_allie_le_plus⟧", "p": {"sk": "soin"}},
+	"g_revive_ally": {"cat": "g_comp", "text": "⟦bloc.relever_un_allie_k_o_pres_de⟧", "p": {}},
+	"g_pickup": {"cat": "g_sac", "text": "⟦bloc.ramasser⟧", "p": {"fi": "tout"}},
+	"g_buy": {"cat": "g_sac", "text": "⟦bloc.acheter⟧", "p": {"n": "5", "ob": "potion_vie_1"}},
+	"g_sell_loot": {"cat": "g_sac", "text": "⟦bloc.vendre_tout_mon_butin⟧", "p": {}},
+	"g_repair": {"cat": "g_sac", "text": "⟦bloc.reparer_mon_equipement⟧", "p": {}},
+	"g_stat": {"cat": "g_moi", "text": "⟦bloc.ajouter_point_s_en⟧", "p": {"n": "1", "ca": "str"}},
+	"g_quest_accept": {"cat": "g_quetes", "text": "⟦bloc.accepter_les_quetes_proposees⟧", "p": {}},
+	"g_quest_done": {"cat": "g_quetes", "text": "⟦bloc.rendre_les_quetes_terminees⟧", "p": {}},
 }
 
 ## Blocs ronds (valeur) et hexagonaux (booleen). k : genre de chaque case
 ##   "num" (valeur), "bool" (condition), "w" (quoi), "z" (zone), "v" (nom de variable)
 const REPORTERS := {
-	"sense": {"cat": "capteurs", "shape": "bool", "text": "{w} {z} ?", "k": {"w": "w", "z": "z"}},
-	"sense_d": {"cat": "capteurs", "shape": "bool", "text": "{w} {z} à moins de {d} pas ?", "k": {"w": "w", "z": "zd", "d": "num"}},
-	"lt": {"cat": "operateurs", "shape": "bool", "text": "{a} < {b}", "k": {"a": "num", "b": "num"}},
-	"gt": {"cat": "operateurs", "shape": "bool", "text": "{a} > {b}", "k": {"a": "num", "b": "num"}},
-	"eq": {"cat": "operateurs", "shape": "bool", "text": "{a} = {b}", "k": {"a": "num", "b": "num"}},
-	"and": {"cat": "operateurs", "shape": "bool", "text": "{a} et {b}", "k": {"a": "bool", "b": "bool"}},
-	"or": {"cat": "operateurs", "shape": "bool", "text": "{a} ou {b}", "k": {"a": "bool", "b": "bool"}},
-	"not": {"cat": "operateurs", "shape": "bool", "text": "non {a}", "k": {"a": "bool"}},
-	"add": {"cat": "operateurs", "shape": "value", "text": "{a} + {b}", "k": {"a": "num", "b": "num"}},
-	"sub": {"cat": "operateurs", "shape": "value", "text": "{a} - {b}", "k": {"a": "num", "b": "num"}},
-	"mul": {"cat": "operateurs", "shape": "value", "text": "{a} × {b}", "k": {"a": "num", "b": "num"}},
-	"div": {"cat": "operateurs", "shape": "value", "text": "{a} ÷ {b}", "k": {"a": "num", "b": "num"}},
-	"var": {"cat": "variables", "shape": "value", "text": "{v}", "k": {"v": "v"}},
-	"join": {"cat": "operateurs", "shape": "value", "text": "regrouper {a} et {b}", "k": {"a": "num", "b": "num"}},
-	"enemy_fires": {"cat": "capteurs", "shape": "bool", "text": "un ennemi tire ?", "k": {}},
-	"ally_fires": {"cat": "capteurs", "shape": "bool", "text": "un allié tire ?", "k": {}},
-	"enemy_shot": {"cat": "capteurs", "shape": "value", "text": "n° de l'ennemi qui tire", "k": {}},
-	"ally_shot": {"cat": "capteurs", "shape": "value", "text": "n° de l'allié qui tire", "k": {}},
-	"list": {"cat": "variables", "shape": "value", "text": "{l}", "k": {"l": "l"}},
-	"item": {"cat": "variables", "shape": "value", "text": "élément {a} de {l}", "k": {"a": "num", "l": "l"}},
-	"len": {"cat": "variables", "shape": "value", "text": "longueur de {l}", "k": {"l": "l"}},
-	"has": {"cat": "variables", "shape": "bool", "text": "{l} contient {a} ?", "k": {"l": "l", "a": "num"}},
+	"sense": {"cat": "capteurs", "shape": "bool", "text": "⟦bloc.texte⟧", "k": {"w": "w", "z": "z"}},
+	"sense_d": {"cat": "capteurs", "shape": "bool", "text": "⟦bloc.a_moins_de_pas⟧", "k": {"w": "w", "z": "zd", "d": "num"}},
+	"lt": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.texte_2⟧", "k": {"a": "num", "b": "num"}},
+	"gt": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.texte_3⟧", "k": {"a": "num", "b": "num"}},
+	"eq": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.texte_4⟧", "k": {"a": "num", "b": "num"}},
+	"and": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.et⟧", "k": {"a": "bool", "b": "bool"}},
+	"or": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.ou⟧", "k": {"a": "bool", "b": "bool"}},
+	"not": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.non⟧", "k": {"a": "bool"}},
+	"add": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.texte_5⟧", "k": {"a": "num", "b": "num"}},
+	"sub": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.texte_6⟧", "k": {"a": "num", "b": "num"}},
+	"mul": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.texte_7⟧", "k": {"a": "num", "b": "num"}},
+	"div": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.texte_8⟧", "k": {"a": "num", "b": "num"}},
+	"var": {"cat": "variables", "shape": "value", "text": "⟦bloc.texte_9⟧", "k": {"v": "v"}},
+	"join": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.regrouper_et⟧", "k": {"a": "num", "b": "num"}},
+	"enemy_fires": {"cat": "capteurs", "shape": "bool", "text": "⟦bloc.un_ennemi_tire⟧", "k": {}},
+	"ally_fires": {"cat": "capteurs", "shape": "bool", "text": "⟦bloc.un_allie_tire⟧", "k": {}},
+	"enemy_shot": {"cat": "capteurs", "shape": "value", "text": "⟦bloc.n_de_l_ennemi_qui_tire⟧", "k": {}},
+	"ally_shot": {"cat": "capteurs", "shape": "value", "text": "⟦bloc.n_de_l_allie_qui_tire⟧", "k": {}},
+	"list": {"cat": "variables", "shape": "value", "text": "⟦bloc.texte_10⟧", "k": {"l": "l"}},
+	"item": {"cat": "variables", "shape": "value", "text": "⟦bloc.element_de⟧", "k": {"a": "num", "l": "l"}},
+	"len": {"cat": "variables", "shape": "value", "text": "⟦bloc.longueur_de⟧", "k": {"l": "l"}},
+	"has": {"cat": "variables", "shape": "bool", "text": "⟦bloc.contient⟧", "k": {"l": "l", "a": "num"}},
 	# ---- mode RTS : blocs ronds et hexagonaux (n° = numero d'une entite)
-	"dist_xy": {"cat": "r_depl", "shape": "value", "text": "distance jusqu'à x {a} y {b}", "k": {"a": "num", "b": "num"}},
-	"reach": {"cat": "r_depl", "shape": "bool", "text": "x {a} y {b} est accessible ?", "k": {"a": "num", "b": "num"}},
-	"stock": {"cat": "r_eco", "shape": "value", "text": "{rs} en stock", "k": {"rs": "ch"}},
-	"carried": {"cat": "r_eco", "shape": "value", "text": "quantité transportée", "k": {}},
-	"carry_left": {"cat": "r_eco", "shape": "value", "text": "place libre dans mon sac", "k": {}},
-	"near_res": {"cat": "r_eco", "shape": "value", "text": "n° de la ressource {rs} la plus proche", "k": {"rs": "ch"}},
-	"near_drop": {"cat": "r_eco", "shape": "value", "text": "n° du dépôt le plus proche", "k": {}},
-	"spot_x": {"cat": "r_constr", "shape": "value", "text": "x d'un emplacement pour {bt}", "k": {"bt": "ch"}},
-	"spot_y": {"cat": "r_constr", "shape": "value", "text": "y d'un emplacement pour {bt}", "k": {"bt": "ch"}},
-	"can_build": {"cat": "r_constr", "shape": "bool", "text": "je peux construire {bt} ?", "k": {"bt": "ch"}},
-	"queue_len": {"cat": "r_prod", "shape": "value", "text": "taille de ma file de production", "k": {}},
-	"queue_bt": {"cat": "r_prod", "shape": "value", "text": "taille des files de {bt}", "k": {"bt": "ch"}},
-	"tech_done": {"cat": "r_tech", "shape": "bool", "text": "{tc} est découverte ?", "k": {"tc": "ch"}},
-	"tech_ok": {"cat": "r_tech", "shape": "bool", "text": "{tc} peut être recherchée ?", "k": {"tc": "ch"}},
-	"tech_cost": {"cat": "r_tech", "shape": "value", "text": "coût de {tc} en {rs}", "k": {"tc": "ch", "rs": "ch"}},
-	"tech_req": {"cat": "r_tech", "shape": "value", "text": "ce qu'il manque pour {tc}", "k": {"tc": "ch"}},
-	"near_enemy": {"cat": "r_combat", "shape": "value", "text": "n° de l'ennemi visible le plus proche", "k": {}},
-	"enemy_seen": {"cat": "r_combat", "shape": "bool", "text": "un ennemi est visible ?", "k": {}},
-	"in_range": {"cat": "r_combat", "shape": "bool", "text": "n° {a} est à portée ?", "k": {"a": "num"}},
-	"my_id": {"cat": "r_info", "shape": "value", "text": "mon n°", "k": {}},
-	"hp_of": {"cat": "r_info", "shape": "value", "text": "vie de n° {a}", "k": {"a": "num"}},
-	"maxhp_of": {"cat": "r_info", "shape": "value", "text": "vie max de n° {a}", "k": {"a": "num"}},
-	"x_of": {"cat": "r_info", "shape": "value", "text": "x de n° {a}", "k": {"a": "num"}},
-	"y_of": {"cat": "r_info", "shape": "value", "text": "y de n° {a}", "k": {"a": "num"}},
-	"dist_ab": {"cat": "r_info", "shape": "value", "text": "distance entre n° {a} et n° {b}", "k": {"a": "num", "b": "num"}},
-	"type_of": {"cat": "r_info", "shape": "value", "text": "type de n° {a}", "k": {"a": "num"}},
-	"owner_of": {"cat": "r_info", "shape": "value", "text": "joueur de n° {a}", "k": {"a": "num"}},
-	"task_of": {"cat": "r_info", "shape": "value", "text": "tâche de n° {a}", "k": {"a": "num"}},
-	"me_task_is": {"cat": "r_info", "shape": "bool", "text": "je fais : {tk} ?", "p": {"tk": "inactif"}, "k": {"tk": "ch"}},
-	"task_is": {"cat": "r_info", "shape": "bool", "text": "n° {a} fait : {tk} ?", "k": {"a": "num", "tk": "ch"}},
-	"count_u": {"cat": "r_info", "shape": "value", "text": "nombre de {ut}", "k": {"ut": "ch"}},
-	"count_b": {"cat": "r_info", "shape": "value", "text": "nombre de {bt}", "k": {"bt": "ch"}},
-	"pop_used": {"cat": "r_info", "shape": "value", "text": "population utilisée", "k": {}},
-	"pop_left": {"cat": "r_info", "shape": "value", "text": "places de population libres", "k": {}},
-	"game_time": {"cat": "r_info", "shape": "value", "text": "temps de jeu", "k": {}},
-	"my_player": {"cat": "r_info", "shape": "value", "text": "mon numéro de joueur", "k": {}},
-	"cap_left": {"cat": "r_transport", "shape": "value", "text": "places libres dans n° {a}", "k": {"a": "num"}},
-	"msg_val": {"cat": "r_msg", "shape": "value", "text": "valeur du message", "k": {}},
-	"msg_from": {"cat": "r_msg", "shape": "value", "text": "n° de l'expéditeur", "k": {}},
-	"in_zone": {"cat": "r_zones", "shape": "bool", "text": "n° {a} est dans la zone {b} ?", "k": {"a": "num", "b": "num"}},
-	"count_zone": {"cat": "r_zones", "shape": "value", "text": "nombre de {q2} dans la zone {b}", "k": {"q2": "ch", "b": "num"}},
-	"arg1": {"cat": "fonctions", "shape": "value", "text": "paramètre 1", "k": {}},
-	"arg2": {"cat": "fonctions", "shape": "value", "text": "paramètre 2", "k": {}},
-	"arg3": {"cat": "fonctions", "shape": "value", "text": "paramètre 3", "k": {}},
-	"arg4": {"cat": "fonctions", "shape": "value", "text": "paramètre 4", "k": {}},
-	"fn_result": {"cat": "fonctions", "shape": "value", "text": "résultat", "k": {}},
+	"dist_xy": {"cat": "r_depl", "shape": "value", "text": "⟦bloc.distance_jusqu_a_x_y⟧", "k": {"a": "num", "b": "num"}},
+	"reach": {"cat": "r_depl", "shape": "bool", "text": "⟦bloc.x_y_est_accessible⟧", "k": {"a": "num", "b": "num"}},
+	"stock": {"cat": "r_eco", "shape": "value", "text": "⟦bloc.en_stock⟧", "k": {"rs": "ch"}},
+	"carried": {"cat": "r_eco", "shape": "value", "text": "⟦bloc.quantite_transportee⟧", "k": {}},
+	"carry_left": {"cat": "r_eco", "shape": "value", "text": "⟦bloc.place_libre_dans_mon_sac⟧", "k": {}},
+	"near_res": {"cat": "r_eco", "shape": "value", "text": "⟦bloc.n_de_la_ressource_la_plus⟧", "k": {"rs": "ch"}},
+	"near_drop": {"cat": "r_eco", "shape": "value", "text": "⟦bloc.n_du_depot_le_plus_proche⟧", "k": {}},
+	"spot_x": {"cat": "r_constr", "shape": "value", "text": "⟦bloc.x_d_un_emplacement_pour⟧", "k": {"bt": "ch"}},
+	"spot_y": {"cat": "r_constr", "shape": "value", "text": "⟦bloc.y_d_un_emplacement_pour⟧", "k": {"bt": "ch"}},
+	"can_build": {"cat": "r_constr", "shape": "bool", "text": "⟦bloc.je_peux_construire⟧", "k": {"bt": "ch"}},
+	"queue_len": {"cat": "r_prod", "shape": "value", "text": "⟦bloc.taille_de_ma_file_de_production⟧", "k": {}},
+	"queue_bt": {"cat": "r_prod", "shape": "value", "text": "⟦bloc.taille_des_files_de⟧", "k": {"bt": "ch"}},
+	"tech_done": {"cat": "r_tech", "shape": "bool", "text": "⟦bloc.est_decouverte⟧", "k": {"tc": "ch"}},
+	"tech_ok": {"cat": "r_tech", "shape": "bool", "text": "⟦bloc.peut_etre_recherchee⟧", "k": {"tc": "ch"}},
+	"tech_cost": {"cat": "r_tech", "shape": "value", "text": "⟦bloc.cout_de_en⟧", "k": {"tc": "ch", "rs": "ch"}},
+	"tech_req": {"cat": "r_tech", "shape": "value", "text": "⟦bloc.ce_qu_il_manque_pour⟧", "k": {"tc": "ch"}},
+	"near_enemy": {"cat": "r_combat", "shape": "value", "text": "⟦bloc.n_de_l_ennemi_visible_le_plus⟧", "k": {}},
+	"enemy_seen": {"cat": "r_combat", "shape": "bool", "text": "⟦bloc.un_ennemi_est_visible⟧", "k": {}},
+	"in_range": {"cat": "r_combat", "shape": "bool", "text": "⟦bloc.n_est_a_portee⟧", "k": {"a": "num"}},
+	"my_id": {"cat": "r_info", "shape": "value", "text": "⟦bloc.mon_n⟧", "k": {}},
+	"hp_of": {"cat": "r_info", "shape": "value", "text": "⟦bloc.vie_de_n⟧", "k": {"a": "num"}},
+	"maxhp_of": {"cat": "r_info", "shape": "value", "text": "⟦bloc.vie_max_de_n⟧", "k": {"a": "num"}},
+	"x_of": {"cat": "r_info", "shape": "value", "text": "⟦bloc.x_de_n⟧", "k": {"a": "num"}},
+	"y_of": {"cat": "r_info", "shape": "value", "text": "⟦bloc.y_de_n⟧", "k": {"a": "num"}},
+	"dist_ab": {"cat": "r_info", "shape": "value", "text": "⟦bloc.distance_entre_n_et_n⟧", "k": {"a": "num", "b": "num"}},
+	"type_of": {"cat": "r_info", "shape": "value", "text": "⟦bloc.type_de_n⟧", "k": {"a": "num"}},
+	"owner_of": {"cat": "r_info", "shape": "value", "text": "⟦bloc.joueur_de_n⟧", "k": {"a": "num"}},
+	"task_of": {"cat": "r_info", "shape": "value", "text": "⟦bloc.tache_de_n⟧", "k": {"a": "num"}},
+	"me_task_is": {"cat": "r_info", "shape": "bool", "text": "⟦bloc.je_fais⟧", "p": {"tk": "inactif"}, "k": {"tk": "ch"}},
+	"task_is": {"cat": "r_info", "shape": "bool", "text": "⟦bloc.n_fait⟧", "k": {"a": "num", "tk": "ch"}},
+	"count_u": {"cat": "r_info", "shape": "value", "text": "⟦bloc.nombre_de⟧", "k": {"ut": "ch"}},
+	"count_b": {"cat": "r_info", "shape": "value", "text": "⟦bloc.nombre_de_2⟧", "k": {"bt": "ch"}},
+	"pop_used": {"cat": "r_info", "shape": "value", "text": "⟦bloc.population_utilisee⟧", "k": {}},
+	"pop_left": {"cat": "r_info", "shape": "value", "text": "⟦bloc.places_de_population_libres⟧", "k": {}},
+	"game_time": {"cat": "r_info", "shape": "value", "text": "⟦bloc.temps_de_jeu⟧", "k": {}},
+	"my_player": {"cat": "r_info", "shape": "value", "text": "⟦bloc.mon_numero_de_joueur⟧", "k": {}},
+	"cap_left": {"cat": "r_transport", "shape": "value", "text": "⟦bloc.places_libres_dans_n⟧", "k": {"a": "num"}},
+	"msg_val": {"cat": "r_msg", "shape": "value", "text": "⟦bloc.valeur_du_message⟧", "k": {}},
+	"msg_from": {"cat": "r_msg", "shape": "value", "text": "⟦bloc.n_de_l_expediteur⟧", "k": {}},
+	"in_zone": {"cat": "r_zones", "shape": "bool", "text": "⟦bloc.n_est_dans_la_zone⟧", "k": {"a": "num", "b": "num"}},
+	"count_zone": {"cat": "r_zones", "shape": "value", "text": "⟦bloc.nombre_de_dans_la_zone⟧", "k": {"q2": "ch", "b": "num"}},
+	"arg1": {"cat": "fonctions", "shape": "value", "text": "⟦bloc.parametre_1⟧", "k": {}},
+	"arg2": {"cat": "fonctions", "shape": "value", "text": "⟦bloc.parametre_2⟧", "k": {}},
+	"arg3": {"cat": "fonctions", "shape": "value", "text": "⟦bloc.parametre_3⟧", "k": {}},
+	"arg4": {"cat": "fonctions", "shape": "value", "text": "⟦bloc.parametre_4⟧", "k": {}},
+	"fn_result": {"cat": "fonctions", "shape": "value", "text": "⟦bloc.resultat⟧", "k": {}},
 	# ---- mode Jeu de role
-	"g_level": {"cat": "g_moi", "shape": "value", "text": "mon niveau", "k": {}},
-	"g_hp": {"cat": "g_moi", "shape": "value", "text": "ma vie", "k": {}},
-	"g_hp_pct": {"cat": "g_moi", "shape": "value", "text": "% de ma vie", "k": {}},
-	"g_mp": {"cat": "g_moi", "shape": "value", "text": "mon mana", "k": {}},
-	"g_mp_pct": {"cat": "g_moi", "shape": "value", "text": "% de mon mana", "k": {}},
-	"g_xp_pct": {"cat": "g_moi", "shape": "value", "text": "% d'XP du niveau", "k": {}},
-	"g_sp": {"cat": "g_moi", "shape": "value", "text": "mes SP", "k": {}},
-	"g_points": {"cat": "g_moi", "shape": "value", "text": "points à répartir", "k": {}},
-	"g_gold": {"cat": "g_moi", "shape": "value", "text": "mon or", "k": {}},
-	"g_x": {"cat": "g_moi", "shape": "value", "text": "ma position x", "k": {}},
-	"g_y": {"cat": "g_moi", "shape": "value", "text": "ma position y", "k": {}},
-	"g_in_town": {"cat": "g_moi", "shape": "bool", "text": "je suis en ville ?", "k": {}},
-	"g_fighting": {"cat": "g_moi", "shape": "bool", "text": "je me bats ?", "k": {}},
-	"g_dead": {"cat": "g_moi", "shape": "bool", "text": "je suis K.O. ?", "k": {}},
-	"g_target": {"cat": "g_combat", "shape": "value", "text": "n° de ma cible", "k": {}},
-	"g_has_target": {"cat": "g_combat", "shape": "bool", "text": "j'ai une cible ?", "k": {}},
-	"g_target_is": {"cat": "g_combat", "shape": "bool", "text": "ma cible est {cq} ?", "k": {"cq": "ch"}},
-	"g_cargo": {"cat": "g_metier", "shape": "value", "text": "caisses dans mon transport", "k": {}},
-	"g_cargo_free": {"cat": "g_metier", "shape": "value", "text": "places libres dans mon transport", "k": {}},
-	"g_cart_hp": {"cat": "g_metier", "shape": "value", "text": "vie de mon transport (%)", "k": {}},
-	"g_job_lvl": {"cat": "g_metier", "shape": "value", "text": "mon niveau de métier", "k": {}},
-	"g_has_cart": {"cat": "g_metier", "shape": "bool", "text": "mon transport est dehors ?", "k": {}},
-	"g_riding": {"cat": "g_metier", "shape": "bool", "text": "je suis sur mon transport ?", "k": {}},
-	"g_suited": {"cat": "g_metier", "shape": "bool", "text": "je porte ma tenue de métier ?", "k": {}},
-	"g_target_dead": {"cat": "g_combat", "shape": "bool", "text": "ma cible est K.O. ?", "k": {}},
-	"g_near_mob": {"cat": "g_combat", "shape": "value", "text": "n° du monstre le plus proche", "k": {}},
-	"g_dist": {"cat": "g_combat", "shape": "value", "text": "distance jusqu'au n° {a}", "k": {"a": "num"}},
-	"g_hp_of": {"cat": "g_combat", "shape": "value", "text": "vie du n° {a}", "k": {"a": "num"}},
-	"g_lvl_of": {"cat": "g_combat", "shape": "value", "text": "niveau du n° {a}", "k": {"a": "num"}},
-	"g_count": {"cat": "g_sac", "shape": "value", "text": "nombre de {ob} dans mon sac", "k": {"ob": "ch"}},
-	"g_free": {"cat": "g_sac", "shape": "value", "text": "places libres dans mon sac", "k": {}},
-	"g_drops": {"cat": "g_sac", "shape": "value", "text": "objets au sol près de moi", "k": {}},
-	"g_worn": {"cat": "g_sac", "shape": "bool", "text": "mon équipement est abîmé ?", "k": {}},
-	"g_quest_ready": {"cat": "g_quetes", "shape": "bool", "text": "une quête est terminée ?", "k": {}},
-	"g_skill_ready": {"cat": "g_comp", "shape": "bool", "text": "{sk} est prête ?", "k": {"sk": "ch"}},
-	"g_group_count": {"cat": "g_groupe", "shape": "value", "text": "nombre de membres de mon groupe", "k": {}},
-	"g_group_name": {"cat": "g_groupe", "shape": "value", "text": "nom du membre {a} de mon groupe", "k": {"a": "num"}},
-	"g_leader_name": {"cat": "g_groupe", "shape": "value", "text": "nom du chef du groupe", "k": {}},
-	"g_my_name": {"cat": "g_groupe", "shape": "value", "text": "mon nom", "k": {}},
-	"g_target_label": {"cat": "g_combat", "shape": "value", "text": "nom de ma cible", "k": {}},
-	"str_has": {"cat": "operateurs", "shape": "bool", "text": "{a} contient {b} ?", "k": {"a": "num", "b": "num"}},
-	"str_len": {"cat": "operateurs", "shape": "value", "text": "longueur du texte {a}", "k": {"a": "num"}},
-	"str_letter": {"cat": "operateurs", "shape": "value", "text": "lettre {b} de {a}", "k": {"a": "num", "b": "num"}},
-	"g_knows": {"cat": "g_comp", "shape": "bool", "text": "je connais {sk} ?", "k": {"sk": "ch"}},
-	"g_mastery": {"cat": "g_comp", "shape": "value", "text": "niveau de maîtrise {ar}", "k": {"ar": "ch"}},
-	"g_has_buff": {"cat": "g_comp", "shape": "bool", "text": "j'ai l'effet {bf} ?", "k": {"bf": "ch"}},
-	"g_ally_low": {"cat": "g_comp", "shape": "value", "text": "% de vie de l'allié le plus blessé", "k": {}},
-	"g_allies": {"cat": "g_comp", "shape": "value", "text": "nombre d'alliés près de moi", "k": {}},
+	"g_level": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.mon_niveau⟧", "k": {}},
+	"g_hp": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.ma_vie⟧", "k": {}},
+	"g_hp_pct": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.de_ma_vie⟧", "k": {}},
+	"g_mp": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.mon_mana⟧", "k": {}},
+	"g_mp_pct": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.de_mon_mana⟧", "k": {}},
+	"g_xp_pct": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.d_xp_du_niveau⟧", "k": {}},
+	"g_sp": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.mes_sp⟧", "k": {}},
+	"g_points": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.points_a_repartir⟧", "k": {}},
+	"g_gold": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.mon_or⟧", "k": {}},
+	"g_x": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.ma_position_x⟧", "k": {}},
+	"g_y": {"cat": "g_moi", "shape": "value", "text": "⟦bloc.ma_position_y⟧", "k": {}},
+	"g_in_town": {"cat": "g_moi", "shape": "bool", "text": "⟦bloc.je_suis_en_ville⟧", "k": {}},
+	"g_fighting": {"cat": "g_moi", "shape": "bool", "text": "⟦bloc.je_me_bats⟧", "k": {}},
+	"g_dead": {"cat": "g_moi", "shape": "bool", "text": "⟦bloc.je_suis_k_o⟧", "k": {}},
+	"g_target": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.n_de_ma_cible⟧", "k": {}},
+	"g_has_target": {"cat": "g_combat", "shape": "bool", "text": "⟦bloc.j_ai_une_cible⟧", "k": {}},
+	"g_target_is": {"cat": "g_combat", "shape": "bool", "text": "⟦bloc.ma_cible_est⟧", "k": {"cq": "ch"}},
+	"g_cargo": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.caisses_dans_mon_transport⟧", "k": {}},
+	"g_cargo_free": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.places_libres_dans_mon⟧", "k": {}},
+	"g_cart_hp": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.vie_de_mon_transport⟧", "k": {}},
+	"g_job_lvl": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.mon_niveau_de_metier⟧", "k": {}},
+	"g_has_cart": {"cat": "g_metier", "shape": "bool", "text": "⟦bloc.mon_transport_est_dehors⟧", "k": {}},
+	"g_riding": {"cat": "g_metier", "shape": "bool", "text": "⟦bloc.je_suis_sur_mon_transport⟧", "k": {}},
+	"g_suited": {"cat": "g_metier", "shape": "bool", "text": "⟦bloc.je_porte_ma_tenue_de_metier⟧", "k": {}},
+	"g_target_dead": {"cat": "g_combat", "shape": "bool", "text": "⟦bloc.ma_cible_est_k_o⟧", "k": {}},
+	"g_near_mob": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.n_du_monstre_le_plus_proche⟧", "k": {}},
+	"g_dist": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.distance_jusqu_au_n⟧", "k": {"a": "num"}},
+	"g_hp_of": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.vie_du_n⟧", "k": {"a": "num"}},
+	"g_lvl_of": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.niveau_du_n⟧", "k": {"a": "num"}},
+	"g_count": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.nombre_de_dans_mon_sac⟧", "k": {"ob": "ch"}},
+	"g_free": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.places_libres_dans_mon_sac⟧", "k": {}},
+	"g_drops": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.objets_au_sol_pres_de_moi⟧", "k": {}},
+	"g_worn": {"cat": "g_sac", "shape": "bool", "text": "⟦bloc.mon_equipement_est_abime⟧", "k": {}},
+	"g_quest_ready": {"cat": "g_quetes", "shape": "bool", "text": "⟦bloc.une_quete_est_terminee⟧", "k": {}},
+	"g_skill_ready": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.est_prete⟧", "k": {"sk": "ch"}},
+	"g_group_count": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.nombre_de_membres_de_mon_groupe⟧", "k": {}},
+	"g_group_name": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.nom_du_membre_de_mon_groupe⟧", "k": {"a": "num"}},
+	"g_leader_name": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.nom_du_chef_du_groupe⟧", "k": {}},
+	"g_my_name": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.mon_nom⟧", "k": {}},
+	"g_target_label": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.nom_de_ma_cible⟧", "k": {}},
+	"str_has": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.contient_2⟧", "k": {"a": "num", "b": "num"}},
+	"str_len": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.longueur_du_texte⟧", "k": {"a": "num"}},
+	"str_letter": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.lettre_de⟧", "k": {"a": "num", "b": "num"}},
+	"g_knows": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.je_connais⟧", "k": {"sk": "ch"}},
+	"g_mastery": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.niveau_de_maitrise⟧", "k": {"ar": "ch"}},
+	"g_has_buff": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.j_ai_l_effet⟧", "k": {"bf": "ch"}},
+	"g_ally_low": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.de_vie_de_l_allie_le_plus⟧", "k": {}},
+	"g_allies": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.nombre_d_allies_pres_de_moi⟧", "k": {}},
 }
 const REP_DEFAULTS := {"ch": "", "num": "", "bool": null, "w": "mur", "z": 0, "zd": 1, "v": "compteur", "l": "liste"}
 
 ## Listes de choix pour certains parametres : [valeur, texte affiche]
 const BASE_CHOICES := {
-	"d": [["hopital", "à l'hôpital"], ["ennemi", "à l'ennemi le plus proche"], ["centre", "au centre"]],
+	"d": [["hopital", "⟦bloc.a_l_hopital⟧"], ["ennemi", "⟦bloc.a_l_ennemi_le_plus_proche⟧"], ["centre", "⟦bloc.au_centre⟧"]],
 }
 
 ## Toutes les listes de choix (celles du mode RTS viennent de res://rts/regles.json).
@@ -413,28 +413,28 @@ static func _make_choices() -> Dictionary:
 	var c := BASE_CHOICES.duplicate(true)
 	for k in ["ut", "bt", "tc", "fm", "rs"]:
 		c[k] = RtsData.choices(k)
-	c["q"] = [["villageois_inactifs", "mes villageois inactifs"], ["villageois", "mes villageois"],
-		["militaires", "mes unités militaires"], ["militaires_libres", "mes unités militaires disponibles"],
-		["unites", "toutes mes unités"], ["batiments", "tous mes bâtiments"], ["chantiers", "mes bâtiments en construction"],
-		["ennemis", "les ennemis visibles"],
-		["batiments_ennemis", "les bâtiments ennemis connus"], ["ressources", "les ressources connues"]]
-	c["tk"] = [["inactif", "rien (inactif)"], ["deplace", "se déplacer"], ["recolte_bois", "récolter du bois"],
-		["recolte_nourriture", "récolter de la nourriture"], ["recolte_pierre", "récolter de la pierre"],
-		["recolte_metal", "récolter du métal"], ["depose", "déposer"], ["construit", "construire"], ["repare", "réparer"],
-		["attaque", "attaquer"], ["patrouille", "patrouiller"], ["suit", "suivre"], ["protege", "protéger"],
-		["defend", "défendre une zone"], ["explore", "explorer"], ["retraite", "battre en retraite"],
-		["abri", "aller se mettre à l'abri"], ["debarque", "débarquer"]]
-	c["q2"] = [["ennemis", "ennemis visibles"], ["unites", "mes unités"], ["ressources", "ressources"],
-		["batiments", "mes bâtiments"]]
-	c["st"] = [["agressive", "agressive"], ["defensive", "défensive"], ["tenir", "tenir la position"],
-		["passive", "passive"]]
-	c["ac"] = [["aller", "aller à x, y"], ["attaquer", "attaquer le n° x"], ["attaquer_pos", "attaquer la position x, y"],
-		["patrouiller", "patrouiller vers x, y"], ["suivre", "suivre le n° x"], ["proteger", "protéger le n° x"],
-		["recolter_bois", "récolter du bois"], ["recolter_nourriture", "récolter de la nourriture"],
-		["recolter_pierre", "récolter de la pierre"], ["recolter_metal", "récolter du métal"],
-		["construire", "aider à construire le n° x"], ["reparer", "réparer le n° x"], ["explorer", "explorer"],
-		["retraite", "battre en retraite"], ["arreter", "s'arrêter"], ["monter", "monter dans le n° x"],
-		["debarquer", "débarquer à x, y"]]
+	c["q"] = [["villageois_inactifs", Langue.m("bloc.mes_villageois_inactifs")], ["villageois", Langue.m("bloc.mes_villageois")],
+		["militaires", Langue.m("bloc.mes_unites_militaires")], ["militaires_libres", Langue.m("bloc.mes_unites_militaires_2")],
+		["unites", Langue.m("bloc.toutes_mes_unites")], ["batiments", Langue.m("bloc.tous_mes_batiments")], ["chantiers", Langue.m("bloc.mes_batiments_en_construction")],
+		["ennemis", Langue.m("bloc.les_ennemis_visibles")],
+		["batiments_ennemis", Langue.m("bloc.les_batiments_ennemis_connus")], ["ressources", Langue.m("bloc.les_ressources_connues")]]
+	c["tk"] = [["inactif", Langue.m("bloc.rien_inactif")], ["deplace", Langue.m("bloc.se_deplacer")], ["recolte_bois", Langue.m("bloc.recolter_du_bois")],
+		["recolte_nourriture", Langue.m("bloc.recolter_de_la_nourriture")], ["recolte_pierre", Langue.m("bloc.recolter_de_la_pierre")],
+		["recolte_metal", Langue.m("bloc.recolter_du_metal")], ["depose", Langue.m("bloc.deposer")], ["construit", Langue.m("bloc.construire")], ["repare", Langue.m("bloc.reparer")],
+		["attaque", Langue.m("bloc.attaquer")], ["patrouille", Langue.m("bloc.patrouiller")], ["suit", Langue.m("bloc.suivre")], ["protege", Langue.m("bloc.proteger")],
+		["defend", Langue.m("bloc.defendre_une_zone")], ["explore", Langue.m("bloc.explorer")], ["retraite", Langue.m("bloc.battre_en_retraite")],
+		["abri", Langue.m("bloc.aller_se_mettre_a_l_abri")], ["debarque", Langue.m("bloc.debarquer")]]
+	c["q2"] = [["ennemis", Langue.m("bloc.ennemis_visibles")], ["unites", Langue.m("bloc.mes_unites")], ["ressources", Langue.m("bloc.ressources")],
+		["batiments", Langue.m("bloc.mes_batiments")]]
+	c["st"] = [["agressive", Langue.m("bloc.agressive")], ["defensive", Langue.m("bloc.defensive")], ["tenir", Langue.m("bloc.tenir_la_position")],
+		["passive", Langue.m("bloc.passive")]]
+	c["ac"] = [["aller", Langue.m("bloc.aller_a_x_y_2")], ["attaquer", Langue.m("bloc.attaquer_le_n_x")], ["attaquer_pos", Langue.m("bloc.attaquer_la_position_x_y_2")],
+		["patrouiller", Langue.m("bloc.patrouiller_vers_x_y")], ["suivre", Langue.m("bloc.suivre_le_n_x")], ["proteger", Langue.m("bloc.proteger_le_n_x")],
+		["recolter_bois", Langue.m("bloc.recolter_du_bois")], ["recolter_nourriture", Langue.m("bloc.recolter_de_la_nourriture")],
+		["recolter_pierre", Langue.m("bloc.recolter_de_la_pierre")], ["recolter_metal", Langue.m("bloc.recolter_du_metal")],
+		["construire", Langue.m("bloc.aider_a_construire_le_n_x")], ["reparer", Langue.m("bloc.reparer_le_n_x")], ["explorer", Langue.m("bloc.explorer")],
+		["retraite", Langue.m("bloc.battre_en_retraite")], ["arreter", Langue.m("bloc.s_arreter")], ["monter", Langue.m("bloc.monter_dans_le_n_x")],
+		["debarquer", Langue.m("bloc.debarquer_a_x_y_2")]]
 	# mode Jeu de role
 	var mo: Array = []
 	for id in RpgData.section("monstres"):
@@ -442,7 +442,7 @@ static func _make_choices() -> Dictionary:
 	c["mo"] = mo
 	var pn: Array = []
 	for id in RpgData.section("pnj"):
-		pn.append([id, "%s (%s)" % [RpgData.npc(id)["label"], RpgData.npc(id).get("role", "")]])
+		pn.append([id, "%s (%s)" % [RpgData.npc(id)["label"], RpgData.npc(id).get("role_nom", "")]])
 	c["pn"] = pn
 	var ob: Array = []
 	var seen := {}
@@ -462,10 +462,10 @@ static func _make_choices() -> Dictionary:
 		if str(RpgData.item(id).get("type", "")) == "marchandise":
 			ma.append([id, "%s (%s)" % [RpgData.label(id), str(RpgData.town(str(RpgData.item(id).get("ville", ""))).get("label", ""))]])
 	c["ma"] = ma
-	c["ca"] = [["str", "STR (force)"], ["int", "INT (intelligence)"]]
+	c["ca"] = [["str", Langue.m("bloc.str_force")], ["int", Langue.m("bloc.int_intelligence")]]
 	var vi: Array = []
 	for id in RpgData.section("villes"):
-		vi.append([id, "%s (niveaux %s)" % [RpgData.town(id)["label"], RpgData.town(id).get("niveaux", "")]])
+		vi.append([id, Langue.m("bloc.niveaux", [RpgData.town(id)["label"], RpgData.town(id).get("niveaux", "")])])
 	c["vi"] = vi
 	# competences rangees par maitrise (toutes les Feu ensemble...), puis par niveau de maitrise
 	var sk: Array = []
@@ -488,22 +488,22 @@ static func _make_choices() -> Dictionary:
 	for id in RpgData.section("arbres"):
 		ar.append([id, str(RpgData.section("arbres")[id]["label"])])
 	c["ar"] = ar
-	c["bf"] = [["phys", "force"], ["mag", "sagesse"], ["def_phys", "protection"], ["def_mag", "protection magique"],
-		["vitesse", "vitesse"], ["regen", "régénération"], ["impregnation", "imprégnation"],
-		["gel", "gelé"], ["brulure", "brûlure"], ["choc", "choc"], ["etourdi", "étourdi"]]
+	c["bf"] = [["phys", Langue.m("bloc.force")], ["mag", Langue.m("bloc.sagesse")], ["def_phys", Langue.m("bloc.protection")], ["def_mag", Langue.m("bloc.protection_magique")],
+		["vitesse", Langue.m("bloc.vitesse")], ["regen", Langue.m("bloc.regeneration")], ["impregnation", Langue.m("bloc.impregnation")],
+		["gel", Langue.m("bloc.gele")], ["brulure", Langue.m("bloc.brulure")], ["choc", Langue.m("bloc.choc")], ["etourdi", Langue.m("bloc.etourdi")]]
 	# qui cibler : « bandit » = celui que le commerce fait apparaitre, « voleur » = un vrai joueur
-	c["cq"] = [["monstre", "le monstre"], ["bandit", "le bandit (convoi)"], ["voleur", "le voleur (joueur)"],
-		["marchand", "le marchand (joueur)"], ["chasseur", "le chasseur (joueur)"], ["pvp", "le joueur ennemi (PvP)"],
-		["transport", "le transport ennemi"], ["ennemi", "l'ennemi (tous)"]]
-	c["fi"] = [["tout", "tout"], ["or", "l'or"], ["potions", "les potions"], ["equipement", "les équipements"],
-		["rare", "les objets rares"], ["butin", "le butin à revendre"],
-		["marchandises", "les caisses de marchandises"]]
+	c["cq"] = [["monstre", Langue.m("bloc.le_monstre")], ["bandit", Langue.m("bloc.le_bandit_convoi")], ["voleur", Langue.m("bloc.le_voleur_joueur")],
+		["marchand", Langue.m("bloc.le_marchand_joueur")], ["chasseur", Langue.m("bloc.le_chasseur_joueur")], ["pvp", Langue.m("bloc.le_joueur_ennemi_pvp")],
+		["transport", Langue.m("bloc.le_transport_ennemi")], ["ennemi", Langue.m("bloc.l_ennemi_tous")]]
+	c["fi"] = [["tout", Langue.m("bloc.tout")], ["or", Langue.m("bloc.l_or")], ["potions", Langue.m("bloc.les_potions")], ["equipement", Langue.m("bloc.les_equipements")],
+		["rare", Langue.m("bloc.les_objets_rares")], ["butin", Langue.m("bloc.le_butin_a_revendre")],
+		["marchandises", Langue.m("bloc.les_caisses_de_marchandises")]]
 	return c
 
 
 ## Niveaux : categories visibles dans la palette.
 ## Auto : le robot trouve son chemin tout seul. Dev : on programme chaque pas.
-const LEVELS := [["dev", "Niveau Dev"], ["auto", "Niveau Auto"]]
+const LEVELS := [["dev", "⟦bloc.niveau_dev⟧"], ["auto", "⟦bloc.niveau_auto⟧"]]
 ## Les deux niveaux ont toute la logique ; Auto ajoute les cibles (Pilote auto, "aller a l'arbre",
 ## capteur "visible"...).
 const LEVEL_CATS := {
@@ -540,25 +540,25 @@ const ZONE_ON := 13
 
 ## Ce que les capteurs peuvent detecter.
 const WHAT_OPTIONS := [
-	["mur", "mur"],
-	["obstacle", "obstacle"],
-	["trou", "trou"],
-	["ennemi", "ennemi"],
-	["hopital", "hôpital"],
-	["allie", "allié"],
+	["mur", "⟦bloc.mur⟧"],
+	["obstacle", "⟦bloc.obstacle⟧"],
+	["trou", "⟦bloc.trou⟧"],
+	["ennemi", "⟦bloc.ennemi⟧"],
+	["hopital", "⟦bloc.hopital⟧"],
+	["allie", "⟦bloc.allie⟧"],
 ]
 ## Zones : index pair = "juste" (contact), impair = a distance (sans limite).
 ## devant / derriere / a gauche / a droite : par rapport au robot (la ou il regarde).
 ## au-dessus / en dessous : le haut et le bas de l'ecran, quelle que soit sa direction.
 const ZONE_OPTIONS := [
-	"juste devant", "devant",
-	"juste derrière", "derrière",
-	"juste à gauche", "à gauche",
-	"juste à droite", "à droite",
-	"juste au-dessus", "au-dessus",
-	"juste en dessous", "en dessous",
-	"visible",
-	"sur la case",
+	"⟦bloc.juste_devant⟧", "⟦bloc.devant⟧",
+	"⟦bloc.juste_derriere⟧", "⟦bloc.derriere⟧",
+	"⟦bloc.juste_a_gauche⟧", "⟦bloc.a_gauche⟧",
+	"⟦bloc.juste_a_droite⟧", "⟦bloc.a_droite⟧",
+	"⟦bloc.juste_au_dessus⟧", "⟦bloc.au_dessus⟧",
+	"⟦bloc.juste_en_dessous⟧", "⟦bloc.en_dessous⟧",
+	"⟦bloc.visible⟧",
+	"⟦bloc.sur_la_case⟧",
 ]
 ## Variables du robot (lecture seule), toujours proposees dans les comparaisons.
 const BUILTIN_VARS := ["vie", "énergie", "x", "y", "direction"]
@@ -609,8 +609,8 @@ const PALETTE := {
 		["lt", {"b": "50"}], ["gt", {"b": "50"}], ["eq", {"b": "50"}],
 		["and", {}], ["or", {}], ["not", {}],
 		["add", {}], ["sub", {}], ["mul", {}], ["div", {}],
-		["join", {"a": "Bonjour ", "b": "le monde"}],
-		["str_has", {"a": "Roi Gloubi", "b": "gloubi"}], ["str_len", {"a": "Gloupon"}], ["str_letter", {"a": "Gloupon", "b": "1"}],
+		["join", {"a": "⟦bloc.ex_bonjour⟧ ", "b": "⟦bloc.ex_le_monde⟧"}],
+		["str_has", {"a": "⟦bloc.ex_roi_gloubi⟧", "b": "⟦bloc.ex_gloubi⟧"}], ["str_len", {"a": "⟦bloc.ex_bonjour⟧"}], ["str_letter", {"a": "⟦bloc.ex_bonjour⟧", "b": "1"}],
 	],
 	"controle": [
 		["repeat", {}], ["forever", {}], ["until", {}], ["if", {}], ["if_else", {}],
@@ -622,7 +622,7 @@ const PALETTE := {
 	"variables": [
 		["set_var", {}], ["change_var", {}],
 		["list_add", {}], ["list_del", {}], ["list_clear", {}], ["list_set", {}],
-		["item", {"a": "1"}], ["len", {}], ["has", {"a": "truc"}],
+		["item", {"a": "1"}], ["len", {}], ["has", {"a": "⟦bloc.ex_truc⟧"}],
 		["save_var", {}], ["load_var", {}], ["save_list", {}], ["load_list", {}], ["forget_all", {}],
 	],
 	"console": [
@@ -719,7 +719,14 @@ static func make_rep(type: String, preset: Dictionary = {}) -> Dictionary:
 			n[k] = preset.get(k, CHOICES[k][0][0])
 		else:
 			n[k] = preset.get(k, REP_DEFAULTS[ks[k]])
+		if n[k] is String:   # les mots d'exemple, dans la langue du joueur ; ensuite c'est son texte
+			n[k] = Langue.lire(n[k])
 	return n
+
+
+## Le nom affiché d'une variable ou d'une liste : celles qui existent toujours se traduisent (leur vrai nom ne change pas).
+static func nom(n: String) -> String:
+	return str({"compteur": "⟦bloc.nom_compteur⟧", "liste": "⟦bloc.nom_liste⟧"}.get(n, n))
 
 
 static func is_rep(n, shape: String = "") -> bool:
@@ -755,7 +762,7 @@ static func make(type: String, preset: Dictionary = {}) -> Dictionary:
 			p["cond"] = conv_cond(preset.get("cond", null))
 		else:
 			var pv = preset.get(k, def["p"][k])
-			p[k] = pv if pv is Dictionary else str(pv)
+			p[k] = pv if pv is Dictionary else Langue.lire(str(pv))
 	var b := {"id": new_id(), "t": type, "p": p}
 	var shape := shape_of(type)
 	if shape == "c" or shape == "c2":
@@ -769,7 +776,7 @@ static func make(type: String, preset: Dictionary = {}) -> Dictionary:
 static func rep_text(n) -> String:
 	if not is_rep(n):
 		return "< >" if n == null else str(n)
-	var txt: String = REPORTERS[n["t"]]["text"]
+	var vals := {}
 	var ks: Dictionary = REPORTERS[n["t"]]["k"]
 	for k in ks:
 		var v = n.get(k)
@@ -778,11 +785,11 @@ static func rep_text(n) -> String:
 			"z", "zd": s = ZONE_OPTIONS[clampi(int(v), 0, ZONE_OPTIONS.size() - 1)]
 			"ch": s = CHOICES[k][maxi(0, choice_index(k, str(v)))][1]
 			"w": s = what_label(str(v))
-			"v": s = str(v)
+			"v", "l": s = nom(str(v))
 			"bool": s = ("<" + rep_text(v) + ">") if v != null else "< >"
 			_: s = "(" + (rep_text(v) if is_rep(v) else str(v)) + ")"
-		txt = txt.replace("{" + k + "}", s)
-	return txt
+		vals[k] = s
+	return Langue.avec(REPORTERS[n["t"]]["text"], vals)
 
 
 static func what_label(w: String) -> String:
@@ -801,19 +808,19 @@ static func block_text(b: Dictionary) -> String:
 	var type := str(b.get("t", ""))
 	if not DEFS.has(type):
 		return "?"
-	var txt: String = DEFS[type]["text"]
+	var vals := {}
 	var p: Dictionary = b.get("p", {})
 	for k in p:
 		var v = p[k]
 		if k == "cond":
-			txt = txt.replace("{cond}", "<" + rep_text(v) + ">")
+			vals[k] = "<" + rep_text(v) + ">"
 		elif v is Dictionary:
-			txt = txt.replace("{" + k + "}", "(" + rep_text(v) + ")")
+			vals[k] = "(" + rep_text(v) + ")"
 		elif CHOICES.has(k) and choice_index(k, str(v)) >= 0:
-			txt = txt.replace("{" + k + "}", CHOICES[k][choice_index(k, str(v))][1])
+			vals[k] = CHOICES[k][choice_index(k, str(v))][1]
 		else:
-			txt = txt.replace("{" + k + "}", "(" + str(v) + ")")
-	return txt
+			vals[k] = "(" + (nom(str(v)) if k in ["v", "l"] else str(v)) + ")"
+	return Langue.avec(DEFS[type]["text"], vals)
 
 
 ## Ce bloc (type + preset de la palette) a-t-il sa place dans ce mode ? ("" = tous)
@@ -1044,13 +1051,14 @@ static func _sanitize(prog, depth: int, counter: Array) -> Array:
 				p[k] = _san_val(src_p.get(k, def["p"][k]), 0)
 			elif k == "s":   # texte (ou bloc rond) : 60 caracteres
 				var sv = src_p.get(k, def["p"][k])
-				p[k] = _san_val(sv, 0) if sv is Dictionary else str(sv).substr(0, 60)
+				p[k] = _san_val(sv, 0) if sv is Dictionary else Langue.lire(str(sv)).substr(0, 60)
 			elif CHOICES.has(k) or k == "v" or k == "l":
 				p[k] = str(src_p.get(k, def["p"][k])).substr(0, 20)
 				if CHOICES.has(k) and choice_index(k, p[k]) < 0:
 					p[k] = str(def["p"][k])
 			else:   # case de valeur (nombre, nom, ou bloc rond)
-				p[k] = _san_val(src_p.get(k, def["p"][k]), 0)
+				var v = src_p.get(k, def["p"][k])
+				p[k] = _san_val(Langue.lire(v) if v is String else v, 0)
 		var nb := {"id": int(b.get("id", new_id())), "t": type, "p": p}
 		if b.get("bp", false):
 			nb["bp"] = true   # point d'arret (debogage)

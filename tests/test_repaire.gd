@@ -85,7 +85,7 @@ func _init() -> void:
 	e.pos = w._town_spawn("ville_1")
 	w._regrid(e)
 	(w.ents[e.cart] as RpgWorld.Ent).pos = e.pos
-	check(w.command("p", use).contains("ville") and e.depart == 0.0, "charge, refuse en ville")
+	check(Langue.lire(w.command("p", use)).contains("ville") and e.depart == 0.0, "charge, refuse en ville")
 	c["transport"]["cargo"] = {}
 	check(w.command("p", use) == "" and e.depart > 0.0, "les mains vides, accepte en ville")
 	w._die(e, null)

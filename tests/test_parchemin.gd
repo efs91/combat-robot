@@ -30,7 +30,7 @@ func _init() -> void:
 	# a cheval : refuse, rien n'est depense
 	e.pos = far
 	e.horse = 1
-	check(w.command("p", use).contains("cheval") and int(inv[0]["q"]) == 3 and e.pos == far, "a cheval : il faut descendre, rien de depense")
+	check(Langue.lire(w.command("p", use)).contains("cheval") and int(inv[0]["q"]) == 3 and e.pos == far, "a cheval : il faut descendre, rien de depense")
 	e.horse = 0
 	# avec des marchandises : refuse
 	w.chars["p"]["transport"] = {"cargo": {"essai": 1}}

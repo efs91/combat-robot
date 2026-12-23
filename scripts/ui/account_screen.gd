@@ -38,10 +38,10 @@ func _ready() -> void:
 	center.add_child(p)
 	var v := UiTheme.vbox(10)
 	p.add_child(v)
-	var title := UiTheme.label("Combat Robot", 34, UiTheme.WARN)
+	var title := UiTheme.label(Langue.m("compte.combat_robot"), 34, UiTheme.WARN)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var by := UiTheme.label("By EFS91 Studio", 15, UiTheme.TEXT_DIM)
+	var by := UiTheme.label(Langue.m("compte.by_efs91_studio"), 15, UiTheme.TEXT_DIM)
 	by.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(by)
 	_box = UiTheme.vbox(10)
@@ -63,9 +63,9 @@ func connect_server() -> void:
 		_show("classes")
 		return
 	_clear()
-	_say("Connexion au serveur...")
+	_say(Langue.m("compte.connexion_au_serveur_2"))
 	if Net.connect_link(address) != OK:
-		_say("Adresse du serveur invalide.", true)
+		_say(Langue.m("compte.adresse_du_serveur_invalide"), true)
 
 
 func show_message(msg: String) -> void:
@@ -75,7 +75,7 @@ func show_message(msg: String) -> void:
 func _on_link() -> void:
 	var t := Net.saved_token()
 	if t != "":
-		_say("Connexion à ton compte...")
+		_say(Langue.m("compte.connexion_a_ton_compte"))
 		Net.a_token.rpc_id(1, t)
 	else:
 		_show("login")
@@ -84,10 +84,10 @@ func _on_link() -> void:
 func _on_conn_failed(msg: String) -> void:
 	if is_visible_in_tree():
 		_clear()
-		_say(msg + " Réessaie dans un moment.", true)
-		_box.add_child(UiTheme.button("Réessayer", connect_server, UiTheme.ACCENT))
-		_box.add_child(UiTheme.button("Jouer en invité (sans compte)", func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
-		_box.add_child(UiTheme.button("Retour", func() -> void: back_requested.emit(), UiTheme.PANEL_LIGHT))
+		_say(msg + Langue.m("compte.reessaie_dans_un_moment"), true)
+		_box.add_child(UiTheme.button(Langue.m("compte.reessayer"), connect_server, UiTheme.ACCENT))
+		_box.add_child(UiTheme.button(Langue.m("compte.jouer_en_invite_sans_compte"), func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
+		_box.add_child(UiTheme.button(Langue.m("compte.retour"), func() -> void: back_requested.emit(), UiTheme.PANEL_LIGHT))
 
 
 func _on_auth(step: String, msg: String) -> void:
@@ -96,16 +96,16 @@ func _on_auth(step: String, msg: String) -> void:
 		"confirm":
 			_email = msg
 			_show("confirm")
-			_say("Un code à 6 chiffres a été envoyé à %s (regarde aussi dans les spams)." % msg)
+			_say(Langue.m("compte.un_code_a_6_chiffres_a_ete", [msg]))
 		"reset":
 			_email = msg
 			_show("reset")
-			_say("Un code a été envoyé à %s." % msg)
+			_say(Langue.m("compte.un_code_a_ete_envoye_a", [msg]))
 		"email":
 			_email_pending = msg
 			_show_me = true
 			_build_classes()
-			_say("Un code a été envoyé à %s (regarde aussi dans les spams)." % msg)
+			_say(Langue.m("compte.un_code_a_ete_envoye_a_regarde", [msg]))
 		"logged_out":
 			_show("login")
 		"error":
@@ -157,7 +157,7 @@ func _send(method: String, args: Array) -> void:
 	if _busy:
 		return
 	_busy = true
-	_say("Un instant...")
+	_say(Langue.m("compte.un_instant"))
 	Net.callv("rpc_id", [1, method] + args)
 	get_tree().create_timer(8.0).timeout.connect(func() -> void: _busy = false)
 
@@ -184,49 +184,49 @@ func _show(view: String) -> void:
 	_say("")
 	match view:
 		"login":
-			_title("Se connecter")
-			_field("ident", "Identifiant (ou email)", false, _email)
-			var pw := _field("pass", "Mot de passe", true)
+			_title(Langue.m("compte.se_connecter"))
+			_field("ident", Langue.m("compte.identifiant_ou_email"), false, _email)
+			var pw := _field("pass", Langue.m("compte.mot_de_passe"), true)
 			pw.text_submitted.connect(func(_t: String) -> void: _do_login())
-			_box.add_child(UiTheme.button("Se connecter", _do_login, UiTheme.GOOD))
-			_link("Pas encore de compte ? Créer un compte", func() -> void: _show("register"))
-			_link("Mot de passe oublié ?", func() -> void: _show("forgot"))
-			_box.add_child(UiTheme.button("Jouer en invité (sans compte)", func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
-			_box.add_child(UiTheme.label("Invité : tu joues seul, sans groupe. Ton programme reste sur cet appareil.", 13, UiTheme.TEXT_DIM))
-			_link("Autres façons de jouer (hors ligne, PC du professeur)", func() -> void: back_requested.emit())
+			_box.add_child(UiTheme.button(Langue.m("compte.se_connecter"), _do_login, UiTheme.GOOD))
+			_link(Langue.m("compte.pas_encore_de_compte_creer_un"), func() -> void: _show("register"))
+			_link(Langue.m("compte.mot_de_passe_oublie"), func() -> void: _show("forgot"))
+			_box.add_child(UiTheme.button(Langue.m("compte.jouer_en_invite_sans_compte"), func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
+			_box.add_child(UiTheme.label(Langue.m("compte.invite_tu_joues_seul_sans"), 13, UiTheme.TEXT_DIM))
+			_link(Langue.m("compte.autres_facons_de_jouer_hors"), func() -> void: back_requested.emit())
 		"register":
-			_title("Créer un compte")
-			_box.add_child(UiTheme.label("Élève : ton professeur peut aussi te créer un compte, sans email.", 14, UiTheme.TEXT_DIM))
-			_field("name", "Ton prénom").max_length = 24
-			_field("login", "Identifiant (pour te connecter, ex : lea.martin)").max_length = 24
-			_field("email", "Ton email", false, _email if _email.contains("@") else "")
-			_field("pass", "Mot de passe (6 caractères minimum)", true)
-			_field("pass2", "Mot de passe (encore une fois)", true)
-			var adm := _field("admin", "Code professeur (seulement pour le professeur, sinon laisse vide)", true)
-			adm.placeholder_text = "vide pour un élève"
-			_box.add_child(UiTheme.button("Créer mon compte", _do_register, UiTheme.GOOD))
-			_link("J'ai déjà un compte", func() -> void: _show("login"))
+			_title(Langue.m("compte.creer_un_compte"))
+			_box.add_child(UiTheme.label(Langue.m("compte.eleve_ton_professeur_peut_aussi"), 14, UiTheme.TEXT_DIM))
+			_field("name", Langue.m("compte.ton_prenom")).max_length = 24
+			_field("login", Langue.m("compte.identifiant_pour_te_connecter")).max_length = 24
+			_field("email", Langue.m("compte.ton_email"), false, _email if _email.contains("@") else "")
+			_field("pass", Langue.m("compte.mot_de_passe_6_caracteres_2"), true)
+			_field("pass2", Langue.m("compte.mot_de_passe_encore_une_fois"), true)
+			var adm := _field("admin", Langue.m("compte.code_professeur_seulement_pour"), true)
+			adm.placeholder_text = Langue.m("compte.vide_pour_un_eleve")
+			_box.add_child(UiTheme.button(Langue.m("compte.creer_mon_compte"), _do_register, UiTheme.GOOD))
+			_link(Langue.m("compte.j_ai_deja_un_compte"), func() -> void: _show("login"))
 		"confirm":
-			_title("Confirme ton email")
-			var c := _field("code", "Code reçu par mail")
+			_title(Langue.m("compte.confirme_ton_email"))
+			var c := _field("code", Langue.m("compte.code_recu_par_mail"))
 			c.max_length = 6
 			c.text_submitted.connect(func(_t: String) -> void: _do_confirm())
-			_box.add_child(UiTheme.button("Valider", _do_confirm, UiTheme.GOOD))
-			_link("Renvoyer le code", func() -> void: _send("a_resend", [_email, "confirm"]))
-			_link("Retour", func() -> void: _show("login"))
+			_box.add_child(UiTheme.button(Langue.m("compte.valider"), _do_confirm, UiTheme.GOOD))
+			_link(Langue.m("compte.renvoyer_le_code"), func() -> void: _send("a_resend", [_email, "confirm"]))
+			_link(Langue.m("compte.retour"), func() -> void: _show("login"))
 		"forgot":
-			_title("Mot de passe oublié")
-			_box.add_child(UiTheme.label("Pas d'email sur ton compte ? Demande un nouveau mot de passe à ton professeur.", 14, UiTheme.TEXT_DIM))
-			_field("ident", "Ton identifiant ou ton email", false, _email)
-			_box.add_child(UiTheme.button("Recevoir un code par mail", func() -> void: _send("a_forgot", [_val("ident")]), UiTheme.ACCENT))
-			_link("Retour", func() -> void: _show("login"))
+			_title(Langue.m("compte.mot_de_passe_oublie_2"))
+			_box.add_child(UiTheme.label(Langue.m("compte.pas_d_email_sur_ton_compte"), 14, UiTheme.TEXT_DIM))
+			_field("ident", Langue.m("compte.ton_identifiant_ou_ton_email"), false, _email)
+			_box.add_child(UiTheme.button(Langue.m("compte.recevoir_un_code_par_mail"), func() -> void: _send("a_forgot", [_val("ident")]), UiTheme.ACCENT))
+			_link(Langue.m("compte.retour"), func() -> void: _show("login"))
 		"reset":
-			_title("Nouveau mot de passe")
-			_field("code", "Code reçu par mail").max_length = 6
-			_field("pass", "Nouveau mot de passe", true)
-			_box.add_child(UiTheme.button("Valider", _do_reset, UiTheme.GOOD))
-			_link("Renvoyer le code", func() -> void: _send("a_resend", [_email, "reset"]))
-			_link("Retour", func() -> void: _show("login"))
+			_title(Langue.m("compte.nouveau_mot_de_passe"))
+			_field("code", Langue.m("compte.code_recu_par_mail")).max_length = 6
+			_field("pass", Langue.m("compte.nouveau_mot_de_passe"), true)
+			_box.add_child(UiTheme.button(Langue.m("compte.valider"), _do_reset, UiTheme.GOOD))
+			_link(Langue.m("compte.renvoyer_le_code"), func() -> void: _send("a_resend", [_email, "reset"]))
+			_link(Langue.m("compte.retour"), func() -> void: _show("login"))
 		"classes":
 			_build_classes()
 
@@ -239,7 +239,7 @@ func _do_login() -> void:
 func _do_register() -> void:
 	var pw: String = (_fields["pass"] as LineEdit).text
 	if pw != (_fields["pass2"] as LineEdit).text:
-		_say("Les deux mots de passe ne sont pas pareils.", true)
+		_say(Langue.m("compte.les_deux_mots_de_passe_ne_sont"), true)
 		return
 	_email = _val("email")
 	_send("a_register", [_val("name"), _val("login"), _email, pw, (_fields["admin"] as LineEdit).text])
@@ -276,16 +276,16 @@ func _build_classes() -> void:
 	var admin: bool = acc.get("admin", false)
 	var top := UiTheme.hbox(8)
 	_box.add_child(top)
-	var who := UiTheme.label("Bonjour %s !%s" % [acc.get("name", ""), "  (professeur)" if admin else ""], 20)
+	var who := UiTheme.label(Langue.m("compte.bonjour", [acc.get("name", ""), Langue.m("compte.est_professeur") if admin else ""]), 20)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(who)
-	top.add_child(UiTheme.button("Mon compte", _toggle_me, UiTheme.PANEL_LIGHT))
-	top.add_child(UiTheme.button("Se déconnecter", _do_logout, UiTheme.PANEL_LIGHT))
+	top.add_child(UiTheme.button(Langue.m("compte.mon_compte"), _toggle_me, UiTheme.PANEL_LIGHT))
+	top.add_child(UiTheme.button(Langue.m("compte.se_deconnecter"), _do_logout, UiTheme.PANEL_LIGHT))
 	if _show_me:
 		_build_me(acc)
 
 	# jouer librement, sans professeur (le Jeu de role se joue dans le monde principal du serveur)
-	_section("Jouer librement")
+	_section(Langue.m("compte.jouer_librement"))
 	var cards := ModeMenu.cards_row(func(m: String) -> void: free_play_requested.emit(m))
 	for card in cards.get_children():
 		# cartes compactes : image + titre (l'explication passe en info-bulle)
@@ -296,12 +296,12 @@ func _build_classes() -> void:
 			(labels[1] as Label).visible = false
 			(labels[0] as Label).add_theme_font_size_override("font_size", 18)
 	_box.add_child(cards)
-	_box.add_child(UiTheme.label("Sans professeur. Le Jeu de rôle se joue dans le monde de tous les joueurs.", 13, UiTheme.TEXT_DIM))
+	_box.add_child(UiTheme.label(Langue.m("compte.sans_professeur_le_jeu_de_role"), 13, UiTheme.TEXT_DIM))
 
 	# messages
 	var msgs: Array = acc.get("messages", [])
 	if not msgs.is_empty():
-		_section("Messages")
+		_section(Langue.m("compte.messages"))
 		for i in range(msgs.size() - 1, -1, -1):
 			var m: Dictionary = msgs[i]
 			var row := UiTheme.hbox(6)
@@ -311,32 +311,32 @@ func _build_classes() -> void:
 			row.add_child(l)
 			var code: String = m.get("class", "")
 			if code != "" and not _has_class(code):
-				row.add_child(UiTheme.button("Rejoindre", func() -> void: _send("a_join_class", [code]), UiTheme.GOOD))
+				row.add_child(UiTheme.button(Langue.m("compte.rejoindre"), func() -> void: _send("a_join_class", [code]), UiTheme.GOOD))
 			var idx := i
 			row.add_child(UiTheme.button("X", func() -> void: Net.a_msg_delete.rpc_id(1, idx), UiTheme.PANEL_LIGHT))
 			_box.add_child(row)
 
 	# mes groupes
-	_section("Mes groupes")
+	_section(Langue.m("compte.mes_groupes"))
 	var cl: Array = acc.get("classes", [])
 	if cl.is_empty():
-		_box.add_child(UiTheme.label("Aucun groupe pour l'instant.", 15, UiTheme.TEXT_DIM))
+		_box.add_child(UiTheme.label(Langue.m("compte.aucun_groupe_pour_l_instant"), 15, UiTheme.TEXT_DIM))
 	for c in cl:
 		_box.add_child(_class_row(c))
 	if not admin:
-		_section("Rejoindre un groupe")
+		_section(Langue.m("compte.rejoindre_un_groupe"))
 		var h := UiTheme.hbox(8)
 		_box.add_child(h)
-		var code_le := _line_edit("Code du groupe (ex : K7M2QX)")
+		var code_le := _line_edit(Langue.m("compte.code_du_groupe_ex_k7m2qx"))
 		h.add_child(code_le)
-		h.add_child(UiTheme.button("Rejoindre", func() -> void: _send("a_join_class", [code_le.text]), UiTheme.GOOD))
+		h.add_child(UiTheme.button(Langue.m("compte.rejoindre"), func() -> void: _send("a_join_class", [code_le.text]), UiTheme.GOOD))
 	else:
-		_section("Créer un groupe")
+		_section(Langue.m("compte.creer_un_groupe"))
 		var h2 := UiTheme.hbox(8)
 		_box.add_child(h2)
-		var name_le := _line_edit("Nom du groupe (ex : CM2 du mardi)")
+		var name_le := _line_edit(Langue.m("compte.nom_du_groupe_ex_cm2_du_mardi"))
 		h2.add_child(name_le)
-		h2.add_child(UiTheme.button("Créer", func() -> void: _send("a_class_create", [name_le.text]), UiTheme.ACCENT))
+		h2.add_child(UiTheme.button(Langue.m("compte.creer"), func() -> void: _send("a_class_create", [name_le.text]), UiTheme.ACCENT))
 
 
 ## Mon compte : identifiant, email (facultatif), mot de passe.
@@ -345,27 +345,27 @@ func _build_me(acc: Dictionary) -> void:
 	var v := UiTheme.vbox(6)
 	p.add_child(v)
 	_box.add_child(p)
-	v.add_child(UiTheme.label("Identifiant : %s" % acc.get("login", ""), 15))
+	v.add_child(UiTheme.label(Langue.m("compte.identifiant_2", [acc.get("login", "")]), 15))
 	var em: String = acc.get("email", "")
-	v.add_child(UiTheme.label("Email : %s" % (em if em != "" else "aucun (facultatif : utile si tu oublies ton mot de passe)"), 15))
+	v.add_child(UiTheme.label(Langue.m("compte.email", [(em if em != "" else Langue.m("compte.aucun_facultatif_utile_si_tu"))]), 15))
 	var h := UiTheme.hbox(6)
 	v.add_child(h)
-	var em_le := _line_edit("Nouvel email")
+	var em_le := _line_edit(Langue.m("compte.nouvel_email"))
 	h.add_child(em_le)
-	h.add_child(UiTheme.button("Ajouter / changer", func() -> void: _send("a_set_email", [em_le.text]), UiTheme.ACCENT))
+	h.add_child(UiTheme.button(Langue.m("compte.ajouter_changer"), func() -> void: _send("a_set_email", [em_le.text]), UiTheme.ACCENT))
 	if _email_pending != "":
 		var h2 := UiTheme.hbox(6)
 		v.add_child(h2)
-		var code_le := _line_edit("Code reçu à " + _email_pending)
+		var code_le := _line_edit(Langue.m("compte.code_recu_a") + _email_pending)
 		h2.add_child(code_le)
-		h2.add_child(UiTheme.button("Valider", func() -> void: _send("a_confirm_email", [code_le.text]), UiTheme.GOOD))
+		h2.add_child(UiTheme.button(Langue.m("compte.valider"), func() -> void: _send("a_confirm_email", [code_le.text]), UiTheme.GOOD))
 	var h3 := UiTheme.hbox(6)
 	v.add_child(h3)
-	var old_le := _line_edit("Mot de passe actuel", true)
-	var new_le := _line_edit("Nouveau mot de passe", true)
+	var old_le := _line_edit(Langue.m("compte.mot_de_passe_actuel"), true)
+	var new_le := _line_edit(Langue.m("compte.nouveau_mot_de_passe"), true)
 	h3.add_child(old_le)
 	h3.add_child(new_le)
-	h3.add_child(UiTheme.button("Changer", func() -> void: _send("a_set_password", [old_le.text, new_le.text]), UiTheme.ACCENT))
+	h3.add_child(UiTheme.button(Langue.m("compte.changer"), func() -> void: _send("a_set_password", [old_le.text, new_le.text]), UiTheme.ACCENT))
 
 
 func _has_class(code: String) -> bool:
@@ -382,56 +382,56 @@ func _class_row(c: Dictionary) -> Control:
 	var h := UiTheme.hbox(8)
 	v.add_child(h)
 	var mine: bool = c.get("mine", false)
-	var txt := "%s   —   code : %s" % [c["name"], c["code"]] if mine else "%s   (professeur : %s)" % [c["name"], c["owner"]]
+	var txt := Langue.m("compte.code", [c["name"], c["code"]]) if mine else Langue.m("compte.professeur", [c["name"], c["owner"]])
 	var l := UiTheme.label(txt, 17)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	var code: String = c["code"]
-	h.add_child(UiTheme.button("Entrer en professeur" if mine else "Entrer", func() -> void: _enter(code), UiTheme.GOOD))
+	h.add_child(UiTheme.button(Langue.m("compte.entrer_en_professeur") if mine else Langue.m("compte.entrer"), func() -> void: _enter(code), UiTheme.GOOD))
 	if not mine:
-		h.add_child(UiTheme.button("Quitter", func() -> void: Net.a_leave_class.rpc_id(1, code), UiTheme.PANEL))
+		h.add_child(UiTheme.button(Langue.m("compte.quitter"), func() -> void: Net.a_leave_class.rpc_id(1, code), UiTheme.PANEL))
 		return p
-	h.add_child(UiTheme.button("Supprimer", func() -> void: _confirm_delete(c), UiTheme.BAD.darkened(0.3)))
+	h.add_child(UiTheme.button(Langue.m("compte.supprimer"), func() -> void: _confirm_delete(c), UiTheme.BAD.darkened(0.3)))
 	var open: bool = _open_class == code
-	h.add_child(UiTheme.button("Fermer" if open else "Élèves", func() -> void: _toggle_class(code), UiTheme.ACCENT.darkened(0.2)))
+	h.add_child(UiTheme.button(Langue.m("compte.fermer") if open else Langue.m("compte.eleves"), func() -> void: _toggle_class(code), UiTheme.ACCENT.darkened(0.2)))
 	var mem: Array = c.get("members", [])
 	if not open:
-		v.add_child(UiTheme.label("%d élève(s)" % mem.size(), 14, UiTheme.TEXT_DIM))
+		v.add_child(UiTheme.label(Langue.m("compte.eleve_s", [mem.size()]), 14, UiTheme.TEXT_DIM))
 		return p
 	# liste des eleves
 	if mem.is_empty():
-		v.add_child(UiTheme.label("Aucun élève pour l'instant.", 14, UiTheme.TEXT_DIM))
+		v.add_child(UiTheme.label(Langue.m("compte.aucun_eleve_pour_l_instant"), 14, UiTheme.TEXT_DIM))
 	for m in mem:
 		var row := UiTheme.hbox(6)
-		var ml := UiTheme.label("%s   (identifiant : %s%s)" % [m["name"], m["login"], (", " + str(m["email"])) if str(m["email"]) != "" else ""], 14)
+		var ml := UiTheme.label(Langue.m("compte.identifiant_3", [m["name"], m["login"], (", " + str(m["email"])) if str(m["email"]) != "" else ""]), 14)
 		ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(ml)
-		var pw_le := _line_edit("nouveau mot de passe")
+		var pw_le := _line_edit(Langue.m("compte.nouveau_mot_de_passe_2"))
 		pw_le.custom_minimum_size.x = 170
 		pw_le.size_flags_horizontal = Control.SIZE_FILL
 		row.add_child(pw_le)
 		var uid: String = m["id"]
-		row.add_child(UiTheme.button("Changer", func() -> void: _send("a_member_password", [code, uid, pw_le.text]), UiTheme.PANEL))
+		row.add_child(UiTheme.button(Langue.m("compte.changer"), func() -> void: _send("a_member_password", [code, uid, pw_le.text]), UiTheme.PANEL))
 		v.add_child(row)
 	# creer un compte eleve
-	v.add_child(UiTheme.label("Créer un compte élève (sans email)", 15, UiTheme.WARN))
+	v.add_child(UiTheme.label(Langue.m("compte.creer_un_compte_eleve_sans"), 15, UiTheme.WARN))
 	var h2 := UiTheme.hbox(6)
 	v.add_child(h2)
-	var n_le := _line_edit("Prénom")
-	var l_le := _line_edit("Identifiant")
-	var p_le := _line_edit("Mot de passe")
+	var n_le := _line_edit(Langue.m("compte.prenom"))
+	var l_le := _line_edit(Langue.m("compte.identifiant"))
+	var p_le := _line_edit(Langue.m("compte.mot_de_passe"))
 	h2.add_child(n_le)
 	h2.add_child(l_le)
 	h2.add_child(p_le)
-	h2.add_child(UiTheme.button("Créer", func() -> void: _send("a_create_student", [code, n_le.text, l_le.text, p_le.text]), UiTheme.GOOD))
+	h2.add_child(UiTheme.button(Langue.m("compte.creer"), func() -> void: _send("a_create_student", [code, n_le.text, l_le.text, p_le.text]), UiTheme.GOOD))
 	# envoyer le code
-	v.add_child(UiTheme.label("Ou envoyer le code du groupe à un élève qui a déjà un compte", 15, UiTheme.WARN))
+	v.add_child(UiTheme.label(Langue.m("compte.ou_envoyer_le_code_du_groupe_a"), 15, UiTheme.WARN))
 	var h3 := UiTheme.hbox(6)
 	v.add_child(h3)
-	var em := _line_edit("Identifiant ou email de l'élève")
+	var em := _line_edit(Langue.m("compte.identifiant_ou_email_de_l_eleve"))
 	h3.add_child(em)
-	h3.add_child(UiTheme.button("par mail", func() -> void: _send("a_invite", [code, em.text, "mail"]), UiTheme.ACCENT))
-	h3.add_child(UiTheme.button("par message", func() -> void: _send("a_invite", [code, em.text, "message"]), UiTheme.ACCENT.darkened(0.3)))
+	h3.add_child(UiTheme.button(Langue.m("compte.par_mail"), func() -> void: _send("a_invite", [code, em.text, "mail"]), UiTheme.ACCENT))
+	h3.add_child(UiTheme.button(Langue.m("compte.par_message"), func() -> void: _send("a_invite", [code, em.text, "message"]), UiTheme.ACCENT.darkened(0.3)))
 	return p
 
 
@@ -447,9 +447,9 @@ func _toggle_class(code: String) -> void:
 
 func _confirm_delete(c: Dictionary) -> void:
 	var d := ConfirmationDialog.new()
-	d.dialog_text = "Supprimer le groupe « %s » ?\nLes élèves n'y auront plus accès (leurs comptes restent)." % c["name"]
-	d.ok_button_text = "Supprimer"
-	d.cancel_button_text = "Annuler"
+	d.dialog_text = Langue.m("compte.supprimer_le_groupe_les_eleves", [c["name"]])
+	d.ok_button_text = Langue.m("compte.supprimer")
+	d.cancel_button_text = Langue.m("compte.annuler")
 	var code: String = c["code"]
 	d.confirmed.connect(func() -> void: Net.a_class_delete.rpc_id(1, code))
 	d.confirmed.connect(d.queue_free)
@@ -459,7 +459,7 @@ func _confirm_delete(c: Dictionary) -> void:
 
 
 func _enter(code: String) -> void:
-	_say("Entrée dans le groupe...")
+	_say(Langue.m("compte.entree_dans_le_groupe"))
 	Net.class_code = code
 	Net.a_enter_class.rpc_id(1, code, StudentScreen.load_saved_program(Net.my_name))
 

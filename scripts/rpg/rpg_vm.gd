@@ -17,6 +17,10 @@ func world() -> RpgWorld:
 	return _w.get_ref()
 
 
+func _lg(c: Ctx) -> String:
+	return str(world().langues.get(c.owner, ""))
+
+
 func _now() -> float:
 	return world().time
 
@@ -103,7 +107,7 @@ func on_task_end(e: RpgWorld.Ent, _k: String, _ok: bool) -> void:
 	var c: Ctx = ctxs.get(e.cid)
 	if c != null and c.paused:
 		c.paused = false
-		world().log_to(e.cid, "Action manuelle terminée : mon programme reprend.", "info")
+		world().log_to(e.cid, Langue.m("prog.action_manuelle_terminee_mon"), "info")
 		fire_ctx(c, "ev_manual", {})
 
 
@@ -209,7 +213,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		"g_go_ent":
 			var o := _ent(c, p.get("id"))
 			if o == null:
-				w.tell(me, "Je ne vois pas le n° %s." % _text(c, p.get("id")), "warn")
+				w.tell(me, Langue.m("prog.je_ne_vois_pas_le_n", [_text(c, p.get("id"))]), "warn")
 				return "yield"
 			return _do(c, t, {"k": "move", "x": o.pos.x, "y": o.pos.y}, true)
 		"g_go_npc":
@@ -220,7 +224,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			if here == tid:
 				return ""
 			if here == "":
-				w.tell(me, "Il faut d'abord être dans une ville, à côté du téléporteur.", "warn")
+				w.tell(me, Langue.m("prog.il_faut_d_abord_etre_dans_une"), "warn")
 				return "yield"
 			var tp: RpgWorld.Ent = w.ents.get(int(w.npc_ids.get(w._teleporter_of(here), 0)))
 			if tp != null and tp.pos.distance_to(me.pos) > RpgWorld.NEAR_NPC - 20.0:
@@ -237,7 +241,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			var best := _find_mob(c, me, str(b["t"]), p) if who == "monstre" else _find_who(c, me, who)
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
-				w.tell(me, "Je ne trouve pas ça près d'ici : %s." % BlockDefs.CHOICES["cq"][maxi(0, BlockDefs.choice_index("cq", who))][1], "warn")
+				w.tell(me, Langue.m("prog.je_ne_trouve_pas_ca_pres_d", [BlockDefs.CHOICES["cq"][maxi(0, BlockDefs.choice_index("cq", who))][1]]), "warn")
 		"g_break_loot":
 			var inv: Array = w.chars[c.owner]["inv"]
 			for i in inv.size():
@@ -254,11 +258,11 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			if str(me.task.get("k", "")) in ["attack", "skill"]:
 				return _do(c, t, {"k": "stop"}, false)
 		"g_target_name":
-			var q := _text(c, p.get("s", "")).strip_edges().to_lower()
+			var q := _text(c, p.get("s", "")).strip_edges()
 			var best: RpgWorld.Ent = null
 			var bd := 1500.0
 			for o: RpgWorld.Ent in w.near_ents(me.pos, 2):
-				if o == me or o.dead or not (o.kind == "mob" or o.kind == "pc") or q == "" or not o.name.to_lower().contains(q):
+				if o == me or o.dead or not (o.kind == "mob" or o.kind == "pc") or q == "" or not Langue.contient(o.name, q):
 					continue
 				var d := o.pos.distance_to(me.pos)
 				if d < bd:
@@ -266,7 +270,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 					best = o
 			c.vars["__cible"] = float(best.id) if best != null else 0.0
 			if best == null:
-				w.tell(me, "Je ne vois personne dont le nom contient « %s »." % q, "warn")
+				w.tell(me, Langue.m("prog.je_ne_vois_personne_dont_le_nom", [q]), "warn")
 		"g_follow", "g_follow_leader":
 			var o: RpgWorld.Ent = null
 			if b["t"] == "g_follow_leader":
@@ -274,7 +278,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			else:
 				o = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
 			if o == null or o == me or o.kind != "pc":
-				w.tell(me, "Ma cible doit être un autre joueur (utilise d'abord « cibler »).", "warn")
+				w.tell(me, Langue.m("prog.ma_cible_doit_etre_un_autre"), "warn")
 				return "yield"
 			return _do(c, t, {"k": "follow", "t": o.id}, false)
 		"g_group_list":
@@ -286,7 +290,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			var tid := int(to_num(c.vars.get("__cible", 0.0)))
 			var o: RpgWorld.Ent = w.ents.get(tid)
 			if o == null or o.dead:
-				w.tell(me, "Je n'ai pas de cible : utilise d'abord « cibler ».", "warn")
+				w.tell(me, Langue.m("prog.je_n_ai_pas_de_cible_utilise"), "warn")
 				return "yield"
 			return _do(c, t, {"k": "attack", "t": tid}, str(b["t"]) == "g_attack")
 		"g_attack_id":
@@ -299,7 +303,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		"g_use":
 			var i := w.find_item(c.owner, str(p.get("ob", "")))
 			if i < 0:
-				w.tell(me, "Je n'ai pas de %s." % RpgData.label(str(p.get("ob", ""))), "warn")
+				w.tell(me, Langue.m("prog.je_n_ai_pas_de", [RpgData.label(str(p.get("ob", "")))]), "warn")
 				fire(me, "ev_no_potion", {})
 				return "yield"
 			if str(RpgData.item(str(p.get("ob", ""))).get("type", "")) == "potion" and me.potion_cd > 0.0:
@@ -309,7 +313,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		"g_throw":
 			var ti := w.find_item(c.owner, str(p.get("ob", "")))
 			if ti < 0:
-				w.tell(me, "Je n'ai pas de %s." % RpgData.label(str(p.get("ob", ""))), "warn")
+				w.tell(me, Langue.m("prog.je_n_ai_pas_de", [RpgData.label(str(p.get("ob", "")))]), "warn")
 			else:
 				w.command(c.owner, {"k": "throw", "i": ti, "src": "prog"})
 		"g_skill":
@@ -318,7 +322,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			var tid := int(to_num(c.vars.get("__cible", 0.0)))
 			var o: RpgWorld.Ent = w.ents.get(tid)
 			if (o == null or o.dead) and str(d.get("type", "")) in ["attaque", "multi", "debuff", "elan"]:
-				w.tell(me, "Je n'ai pas de cible : utilise d'abord « cibler ».", "warn")
+				w.tell(me, Langue.m("prog.je_n_ai_pas_de_cible_utilise"), "warn")
 				return "yield"
 			var r := _do(c, t, {"k": "skill", "s": sid, "t": tid if o != null and not o.dead else 0}, false)
 			if r == "" and str(me.task.get("k", "")) == "skill":
@@ -370,7 +374,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 						slot = i
 						break
 				if slot < 0:
-					w.tell(me, "Je n'ai pas de carte de transport dans mon sac.", "warn")
+					w.tell(me, Langue.m("prog.je_n_ai_pas_de_carte_de"), "warn")
 				else:
 					w.command(c.owner, {"k": "use", "i": slot, "src": "prog"})
 		"g_cart_in":
@@ -396,7 +400,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 					bd = o.pos.distance_to(me.pos)
 					best = o
 			if best == null:
-				w.tell(me, "Je ne vois personne à attaquer.", "warn")
+				w.tell(me, Langue.m("prog.je_ne_vois_personne_a_attaquer"), "warn")
 				return "yield"
 			c.vars["__cible"] = float(best.id)
 			return _do(c, t, {"k": "attack", "t": best.id}, false)
@@ -421,10 +425,10 @@ const MEM_ITEMS := 100     # elements par liste sauvegardee
 const MEM_TEXT := 60       # caracteres par texte sauvegarde
 
 
-static func _mem_value(v: Variant) -> Variant:
+static func _mem_value(v: Variant, lg := "") -> Variant:
 	if v is float or v is int:
 		return float(v)
-	return str(v).substr(0, MEM_TEXT)
+	return Langue.lire(str(v), lg).substr(0, MEM_TEXT)   # un code coupé en deux ne se lirait plus
 
 
 func _memory(c: Ctx, me: RpgWorld.Ent, k: String, p: Dictionary) -> void:
@@ -441,26 +445,26 @@ func _memory(c: Ctx, me: RpgWorld.Ent, k: String, p: Dictionary) -> void:
 		"save_var":
 			var n := str(p.get("v", "")).substr(0, 30)
 			if not vs.has(n) and vs.size() >= MEM_VARS:
-				w.tell(me, "Sauvegarde pleine : %d variables au maximum (« tout oublier » pour recommencer)." % MEM_VARS, "warn")
+				w.tell(me, Langue.m("prog.sauvegarde_pleine_variables_au", [MEM_VARS]), "warn")
 				return
-			vs[n] = _mem_value(c.vars.get(n, 0.0))
+			vs[n] = _mem_value(c.vars.get(n, 0.0), _lg(c))
 		"load_var":
 			var n := str(p.get("v", ""))
 			if vs.has(n):
 				_setv(c, n, vs[n])
 			else:
-				w.tell(me, "Rien de sauvegardé pour %s." % n, "info")
+				w.tell(me, Langue.m("prog.rien_de_sauvegarde_pour", [n]), "info")
 		"save_list":
 			var n := str(p.get("l", "")).substr(0, 30)
 			if not ls.has(n) and ls.size() >= MEM_LISTS:
-				w.tell(me, "Sauvegarde pleine : %d listes au maximum (« tout oublier » pour recommencer)." % MEM_LISTS, "warn")
+				w.tell(me, Langue.m("prog.sauvegarde_pleine_listes_au", [MEM_LISTS]), "warn")
 				return
 			var src := _list(c, n)
 			var out: Array = []
 			for x in src.slice(0, MEM_ITEMS):
-				out.append(_mem_value(x))
+				out.append(_mem_value(x, _lg(c)))
 			if src.size() > MEM_ITEMS:
-				w.tell(me, "Seuls les %d premiers éléments de %s sont sauvegardés." % [MEM_ITEMS, n], "warn")
+				w.tell(me, Langue.m("prog.seuls_les_premiers_elements_de", [MEM_ITEMS, n]), "warn")
 			ls[n] = out
 		"load_list":
 			var n := str(p.get("l", ""))
@@ -469,7 +473,7 @@ func _memory(c: Ctx, me: RpgWorld.Ent, k: String, p: Dictionary) -> void:
 				l.clear()
 				l.append_array((ls[n] as Array).duplicate())
 			else:
-				w.tell(me, "Rien de sauvegardé pour la liste %s." % n, "info")
+				w.tell(me, Langue.m("prog.rien_de_sauvegarde_pour_la", [n]), "info")
 		"forget_all":
 			ch["memoire"] = {"v": {}, "l": {}}
 

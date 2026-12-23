@@ -705,7 +705,7 @@ func _draw_building(building: Dictionary) -> void:
 func _draw_sign(building: Dictionary) -> void:
 	var extent := Vector2(building.rect.size)
 	var unit := tile * zoom
-	var label := str(building.label)
+	var label := Langue.lire(str(building.label))
 	var text_size := clampi(roundi(unit * 0.48), 9, 17)
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
 	var text_position := to_screen(Vector2(building.rect.position) * tile) + Vector2((extent.x * unit - width) * 0.5, (extent.y - 1.42) * unit)
@@ -1441,7 +1441,7 @@ func _draw_overhead(r: Array) -> void:
 		var show := int(r[0]) == hover_id or int(r[0]) == target_id or float(r[5]) < float(r[6])
 		if show and not dead:
 			_bar(top + Vector2(0, 8), 44.0 * s, float(r[5]) / maxf(1.0, float(r[6])), Color("e53935"))
-			_text_center(top - Vector2(0, 4), "%s  niv. %d" % [str(r[11]), lvl], 13, name_col)
+			_text_center(top - Vector2(0, 4), Langue.m("ecran.niv_4", [str(r[11]), lvl]), 13, name_col)
 	elif k == "npc":
 		_text_center(top, str(r[11]), 14, Color("ffe082"))
 	elif k == "pet":
@@ -1462,7 +1462,7 @@ func _draw_overhead(r: Array) -> void:
 			_text_center(top - Vector2(0, 16), "[%s]" % str(jd.get("label", r[22])), 12, Color.html(str(jd.get("couleur", "#ffd54f"))))
 		if not dead:
 			_bar(top + Vector2(0, 6), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("43a047"))
-	var say := str(r[10])
+	var say := Langue.lire(str(r[10]))
 	if say != "":
 		_bubble(top + Vector2(0, -20), say)
 
@@ -1474,6 +1474,7 @@ func _bar(c: Vector2, wpx: float, f: float, col: Color) -> void:
 
 
 func _text_center(p: Vector2, txt: String, fs: int, col: Color) -> void:
+	txt = Langue.lire(txt)
 	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string_outline(font, p - Vector2(tw / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, col.a * 0.85))
 	draw_string(font, p - Vector2(tw / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

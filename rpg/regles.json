@@ -93,25 +93,25 @@
   },
   {
    "id": "petillant",
-   "label": "Sceau de l'Étoile",
+   "label": "Seal of Star",
    "couleur": "#2196f3",
    "bonus": 0.15
   },
   {
    "id": "etoile",
-   "label": "Sceau de la Lune",
+   "label": "Seal of Moon",
    "couleur": "#ffeb3b",
    "bonus": 0.3
   },
   {
    "id": "lunaire",
-   "label": "Sceau du Soleil",
+   "label": "Seal of Sun",
    "couleur": "#ff9800",
    "bonus": 0.5
   },
   {
    "id": "solaire",
-   "label": "Sceau du Soleil ✦",
+   "label": "Seal of Sun ✦",
    "couleur": "#ff6d00",
    "bonus": 0.8
   }
@@ -676,7 +676,7 @@
    "durabilite": 70
   },
   "casque_lourde_1": {
-   "label": "Bonnet lourde en bois",
+   "label": "Bonnet lourd en bois",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -691,7 +691,7 @@
    "durabilite": 70
   },
   "epaules_lourde_1": {
-   "label": "Épaulières lourde en bois",
+   "label": "Épaulières lourdes en bois",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -706,7 +706,7 @@
    "durabilite": 70
   },
   "torse_lourde_1": {
-   "label": "Plastron lourde en bois",
+   "label": "Plastron lourd en bois",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -721,7 +721,7 @@
    "durabilite": 70
   },
   "gants_lourde_1": {
-   "label": "Gants lourde en bois",
+   "label": "Gants lourds en bois",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -736,7 +736,7 @@
    "durabilite": 70
   },
   "pantalon_lourde_1": {
-   "label": "Jambières lourde en bois",
+   "label": "Jambières lourdes en bois",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -751,7 +751,7 @@
    "durabilite": 70
   },
   "bottes_lourde_1": {
-   "label": "Bottes lourde en bois",
+   "label": "Bottes lourdes en bois",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -781,7 +781,7 @@
    "durabilite": 70
   },
   "epaules_intermediaire_1": {
-   "label": "Épaulières intermédiaire en bois",
+   "label": "Épaulières intermédiaires en bois",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -811,7 +811,7 @@
    "durabilite": 70
   },
   "gants_intermediaire_1": {
-   "label": "Gants intermédiaire en bois",
+   "label": "Gants intermédiaires en bois",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -826,7 +826,7 @@
    "durabilite": 70
   },
   "pantalon_intermediaire_1": {
-   "label": "Jambières intermédiaire en bois",
+   "label": "Jambières intermédiaires en bois",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -841,7 +841,7 @@
    "durabilite": 70
   },
   "bottes_intermediaire_1": {
-   "label": "Bottes intermédiaire en bois",
+   "label": "Bottes intermédiaires en bois",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -856,7 +856,7 @@
    "durabilite": 70
   },
   "casque_legere_1": {
-   "label": "Bonnet légère en bois",
+   "label": "Bonnet léger en bois",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -871,7 +871,7 @@
    "durabilite": 70
   },
   "epaules_legere_1": {
-   "label": "Épaulières légère en bois",
+   "label": "Épaulières légères en bois",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -886,7 +886,7 @@
    "durabilite": 70
   },
   "torse_legere_1": {
-   "label": "Plastron légère en bois",
+   "label": "Plastron léger en bois",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -901,7 +901,7 @@
    "durabilite": 70
   },
   "gants_legere_1": {
-   "label": "Gants légère en bois",
+   "label": "Gants légers en bois",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -916,7 +916,7 @@
    "durabilite": 70
   },
   "pantalon_legere_1": {
-   "label": "Jambières légère en bois",
+   "label": "Jambières légères en bois",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -931,7 +931,7 @@
    "durabilite": 70
   },
   "bottes_legere_1": {
-   "label": "Bottes légère en bois",
+   "label": "Bottes légères en bois",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -1135,7 +1135,7 @@
    "durabilite": 80
   },
   "casque_lourde_2": {
-   "label": "Bonnet lourde en cuivre",
+   "label": "Bonnet lourd en cuivre",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -1150,7 +1150,7 @@
    "durabilite": 80
   },
   "epaules_lourde_2": {
-   "label": "Épaulières lourde en cuivre",
+   "label": "Épaulières lourdes en cuivre",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -1165,7 +1165,7 @@
    "durabilite": 80
   },
   "torse_lourde_2": {
-   "label": "Plastron lourde en cuivre",
+   "label": "Plastron lourd en cuivre",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -1180,7 +1180,7 @@
    "durabilite": 80
   },
   "gants_lourde_2": {
-   "label": "Gants lourde en cuivre",
+   "label": "Gants lourds en cuivre",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -1195,7 +1195,7 @@
    "durabilite": 80
   },
   "pantalon_lourde_2": {
-   "label": "Jambières lourde en cuivre",
+   "label": "Jambières lourdes en cuivre",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -1210,7 +1210,7 @@
    "durabilite": 80
   },
   "bottes_lourde_2": {
-   "label": "Bottes lourde en cuivre",
+   "label": "Bottes lourdes en cuivre",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -1240,7 +1240,7 @@
    "durabilite": 80
   },
   "epaules_intermediaire_2": {
-   "label": "Épaulières intermédiaire en cuivre",
+   "label": "Épaulières intermédiaires en cuivre",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -1270,7 +1270,7 @@
    "durabilite": 80
   },
   "gants_intermediaire_2": {
-   "label": "Gants intermédiaire en cuivre",
+   "label": "Gants intermédiaires en cuivre",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -1285,7 +1285,7 @@
    "durabilite": 80
   },
   "pantalon_intermediaire_2": {
-   "label": "Jambières intermédiaire en cuivre",
+   "label": "Jambières intermédiaires en cuivre",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -1300,7 +1300,7 @@
    "durabilite": 80
   },
   "bottes_intermediaire_2": {
-   "label": "Bottes intermédiaire en cuivre",
+   "label": "Bottes intermédiaires en cuivre",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -1315,7 +1315,7 @@
    "durabilite": 80
   },
   "casque_legere_2": {
-   "label": "Bonnet légère en cuivre",
+   "label": "Bonnet léger en cuivre",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -1330,7 +1330,7 @@
    "durabilite": 80
   },
   "epaules_legere_2": {
-   "label": "Épaulières légère en cuivre",
+   "label": "Épaulières légères en cuivre",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -1345,7 +1345,7 @@
    "durabilite": 80
   },
   "torse_legere_2": {
-   "label": "Plastron légère en cuivre",
+   "label": "Plastron léger en cuivre",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -1360,7 +1360,7 @@
    "durabilite": 80
   },
   "gants_legere_2": {
-   "label": "Gants légère en cuivre",
+   "label": "Gants légers en cuivre",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -1375,7 +1375,7 @@
    "durabilite": 80
   },
   "pantalon_legere_2": {
-   "label": "Jambières légère en cuivre",
+   "label": "Jambières légères en cuivre",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -1390,7 +1390,7 @@
    "durabilite": 80
   },
   "bottes_legere_2": {
-   "label": "Bottes légère en cuivre",
+   "label": "Bottes légères en cuivre",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -1594,7 +1594,7 @@
    "durabilite": 90
   },
   "casque_lourde_3": {
-   "label": "Bonnet lourde en bronze",
+   "label": "Bonnet lourd en bronze",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -1609,7 +1609,7 @@
    "durabilite": 90
   },
   "epaules_lourde_3": {
-   "label": "Épaulières lourde en bronze",
+   "label": "Épaulières lourdes en bronze",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -1624,7 +1624,7 @@
    "durabilite": 90
   },
   "torse_lourde_3": {
-   "label": "Plastron lourde en bronze",
+   "label": "Plastron lourd en bronze",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -1639,7 +1639,7 @@
    "durabilite": 90
   },
   "gants_lourde_3": {
-   "label": "Gants lourde en bronze",
+   "label": "Gants lourds en bronze",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -1654,7 +1654,7 @@
    "durabilite": 90
   },
   "pantalon_lourde_3": {
-   "label": "Jambières lourde en bronze",
+   "label": "Jambières lourdes en bronze",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -1669,7 +1669,7 @@
    "durabilite": 90
   },
   "bottes_lourde_3": {
-   "label": "Bottes lourde en bronze",
+   "label": "Bottes lourdes en bronze",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -1699,7 +1699,7 @@
    "durabilite": 90
   },
   "epaules_intermediaire_3": {
-   "label": "Épaulières intermédiaire en bronze",
+   "label": "Épaulières intermédiaires en bronze",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -1729,7 +1729,7 @@
    "durabilite": 90
   },
   "gants_intermediaire_3": {
-   "label": "Gants intermédiaire en bronze",
+   "label": "Gants intermédiaires en bronze",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -1744,7 +1744,7 @@
    "durabilite": 90
   },
   "pantalon_intermediaire_3": {
-   "label": "Jambières intermédiaire en bronze",
+   "label": "Jambières intermédiaires en bronze",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -1759,7 +1759,7 @@
    "durabilite": 90
   },
   "bottes_intermediaire_3": {
-   "label": "Bottes intermédiaire en bronze",
+   "label": "Bottes intermédiaires en bronze",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -1774,7 +1774,7 @@
    "durabilite": 90
   },
   "casque_legere_3": {
-   "label": "Bonnet légère en bronze",
+   "label": "Bonnet léger en bronze",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -1789,7 +1789,7 @@
    "durabilite": 90
   },
   "epaules_legere_3": {
-   "label": "Épaulières légère en bronze",
+   "label": "Épaulières légères en bronze",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -1804,7 +1804,7 @@
    "durabilite": 90
   },
   "torse_legere_3": {
-   "label": "Plastron légère en bronze",
+   "label": "Plastron léger en bronze",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -1819,7 +1819,7 @@
    "durabilite": 90
   },
   "gants_legere_3": {
-   "label": "Gants légère en bronze",
+   "label": "Gants légers en bronze",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -1834,7 +1834,7 @@
    "durabilite": 90
   },
   "pantalon_legere_3": {
-   "label": "Jambières légère en bronze",
+   "label": "Jambières légères en bronze",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -1849,7 +1849,7 @@
    "durabilite": 90
   },
   "bottes_legere_3": {
-   "label": "Bottes légère en bronze",
+   "label": "Bottes légères en bronze",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -2053,7 +2053,7 @@
    "durabilite": 100
   },
   "casque_lourde_4": {
-   "label": "Bonnet lourde en fer",
+   "label": "Bonnet lourd en fer",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -2068,7 +2068,7 @@
    "durabilite": 100
   },
   "epaules_lourde_4": {
-   "label": "Épaulières lourde en fer",
+   "label": "Épaulières lourdes en fer",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -2083,7 +2083,7 @@
    "durabilite": 100
   },
   "torse_lourde_4": {
-   "label": "Plastron lourde en fer",
+   "label": "Plastron lourd en fer",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -2098,7 +2098,7 @@
    "durabilite": 100
   },
   "gants_lourde_4": {
-   "label": "Gants lourde en fer",
+   "label": "Gants lourds en fer",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -2113,7 +2113,7 @@
    "durabilite": 100
   },
   "pantalon_lourde_4": {
-   "label": "Jambières lourde en fer",
+   "label": "Jambières lourdes en fer",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -2128,7 +2128,7 @@
    "durabilite": 100
   },
   "bottes_lourde_4": {
-   "label": "Bottes lourde en fer",
+   "label": "Bottes lourdes en fer",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -2158,7 +2158,7 @@
    "durabilite": 100
   },
   "epaules_intermediaire_4": {
-   "label": "Épaulières intermédiaire en fer",
+   "label": "Épaulières intermédiaires en fer",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -2188,7 +2188,7 @@
    "durabilite": 100
   },
   "gants_intermediaire_4": {
-   "label": "Gants intermédiaire en fer",
+   "label": "Gants intermédiaires en fer",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -2203,7 +2203,7 @@
    "durabilite": 100
   },
   "pantalon_intermediaire_4": {
-   "label": "Jambières intermédiaire en fer",
+   "label": "Jambières intermédiaires en fer",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -2218,7 +2218,7 @@
    "durabilite": 100
   },
   "bottes_intermediaire_4": {
-   "label": "Bottes intermédiaire en fer",
+   "label": "Bottes intermédiaires en fer",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -2233,7 +2233,7 @@
    "durabilite": 100
   },
   "casque_legere_4": {
-   "label": "Bonnet légère en fer",
+   "label": "Bonnet léger en fer",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -2248,7 +2248,7 @@
    "durabilite": 100
   },
   "epaules_legere_4": {
-   "label": "Épaulières légère en fer",
+   "label": "Épaulières légères en fer",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -2263,7 +2263,7 @@
    "durabilite": 100
   },
   "torse_legere_4": {
-   "label": "Plastron légère en fer",
+   "label": "Plastron léger en fer",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -2278,7 +2278,7 @@
    "durabilite": 100
   },
   "gants_legere_4": {
-   "label": "Gants légère en fer",
+   "label": "Gants légers en fer",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -2293,7 +2293,7 @@
    "durabilite": 100
   },
   "pantalon_legere_4": {
-   "label": "Jambières légère en fer",
+   "label": "Jambières légères en fer",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -2308,7 +2308,7 @@
    "durabilite": 100
   },
   "bottes_legere_4": {
-   "label": "Bottes légère en fer",
+   "label": "Bottes légères en fer",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -2512,7 +2512,7 @@
    "durabilite": 110
   },
   "casque_lourde_5": {
-   "label": "Bonnet lourde en acier",
+   "label": "Bonnet lourd en acier",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -2527,7 +2527,7 @@
    "durabilite": 110
   },
   "epaules_lourde_5": {
-   "label": "Épaulières lourde en acier",
+   "label": "Épaulières lourdes en acier",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -2542,7 +2542,7 @@
    "durabilite": 110
   },
   "torse_lourde_5": {
-   "label": "Plastron lourde en acier",
+   "label": "Plastron lourd en acier",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -2557,7 +2557,7 @@
    "durabilite": 110
   },
   "gants_lourde_5": {
-   "label": "Gants lourde en acier",
+   "label": "Gants lourds en acier",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -2572,7 +2572,7 @@
    "durabilite": 110
   },
   "pantalon_lourde_5": {
-   "label": "Jambières lourde en acier",
+   "label": "Jambières lourdes en acier",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -2587,7 +2587,7 @@
    "durabilite": 110
   },
   "bottes_lourde_5": {
-   "label": "Bottes lourde en acier",
+   "label": "Bottes lourdes en acier",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -2617,7 +2617,7 @@
    "durabilite": 110
   },
   "epaules_intermediaire_5": {
-   "label": "Épaulières intermédiaire en acier",
+   "label": "Épaulières intermédiaires en acier",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -2647,7 +2647,7 @@
    "durabilite": 110
   },
   "gants_intermediaire_5": {
-   "label": "Gants intermédiaire en acier",
+   "label": "Gants intermédiaires en acier",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -2662,7 +2662,7 @@
    "durabilite": 110
   },
   "pantalon_intermediaire_5": {
-   "label": "Jambières intermédiaire en acier",
+   "label": "Jambières intermédiaires en acier",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -2677,7 +2677,7 @@
    "durabilite": 110
   },
   "bottes_intermediaire_5": {
-   "label": "Bottes intermédiaire en acier",
+   "label": "Bottes intermédiaires en acier",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -2692,7 +2692,7 @@
    "durabilite": 110
   },
   "casque_legere_5": {
-   "label": "Bonnet légère en acier",
+   "label": "Bonnet léger en acier",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -2707,7 +2707,7 @@
    "durabilite": 110
   },
   "epaules_legere_5": {
-   "label": "Épaulières légère en acier",
+   "label": "Épaulières légères en acier",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -2722,7 +2722,7 @@
    "durabilite": 110
   },
   "torse_legere_5": {
-   "label": "Plastron légère en acier",
+   "label": "Plastron léger en acier",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -2737,7 +2737,7 @@
    "durabilite": 110
   },
   "gants_legere_5": {
-   "label": "Gants légère en acier",
+   "label": "Gants légers en acier",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -2752,7 +2752,7 @@
    "durabilite": 110
   },
   "pantalon_legere_5": {
-   "label": "Jambières légère en acier",
+   "label": "Jambières légères en acier",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -2767,7 +2767,7 @@
    "durabilite": 110
   },
   "bottes_legere_5": {
-   "label": "Bottes légère en acier",
+   "label": "Bottes légères en acier",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -2971,7 +2971,7 @@
    "durabilite": 120
   },
   "casque_lourde_6": {
-   "label": "Bonnet lourde en argent",
+   "label": "Bonnet lourd en argent",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -2986,7 +2986,7 @@
    "durabilite": 120
   },
   "epaules_lourde_6": {
-   "label": "Épaulières lourde en argent",
+   "label": "Épaulières lourdes en argent",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -3001,7 +3001,7 @@
    "durabilite": 120
   },
   "torse_lourde_6": {
-   "label": "Plastron lourde en argent",
+   "label": "Plastron lourd en argent",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -3016,7 +3016,7 @@
    "durabilite": 120
   },
   "gants_lourde_6": {
-   "label": "Gants lourde en argent",
+   "label": "Gants lourds en argent",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -3031,7 +3031,7 @@
    "durabilite": 120
   },
   "pantalon_lourde_6": {
-   "label": "Jambières lourde en argent",
+   "label": "Jambières lourdes en argent",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -3046,7 +3046,7 @@
    "durabilite": 120
   },
   "bottes_lourde_6": {
-   "label": "Bottes lourde en argent",
+   "label": "Bottes lourdes en argent",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -3076,7 +3076,7 @@
    "durabilite": 120
   },
   "epaules_intermediaire_6": {
-   "label": "Épaulières intermédiaire en argent",
+   "label": "Épaulières intermédiaires en argent",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -3106,7 +3106,7 @@
    "durabilite": 120
   },
   "gants_intermediaire_6": {
-   "label": "Gants intermédiaire en argent",
+   "label": "Gants intermédiaires en argent",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -3121,7 +3121,7 @@
    "durabilite": 120
   },
   "pantalon_intermediaire_6": {
-   "label": "Jambières intermédiaire en argent",
+   "label": "Jambières intermédiaires en argent",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -3136,7 +3136,7 @@
    "durabilite": 120
   },
   "bottes_intermediaire_6": {
-   "label": "Bottes intermédiaire en argent",
+   "label": "Bottes intermédiaires en argent",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -3151,7 +3151,7 @@
    "durabilite": 120
   },
   "casque_legere_6": {
-   "label": "Bonnet légère en argent",
+   "label": "Bonnet léger en argent",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -3166,7 +3166,7 @@
    "durabilite": 120
   },
   "epaules_legere_6": {
-   "label": "Épaulières légère en argent",
+   "label": "Épaulières légères en argent",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -3181,7 +3181,7 @@
    "durabilite": 120
   },
   "torse_legere_6": {
-   "label": "Plastron légère en argent",
+   "label": "Plastron léger en argent",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -3196,7 +3196,7 @@
    "durabilite": 120
   },
   "gants_legere_6": {
-   "label": "Gants légère en argent",
+   "label": "Gants légers en argent",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -3211,7 +3211,7 @@
    "durabilite": 120
   },
   "pantalon_legere_6": {
-   "label": "Jambières légère en argent",
+   "label": "Jambières légères en argent",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -3226,7 +3226,7 @@
    "durabilite": 120
   },
   "bottes_legere_6": {
-   "label": "Bottes légère en argent",
+   "label": "Bottes légères en argent",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -3430,7 +3430,7 @@
    "durabilite": 130
   },
   "casque_lourde_7": {
-   "label": "Bonnet lourde en cristal",
+   "label": "Bonnet lourd en cristal",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -3445,7 +3445,7 @@
    "durabilite": 130
   },
   "epaules_lourde_7": {
-   "label": "Épaulières lourde en cristal",
+   "label": "Épaulières lourdes en cristal",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -3460,7 +3460,7 @@
    "durabilite": 130
   },
   "torse_lourde_7": {
-   "label": "Plastron lourde en cristal",
+   "label": "Plastron lourd en cristal",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -3475,7 +3475,7 @@
    "durabilite": 130
   },
   "gants_lourde_7": {
-   "label": "Gants lourde en cristal",
+   "label": "Gants lourds en cristal",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -3490,7 +3490,7 @@
    "durabilite": 130
   },
   "pantalon_lourde_7": {
-   "label": "Jambières lourde en cristal",
+   "label": "Jambières lourdes en cristal",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -3505,7 +3505,7 @@
    "durabilite": 130
   },
   "bottes_lourde_7": {
-   "label": "Bottes lourde en cristal",
+   "label": "Bottes lourdes en cristal",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -3535,7 +3535,7 @@
    "durabilite": 130
   },
   "epaules_intermediaire_7": {
-   "label": "Épaulières intermédiaire en cristal",
+   "label": "Épaulières intermédiaires en cristal",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -3565,7 +3565,7 @@
    "durabilite": 130
   },
   "gants_intermediaire_7": {
-   "label": "Gants intermédiaire en cristal",
+   "label": "Gants intermédiaires en cristal",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -3580,7 +3580,7 @@
    "durabilite": 130
   },
   "pantalon_intermediaire_7": {
-   "label": "Jambières intermédiaire en cristal",
+   "label": "Jambières intermédiaires en cristal",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -3595,7 +3595,7 @@
    "durabilite": 130
   },
   "bottes_intermediaire_7": {
-   "label": "Bottes intermédiaire en cristal",
+   "label": "Bottes intermédiaires en cristal",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -3610,7 +3610,7 @@
    "durabilite": 130
   },
   "casque_legere_7": {
-   "label": "Bonnet légère en cristal",
+   "label": "Bonnet léger en cristal",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -3625,7 +3625,7 @@
    "durabilite": 130
   },
   "epaules_legere_7": {
-   "label": "Épaulières légère en cristal",
+   "label": "Épaulières légères en cristal",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -3640,7 +3640,7 @@
    "durabilite": 130
   },
   "torse_legere_7": {
-   "label": "Plastron légère en cristal",
+   "label": "Plastron léger en cristal",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -3655,7 +3655,7 @@
    "durabilite": 130
   },
   "gants_legere_7": {
-   "label": "Gants légère en cristal",
+   "label": "Gants légers en cristal",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -3670,7 +3670,7 @@
    "durabilite": 130
   },
   "pantalon_legere_7": {
-   "label": "Jambières légère en cristal",
+   "label": "Jambières légères en cristal",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -3685,7 +3685,7 @@
    "durabilite": 130
   },
   "bottes_legere_7": {
-   "label": "Bottes légère en cristal",
+   "label": "Bottes légères en cristal",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -3889,7 +3889,7 @@
    "durabilite": 140
   },
   "casque_lourde_8": {
-   "label": "Bonnet lourde en mithril",
+   "label": "Bonnet lourd en mithril",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -3904,7 +3904,7 @@
    "durabilite": 140
   },
   "epaules_lourde_8": {
-   "label": "Épaulières lourde en mithril",
+   "label": "Épaulières lourdes en mithril",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -3919,7 +3919,7 @@
    "durabilite": 140
   },
   "torse_lourde_8": {
-   "label": "Plastron lourde en mithril",
+   "label": "Plastron lourd en mithril",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -3934,7 +3934,7 @@
    "durabilite": 140
   },
   "gants_lourde_8": {
-   "label": "Gants lourde en mithril",
+   "label": "Gants lourds en mithril",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -3949,7 +3949,7 @@
    "durabilite": 140
   },
   "pantalon_lourde_8": {
-   "label": "Jambières lourde en mithril",
+   "label": "Jambières lourdes en mithril",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -3964,7 +3964,7 @@
    "durabilite": 140
   },
   "bottes_lourde_8": {
-   "label": "Bottes lourde en mithril",
+   "label": "Bottes lourdes en mithril",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -3994,7 +3994,7 @@
    "durabilite": 140
   },
   "epaules_intermediaire_8": {
-   "label": "Épaulières intermédiaire en mithril",
+   "label": "Épaulières intermédiaires en mithril",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -4024,7 +4024,7 @@
    "durabilite": 140
   },
   "gants_intermediaire_8": {
-   "label": "Gants intermédiaire en mithril",
+   "label": "Gants intermédiaires en mithril",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -4039,7 +4039,7 @@
    "durabilite": 140
   },
   "pantalon_intermediaire_8": {
-   "label": "Jambières intermédiaire en mithril",
+   "label": "Jambières intermédiaires en mithril",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -4054,7 +4054,7 @@
    "durabilite": 140
   },
   "bottes_intermediaire_8": {
-   "label": "Bottes intermédiaire en mithril",
+   "label": "Bottes intermédiaires en mithril",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -4069,7 +4069,7 @@
    "durabilite": 140
   },
   "casque_legere_8": {
-   "label": "Bonnet légère en mithril",
+   "label": "Bonnet léger en mithril",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -4084,7 +4084,7 @@
    "durabilite": 140
   },
   "epaules_legere_8": {
-   "label": "Épaulières légère en mithril",
+   "label": "Épaulières légères en mithril",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -4099,7 +4099,7 @@
    "durabilite": 140
   },
   "torse_legere_8": {
-   "label": "Plastron légère en mithril",
+   "label": "Plastron léger en mithril",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -4114,7 +4114,7 @@
    "durabilite": 140
   },
   "gants_legere_8": {
-   "label": "Gants légère en mithril",
+   "label": "Gants légers en mithril",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -4129,7 +4129,7 @@
    "durabilite": 140
   },
   "pantalon_legere_8": {
-   "label": "Jambières légère en mithril",
+   "label": "Jambières légères en mithril",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -4144,7 +4144,7 @@
    "durabilite": 140
   },
   "bottes_legere_8": {
-   "label": "Bottes légère en mithril",
+   "label": "Bottes légères en mithril",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -4348,7 +4348,7 @@
    "durabilite": 150
   },
   "casque_lourde_9": {
-   "label": "Bonnet lourde en dragonite",
+   "label": "Bonnet lourd en dragonite",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -4363,7 +4363,7 @@
    "durabilite": 150
   },
   "epaules_lourde_9": {
-   "label": "Épaulières lourde en dragonite",
+   "label": "Épaulières lourdes en dragonite",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -4378,7 +4378,7 @@
    "durabilite": 150
   },
   "torse_lourde_9": {
-   "label": "Plastron lourde en dragonite",
+   "label": "Plastron lourd en dragonite",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -4393,7 +4393,7 @@
    "durabilite": 150
   },
   "gants_lourde_9": {
-   "label": "Gants lourde en dragonite",
+   "label": "Gants lourds en dragonite",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -4408,7 +4408,7 @@
    "durabilite": 150
   },
   "pantalon_lourde_9": {
-   "label": "Jambières lourde en dragonite",
+   "label": "Jambières lourdes en dragonite",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -4423,7 +4423,7 @@
    "durabilite": 150
   },
   "bottes_lourde_9": {
-   "label": "Bottes lourde en dragonite",
+   "label": "Bottes lourdes en dragonite",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -4453,7 +4453,7 @@
    "durabilite": 150
   },
   "epaules_intermediaire_9": {
-   "label": "Épaulières intermédiaire en dragonite",
+   "label": "Épaulières intermédiaires en dragonite",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -4483,7 +4483,7 @@
    "durabilite": 150
   },
   "gants_intermediaire_9": {
-   "label": "Gants intermédiaire en dragonite",
+   "label": "Gants intermédiaires en dragonite",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -4498,7 +4498,7 @@
    "durabilite": 150
   },
   "pantalon_intermediaire_9": {
-   "label": "Jambières intermédiaire en dragonite",
+   "label": "Jambières intermédiaires en dragonite",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -4513,7 +4513,7 @@
    "durabilite": 150
   },
   "bottes_intermediaire_9": {
-   "label": "Bottes intermédiaire en dragonite",
+   "label": "Bottes intermédiaires en dragonite",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -4528,7 +4528,7 @@
    "durabilite": 150
   },
   "casque_legere_9": {
-   "label": "Bonnet légère en dragonite",
+   "label": "Bonnet léger en dragonite",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -4543,7 +4543,7 @@
    "durabilite": 150
   },
   "epaules_legere_9": {
-   "label": "Épaulières légère en dragonite",
+   "label": "Épaulières légères en dragonite",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -4558,7 +4558,7 @@
    "durabilite": 150
   },
   "torse_legere_9": {
-   "label": "Plastron légère en dragonite",
+   "label": "Plastron léger en dragonite",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -4573,7 +4573,7 @@
    "durabilite": 150
   },
   "gants_legere_9": {
-   "label": "Gants légère en dragonite",
+   "label": "Gants légers en dragonite",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -4588,7 +4588,7 @@
    "durabilite": 150
   },
   "pantalon_legere_9": {
-   "label": "Jambières légère en dragonite",
+   "label": "Jambières légères en dragonite",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -4603,7 +4603,7 @@
    "durabilite": 150
   },
   "bottes_legere_9": {
-   "label": "Bottes légère en dragonite",
+   "label": "Bottes légères en dragonite",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -4807,7 +4807,7 @@
    "durabilite": 160
   },
   "casque_lourde_10": {
-   "label": "Bonnet lourde en étoile",
+   "label": "Bonnet lourd en étoile",
    "type": "armure",
    "slot": "casque",
    "armure": "lourde",
@@ -4822,7 +4822,7 @@
    "durabilite": 160
   },
   "epaules_lourde_10": {
-   "label": "Épaulières lourde en étoile",
+   "label": "Épaulières lourdes en étoile",
    "type": "armure",
    "slot": "epaules",
    "armure": "lourde",
@@ -4837,7 +4837,7 @@
    "durabilite": 160
   },
   "torse_lourde_10": {
-   "label": "Plastron lourde en étoile",
+   "label": "Plastron lourd en étoile",
    "type": "armure",
    "slot": "torse",
    "armure": "lourde",
@@ -4852,7 +4852,7 @@
    "durabilite": 160
   },
   "gants_lourde_10": {
-   "label": "Gants lourde en étoile",
+   "label": "Gants lourds en étoile",
    "type": "armure",
    "slot": "gants",
    "armure": "lourde",
@@ -4867,7 +4867,7 @@
    "durabilite": 160
   },
   "pantalon_lourde_10": {
-   "label": "Jambières lourde en étoile",
+   "label": "Jambières lourdes en étoile",
    "type": "armure",
    "slot": "pantalon",
    "armure": "lourde",
@@ -4882,7 +4882,7 @@
    "durabilite": 160
   },
   "bottes_lourde_10": {
-   "label": "Bottes lourde en étoile",
+   "label": "Bottes lourdes en étoile",
    "type": "armure",
    "slot": "bottes",
    "armure": "lourde",
@@ -4912,7 +4912,7 @@
    "durabilite": 160
   },
   "epaules_intermediaire_10": {
-   "label": "Épaulières intermédiaire en étoile",
+   "label": "Épaulières intermédiaires en étoile",
    "type": "armure",
    "slot": "epaules",
    "armure": "intermediaire",
@@ -4942,7 +4942,7 @@
    "durabilite": 160
   },
   "gants_intermediaire_10": {
-   "label": "Gants intermédiaire en étoile",
+   "label": "Gants intermédiaires en étoile",
    "type": "armure",
    "slot": "gants",
    "armure": "intermediaire",
@@ -4957,7 +4957,7 @@
    "durabilite": 160
   },
   "pantalon_intermediaire_10": {
-   "label": "Jambières intermédiaire en étoile",
+   "label": "Jambières intermédiaires en étoile",
    "type": "armure",
    "slot": "pantalon",
    "armure": "intermediaire",
@@ -4972,7 +4972,7 @@
    "durabilite": 160
   },
   "bottes_intermediaire_10": {
-   "label": "Bottes intermédiaire en étoile",
+   "label": "Bottes intermédiaires en étoile",
    "type": "armure",
    "slot": "bottes",
    "armure": "intermediaire",
@@ -4987,7 +4987,7 @@
    "durabilite": 160
   },
   "casque_legere_10": {
-   "label": "Bonnet légère en étoile",
+   "label": "Bonnet léger en étoile",
    "type": "armure",
    "slot": "casque",
    "armure": "legere",
@@ -5002,7 +5002,7 @@
    "durabilite": 160
   },
   "epaules_legere_10": {
-   "label": "Épaulières légère en étoile",
+   "label": "Épaulières légères en étoile",
    "type": "armure",
    "slot": "epaules",
    "armure": "legere",
@@ -5017,7 +5017,7 @@
    "durabilite": 160
   },
   "torse_legere_10": {
-   "label": "Plastron légère en étoile",
+   "label": "Plastron léger en étoile",
    "type": "armure",
    "slot": "torse",
    "armure": "legere",
@@ -5032,7 +5032,7 @@
    "durabilite": 160
   },
   "gants_legere_10": {
-   "label": "Gants légère en étoile",
+   "label": "Gants légers en étoile",
    "type": "armure",
    "slot": "gants",
    "armure": "legere",
@@ -5047,7 +5047,7 @@
    "durabilite": 160
   },
   "pantalon_legere_10": {
-   "label": "Jambières légère en étoile",
+   "label": "Jambières légères en étoile",
    "type": "armure",
    "slot": "pantalon",
    "armure": "legere",
@@ -5062,7 +5062,7 @@
    "durabilite": 160
   },
   "bottes_legere_10": {
-   "label": "Bottes légère en étoile",
+   "label": "Bottes légères en étoile",
    "type": "armure",
    "slot": "bottes",
    "armure": "legere",
@@ -5580,7 +5580,7 @@
    "pile": 200
   },
   "reine_grenouille_tresor": {
-   "label": "Trésor de Reine Grenouille",
+   "label": "Trésor de la Reine Grenouille",
    "type": "butin",
    "prix": 109200,
    "pile": 20,
@@ -5635,7 +5635,7 @@
    "pile": 200
   },
   "pharaon_scarabee_tresor": {
-   "label": "Trésor de Pharaon Scarabée",
+   "label": "Trésor du Pharaon Scarabée",
    "type": "butin",
    "prix": 204000,
    "pile": 20,
@@ -5690,7 +5690,7 @@
    "pile": 200
   },
   "roi_yeti_tresor": {
-   "label": "Trésor de Roi Yéti",
+   "label": "Trésor du Roi Yéti",
    "type": "butin",
    "prix": 338400,
    "pile": 20,
@@ -5733,7 +5733,7 @@
    "pile": 200
   },
   "maitre_forges_tresor": {
-   "label": "Trésor de Maître des Forges",
+   "label": "Trésor du Maître des Forges",
    "type": "butin",
    "prix": 549200,
    "pile": 20,
@@ -5764,14 +5764,14 @@
    "pile": 200
   },
   "coeur_celeste_tresor": {
-   "label": "Trésor de Cœur céleste",
+   "label": "Trésor du Cœur céleste",
    "type": "butin",
    "prix": 629600,
    "pile": 20,
    "tresor": true
   },
   "sphinx_archives_tresor": {
-   "label": "Trésor de Sphinx des Archives",
+   "label": "Trésor du Sphinx des Archives",
    "type": "butin",
    "prix": 581200,
    "pile": 20,
@@ -5911,7 +5911,7 @@
    "ville": "ville_5",
    "prix": 440,
    "pile": 1,
-   "desc": "Marchandise de Carrefour : à transporter et revendre dans une autre ville."
+   "desc": "Marchandise de Crossbourg : à transporter et revendre dans une autre ville."
   },
   "m_parfums": {
    "label": "Parfums rares",
@@ -5919,7 +5919,7 @@
    "ville": "ville_5",
    "prix": 550,
    "pile": 1,
-   "desc": "Marchandise de Carrefour : à transporter et revendre dans une autre ville."
+   "desc": "Marchandise de Crossbourg : à transporter et revendre dans une autre ville."
   },
   "m_horloges": {
    "label": "Horloges à ressort",
@@ -5927,7 +5927,7 @@
    "ville": "ville_5",
    "prix": 687,
    "pile": 1,
-   "desc": "Marchandise de Carrefour : à transporter et revendre dans une autre ville."
+   "desc": "Marchandise de Crossbourg : à transporter et revendre dans une autre ville."
   },
   "m_lingots_cuivre": {
    "label": "Lingots de cuivre",
@@ -10144,7 +10144,7 @@
    "biome": "neige"
   },
   "ville_5": {
-   "label": "Carrefour",
+   "label": "Crossbourg",
    "x": 192,
    "y": 192,
    "rayon": 8,

@@ -33,6 +33,7 @@ func _my_lists() -> Array:
 		if not out.has(n):
 			out.append(n)
 	return out
+var _lg := Langue.langue
 var read_only := false
 var level := "dev"            # "dev" ou "auto" (categories de la palette)
 var scope_ctx: Array = []     # mode strategie : contextes du programme (global, unit, gatherer, worker, building)
@@ -219,7 +220,7 @@ func _build_palette() -> void:
 	palette_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	palette_scroll.add_child(palette_box)
 	_fill_palette()
-	trash_label = UiTheme.label("Lâche le bloc ici\npour le supprimer", 15, UiTheme.BAD.lightened(0.3))
+	trash_label = UiTheme.label(Langue.m("editeur.lache_le_bloc_ici_pour_le"), 15, UiTheme.BAD.lightened(0.3))
 	trash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	trash_label.visible = false
 	v.add_child(trash_label)
@@ -316,7 +317,7 @@ func _fill_palette() -> void:
 		palette_box.add_child(h)
 		_cat_headers[cid] = h
 		if cid == "variables":
-			var nb := UiTheme.button("Créer une variable", _ask_new_var, Color.html(c["color"]).darkened(0.25))
+			var nb := UiTheme.button(Langue.m("editeur.creer_une_variable"), _ask_new_var, Color.html(c["color"]).darkened(0.25))
 			nb.add_theme_font_size_override("font_size", 13)
 			nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			nb.disabled = read_only
@@ -334,7 +335,7 @@ func _fill_palette() -> void:
 				cb.focus_mode = Control.FOCUS_NONE
 				cb.button_pressed = watch.has(n)
 				cb.disabled = read_only
-				cb.tooltip_text = "Afficher « %s = valeur » dans la console" % n
+				cb.tooltip_text = Langue.m("editeur.afficher_valeur_dans_la_console", [BlockDefs.nom(n)])
 				var vn: String = n
 				cb.toggled.connect(func(on: bool) -> void:
 					BlockDefs.set_watch(program, vn, on)
@@ -345,7 +346,7 @@ func _fill_palette() -> void:
 				_var_row_extras(row, vw, vn, false)
 				palette_box.add_child(row)
 			# listes
-			var lb := UiTheme.button("Créer une liste", _ask_new_list, Color.html(c["color"]).darkened(0.25))
+			var lb := UiTheme.button(Langue.m("editeur.creer_une_liste"), _ask_new_list, Color.html(c["color"]).darkened(0.25))
 			lb.add_theme_font_size_override("font_size", 13)
 			lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			lb.disabled = read_only
@@ -361,7 +362,7 @@ func _fill_palette() -> void:
 				cb.focus_mode = Control.FOCUS_NONE
 				cb.button_pressed = watch.has(n)
 				cb.disabled = read_only
-				cb.tooltip_text = "Afficher la liste « %s » dans la console" % n
+				cb.tooltip_text = Langue.m("editeur.afficher_la_liste_dans_la", [BlockDefs.nom(n)])
 				var ln: String = n
 				cb.toggled.connect(func(on: bool) -> void:
 					BlockDefs.set_watch(program, ln, on)
@@ -455,7 +456,7 @@ func _build_block(b: Dictionary, interactive: bool, depth: int, anc: Array) -> P
 		var mouths: Array = [_build_body(b["c"], interactive, depth + 1, a2)]
 		v.add_child(mouths[0])
 		if shape == "c2":
-			v.add_child(_block_label("sinon"))
+			v.add_child(_block_label(Langue.m("editeur.sinon")))
 			mouths.append(_build_body(b["e"], interactive, depth + 1, a2))
 			v.add_child(mouths[1])
 		# forme en C dessinee par le bloc lui-meme (les bouches dependent de la mise en page)
@@ -482,12 +483,12 @@ func _build_header(b: Dictionary, interactive: bool, col: Color) -> HBoxContaine
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 5)
 	head.mouse_filter = Control.MOUSE_FILTER_PASS
-	var txt: String = BlockDefs.DEFS[b["t"]]["text"]
+	var txt := Langue.lire(BlockDefs.DEFS[b["t"]]["text"])
 	var p: Dictionary = b["p"]
 	if b.get("bp", false):
 		var dot := _block_label("●")
 		dot.add_theme_color_override("font_color", Color("ff1744"))
-		dot.tooltip_text = "Point d'arrêt : le programme s'arrête ici."
+		dot.tooltip_text = Langue.m("editeur.point_d_arret_le_programme_s")
 		head.add_child(dot)
 	while txt != "":
 		var i := txt.find("{")
@@ -548,7 +549,7 @@ func _num_input(p: Dictionary, key: String, interactive: bool) -> Control:
 		s.content_margin_right = 8
 		chip.add_theme_stylebox_override("panel", s)
 		var l := Label.new()
-		l.text = str(p[key])
+		l.text = BlockDefs.nom(str(p[key])) if key == "v" else str(p[key])
 		l.add_theme_color_override("font_color", Color("333333"))
 		l.add_theme_font_size_override("font_size", 13)
 		chip.add_child(l)
@@ -585,7 +586,7 @@ func _var_option(p: Dictionary, key: String) -> OptionButton:
 		cur = "énergie"
 	if not names.has(cur) and cur != "":
 		names.append(cur)
-	var o := _option(names, maxi(0, names.find(cur)), func(i: int) -> void:
+	var o := _option(names.map(BlockDefs.nom), maxi(0, names.find(cur)), func(i: int) -> void:
 		p[key] = names[i]
 		program_changed.emit())
 	o.add_theme_color_override("font_color", Color.WHITE)
@@ -606,13 +607,13 @@ func _group_option(p: Dictionary, key: String) -> OptionButton:
 	if cur != "" and not names.has(cur):
 		names.append(cur)
 	var labels: Array = names.duplicate()
-	labels.append("Nouveau groupe…")
+	labels.append(Langue.m("editeur.nouveau_groupe"))
 	var o := _option(labels, maxi(0, names.find(cur)), func(i: int) -> void:
 		if i < names.size():
 			p[key] = names[i]
 			program_changed.emit()
 		else:
-			_ask_name("Nouveau groupe", "Nom du groupe :", "", func(nm: String) -> void:
+			_ask_name(Langue.m("editeur.nouveau_groupe_2"), Langue.m("editeur.nom_du_groupe"), "", func(nm: String) -> void:
 				p[key] = nm
 				_hist_push()
 				program_changed.emit()
@@ -628,11 +629,11 @@ func _fn_option(p: Dictionary, key: String) -> OptionButton:
 	if cur != "" and not names.has(cur):
 		names.append(cur)
 	if names.is_empty():
-		names.append("ma fonction")
+		names.append(Langue.lire(Langue.m("bloc.ex_ma_fonction")))
 	var o := _option(names, maxi(0, names.find(cur)), func(i: int) -> void:
 		p[key] = names[i]
 		program_changed.emit())
-	o.tooltip_text = "Les fonctions viennent des blocs « définir la fonction »."
+	o.tooltip_text = Langue.m("editeur.les_fonctions_viennent_des")
 	_style_name_option(o, Color("e0457b"))
 	return o
 
@@ -666,7 +667,7 @@ func _ask_name(title: String, prompt: String, initial: String, cb: Callable) -> 
 	var dlg := ConfirmationDialog.new()
 	dlg.title = title
 	dlg.ok_button_text = "OK"
-	dlg.cancel_button_text = "Annuler"
+	dlg.cancel_button_text = Langue.m("editeur.annuler")
 	var v := VBoxContainer.new()
 	v.add_child(UiTheme.label(prompt, 15))
 	var le := LineEdit.new()
@@ -692,7 +693,7 @@ func _ask_name(title: String, prompt: String, initial: String, cb: Callable) -> 
 func _list_option(p: Dictionary, key: String, with_builtin: bool, interactive: bool) -> Control:
 	var cur := str(p[key]).strip_edges()
 	if not interactive:
-		return _block_label(cur)
+		return _block_label(BlockDefs.nom(cur))
 	var names: Array = _my_lists()
 	if with_builtin:
 		for n in BlockDefs.BUILTIN_LISTS:
@@ -700,7 +701,7 @@ func _list_option(p: Dictionary, key: String, with_builtin: bool, interactive: b
 				names.append(n)
 	if not names.has(cur) and cur != "":
 		names.append(cur)
-	var o := _option(names, maxi(0, names.find(cur)), func(i: int) -> void:
+	var o := _option(names.map(BlockDefs.nom), maxi(0, names.find(cur)), func(i: int) -> void:
 		p[key] = names[i]
 		program_changed.emit())
 	o.add_theme_color_override("font_color", Color.WHITE)
@@ -719,18 +720,18 @@ func _ask_new_var(is_list: bool = false) -> void:
 	if read_only:
 		return
 	var dlg := ConfirmationDialog.new()
-	dlg.title = "Nouvelle liste" if is_list else "Nouvelle variable"
-	dlg.ok_button_text = "Créer"
-	dlg.cancel_button_text = "Annuler"
+	dlg.title = Langue.m("editeur.nouvelle_liste") if is_list else Langue.m("editeur.nouvelle_variable")
+	dlg.ok_button_text = Langue.m("editeur.creer")
+	dlg.cancel_button_text = Langue.m("editeur.annuler")
 	var v := VBoxContainer.new()
-	v.add_child(UiTheme.label("Nom de la liste :" if is_list else "Nom de la variable :", 15))
+	v.add_child(UiTheme.label(Langue.m("editeur.nom_de_la_liste") if is_list else Langue.m("editeur.nom_de_la_variable"), 15))
 	var le := LineEdit.new()
 	le.max_length = 20
 	le.custom_minimum_size.x = 260
 	v.add_child(le)
 	var shared := CheckBox.new()
-	shared.text = "Commune à toute la civilisation (tous les programmes)"
-	shared.tooltip_text = "Cochée : une seule valeur partagée par tous.\nDécochée : chaque unité a sa propre valeur."
+	shared.text = Langue.m("editeur.commune_a_toute_la_civilisation")
+	shared.tooltip_text = Langue.m("editeur.cochee_une_seule_valeur")
 	shared.visible = mode == "rts"
 	v.add_child(shared)
 	var err := UiTheme.label("", 13, UiTheme.BAD.lightened(0.3))
@@ -802,7 +803,7 @@ func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: boo
 	h.add_theme_constant_override("separation", 4)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS if interactive else Control.MOUSE_FILTER_IGNORE
 	panel.add_child(h)
-	var txt: String = def["text"]
+	var txt := Langue.lire(def["text"])
 	var ks: Dictionary = def["k"]
 	while txt != "":
 		var i := txt.find("{")
@@ -819,10 +820,10 @@ func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: boo
 			"num", "bool":
 				h.add_child(_build_slot(n, k, ks[k], interactive))
 			"v":
-				h.add_child(_block_label(str(n.get("v", ""))))
+				h.add_child(_block_label(BlockDefs.nom(str(n.get("v", "")))))
 			"l":
 				if t == "list":
-					h.add_child(_block_label(str(n.get("l", ""))))
+					h.add_child(_block_label(BlockDefs.nom(str(n.get("l", "")))))
 				else:
 					h.add_child(_list_option(n, "l", true, interactive))
 			"w":
@@ -900,17 +901,17 @@ func _var_row_extras(row: Control, w: Control, n: String, is_list: bool) -> void
 	var mine: Array = BlockDefs.user_lists(program) if is_list else BlockDefs.user_vars(program)
 	if not mine.has(n):
 		if (shared_lists if is_list else shared_vars).has(n):
-			var ftag := UiTheme.label("commune", 11, Color("8be9a8"))
-			ftag.tooltip_text = "Commune à toute la civilisation (créée dans un autre programme)"
+			var ftag := UiTheme.label(Langue.m("editeur.commune"), 11, Color("8be9a8"))
+			ftag.tooltip_text = Langue.m("editeur.commune_a_toute_la_civilisation_2")
 			row.add_child(ftag)
-			w.tooltip_text = "Créée dans un autre programme : on la renomme ou la supprime là-bas."
+			w.tooltip_text = Langue.m("editeur.creee_dans_un_autre_programme")
 		return   # variable du jeu (vie, x...) ou d'un autre programme : ni renommer ni supprimer
 	var shared := mode == "rts" and BlockDefs.shared_names(program).has(n)
 	if shared:
-		var tag := UiTheme.label("commune", 11, Color("8be9a8"))
-		tag.tooltip_text = "Une seule valeur pour toute la civilisation"
+		var tag := UiTheme.label(Langue.m("editeur.commune"), 11, Color("8be9a8"))
+		tag.tooltip_text = Langue.m("editeur.une_seule_valeur_pour_toute_la")
 		row.add_child(tag)
-	w.tooltip_text = "Clic droit : renommer, supprimer" + (", commune ou pas" if mode == "rts" else "")
+	w.tooltip_text = Langue.m("editeur.clic_droit_renommer_supprimer") + (Langue.m("editeur.commune_ou_pas") if mode == "rts" else "")
 	w.gui_input.connect(func(ev: InputEvent) -> void:
 		if read_only or not (ev is InputEventMouseButton):
 			return
@@ -918,14 +919,14 @@ func _var_row_extras(row: Control, w: Control, n: String, is_list: bool) -> void
 		if mb.button_index != MOUSE_BUTTON_RIGHT or not mb.pressed:
 			return
 		var items: Array = [
-			["Renommer…", func() -> void: _ask_rename(n, is_list)],
-			["Supprimer", func() -> void: _ask_delete(n, is_list)],
+			[Langue.m("editeur.renommer"), func() -> void: _ask_rename(n, is_list)],
+			[Langue.m("editeur.supprimer"), func() -> void: _ask_delete(n, is_list)],
 		]
 		if mode == "rts":
 			if shared:
-				items.append(["Rendre propre à chaque unité", func() -> void: _set_shared(n, false)])
+				items.append([Langue.m("editeur.rendre_propre_a_chaque_unite"), func() -> void: _set_shared(n, false)])
 			else:
-				items.append(["Rendre commune à toute la civilisation", func() -> void: _set_shared(n, true)])
+				items.append([Langue.m("editeur.rendre_commune_a_toute_la"), func() -> void: _set_shared(n, true)])
 		_context_menu(items))
 
 
@@ -938,11 +939,11 @@ func _set_shared(n: String, on: bool) -> void:
 
 func _ask_rename(n: String, is_list: bool) -> void:
 	var dlg := ConfirmationDialog.new()
-	dlg.title = "Renommer la liste" if is_list else "Renommer la variable"
-	dlg.ok_button_text = "Renommer"
-	dlg.cancel_button_text = "Annuler"
+	dlg.title = Langue.m("editeur.renommer_la_liste") if is_list else Langue.m("editeur.renommer_la_variable")
+	dlg.ok_button_text = Langue.m("editeur.renommer_2")
+	dlg.cancel_button_text = Langue.m("editeur.annuler")
 	var v := VBoxContainer.new()
-	v.add_child(UiTheme.label("Nouveau nom de « %s » :" % n, 15))
+	v.add_child(UiTheme.label(Langue.m("editeur.nouveau_nom_de", [n]), 15))
 	var le := LineEdit.new()
 	le.text = n
 	le.max_length = 20
@@ -966,10 +967,10 @@ func _ask_rename(n: String, is_list: bool) -> void:
 
 func _ask_delete(n: String, is_list: bool) -> void:
 	var dlg := ConfirmationDialog.new()
-	dlg.title = "Supprimer"
-	dlg.dialog_text = "Supprimer la %s « %s » ?\nLes blocs qui la modifient seront supprimés aussi." % ["liste" if is_list else "variable", n]
-	dlg.ok_button_text = "Supprimer"
-	dlg.cancel_button_text = "Annuler"
+	dlg.title = Langue.m("editeur.supprimer")
+	dlg.dialog_text = Langue.m("editeur.supprimer_la_les_blocs_qui_la", [Langue.m("editeur.liste") if is_list else Langue.m("editeur.variable"), n])
+	dlg.ok_button_text = Langue.m("editeur.supprimer")
+	dlg.cancel_button_text = Langue.m("editeur.annuler")
 	add_child(dlg)
 	dlg.confirmed.connect(func() -> void:
 		BlockDefs.delete_name(program, n, is_list)
@@ -1018,7 +1019,7 @@ func _make_rep_draggable(w: Control, n: Dictionary, holder: Dictionary, key: Str
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			w.accept_event()
-			_context_menu([["Dupliquer", func() -> void: _dup_rep(n)]]))
+			_context_menu([[Langue.m("editeur.dupliquer"), func() -> void: _dup_rep(n)]]))
 
 
 ## La case accepte un bloc de cette forme ("bool" ou "value") : il y est pose.
@@ -1101,6 +1102,10 @@ func _process_drop_hl() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _lg != Langue.langue:
+		_lg = Langue.langue   # les blocs sont découpés autour de leurs cases : à refaire dans la nouvelle langue
+		_fill_palette()
+		_render()
 	if what == NOTIFICATION_DRAG_END:
 		_drop_hl_off()
 	if what == NOTIFICATION_DRAG_END and not _rep_drag.is_empty():
@@ -1161,7 +1166,7 @@ func _build_body(arr: Array, interactive: bool, depth: int, anc: Array) -> Contr
 			v.add_child(_build_block(b, true, depth, anc))
 		_lists.append({"node": v, "arr": arr, "depth": depth, "anc": anc})
 	if arr.is_empty() or not interactive:
-		var l := UiTheme.label("..." if not interactive else "glisse des blocs ici", 12, Color("8a93a3"))
+		var l := UiTheme.label("..." if not interactive else Langue.m("editeur.glisse_des_blocs_ici"), 12, Color("8a93a3"))
 		v.add_child(l)
 	return m
 
@@ -1216,7 +1221,7 @@ func _render() -> void:
 			has_start = has_start or BlockDefs.is_hat(b["t"])
 		_lists.append({"node": box, "arr": st["c"], "depth": 0, "anc": [], "stack": st})
 	if not has_start:
-		var hint := UiTheme.label("Pour que ton robot bouge, colle tes blocs sous « quand le programme est lancé » (catégorie Événements).", 14, Color("8a93a3"))
+		var hint := UiTheme.label(Langue.m("editeur.pour_que_ton_robot_bouge_colle"), 14, Color("8a93a3"))
 		hint.position = Vector2(12, 4)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.size = Vector2(maxf(200.0, ws_scroll.size.x - 30.0), 0)
@@ -1335,11 +1340,11 @@ func _on_block_gui(event: InputEvent, id: int, w: Control) -> void:
 			return
 		_menu_frame = Engine.get_process_frames()
 		var items: Array = [
-			["Dupliquer ce bloc", func() -> void: _dup_block(id, false)],
-			["Dupliquer toute la pile", func() -> void: _dup_block(id, true)],
+			[Langue.m("editeur.dupliquer_ce_bloc"), func() -> void: _dup_block(id, false)],
+			[Langue.m("editeur.dupliquer_toute_la_pile"), func() -> void: _dup_block(id, true)],
 		]
 		if mode in ["rts", "rpg"] and not BlockDefs.is_hat(_find_type(id)):
-			items.append(["Point d'arrêt (oui / non)", func() -> void: _toggle_bp(id)])
+			items.append([Langue.m("editeur.point_d_arret_oui_non"), func() -> void: _toggle_bp(id)])
 		_context_menu(items)
 		return
 	# le clic remonte aussi aux blocs parents ("repeter", "si"...) : on garde le premier,

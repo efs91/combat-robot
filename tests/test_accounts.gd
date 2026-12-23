@@ -116,6 +116,36 @@ func _ready() -> void:
 	net.a_token(t)
 	check(net.account.get("name", "") == "Léa", "reconnexion par session")
 
+	print("Mails dans la langue et au nom du jeu du joueur")
+	net.a_forgot("lea@ecole.fr")
+	var ml: Dictionary = net.mailer.sent.back()
+	check(ml["nom"] == "Robot Combat" and ml["subject"] == "Nouveau mot de passe Robot Combat : " + last_code()
+		and ml["html"].contains("Bonjour Léa !") and ml["html"].contains(net.site_url), "sans langue dite : français, Robot Combat")
+	net.a_langue("en", "rero")
+	for quoi in ["reset", "confirm"]:
+		lea["code_sent"] = 0
+		net._send_code(1, lea, quoi)
+		ml = net.mailer.sent.back()
+		check(ml["nom"] == "Rare Earth Road Online" and ml["subject"].contains("Rare Earth Road Online") and ml["html"].contains("Hello Léa!")
+			and not (ml["subject"] + ml["html"]).contains("Robot") and last_code().length() == 6, "anglais, Rare Earth Road Online : " + quoi)
+	check(lea.get("langue", "") == "en", "langue gardée dans le compte")
+	net.a_langue("xx", "rero")
+	net.a_langue("en", "autre")
+	check(net._langue_de(1) == ["en", "rero"], "langue ou jeu inconnus refusés")
+	net.a_langue("fr", "rc")
+	lea["langue"] = "en"
+	net.a_login("prof", "secret1")
+	net.a_invite(code, "lea@ecole.fr", "mail")
+	check(net.mailer.sent.back()["html"].contains("invites you") and net.mailer.sent.back()["html"].contains(">" + code + "<"), "invitation dans la langue de l'invitée")
+	net.a_invite(code, "autre@ecole.fr", "mail")
+	check(net.mailer.sent.back()["html"].contains("t'invite dans son groupe !"), "invitation d'un inconnu : langue de celui qui invite")
+	lea["name"] = "<b>⟦mail.groupe⟧"
+	lea["code_sent"] = 0
+	net._send_code(1, lea, "reset")
+	check(net.mailer.sent.back()["html"].contains("Bonjour &lt;b&gt;mail.groupe !"), "nom écrit par un joueur : ni balise ni code")
+	lea["name"] = "Léa"
+	net.a_token(t)
+
 	print("Sauvegarde")
 	net.accounts.save()
 	var a2 := Accounts.new()

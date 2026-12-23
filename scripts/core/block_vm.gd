@@ -42,6 +42,11 @@ func _now() -> float:
 	return 0.0
 
 
+## La langue du joueur de ce programme ("" : celle du jeu).
+func _lg(_c: Ctx) -> String:
+	return ""
+
+
 func _dt() -> float:
 	return 0.1
 
@@ -248,7 +253,7 @@ func _run_thread(c: Ctx, t: Dictionary, ops: int) -> int:
 			debug[c.owner]["paused"] = true
 			debug[c.owner]["step"] = 0
 			t["bp_skip"] = int(b.get("id", 0))
-			_log(c, "Point d'arrêt : %s" % BlockDefs.block_text(b), "warn")
+			_log(c, Langue.m("prog.point_d_arret", [BlockDefs.block_text(b)]), "warn")
 			return used + 1
 		t.erase("bp_skip")
 		f["i"] = int(f["i"]) + 1
@@ -329,14 +334,14 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 		"call":
 			var fname := _name(_val(c, p.get("fn", "")))
 			if not c.fns.has(fname):
-				_log(c, "La fonction « %s » n'existe pas." % fname, "error")
+				_log(c, Langue.m("prog.la_fonction_n_existe_pas", [fname]), "error")
 				return ""
 			var depth := 0
 			for f in t["stack"]:
 				if f["k"] == "call":
 					depth += 1
 			if depth >= MAX_CALLS:
-				_log(c, "Trop d'appels de fonctions les uns dans les autres (%s)." % fname, "error")
+				_log(c, Langue.m("prog.trop_d_appels_de_fonctions", [fname]), "error")
 				return "yield"
 			t["stack"].append({"l": c.fns[fname], "i": 0, "k": "call",
 				"args": [_val(c, p.get("a1", "0")), _val(c, p.get("a2", "0")), _val(c, p.get("a3", "0")), _val(c, p.get("a4", "0"))]})
@@ -350,7 +355,7 @@ func _exec(c: Ctx, t: Dictionary, b: Dictionary) -> String:
 		_:
 			var r := _game_exec(c, t, b, p)
 			if r == "?":
-				_log(c, "Ce bloc ne marche pas dans ce mode : %s" % BlockDefs.block_text(b), "warn")
+				_log(c, Langue.m("prog.ce_bloc_ne_marche_pas_dans", [BlockDefs.block_text(b)]), "warn")
 				return ""
 			return r
 	return ""
@@ -460,10 +465,10 @@ func _rep(c: Ctx, n: Dictionary) -> Variant:
 			var i := int(_num(c, n.get("a"))) - 1
 			return l[i] if i >= 0 and i < l.size() else ""
 		"len": return float(_list(c, str(n.get("l", ""))).size())
-		"str_has": return _text(c, n.get("a")).to_lower().contains(_text(c, n.get("b")).to_lower())
-		"str_len": return float(_text(c, n.get("a")).length())
+		"str_has": return Langue.contient(_text(c, n.get("a")), _text(c, n.get("b")))
+		"str_len": return float(Langue.lire(_text(c, n.get("a")), _lg(c)).length())
 		"str_letter":
-			var tx := _text(c, n.get("a"))
+			var tx := Langue.lire(_text(c, n.get("a")), _lg(c))
 			var li := int(_num(c, n.get("b"))) - 1
 			return tx.substr(li, 1) if li >= 0 and li < tx.length() else ""
 		"has":
@@ -494,15 +499,15 @@ func _cmp(c: Ctx, n: Dictionary) -> int:
 		var x := to_num(a)
 		var y := to_num(b)
 		return 0 if absf(x - y) < 1e-9 else (-1 if x < y else 1)
-	var sa := str(a).to_lower()
-	var sb := str(b).to_lower()
-	return 0 if sa == sb else (-1 if sa < sb else 1)
+	if Langue.pareil(str(a), str(b)):
+		return 0
+	return -1 if Langue.lire(str(a), _lg(c)).to_lower() < Langue.lire(str(b), _lg(c)).to_lower() else 1
 
 
 func _same(a, b) -> bool:
 	if (a is float) and (b is float):
 		return absf(a - b) < 1e-9
-	return str(a).to_lower() == str(b).to_lower()
+	return Langue.pareil(str(a), str(b))
 
 
 # ------------------------------------------------------------ debogage

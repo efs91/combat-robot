@@ -48,10 +48,10 @@ R["variante_chance"] = {"champion": 0.006, "geant": 0.0015}   # x "variantes_x" 
 R["raretes"] = [
     # comme Silkroad : objet normal, puis les sceaux de l'Etoile, de la Lune et du Soleil (le plus rare)
     {"id": "commun",    "label": "Normal",              "couleur": "#e0e0e0", "bonus": 0.0},
-    {"id": "petillant", "label": "Sceau de l'Étoile",   "couleur": "#2196f3", "bonus": 0.15},
-    {"id": "etoile",    "label": "Sceau de la Lune",    "couleur": "#ffeb3b", "bonus": 0.3},
-    {"id": "lunaire",   "label": "Sceau du Soleil",     "couleur": "#ff9800", "bonus": 0.5},
-    {"id": "solaire",   "label": "Sceau du Soleil ✦",   "couleur": "#ff6d00", "bonus": 0.8},
+    {"id": "petillant", "label": "Seal of Star",   "couleur": "#2196f3", "bonus": 0.15},
+    {"id": "etoile",    "label": "Seal of Moon",    "couleur": "#ffeb3b", "bonus": 0.3},
+    {"id": "lunaire",   "label": "Seal of Sun",     "couleur": "#ff9800", "bonus": 0.5},
+    {"id": "solaire",   "label": "Seal of Sun ✦",   "couleur": "#ff6d00", "bonus": 0.8},
 ]
 # options magiques (en bleu, comme Silkroad) : un objet peut porter toutes celles de sa categorie.
 # valeur = min + (max - min) x qualite tiree (alchimie "qualites"), x le degre de l'objet pour STR, INT, vie et mana.
@@ -137,6 +137,11 @@ DEGRE_NOMS = ["en bois", "en cuivre", "en bronze", "en fer", "en acier", "en arg
               "en mithril", "en dragonite", "en étoile"]
 ARMURE_PIECES = {"casque": ("Bonnet", 0.12), "epaules": ("Épaulières", 0.1), "torse": ("Plastron", 0.3),
                  "gants": ("Gants", 0.1), "pantalon": ("Jambières", 0.22), "bottes": ("Bottes", 0.16)}
+# « Bonnet lourd », « Gants légers », « Bottes lourdes » : l'adjectif s'accorde avec la pièce
+ARMURE_ACCORDS = {"lourde": ("lourd", "lourds", "lourdes"), "intermediaire": ("intermédiaire", "intermédiaires", "intermédiaires"),
+                  "legere": ("léger", "légers", "légères")}
+def accord(slot, k):
+    return ARMURE_ACCORDS[k][0 if slot in ("casque", "torse") else 1 if slot == "gants" else 2]
 OBJ = {}
 for d in range(1, 11):
     nv = (d - 1) * 10 + 1
@@ -152,7 +157,7 @@ for d in range(1, 11):
             "taux_attaque": round(taux * w["taux"], 1), "critique": w["critique"], "prix": prix, "durabilite": 60 + 10 * d}
     for k, ak in R["armures"].items():
         for slot, (nom, part) in ARMURE_PIECES.items():
-            OBJ["%s_%s_%d" % (slot, k, d)] = {"label": "%s %s %s" % (nom, ak["label"].lower(), DEGRE_NOMS[d - 1]),
+            OBJ["%s_%s_%d" % (slot, k, d)] = {"label": "%s %s %s" % (nom, accord(slot, k), DEGRE_NOMS[d - 1]),
                 "type": "armure", "slot": slot, "armure": k, "degre": d, "niveau": nv,
                 "def_phys": round(30 * d ** 1.3 * part * ak["phys"], 1),
                 "def_mag": round(30 * d ** 1.3 * part * ak["mag"], 1),
@@ -499,7 +504,7 @@ R["villes"].update({
     "ville_2": {"label": "Bourg-Moussu", "x": 288, "y": 96, "rayon": 10, "niveaux": "12 à 25", "biome": "marais"},
     "ville_3": {"label": "Sablonnet", "x": 96, "y": 288, "rayon": 10, "niveaux": "25 à 40", "biome": "desert"},
     "ville_4": {"label": "Givreport", "x": 288, "y": 288, "rayon": 10, "niveaux": "40 à 60", "biome": "neige"},
-    "ville_5": {"label": "Carrefour", "x": 192, "y": 192, "rayon": 8, "niveaux": "tous", "biome": "plaine"},
+    "ville_5": {"label": "Crossbourg", "x": 192, "y": 192, "rayon": 8, "niveaux": "tous", "biome": "plaine"},
     "ville_6": {"label": "Braisefort", "x": 480, "y": 288, "rayon": 10, "niveaux": "64 à 90", "biome": "forges", "route": "ville_4"},
     "ville_7": {"label": "Astréa", "x": 480, "y": 100, "rayon": 10, "niveaux": "90 à 100", "biome": "citadelle", "route": "ville_6"},
 })
@@ -610,7 +615,7 @@ ZONES_POS = {
 def add_unique(spec):
     uid, lab, lvl, col, forme, (x, y) = spec
     deg = min(10, lvl // 10 + 1)
-    OBJ[uid + "_tresor"] = {"label": "Trésor de " + lab, "type": "butin", "prix": tresor_prix(lvl), "pile": 20, "tresor": True}
+    OBJ[uid + "_tresor"] = {"label": "Trésor %s " % ("de la" if lab.startswith("Reine") else "du") + lab, "type": "butin", "prix": tresor_prix(lvl), "pile": 20, "tresor": True}
     R["monstres"][uid] = dict(mob(lab, lvl, "agressif", col, forme, 1.0, 1.0, vitesse=60, detection=220,
         butin=[[uid + "_tresor", 1.0], ["potion_vie_%d" % min(5, lvl // 12 + 1), 0.8], ["lame_%d" % deg, 0.3], ["torse_lourde_%d" % deg, 0.3],
                ["elixir_arme_%d" % deg, 0.5]], desc="Un monstre unique : il faut être nombreux !"), unique=True, reapparition=900.0)

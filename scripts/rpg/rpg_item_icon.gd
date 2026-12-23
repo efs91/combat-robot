@@ -158,25 +158,25 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	var d := RpgData.item(str(it["id"]))
 	var lines: PackedStringArray = [RpgData.item_name(it)]
 	if int(it.get("rar", 0)) > 0:
-		lines.append(str(RpgData.rarity(int(it["rar"]))["label"]))   # "Sceau de la Lune"...
+		lines.append(str(RpgData.rarity(int(it["rar"]))["label"]))   # « Seal of Moon »...
 	if d.has("degre"):
-		lines.append("Niveau %d (degré %d)" % [maxi(1, int(d.get("niveau", 1))), int(d["degre"])])
+		lines.append(Langue.m("objet.niveau_degre", [maxi(1, int(d.get("niveau", 1))), int(d["degre"])]))
 	elif d.has("niveau") and int(d["niveau"]) > 1:
-		lines.append("Niveau requis : %d" % int(d["niveau"]))
+		lines.append(Langue.m("objet.niveau_requis", [int(d["niveau"])]))
 	# valeurs reelles de cet exemplaire (+N, sceau, stats du butin), et l'ecart avec l'objet d'origine
 	var ty := str(d.get("type", ""))
 	if ty == "arme":
 		var wk := RpgData.weapon_kind(str(d["arme"]))
-		lines.append("%s%s" % [wk.get("label", ""), " · deux mains" if wk.get("deux_mains", false) else ""])
+		lines.append("%s%s" % [wk.get("label", ""), Langue.m("objet.deux_mains") if wk.get("deux_mains", false) else ""])
 	elif d.has("armure"):
-		lines.append("Armure %s" % str(RpgData.section("armures")[str(d["armure"])]["label"]).to_lower())
+		lines.append(Langue.m("objet.armure", [Langue.petit(str(RpgData.section("armures")[str(d["armure"])]["label"]))]))
 	for row in STAT_ROWS:
 		var k := str(row[0])
 		if k == "dur":
 			if d.has("durabilite"):
 				var dm := RpgWorld.max_dur(it) / maxf(1.0, float(d["durabilite"]))
-				lines.append("Solidité %d / %d (%s%d %%)" % [ceili(float(it.get("dur", 0))), int(RpgWorld.max_dur(it)),
-					"+" if dm >= 0.995 else "", int(round((dm - 1.0) * 100.0))])
+				lines.append(Langue.m("objet.solidite", [ceili(float(it.get("dur", 0))), int(RpgWorld.max_dur(it)),
+					"+" if dm >= 0.995 else "", int(round((dm - 1.0) * 100.0))]))
 		elif k == "portee":
 			if ty == "arme":
 				lines.append("%s %s" % [row[1], _stat(float(RpgData.weapon_kind(str(d["arme"])).get("portee", 40)), RpgWorld.bs_mult(it, "portee"))])
@@ -184,23 +184,23 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 			lines.append("%s %s" % [row[1], _stat(float(d[k]), RpgWorld.stat_mult(it, k), row[2], ty == "arme" and row[3])])
 	if d.has("armure"):
 		var vf := float(RpgData.section("armures")[str(d["armure"])].get("vitesse", 1.0))
-		lines.append("Vitesse de marche %d %% (%s%d %%)" % [int(round(vf * 100.0)), "+" if vf >= 1.0 else "", int(round((vf - 1.0) * 100.0))])
+		lines.append(Langue.m("objet.vitesse_de_marche", [int(round(vf * 100.0)), "+" if vf >= 1.0 else "", int(round((vf - 1.0) * 100.0))]))
 	if d.has("effet") and d.has("valeur"):
-		lines.append("Rend %d %s" % [int(d["valeur"]), "points de vie" if str(d["effet"]) == "vie" else "points de mana"])
+		lines.append(Langue.m("objet.rend", [int(d["valeur"]), Langue.m("objet.points_de_vie") if str(d["effet"]) == "vie" else Langue.m("objet.points_de_mana")]))
 	var opt: Dictionary = it.get("opt", {})
 	if ty in ["arme", "armure", "bijou"]:
-		lines.append("Options magiques : %d / %d" % [opt.size(), RpgWorld.options_for(d).size()])
+		lines.append(Langue.m("objet.options_magiques", [opt.size(), RpgWorld.options_for(d).size()]))
 	for k in opt:
 		lines.append("★ " + option_text(it, str(k)))
 	if str(d.get("type", "")) == "monture":
-		lines.append("Monture : niveau %d · ×%s plus vite qu'à pied" % [int(d.get("niveau", 0)),
-			str(RpgData.section("chevaux").get(str(d.get("monture", "")), {}).get("vitesse", 1)).replace(".", ",")])
+		lines.append(Langue.m("objet.monture_niveau_plus_vite_qu_a", [int(d.get("niveau", 0)),
+			str(RpgData.section("chevaux").get(str(d.get("monture", "")), {}).get("vitesse", 1))]))
 	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport", "monture", "parchemin"]:
 		lines.append(str(d["desc"]))
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
-		lines.append("Clic droit (hors marchand) : casser pour des éléments")
+		lines.append(Langue.m("objet.clic_droit_hors_marchand_casser"))
 	if sell >= 0:
-		lines.append("Revente : %d or" % sell)
+		lines.append(Langue.m("objet.revente_or", [sell]))
 	return "\n".join(lines)
 
 
@@ -210,21 +210,21 @@ static func option_text(it: Dictionary, k: String, quality := false) -> String:
 	var od: Dictionary = RpgData.section("options").get(k, {})
 	var v := int((it.get("opt", {}) as Dictionary).get(k, 0))
 	if RpgWorld.is_charge(k):
-		return "%s (%d charge%s)" % [od["label"], v, "s" if v > 1 else ""]
+		return Langue.m("objet.charge", [od["label"], v, "s" if v > 1 else ""])
 	var out := "%s +%d%s" % [od.get("label", k), v, " %" if od.get("pct", false) else ""]
-	return out + (" (qualité %d sur 100)" % RpgWorld.option_quality(it, k) if quality else "")
+	return out + (Langue.m("objet.qualite_sur_100", [RpgWorld.option_quality(it, k)]) if quality else "")
 
 
 ## Lignes de stats, dans l'ordre de Silkroad : cle, nom, unite, et si l'arme la donne en « mini ~ maxi »
 ## (un coup varie de -10 a +10 %, voir RpgWorld._hit).
 const STAT_ROWS := [
-	["degats", "Attaque physique", "", true], ["magie", "Attaque magique", "", true],
-	["def_phys", "Défense physique", "", false], ["def_mag", "Défense magique", "", false],
-	["abs_phys", "Absorption physique", " %", false], ["abs_mag", "Absorption magique", " %", false],
-	["dur", "Solidité", "", false], ["portee", "Distance d'attaque", "", false],
-	["taux_attaque", "Taux d'attaque", "", false], ["parade", "Taux de parade", "", false],
-	["taux_blocage", "Taux de blocage", " %", false], ["critique", "Critique", " %", false],
-	["renf_phys", "Renfort physique", " %", true], ["renf_mag", "Renfort magique", " %", true]]
+	["degats", "⟦objet.attaque_physique⟧", "", true], ["magie", "⟦objet.attaque_magique⟧", "", true],
+	["def_phys", "⟦objet.defense_physique⟧", "", false], ["def_mag", "⟦objet.defense_magique⟧", "", false],
+	["abs_phys", "⟦objet.absorption_physique⟧", " %", false], ["abs_mag", "⟦objet.absorption_magique⟧", " %", false],
+	["dur", "⟦objet.solidite_2⟧", "", false], ["portee", "⟦objet.distance_d_attaque⟧", "", false],
+	["taux_attaque", "⟦objet.taux_d_attaque⟧", "", false], ["parade", "⟦objet.taux_de_parade⟧", "", false],
+	["taux_blocage", "⟦objet.taux_de_blocage⟧", " %", false], ["critique", "⟦objet.critique⟧", " %", false],
+	["renf_phys", "⟦objet.renfort_physique⟧", " %", true], ["renf_mag", "⟦objet.renfort_magique⟧", " %", true]]
 
 
 ## "52 (+15 %)" ou "47 ~ 57 (+15 %)" : valeur de cet exemplaire et son ecart avec l'objet d'origine (meme 0 %).

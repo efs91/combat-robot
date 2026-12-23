@@ -222,21 +222,21 @@ func _build_select(chars: Array) -> void:
 	select_root.add_child(p)
 	var v := UiTheme.vbox(12)
 	p.add_child(v)
-	var t := UiTheme.label("Jeu de rôle : choisis ton Gloupon", 28, UiTheme.WARN)
+	var t := UiTheme.label(Langue.m("ecran.jeu_de_role_choisis_ton_gloupon"), 28, UiTheme.WARN)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	if remote and bool(Net.rpg.get("has_main", false)):
 		var wh := UiTheme.hbox(8)
 		v.add_child(wh)
-		wh.add_child(UiTheme.label("Monde :", 16))
-		for k in [["classe", "Monde de la classe"], ["main", "Monde principal (tous les joueurs)"]]:
+		wh.add_child(UiTheme.label(Langue.m("ecran.monde"), 16))
+		for k in [["classe", Langue.m("ecran.monde_de_la_classe")], ["main", Langue.m("ecran.monde_principal_tous_les")]]:
 			var kk: String = k[0]
 			var b := UiTheme.button(str(k[1]), func() -> void:
 				kind = kk
 				Net.rpg_list(kind), UiTheme.ACCENT if kind == kk else UiTheme.PANEL_LIGHT)
 			wh.add_child(b)
 	if chars.is_empty():
-		v.add_child(UiTheme.label("Tu n'as pas encore de Gloupon. Crée le premier !", 16, UiTheme.TEXT_DIM))
+		v.add_child(UiTheme.label(Langue.m("ecran.tu_n_as_pas_encore_de_gloupon"), 16, UiTheme.TEXT_DIM))
 	for c in chars:
 		var row := UiTheme.panel(UiTheme.PANEL_LIGHT, 8)
 		v.add_child(row)
@@ -249,27 +249,27 @@ func _build_select(chars: Array) -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.modulate = Color(1, 1, 1).lerp(Color.html(str(c.get("couleur", "#ffffff"))), 0.4)
 		h.add_child(pic)
-		var info := UiTheme.label("%s\nNiveau %d · %d or" % [c["nom"], int(c["niveau"]), int(c["or"])], 17)
+		var info := UiTheme.label(Langue.m("ecran.niveau_or", [c["nom"], int(c["niveau"]), int(c["or"])]), 17)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(info)
 		var cc: Dictionary = c
-		h.add_child(UiTheme.button("Jouer", func() -> void: _start(cc), UiTheme.GOOD.darkened(0.2)))
-		h.add_child(UiTheme.button("Supprimer", func() -> void: _ask_delete(cc), UiTheme.BAD.darkened(0.4)))
+		h.add_child(UiTheme.button(Langue.m("ecran.jouer"), func() -> void: _start(cc), UiTheme.GOOD.darkened(0.2)))
+		h.add_child(UiTheme.button(Langue.m("ecran.supprimer"), func() -> void: _ask_delete(cc), UiTheme.BAD.darkened(0.4)))
 	v.add_child(HSeparator.new())
-	v.add_child(UiTheme.label("Nouveau Gloupon", 18, UiTheme.WARN))
+	v.add_child(UiTheme.label(Langue.m("ecran.nouveau_gloupon"), 18, UiTheme.WARN))
 	var nh := UiTheme.hbox(10)
 	v.add_child(nh)
-	nh.add_child(UiTheme.label("Nom", 16))
+	nh.add_child(UiTheme.label(Langue.m("ecran.nom"), 16))
 	var name_edit := LineEdit.new()
 	_sel_name = name_edit
 	_sel_chars = chars
 	name_edit.max_length = 16
-	name_edit.placeholder_text = "Gloupy"
+	name_edit.placeholder_text = Langue.m("ecran.gloupy")
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nh.add_child(name_edit)
 	var ch := UiTheme.hbox(6)
 	v.add_child(ch)
-	ch.add_child(UiTheme.label("Couleur", 16))
+	ch.add_child(UiTheme.label(Langue.m("ecran.couleur"), 16))
 	var chosen := [COLORS[0]]
 	var swatches: Array = []
 	_sel_chosen = chosen
@@ -294,10 +294,10 @@ func _build_select(chars: Array) -> void:
 	v.add_child(err)
 	var bh := UiTheme.hbox(10)
 	v.add_child(bh)
-	bh.add_child(UiTheme.button("Créer et jouer", func() -> void:
+	bh.add_child(UiTheme.button(Langue.m("ecran.creer_et_jouer"), func() -> void:
 		var nm := name_edit.text.strip_edges()
 		if nm.length() < 2:
-			err.text = "Choisis un nom d'au moins 2 lettres."
+			err.text = Langue.m("ecran.choisis_un_nom_d_au_moins_2")
 			return
 		if remote:
 			Net.rpg_create(kind, nm, str(chosen[0]))
@@ -306,15 +306,15 @@ func _build_select(chars: Array) -> void:
 		store.add_char(c)
 		_start(c), UiTheme.GOOD))
 	bh.add_child(UiTheme.spacer())
-	bh.add_child(UiTheme.button("Retour", func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3)))
+	bh.add_child(UiTheme.button(Langue.m("ecran.retour"), func() -> void: quit_requested.emit(), UiTheme.BAD.darkened(0.3)))
 
 
 func _ask_delete(c: Dictionary) -> void:
 	var d := ConfirmationDialog.new()
-	d.title = "Supprimer"
-	d.dialog_text = "Supprimer %s (niveau %d) ? On ne pourra pas revenir en arrière." % [c["nom"], int(c["niveau"])]
-	d.ok_button_text = "Supprimer"
-	d.cancel_button_text = "Annuler"
+	d.title = Langue.m("ecran.supprimer")
+	d.dialog_text = Langue.m("ecran.supprimer_niveau_on_ne_pourra", [c["nom"], int(c["niveau"])])
+	d.ok_button_text = Langue.m("ecran.supprimer")
+	d.cancel_button_text = Langue.m("ecran.annuler")
 	add_child(d)
 	d.confirmed.connect(func() -> void:
 		if remote:
@@ -746,13 +746,13 @@ func _build_game() -> void:
 	var ah := UiTheme.hbox(10)
 	ah.alignment = BoxContainer.ALIGNMENT_CENTER
 	av.add_child(ah)
-	ah.add_child(UiTheme.button("Accepter", func() -> void:
+	ah.add_child(UiTheme.button(Langue.m("ecran.accepter"), func() -> void:
 		_send({"k": ask_kind + "_accept"})
 		ask_box.visible = false, UiTheme.GOOD.darkened(0.2)))
-	ah.add_child(UiTheme.button("Refuser", func() -> void:
+	ah.add_child(UiTheme.button(Langue.m("ecran.refuser"), func() -> void:
 		_send({"k": ask_kind + "_refuse"})
 		ask_box.visible = false, UiTheme.BAD.darkened(0.3)))
-	pause_lbl = UiTheme.label("❚❚  Le professeur a mis le monde en pause", 26, UiTheme.WARN)
+	pause_lbl = UiTheme.label(Langue.m("ecran.le_professeur_a_mis_le_monde_en"), 26, UiTheme.WARN)
 	pause_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pause_lbl.offset_left = -300
 	pause_lbl.offset_right = 300
@@ -764,12 +764,12 @@ func _build_game() -> void:
 	pause_lbl.visible = false
 	game_root.add_child(pause_lbl)
 	pc_menu = PopupMenu.new()
-	pc_menu.add_item("Inviter dans mon groupe", 0)
-	pc_menu.add_item("Proposer un duel amical", 1)
-	pc_menu.add_item("Le soigner (compétence de soin)", 2)
-	pc_menu.add_item("Le relever (parchemin de résurrection)", 3)
-	pc_menu.add_item("Le suivre", 4)
-	pc_menu.add_item("Échanger / vendre", 5)
+	pc_menu.add_item(Langue.m("ecran.inviter_dans_mon_groupe"), 0)
+	pc_menu.add_item(Langue.m("ecran.proposer_un_duel_amical"), 1)
+	pc_menu.add_item(Langue.m("ecran.le_soigner_competence_de_soin"), 2)
+	pc_menu.add_item(Langue.m("ecran.le_relever_parchemin_de"), 3)
+	pc_menu.add_item(Langue.m("ecran.le_suivre"), 4)
+	pc_menu.add_item(Langue.m("ecran.echanger_vendre"), 5)
 	pc_menu.id_pressed.connect(_on_pc_menu)
 	game_root.add_child(pc_menu)
 	name_lbl = UiTheme.label("", 16, UiTheme.WARN)
@@ -796,23 +796,23 @@ func _build_game() -> void:
 	bars.add_child(jh)
 	job_lbl = UiTheme.label("", 13, Color("ffd54f"))
 	jh.add_child(job_lbl)
-	job_btn = UiTheme.button("Tenue", func() -> void:
+	job_btn = UiTheme.button(Langue.m("ecran.tenue"), func() -> void:
 		_send({"k": "job_suit", "on": not bool(_me.get("tenue", false))}), UiTheme.ACCENT.darkened(0.3))
 	job_btn.add_theme_font_size_override("font_size", 12)
 	job_btn.focus_mode = Control.FOCUS_NONE
 	jh.add_child(job_btn)
-	ride_btn = UiTheme.button("Monter", _toggle_ride, UiTheme.ACCENT.darkened(0.3))
+	ride_btn = UiTheme.button(Langue.m("ecran.monter"), _toggle_ride, UiTheme.ACCENT.darkened(0.3))
 	ride_btn.add_theme_font_size_override("font_size", 12)
 	ride_btn.focus_mode = Control.FOCUS_NONE
-	ride_btn.tooltip_text = "Monter sur mon transport : j'avance à sa vitesse.\nJ'en descends tout seul pour me battre."
+	ride_btn.tooltip_text = Langue.m("ecran.monter_sur_mon_transport_j")
 	ride_btn.visible = false
 	var rr := UiTheme.hbox(6)
 	bars.add_child(rr)
 	rr.add_child(ride_btn)
-	stow_btn = UiTheme.button("Ranger", func() -> void: _send({"k": "cart_dismiss"}), UiTheme.PANEL_LIGHT)
+	stow_btn = UiTheme.button(Langue.m("ecran.ranger"), func() -> void: _send({"k": "cart_dismiss"}), UiTheme.PANEL_LIGHT)
 	stow_btn.add_theme_font_size_override("font_size", 12)
 	stow_btn.focus_mode = Control.FOCUS_NONE
-	stow_btn.tooltip_text = "Ranger mon transport (vide) dans mon sac"
+	stow_btn.tooltip_text = Langue.m("ecran.ranger_mon_transport_vide_dans")
 	stow_btn.visible = false
 	rr.add_child(stow_btn)
 	var cr := _bar_row(bars, Color("8d6e63"))
@@ -820,15 +820,14 @@ func _build_game() -> void:
 	cart_lbl = cr[1]
 	cart_bar.get_parent().visible = false
 	# --- le cheval : un bouton pour monter / descendre, et sa vie (à cheval, c'est lui qui prend les coups)
-	horse_btn = UiTheme.button("Monter à cheval", func() -> void:
+	horse_btn = UiTheme.button(Langue.m("ecran.monter_a_cheval"), func() -> void:
 		if bool((_me.get("cheval", {}) as Dictionary).get("monte", false)):
 			_ask_dismount()
 		else:
 			_order({"k": "horse_ride", "on": true}), UiTheme.ACCENT.darkened(0.3))
 	horse_btn.add_theme_font_size_override("font_size", 12)
 	horse_btn.focus_mode = Control.FOCUS_NONE
-	horse_btn.tooltip_text = "À cheval, j'avance plus vite et je me bats en selle.\nC'est mon cheval qui prend les coups : s'il tombe, je le perds.\n" \
-		+ "Si je descends, il s'en va (il faut descendre pour le téléporteur)."
+	horse_btn.tooltip_text = Langue.m("ecran.a_cheval_j_avance_plus_vite_et")
 	horse_btn.visible = false
 	rr.add_child(horse_btn)
 	var hr := _bar_row(bars, Color("c8a165"))
@@ -877,9 +876,9 @@ func _build_game() -> void:
 	mini_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mini_dot.draw.connect(_draw_mini)
 	mini.add_child(mini_dot)
-	var zoom_b := UiTheme.button("Carte", _toggle_map, Color(0, 0, 0, 0.55))
+	var zoom_b := UiTheme.button(Langue.m("ecran.carte"), _toggle_map, Color(0, 0, 0, 0.55))
 	zoom_b.add_theme_font_size_override("font_size", 12)
-	zoom_b.tooltip_text = "Grande carte (M)"
+	zoom_b.tooltip_text = Langue.m("ecran.grande_carte_m")
 	zoom_b.focus_mode = Control.FOCUS_NONE
 	zoom_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	zoom_b.offset_left = -58
@@ -888,17 +887,17 @@ func _build_game() -> void:
 	var bgrid := GridContainer.new()
 	bgrid.columns = 2
 	tr.add_child(bgrid)
-	for b in [["Personnage (C)", func() -> void: _toggle(win_char)], ["Quêtes (J)", func() -> void: _toggle(win_quests)],
-			["Compétences (K)", func() -> void: _toggle(win_skills)], ["Programme (P)", _toggle_prog], ["Carte (M)", _toggle_map], ["Quitter", _quit]]:
-		var btn := UiTheme.button(str(b[0]), b[1], UiTheme.PANEL_LIGHT if str(b[0]) != "Quitter" else UiTheme.BAD.darkened(0.3))
+	for b in [[Langue.m("ecran.personnage_c"), func() -> void: _toggle(win_char)], [Langue.m("ecran.quetes_j"), func() -> void: _toggle(win_quests)],
+			[Langue.m("ecran.competences_k"), func() -> void: _toggle(win_skills)], [Langue.m("ecran.programme_p"), _toggle_prog], [Langue.m("ecran.carte_m"), _toggle_map], [Langue.m("ecran.quitter"), _quit]]:
+		var btn := UiTheme.button(str(b[0]), b[1], UiTheme.PANEL_LIGHT if not Langue.est(str(b[0]), "ecran.quitter") else UiTheme.BAD.darkened(0.3))
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size.x = 0
 		btn.clip_text = true
 		bgrid.add_child(btn)
-		if str(b[0]).begins_with("Programme"):
+		if Langue.est(str(b[0]), "ecran.programme_p"):
 			prog_btn = btn
-		if str(b[0]).begins_with("Compétences"):
+		if Langue.est(str(b[0]), "ecran.competences_k"):
 			skills_btn = btn
 	# demarrer / arreter le programme sans ouvrir l'editeur
 	run_lbl = UiTheme.label("", 13, UiTheme.TEXT_DIM)
@@ -906,13 +905,13 @@ func _build_game() -> void:
 	tr.add_child(run_lbl)
 	var rh := UiTheme.hbox(4)
 	tr.add_child(rh)
-	run_btn = UiTheme.button("▶ Démarrer", func() -> void:
+	run_btn = UiTheme.button(Langue.m("ecran.demarrer"), func() -> void:
 		if win_prog.visible:
 			_flush_program()   # editeur ferme : le programme est deja enregistre
 		_send({"k": "prog_run", "on": true}), UiTheme.GOOD.darkened(0.2))
-	run_btn.tooltip_text = "Démarrer mon programme"
-	halt_btn = UiTheme.button("■ Arrêter", func() -> void: _send({"k": "prog_run", "on": false}), UiTheme.BAD.darkened(0.3))
-	halt_btn.tooltip_text = "Arrêter mon programme"
+	run_btn.tooltip_text = Langue.m("ecran.demarrer_mon_programme")
+	halt_btn = UiTheme.button(Langue.m("ecran.arreter"), func() -> void: _send({"k": "prog_run", "on": false}), UiTheme.BAD.darkened(0.3))
+	halt_btn.tooltip_text = Langue.m("ecran.arreter_mon_programme")
 	for btn: Button in [run_btn, halt_btn]:
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -948,7 +947,7 @@ func _build_game() -> void:
 	quick = UiTheme.hbox(6)
 	quick.alignment = BoxContainer.ALIGNMENT_CENTER
 	qp.add_child(quick)
-	revive_btn = UiTheme.button("Revenir en ville", func() -> void: _send({"k": "respawn"}), UiTheme.GOOD)
+	revive_btn = UiTheme.button(Langue.m("ecran.revenir_en_ville"), func() -> void: _send({"k": "respawn"}), UiTheme.GOOD)
 	revive_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	revive_btn.offset_left = -110
 	revive_btn.offset_right = 110
@@ -958,30 +957,30 @@ func _build_game() -> void:
 	game_root.add_child(revive_btn)
 	_build_windows()
 	sell_confirm = ConfirmationDialog.new()
-	sell_confirm.title = "Vendre"
-	sell_confirm.ok_button_text = "Oui, vendre"
-	sell_confirm.cancel_button_text = "Non"
+	sell_confirm.title = Langue.m("ecran.vendre")
+	sell_confirm.ok_button_text = Langue.m("ecran.oui_vendre")
+	sell_confirm.cancel_button_text = Langue.m("ecran.non")
 	sell_confirm.confirmed.connect(func() -> void:
 		if _sell_idx >= 0 and _send({"k": "sell", "i": _sell_idx, "n": 0}) == "":
 			_play("victory", -10.0)
 		_sell_idx = -1)
 	add_child(sell_confirm)
 	throw_confirm = ConfirmationDialog.new()
-	throw_confirm.title = "Jeter par terre"
-	throw_confirm.ok_button_text = "Oui, jeter"
-	throw_confirm.cancel_button_text = "Non"
+	throw_confirm.title = Langue.m("ecran.jeter_par_terre")
+	throw_confirm.ok_button_text = Langue.m("ecran.oui_jeter")
+	throw_confirm.cancel_button_text = Langue.m("ecran.non")
 	throw_confirm.confirmed.connect(func() -> void:
 		if _throw_idx >= 0 and _send({"k": "throw", "i": _throw_idx}) == "":
 			_play("ui_snap", -8.0)
 		_throw_idx = -1)
 	add_child(throw_confirm)
 	split_dlg = ConfirmationDialog.new()
-	split_dlg.title = "Séparer la pile"
-	split_dlg.ok_button_text = "Séparer"
-	split_dlg.cancel_button_text = "Annuler"
+	split_dlg.title = Langue.m("ecran.separer_la_pile")
+	split_dlg.ok_button_text = Langue.m("ecran.separer")
+	split_dlg.cancel_button_text = Langue.m("ecran.annuler")
 	var sv := UiTheme.vbox(6)
 	split_dlg.add_child(sv)
-	sv.add_child(UiTheme.label("Combien d'objets mettre dans une nouvelle case ?", 14))
+	sv.add_child(UiTheme.label(Langue.m("ecran.combien_d_objets_mettre_dans"), 14))
 	_split_n = LineEdit.new()
 	_split_n.custom_minimum_size.x = 120
 	_split_n.text_submitted.connect(func(_t: String) -> void:
@@ -991,18 +990,18 @@ func _build_game() -> void:
 	split_dlg.confirmed.connect(_do_split)
 	add_child(split_dlg)
 	break_confirm = ConfirmationDialog.new()
-	break_confirm.title = "Casser"
-	break_confirm.ok_button_text = "Oui, casser"
-	break_confirm.cancel_button_text = "Non"
+	break_confirm.title = Langue.m("ecran.casser")
+	break_confirm.ok_button_text = Langue.m("ecran.oui_casser")
+	break_confirm.cancel_button_text = Langue.m("ecran.non")
 	break_confirm.confirmed.connect(func() -> void:
 		if _break_idx >= 0 and _send({"k": "break", "i": _break_idx}) == "":
 			_play("hammer", -8.0)
 		_break_idx = -1)
 	add_child(break_confirm)
 	imbue_confirm = ConfirmationDialog.new()
-	imbue_confirm.title = "Refaire le tirage"
-	imbue_confirm.ok_button_text = "Oui, retenter"
-	imbue_confirm.cancel_button_text = "Non"
+	imbue_confirm.title = Langue.m("ecran.refaire_le_tirage")
+	imbue_confirm.ok_button_text = Langue.m("ecran.oui_retenter")
+	imbue_confirm.cancel_button_text = Langue.m("ecran.non")
 	imbue_confirm.confirmed.connect(func() -> void:
 		# le sac a pu bouger pendant la question : seulement si l'objet et la tablette sont toujours la
 		var inv := m_inv()
@@ -1013,12 +1012,12 @@ func _build_game() -> void:
 			_alc_launch("imbue", ie, ix))
 	add_child(imbue_confirm)
 	confirm = ConfirmationDialog.new()
-	confirm.title = "Action manuelle"
-	confirm.dialog_text = "Ton programme est en train de tourner.\nFaire cette action à la main ? Ton programme attendra, puis reprendra tout seul."
-	confirm.ok_button_text = "Oui, à la main"
-	confirm.cancel_button_text = "Non"
+	confirm.title = Langue.m("ecran.action_manuelle")
+	confirm.dialog_text = Langue.m("ecran.ton_programme_est_en_train_de")
+	confirm.ok_button_text = Langue.m("ecran.oui_a_la_main")
+	confirm.cancel_button_text = Langue.m("ecran.non")
 	var never := CheckBox.new()
-	never.text = "Ne plus demander"
+	never.text = Langue.m("ecran.ne_plus_demander")
 	confirm.add_child(never)
 	confirm.confirmed.connect(func() -> void:
 		_skip_confirm = never.button_pressed
@@ -1026,9 +1025,9 @@ func _build_game() -> void:
 	add_child(confirm)
 
 
-const STATE_NAMES := {"gel": ["Gelé", "80d8ff"], "etourdi": ["Étourdi", "ffd740"],
-	"brulure": ["Brûlure", "ff7043"], "choc": ["Choc", "b388ff"], "poison": ["Poison", "9ccc65"],
-	"vitesse": ["Ralenti", "4fc3f7"]}
+const STATE_NAMES := {"gel": ["⟦ecran.gele⟧", "80d8ff"], "etourdi": ["⟦ecran.etourdi⟧", "ffd740"],
+	"brulure": ["⟦ecran.brulure⟧", "ff7043"], "choc": ["⟦ecran.choc⟧", "b388ff"], "poison": ["⟦ecran.poison⟧", "9ccc65"],
+	"vitesse": ["⟦ecran.ralenti⟧", "4fc3f7"]}
 
 
 func _states_label() -> RichTextLabel:
@@ -1096,7 +1095,7 @@ func _window(title: String, w_px: float) -> Array:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.mouse_filter = Control.MOUSE_FILTER_STOP
 	t.mouse_default_cursor_shape = Control.CURSOR_MOVE
-	t.tooltip_text = "Glisse ici pour déplacer la fenêtre"
+	t.tooltip_text = Langue.m("ecran.glisse_ici_pour_deplacer_la")
 	t.gui_input.connect(func(ev: InputEvent) -> void: _drag_input(p, ev))
 	h.add_child(t)
 	h.add_child(UiTheme.button("✕", func() -> void: p.visible = false, UiTheme.BAD.darkened(0.4)))
@@ -1104,12 +1103,12 @@ func _window(title: String, w_px: float) -> Array:
 
 
 func _build_map_window() -> void:
-	var wm := _window("Carte du monde", 920)
+	var wm := _window(Langue.m("ecran.carte_du_monde"), 920)
 	win_map = wm[0]
 	map_title = wm[2]
 	win_map.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	win_map.position = Vector2(160, 12)
-	map_back = UiTheme.button("◀ Carte du monde", func() -> void: _map_show_town(""), UiTheme.ACCENT.darkened(0.3))
+	map_back = UiTheme.button(Langue.m("ecran.carte_du_monde_2"), func() -> void: _map_show_town(""), UiTheme.ACCENT.darkened(0.3))
 	map_back.focus_mode = Control.FOCUS_NONE
 	map_back.visible = false
 	(map_title.get_parent() as HBoxContainer).add_child(map_back)
@@ -1268,14 +1267,14 @@ func _npc_cell(n: Dictionary) -> Vector2:
 ## Ce que fait un personnage, en un mot (pour la couleur de son point et la liste).
 static func npc_kind(n: Dictionary) -> Array:
 	var role := str(n.get("role", "")).to_lower()
-	for row in [["arme", "Armes", "ef5350"], ["armure", "Armures", "64b5f6"], ["potion", "Potions", "66bb6a"],
-			["bijou", "Bijoux", "ce93d8"], ["quête", "Quêtes", "ffd54f"], ["forgeron", "Réparations", "ff8a65"],
-			["coffre", "Coffre", "a1887f"], ["maître d'armes", "Compétences", "4dd0e1"], ["alchimiste", "Alchimie", "26a69a"],
-			["téléport", "Téléporteur", "f06292"], ["métier", "Métiers", "ffb74d"], ["comptoir", "Marchandises", "ffd740"],
-			["transport", "Transports et chevaux", "bcaaa4"], ["passeur", "Voleurs", "e57373"], ["receleur", "Receleur", "9e9e9e"]]:
+	for row in [["arme", Langue.m("ecran.armes"), "ef5350"], ["armure", Langue.m("ecran.armures"), "64b5f6"], ["potion", Langue.m("ecran.potions"), "66bb6a"],
+			["bijou", Langue.m("ecran.bijoux"), "ce93d8"], ["quête", Langue.m("ecran.quetes"), "ffd54f"], ["forgeron", Langue.m("ecran.reparations"), "ff8a65"],
+			["coffre", Langue.m("ecran.coffre"), "a1887f"], ["maître d'armes", Langue.m("ecran.competences"), "4dd0e1"], ["alchimiste", Langue.m("ecran.alchimie"), "26a69a"],
+			["téléport", Langue.m("ecran.teleporteur"), "f06292"], ["métier", Langue.m("ecran.metiers"), "ffb74d"], ["comptoir", Langue.m("ecran.marchandises"), "ffd740"],
+			["transport", Langue.m("ecran.transports_et_chevaux"), "bcaaa4"], ["passeur", Langue.m("ecran.voleurs"), "e57373"], ["receleur", Langue.m("ecran.receleur"), "9e9e9e"]]:
 		if role.contains(str(row[0])):
 			return [row[1], Color(str(row[2]))]
-	return [str(n.get("role", "")), Color("e0e0e0")]
+	return [str(n.get("role_nom", "")), Color("e0e0e0")]
 
 
 ## Plan d'une ville (tid) ou carte du monde ("").
@@ -1287,10 +1286,10 @@ func _map_show_town(tid: String) -> void:
 	_map_town = tid
 	var t: Dictionary = _map_towns().get(tid, {})
 	map_back.visible = tid != ""
-	map_title.text = ("Plan de %s" % str(t.get("label", tid))) if tid != "" else "Carte du monde"
+	map_title.text = (Langue.m("ecran.plan_de", [str(t.get("label", tid))])) if tid != "" else Langue.m("ecran.carte_du_monde")
 	(map_side.get_parent() as Control).visible = tid != ""
-	map_leg.text = ("Clic sur un personnage (sur le plan ou dans la liste) : aller lui parler · clic droit : y aller · molette : zoomer · clic gauche glissé : déplacer le plan.") if tid != "" \
-		else ("Clic sur une ville : son plan · molette : zoomer · clic gauche glissé : déplacer la carte · clic droit : y aller · clic molette : placer un point pour mon groupe.\nCercles : zones de monstres (vert = facile, jaune = à ma taille, rouge = dangereux, ★ = unique).")
+	map_leg.text = (Langue.m("ecran.clic_sur_un_personnage_sur_le")) if tid != "" \
+		else (Langue.m("ecran.clic_sur_une_ville_son_plan"))
 	for ch in map_side.get_children():
 		ch.queue_free()
 	# plan de ville : la fenêtre prend tout l'écran (moins la liste des personnages) ; carte du monde : taille normale
@@ -1309,20 +1308,20 @@ func _map_show_town(tid: String) -> void:
 	_map_fit()
 	if tid == "":
 		return
-	map_side.add_child(UiTheme.label("Les personnages", 15, UiTheme.WARN))
+	map_side.add_child(UiTheme.label(Langue.m("ecran.les_personnages"), 15, UiTheme.WARN))
 	var npcs := _map_npcs()
 	var ids: Array = []
 	for nid in npcs:
 		if str(npcs[nid].get("ville", "")) == tid:
 			ids.append(nid)
-	ids.sort_custom(func(a: String, b: String) -> bool: return str(npc_kind(npcs[a])[0]) < str(npc_kind(npcs[b])[0]))
+	ids.sort_custom(func(a: String, b: String) -> bool: return Langue.lire(str(npc_kind(npcs[a])[0])) < Langue.lire(str(npc_kind(npcs[b])[0])))
 	for nid in ids:
 		var n: Dictionary = npcs[nid]
 		var k := npc_kind(n)
 		var b := UiTheme.button("%s\n%s" % [str(n.get("label", nid)), str(k[0])], _map_talk.bind(str(nid)), Color(k[1] as Color, 0.35))
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.tooltip_text = "%s — %s\nClic : aller lui parler" % [str(n.get("label", nid)), str(n.get("role", ""))]
+		b.tooltip_text = Langue.m("ecran.clic_aller_lui_parler", [str(n.get("label", nid)), str(n.get("role_nom", ""))])
 		b.add_theme_font_size_override("font_size", 12)
 		map_side.add_child(b)
 
@@ -1403,11 +1402,12 @@ func _draw_big_map() -> void:
 		seen[key] = true
 		var txt := "%s%s (%d)" % ["★ " if md.get("unique", false) else "", str(md.get("label", key)), ml]
 		if z.has("donjon"):
-			var title := str(z["donjon"])
+			var title := Langue.lire(str(z["donjon"]))
 			var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			var start := c - Vector2(width * 0.5, 12)
 			big_dot.draw_string_outline(font, start, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
 			big_dot.draw_string(font, start, title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("9eeaff"))
+		txt = Langue.lire(txt)   # texte dessiné : Godot ne le traduit pas
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		c.x = clampf(c.x, w * 0.5 + 2, big_map.size.x - w * 0.5 - 2)
 		big_dot.draw_string_outline(font, c + Vector2(-w / 2.0, 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
@@ -1416,7 +1416,8 @@ func _draw_big_map() -> void:
 		var t: Dictionary = _map_towns()[tid]
 		var p := Vector2(float(t["x"]) + 0.5, float(t["y"]) + 0.5) * cell
 		big_dot.draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), Color("ffd740"))
-		var lab := str(t["label"]) + ("  niv. " + str(t["niveaux"]) if t.has("niveaux") else "")
+		var lab := str(t["label"]) + (Langue.m("ecran.niv_carte", [t["niveaux"]]) if t.has("niveaux") else "")
+		lab = Langue.lire(lab)
 		var w2 := font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		big_dot.draw_string_outline(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
 		big_dot.draw_string(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffd740"))
@@ -1474,7 +1475,7 @@ func _draw_town_plan(font: Font, cell: Vector2) -> void:
 		big_dot.draw_circle(p, dot + 2.0, Color.BLACK)
 		big_dot.draw_circle(p, dot, k[1])
 		placed.append(Rect2(p - Vector2(dot, dot), Vector2(dot, dot) * 2.0))
-		rows.append([p, str(n.get("label", nid)), str(k[0]), k[1]])
+		rows.append([p, Langue.lire(str(n.get("label", nid))), Langue.lire(str(k[0])), k[1]])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).y < (b[0] as Vector2).y)
 	for row in rows:
 		var p: Vector2 = row[0]
@@ -1514,14 +1515,14 @@ func _draw_town_plan(font: Font, cell: Vector2) -> void:
 func _build_windows() -> void:
 	_build_map_window()
 	# --- personnage : equipement, caracteristiques, sac
-	var wc := _window("Mon Gloupon", 640)
+	var wc := _window(Langue.m("ecran.mon_gloupon"), 640)
 	win_char = wc[0]
 	win_char.position = Vector2(270, 90)
 	var ch := UiTheme.hbox(14)
 	wc[1].add_child(ch)
 	var left := UiTheme.vbox(8)
 	ch.add_child(left)
-	left.add_child(UiTheme.label("Équipement (clic : enlever)", 14, UiTheme.TEXT_DIM))
+	left.add_child(UiTheme.label(Langue.m("ecran.equipement_clic_enlever"), 14, UiTheme.TEXT_DIM))
 	eq_grid = GridContainer.new()
 	eq_grid.columns = 3
 	left.add_child(eq_grid)
@@ -1529,16 +1530,16 @@ func _build_windows() -> void:
 	left.add_child(stats_box)
 	var right := UiTheme.vbox(8)
 	ch.add_child(right)
-	right.add_child(UiTheme.label("Sac (clic : utiliser / équiper · clic droit : vendre ou ranger)", 14, UiTheme.TEXT_DIM))
+	right.add_child(UiTheme.label(Langue.m("ecran.sac_clic_utiliser_equiper_clic"), 14, UiTheme.TEXT_DIM))
 	inv_grid = GridContainer.new()
 	inv_grid.columns = 6
 	right.add_child(inv_grid)
-	right.add_child(UiTheme.label("Sacoche d'alchimie (éléments et poudre de chance)", 14, UiTheme.TEXT_DIM))
+	right.add_child(UiTheme.label(Langue.m("ecran.sacoche_d_alchimie_elements_et"), 14, UiTheme.TEXT_DIM))
 	poche_grid = GridContainer.new()
 	poche_grid.columns = 6
 	right.add_child(poche_grid)
 	# --- echange avec un joueur
-	var wt := _window("Échange", 470)
+	var wt := _window(Langue.m("ecran.echange"), 470)
 	win_trade = wt[0]
 	win_trade.position = Vector2(700, 110)
 	trade_box = UiTheme.vbox(8)
@@ -1547,7 +1548,7 @@ func _build_windows() -> void:
 		if not win_trade.visible and not (_me.get("echange", {}) as Dictionary).is_empty():
 			_send({"k": "trade_cancel"}))
 	# --- alchimie
-	var wa := _window("Alchimie", 380)
+	var wa := _window(Langue.m("ecran.alchimie"), 380)
 	win_alc = wa[0]
 	win_alc.position = Vector2(920, 110)
 	alc_box = UiTheme.vbox(8)
@@ -1558,7 +1559,7 @@ func _build_windows() -> void:
 			_alc_tool = -1
 			_inv_sig = "")
 	# --- quetes
-	var wq := _window("Quêtes", 420)
+	var wq := _window(Langue.m("ecran.quetes"), 420)
 	win_quests = wq[0]
 	win_quests.position = Vector2(270, 90)
 	quests_box = UiTheme.vbox(6)
@@ -1579,7 +1580,7 @@ func _build_windows() -> void:
 	sc.add_child(npc_box)
 	win_npc.set_meta("title", wn[2])
 	# --- competences
-	var wk := _window("Compétences", 560)
+	var wk := _window(Langue.m("ecran.competences"), 560)
 	win_skills = wk[0]
 	win_skills.position = Vector2(270, 80)
 	skills_box = UiTheme.vbox(8)
@@ -1595,39 +1596,39 @@ func _build_windows() -> void:
 	win_prog.add_child(pv)
 	var ph := UiTheme.hbox(8)
 	pv.add_child(ph)
-	ph.add_child(UiTheme.label("Programme de mon Gloupon", 20, UiTheme.WARN))
+	ph.add_child(UiTheme.label(Langue.m("ecran.programme_de_mon_gloupon"), 20, UiTheme.WARN))
 	prog_state = UiTheme.label("", 15)
 	prog_state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ph.add_child(prog_state)
-	ph.add_child(UiTheme.button("Lancer", func() -> void:
+	ph.add_child(UiTheme.button(Langue.m("ecran.lancer"), func() -> void:
 		_flush_program()
 		_send({"k": "prog_run", "on": true}), UiTheme.GOOD.darkened(0.2)))
-	ph.add_child(UiTheme.button("Arrêter", func() -> void: _send({"k": "prog_run", "on": false}), UiTheme.BAD.darkened(0.3)))
+	ph.add_child(UiTheme.button(Langue.m("ecran.arreter_2"), func() -> void: _send({"k": "prog_run", "on": false}), UiTheme.BAD.darkened(0.3)))
 	dbg_box = UiTheme.hbox(4)
 	ph.add_child(dbg_box)
-	dbg_box.add_child(UiTheme.button("Pause", func() -> void: _send({"k": "debug", "op": "pause"}), UiTheme.PANEL_LIGHT))
-	dbg_box.add_child(UiTheme.button("Pas à pas", func() -> void: _send({"k": "debug", "op": "step"}), UiTheme.PANEL_LIGHT))
-	dbg_box.add_child(UiTheme.button("Reprendre", func() -> void: _send({"k": "debug", "op": "resume"}), UiTheme.PANEL_LIGHT))
-	ph.add_child(UiTheme.button("Mes programmes", _open_progs, Color("7e57c2")))
-	ph.add_child(UiTheme.button("Retour au jeu (P)", _toggle_prog, UiTheme.ACCENT))
+	dbg_box.add_child(UiTheme.button(Langue.m("ecran.pause"), func() -> void: _send({"k": "debug", "op": "pause"}), UiTheme.PANEL_LIGHT))
+	dbg_box.add_child(UiTheme.button(Langue.m("ecran.pas_a_pas"), func() -> void: _send({"k": "debug", "op": "step"}), UiTheme.PANEL_LIGHT))
+	dbg_box.add_child(UiTheme.button(Langue.m("ecran.reprendre"), func() -> void: _send({"k": "debug", "op": "resume"}), UiTheme.PANEL_LIGHT))
+	ph.add_child(UiTheme.button(Langue.m("ecran.mes_programmes"), _open_progs, Color("7e57c2")))
+	ph.add_child(UiTheme.button(Langue.m("ecran.retour_au_jeu_p"), _toggle_prog, UiTheme.ACCENT))
 	progs_dlg = AcceptDialog.new()
-	progs_dlg.title = "Mes programmes sauvegardés"
-	progs_dlg.ok_button_text = "Fermer"
+	progs_dlg.title = Langue.m("ecran.mes_programmes_sauvegardes")
+	progs_dlg.ok_button_text = Langue.m("ecran.fermer")
 	var pdv := UiTheme.vbox(8)
 	pdv.custom_minimum_size = Vector2(460, 0)
 	progs_dlg.add_child(pdv)
-	var help := UiTheme.label("Sauvegarde ton programme pour le recharger plus tard, même sur un autre personnage.", 13, UiTheme.TEXT_DIM)
+	var help := UiTheme.label(Langue.m("ecran.sauvegarde_ton_programme_pour"), 13, UiTheme.TEXT_DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pdv.add_child(help)
 	var sh := UiTheme.hbox(6)
 	pdv.add_child(sh)
 	_progs_name = LineEdit.new()
-	_progs_name.placeholder_text = "Nom du programme (ex : chasse + soin)"
+	_progs_name.placeholder_text = Langue.m("ecran.nom_du_programme_ex_chasse_soin")
 	_progs_name.max_length = 30
 	_progs_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_progs_name.text_submitted.connect(func(_t: String) -> void: _save_prog())
 	sh.add_child(_progs_name)
-	sh.add_child(UiTheme.button("Sauvegarder", _save_prog, UiTheme.GOOD.darkened(0.2)))
+	sh.add_child(UiTheme.button(Langue.m("ecran.sauvegarder"), _save_prog, UiTheme.GOOD.darkened(0.2)))
 	var psc := ScrollContainer.new()
 	psc.custom_minimum_size = Vector2(440, 260)
 	psc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1689,7 +1690,7 @@ func _open_progs() -> void:
 func _save_prog() -> void:
 	var nom := _progs_name.text.strip_edges()
 	if nom == "":
-		_toast("Donne un nom à ton programme.")
+		_toast(Langue.m("ecran.donne_un_nom_a_ton_programme"))
 		return
 	_flush_program()
 	if _send({"k": "prog_save", "nom": nom}) == "":
@@ -1706,9 +1707,9 @@ func _fill_progs() -> void:
 	for ch in progs_box.get_children():
 		ch.queue_free()
 	if names.is_empty():
-		progs_box.add_child(UiTheme.label("Aucun programme sauvegardé pour l'instant.", 14, UiTheme.TEXT_DIM))
+		progs_box.add_child(UiTheme.label(Langue.m("ecran.aucun_programme_sauvegarde_pour"), 14, UiTheme.TEXT_DIM))
 		return
-	progs_box.add_child(UiTheme.label("« Charger » remplace le programme actuel de ce personnage.", 12, UiTheme.TEXT_DIM))
+	progs_box.add_child(UiTheme.label(Langue.m("ecran.charger_remplace_le_programme"), 12, UiTheme.TEXT_DIM))
 	names.sort()
 	for n in names:
 		var nom := str(n)
@@ -1717,10 +1718,10 @@ func _fill_progs() -> void:
 		var l := UiTheme.label(nom, 15)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
-		h.add_child(UiTheme.button("Charger", func() -> void:
+		h.add_child(UiTheme.button(Langue.m("ecran.charger"), func() -> void:
 			if _send({"k": "prog_load", "nom": nom}) == "":
 				_play("ui_snap", -8.0), UiTheme.ACCENT))
-		h.add_child(UiTheme.button("Écraser", func() -> void:
+		h.add_child(UiTheme.button(Langue.m("ecran.ecraser"), func() -> void:
 			_flush_program()
 			_send({"k": "prog_save", "nom": nom}), UiTheme.PANEL_LIGHT))
 		h.add_child(UiTheme.button("✕", func() -> void: _send({"k": "prog_del", "nom": nom}), UiTheme.BAD.darkened(0.4)))
@@ -1741,8 +1742,8 @@ func _update_prog_state() -> void:
 	var on := bool(_me.get("prog", false))
 	var paused := bool(_me.get("prog_pause", false))
 	var dbg: Dictionary = _me.get("debug", {})
-	prog_state.text = ("  ● Le programme tourne" if on else "  ○ Programme arrêté") + \
-		("  (attend la fin d'une action manuelle)" if paused else "") + ("  — en pause (débogage)" if dbg.get("paused", false) else "")
+	prog_state.text = (Langue.m("ecran.le_programme_tourne") if on else Langue.m("ecran.programme_arrete")) + \
+		(Langue.m("ecran.attend_la_fin_d_une_action") if paused else "") + (Langue.m("ecran.en_pause_debogage") if dbg.get("paused", false) else "")
 	prog_state.add_theme_color_override("font_color", UiTheme.GOOD if on else UiTheme.TEXT_DIM)
 	editor.set_highlight((_me.get("dbg", {}) as Dictionary).get("cur", []))
 
@@ -1762,23 +1763,23 @@ func _quit() -> void:
 
 func _update_hud() -> void:
 	var m := _me
-	name_lbl.text = "%s  —  niveau %d" % [m["nom"], int(m["niveau"])]
+	name_lbl.text = Langue.m("ecran.niveau", [m["nom"], int(m["niveau"])])
 	hp_bar.max_value = float(m["vie_max"])
 	hp_bar.value = float(m["vie"])
-	hp_lbl.text = "Vie %d / %d" % [int(m["vie"]), int(m["vie_max"])]
+	hp_lbl.text = Langue.m("ecran.vie", [int(m["vie"]), int(m["vie_max"])])
 	mp_bar.max_value = float(m["mana_max"])
 	mp_bar.value = float(m["mana"])
-	mp_lbl.text = "Mana %d / %d" % [int(m["mana"]), int(m["mana_max"])]
+	mp_lbl.text = Langue.m("ecran.mana", [int(m["mana"]), int(m["mana_max"])])
 	_show_states(my_states, view.row(view.me_id))
 	xp_bar.max_value = float(m["xp_need"])
 	xp_bar.value = float(m["xp"])
-	xp_lbl.text = "XP %d / %d (%d %%)" % [int(m["xp"]), int(m["xp_need"]), int(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 100.0)]
-	gold_lbl.text = "%d or" % int(m["or"])
-	sp_lbl.text = "%d SP%s" % [int(m["sp"]), ("   %d point(s) à répartir !" % int(m["points"])) if int(m["points"]) > 0 else ""]
+	xp_lbl.text = Langue.m("ecran.xp", [int(m["xp"]), int(m["xp_need"]), int(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 100.0)])
+	gold_lbl.text = Langue.m("ecran.or", [int(m["or"])])
+	sp_lbl.text = Langue.m("ecran.sp", [int(m["sp"]), (Langue.m("ecran.point_s_a_repartir_2", [int(m["points"])])) if int(m["points"]) > 0 else ""])
 	revive_btn.visible = bool(m.get("dead", false))
 	var running := bool(m.get("prog", false))
-	prog_btn.text = "Programme (P)" + (" ●" if running else "")
-	run_lbl.text = "● Mon programme tourne" if running else "○ Mon programme est arrêté"
+	prog_btn.text = Langue.m("ecran.programme_p") + (" ●" if running else "")
+	run_lbl.text = Langue.m("ecran.mon_programme_tourne") if running else Langue.m("ecran.mon_programme_est_arrete")
 	run_lbl.add_theme_color_override("font_color", UiTheme.GOOD if running else UiTheme.TEXT_DIM)
 	run_btn.disabled = running
 	halt_btn.disabled = not running
@@ -1794,7 +1795,7 @@ func _update_hud() -> void:
 	target_box.visible = not tr.is_empty() and (str(tr[1]) == "mob" or (str(tr[1]) == "pet" and float(tr[6]) > 1.0) \
 		or (str(tr[1]) == "pc" and tr.size() > 22 and str(tr[22]) != ""))
 	if target_box.visible:
-		target_lbl.text = "%s — niveau %d" % [tr[11], int(tr[7])]
+		target_lbl.text = Langue.m("ecran.niveau_2", [tr[11], int(tr[7])])
 		target_bar.max_value = float(tr[6])
 		target_bar.value = float(tr[5])
 		_show_states(target_states, tr)
@@ -1841,7 +1842,7 @@ func _update_quick() -> void:
 		b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0.35), 6, 2, Color(1, 1, 1, 0.15)))
 		b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.1), 6, 2, Color(1, 1, 1, 0.5)))
 		var key := str(i + 1) if i < 9 else "clic"
-		var tip := "Touche %s" % key if i < 9 else "Clic du milieu de la souris"
+		var tip := Langue.m("ecran.touche", [key]) if i < 9 else Langue.m("ecran.clic_du_milieu_de_la_souris")
 		match str(sl.get("t", "")):
 			"item":
 				var id := str(sl["id"])
@@ -1864,8 +1865,8 @@ func _update_quick() -> void:
 				_add_recharge(b, sid, float(d.get("recharge", 1.0)))
 				tip += " : %s\n%s" % [d.get("label", sid), d.get("desc", "")]
 			_:
-				tip += " : vide\nGlisse ici une compétence (fenêtre K) ou une potion / un parchemin (sac)."
-		b.tooltip_text = tip + ("\nClic droit : vider la case" if not sl.is_empty() else "")
+				tip += Langue.m("ecran.vide_glisse_ici_une_competence")
+		b.tooltip_text = tip + (Langue.m("ecran.clic_droit_vider_la_case") if not sl.is_empty() else "")
 		var kl := UiTheme.label(key, 11, UiTheme.WARN)
 		kl.position = Vector2(4, 1)
 		kl.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -1908,7 +1909,7 @@ func _update_quick() -> void:
 		pb.custom_minimum_size = Vector2(80, 58)
 		pb.focus_mode = Control.FOCUS_NONE
 		pb.add_theme_font_size_override("font_size", 13)
-		pb.tooltip_text = "Bouton de mon programme : lance « quand je clique sur le bouton %s »" % bn
+		pb.tooltip_text = Langue.m("ecran.bouton_de_mon_programme_lance", [bn])
 		quick.add_child(pb)
 
 
@@ -1941,8 +1942,8 @@ func _keep_quick(i: int, key: String, sl: Dictionary) -> bool:
 			if int(icon.item.get("q", -1)) != n:
 				icon.dim = n == 0
 				icon.set_item({"id": id, "q": n})
-				b.tooltip_text = b.tooltip_text.replace(b.tooltip_text.get_slice("\n", 0),
-					b.tooltip_text.get_slice(" : ", 0) + " : %s (%d)" % [RpgData.label(id), n])
+				b.tooltip_text = b.tooltip_text.get_slice(" : ", 0) + " : %s (%d)" % [RpgData.label(id), n] \
+					+ Langue.m("ecran.clic_droit_vider_la_case")
 	return true
 
 
@@ -1990,7 +1991,7 @@ func _hot_use(i: int) -> void:
 	if idx < 0:
 		idx = _first_prefix(inv, _family(id))
 	if idx < 0:
-		_print("Je n'ai plus de %s." % RpgData.label(id).to_lower(), "warn")
+		_print(Langue.m("ecran.je_n_ai_plus_de", [Langue.petit(RpgData.label(id))]), "warn")
 		return
 	if _send({"k": "use", "i": idx}) == "":
 		_play("forage", -6.0)
@@ -2019,14 +2020,14 @@ func _update_party() -> void:
 		for c in party_box.get_children():
 			c.queue_free()
 		if not g.is_empty():
-			party_box.add_child(UiTheme.label("Mon groupe · " + ("Full Share" if full else "Normal"), 13, UiTheme.WARN))
+			party_box.add_child(UiTheme.label(Langue.m("ecran.mon_groupe") + (Langue.m("ecran.full_share") if full else Langue.m("ecran.normal")), 13, UiTheme.WARN))
 			for m in g:
 				var p := UiTheme.panel(Color(UiTheme.PANEL, 0.85), 4)
 				p.custom_minimum_size.x = 200
 				party_box.add_child(p)
 				var v := UiTheme.vbox(1)
 				p.add_child(v)
-				v.add_child(UiTheme.label("%s  niv. %d%s" % [m[1], int(m[4]), "  (K.O.)" if bool(m[5]) else ""], 12,
+				v.add_child(UiTheme.label(Langue.m("ecran.niv", [m[1], int(m[4]), "  (K.O.)" if bool(m[5]) else ""]), 12,
 					UiTheme.BAD if bool(m[5]) else UiTheme.TEXT))
 				var b := _bar(Color("43a047"))
 				b.custom_minimum_size.y = 8
@@ -2038,26 +2039,25 @@ func _update_party() -> void:
 					if ev is InputEventMouseButton and ev.pressed:
 						_open_pc_menu(mid))
 			if bool(_me.get("chef", false)):
-				var mb := UiTheme.button("Passer en Normal" if full else "Passer en Full Share", func() -> void:
+				var mb := UiTheme.button(Langue.m("ecran.passer_en_normal") if full else Langue.m("ecran.passer_en_full_share"), func() -> void:
 					_send({"k": "party_mode", "mode": "normal" if full else "full"}), UiTheme.ACCENT.darkened(0.3))
-				mb.tooltip_text = "Normal : l'XP est partagée entre les membres proches, chacun garde ce qu'il ramasse.\n" + \
-					"Full Share : l'XP est partagée plus loin, l'or ramassé est divisé\net les objets sont donnés à tour de rôle à chaque membre."
+				mb.tooltip_text = Langue.m("ecran.normal_l_xp_est_partagee_entre")
 				party_box.add_child(mb)
-			party_box.add_child(UiTheme.button("Quitter le groupe", func() -> void: _send({"k": "party_leave"}), UiTheme.BAD.darkened(0.4)))
+			party_box.add_child(UiTheme.button(Langue.m("ecran.quitter_le_groupe"), func() -> void: _send({"k": "party_leave"}), UiTheme.BAD.darkened(0.4)))
 	var inv := str(_me.get("invite", ""))
 	var duel := str(_me.get("duel_demande", ""))
 	var trade := str(_me.get("echange_demande", ""))
 	if trade != "" and not ask_box.visible:
 		ask_kind = "trade"
-		ask_lbl.text = "%s te propose un échange.\nChacun peut déposer jusqu'à 5 objets et de l'or." % trade
+		ask_lbl.text = Langue.m("ecran.te_propose_un_echange_chacun", [trade])
 		ask_box.visible = true
 	elif inv != "" and not ask_box.visible:
 		ask_kind = "party"
-		ask_lbl.text = "%s t'invite dans son groupe.\nOn partage l'XP des monstres (+10 %% par membre) !" % inv
+		ask_lbl.text = Langue.m("ecran.t_invite_dans_son_groupe_on", [inv])
 		ask_box.visible = true
 	elif duel != "" and not ask_box.visible:
 		ask_kind = "duel"
-		ask_lbl.text = "%s te propose un duel amical.\nLe premier à 1 point de vie a perdu (personne n'est K.O.)." % duel
+		ask_lbl.text = Langue.m("ecran.te_propose_un_duel_amical_le", [duel])
 		ask_box.visible = true
 	elif inv == "" and duel == "" and trade == "":
 		ask_box.visible = false
@@ -2088,7 +2088,7 @@ func _on_pc_menu(i: int) -> void:
 				if str(RpgData.skill(sid).get("type", "")) == "soin":
 					_send({"k": "skill", "s": sid, "t": _menu_pc})
 					return
-			_print("Je ne connais pas encore de compétence de soin.", "warn")
+			_print(Langue.m("ecran.je_ne_connais_pas_encore_de"), "warn")
 		3: _send({"k": "revive", "t": _menu_pc})
 		4: _order({"k": "follow", "t": _menu_pc})
 		5: _send({"k": "trade_ask", "t": _menu_pc})
@@ -2139,16 +2139,16 @@ func _update_trade() -> void:
 	for c in trade_box.get_children():
 		c.queue_free()
 	var other := str(t.get("avec", "?"))
-	var help := UiTheme.label("1. Glisse des objets de ton sac dans « Mon offre » et/ou tape une somme d'or.\n" +
-		("2. Tu confirmes en premier, puis %s : l'échange se fait." % other if bool(t.get("init", false)) \
-		else "2. %s confirme en premier, puis toi : l'échange se fait." % other), 13, UiTheme.TEXT_DIM)
+	var help := UiTheme.label(Langue.m("ecran.1_glisse_des_objets_de_ton_sac") +
+		(Langue.m("ecran.2_tu_confirmes_en_premier_puis", [other]) if bool(t.get("init", false)) \
+		else Langue.m("ecran.2_confirme_en_premier_puis_toi", [other])), 13, UiTheme.TEXT_DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	trade_box.add_child(help)
 	var mine: Dictionary = t.get("moi", {})
 	var his: Dictionary = t.get("lui", {})
 	var cols := UiTheme.hbox(16)
 	trade_box.add_child(cols)
-	for side in [["Mon offre", mine, true], ["Offre de " + other, his, false]]:
+	for side in [[Langue.m("ecran.mon_offre"), mine, true], [Langue.m("ecran.offre_de") + other, his, false]]:
 		var v := UiTheme.vbox(6)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cols.add_child(v)
@@ -2164,12 +2164,12 @@ func _update_trade() -> void:
 			var it = its[i] if i < its.size() else null
 			var b := _slot_button(it, 46)
 			if it != null:
-				b.tooltip_text = RpgItemIcon.tooltip(it) + ("\nClic : reprendre" if side[2] else "")
+				b.tooltip_text = RpgItemIcon.tooltip(it) + (Langue.m("ecran.clic_reprendre") if side[2] else "")
 				if side[2]:
 					var uid := int(it.get("uid", 0))
 					b.pressed.connect(func() -> void: _send({"k": "trade_take", "u": uid}))
 			elif side[2]:
-				b.tooltip_text = "Glisse ici un objet de ton sac (ou clic droit dessus)"
+				b.tooltip_text = Langue.m("ecran.glisse_ici_un_objet_de_ton_sac")
 			if side[2]:
 				b.set_drag_forwarding(Callable(),
 					func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("inv"),
@@ -2178,20 +2178,20 @@ func _update_trade() -> void:
 		if side[2]:
 			var h := UiTheme.hbox(6)
 			v.add_child(h)
-			h.add_child(UiTheme.label("Or :", 14))
+			h.add_child(UiTheme.label(Langue.m("ecran.or_2"), 14))
 			var typed := _trade_gold.text if _trade_gold != null and is_instance_valid(_trade_gold) and _trade_gold.has_focus() else ""
 			_trade_gold = LineEdit.new()
 			_trade_gold.text = typed if typed != "" else str(int(d.get("or", 0)))
 			_trade_gold.custom_minimum_size.x = 100
-			_trade_gold.tooltip_text = "Tape la somme puis Entrée (ou clique sur Confirmer)"
+			_trade_gold.tooltip_text = Langue.m("ecran.tape_la_somme_puis_entree_ou")
 			_trade_gold.text_submitted.connect(func(_t: String) -> void: _send_trade_gold())
 			h.add_child(_trade_gold)
 			if typed != "":
 				_trade_gold.grab_focus.call_deferred()
 				_trade_gold.caret_column = typed.length()
-			h.add_child(UiTheme.label("(j'ai %d or)" % int(_me.get("or", 0)), 12, UiTheme.TEXT_DIM))
+			h.add_child(UiTheme.label(Langue.m("ecran.j_ai_or", [int(_me.get("or", 0))]), 12, UiTheme.TEXT_DIM))
 		else:
-			v.add_child(UiTheme.label("Or : %d" % int(d.get("or", 0)), 14, UiTheme.WARN))
+			v.add_child(UiTheme.label(Langue.m("ecran.or_3", [int(d.get("or", 0))]), 14, UiTheme.WARN))
 	# confirmation : celui qui a propose d'abord, puis l'autre
 	var init := bool(t.get("init", false))
 	var i_ok := bool(mine.get("ok", false))
@@ -2200,22 +2200,22 @@ func _update_trade() -> void:
 	var can := false
 	if init:
 		can = not i_ok
-		msg = "Prépare ton offre puis confirme en premier." if not i_ok else "Tu as confirmé : %s doit confirmer à son tour." % other
+		msg = Langue.m("ecran.prepare_ton_offre_puis_confirme") if not i_ok else Langue.m("ecran.tu_as_confirme_doit_confirmer_a", [other])
 	else:
 		can = he_ok
-		msg = "Attends que %s confirme en premier." % other if not he_ok else "%s a confirmé : vérifie son offre et confirme !" % other
+		msg = Langue.m("ecran.attends_que_confirme_en_premier", [other]) if not he_ok else Langue.m("ecran.a_confirme_verifie_son_offre_et", [other])
 	var ml := UiTheme.label(msg, 14, UiTheme.TEXT_DIM)
 	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	trade_box.add_child(ml)
 	var bh := UiTheme.hbox(10)
 	bh.alignment = BoxContainer.ALIGNMENT_CENTER
 	trade_box.add_child(bh)
-	var okb := UiTheme.button("Confirmer l'échange", func() -> void:
+	var okb := UiTheme.button(Langue.m("ecran.confirmer_l_echange"), func() -> void:
 		if _send_trade_gold():
 			_send({"k": "trade_ok"}), UiTheme.GOOD.darkened(0.2))
 	okb.disabled = not can
 	bh.add_child(okb)
-	bh.add_child(UiTheme.button("Annuler", func() -> void: _send({"k": "trade_cancel"}), UiTheme.BAD.darkened(0.3)))
+	bh.add_child(UiTheme.button(Langue.m("ecran.annuler"), func() -> void: _send({"k": "trade_cancel"}), UiTheme.BAD.darkened(0.3)))
 
 
 ## Envoie la somme tapee si elle a change. Faux si elle est invalide.
@@ -2226,13 +2226,13 @@ func _send_trade_gold() -> bool:
 	if txt == "":
 		txt = "0"
 	if not txt.is_valid_int() or int(txt) < 0:
-		_print("Tape un nombre de pièces d'or.", "warn")
+		_print(Langue.m("ecran.tape_un_nombre_de_pieces_d_or"), "warn")
 		return false
 	var cur := int(((_me.get("echange", {}) as Dictionary).get("moi", {}) as Dictionary).get("or", 0))
 	if int(txt) == cur:
 		return true
 	if int(txt) > int(_me.get("or", 0)):
-		_print("Je n'ai que %d pièces d'or." % int(_me.get("or", 0)), "warn")
+		_print(Langue.m("ecran.je_n_ai_que_pieces_d_or", [int(_me.get("or", 0))]), "warn")
 		return false
 	_send({"k": "trade_gold", "n": int(txt)})
 	_trade_gold.release_focus()
@@ -2260,7 +2260,7 @@ func _update_windows() -> void:
 	_inv_sig = sig
 	if skills_btn != null:
 		var ups := _ups_in(false, "") + _ups_in(true, "")
-		skills_btn.text = "Compétences (K)" + ("  ▲%d" % ups if ups > 0 else "")
+		skills_btn.text = Langue.m("ecran.competences_k") + ("  ▲%d" % ups if ups > 0 else "")
 		skills_btn.add_theme_color_override("font_color", Color("69f0ae") if ups > 0 else UiTheme.TEXT)
 	if win_char.visible:
 		_fill_char()
@@ -2340,7 +2340,7 @@ func _fill_skills() -> void:
 	# onglets : Armes / Magie
 	var tabs_h := UiTheme.hbox(4)
 	skills_box.add_child(tabs_h)
-	for cat in [["armes", "Armes"], ["magie", "Magie"]]:
+	for cat in [["armes", Langue.m("ecran.armes")], ["magie", Langue.m("ecran.magie")]]:
 		var cc: String = cat[0]
 		var tb := UiTheme.button(str(cat[1]) + ("  ▲" if _ups_in(cc == "magie", "") > 0 else ""), func() -> void:
 			_sk_cat = cc
@@ -2374,11 +2374,11 @@ func _fill_skills() -> void:
 	head.add_child(hh)
 	hh.add_child(_skill_icon("arbre:" + _sk_tree, 48, true, false))
 	var armes: Array = tree.get("armes", [])
-	var ht := UiTheme.label("Maîtrise %s\n%s" % [tree["label"], ("Arme : " + ", ".join(armes.map(func(x) -> String:
-		return str(RpgData.weapon_kind(str(x)).get("label", x))))) if not armes.is_empty() else "Magie : aucune arme nécessaire"], 15)
+	var ht := UiTheme.label(Langue.m("ecran.maitrise", [tree["label"], (Langue.m("ecran.arme") + ", ".join(armes.map(func(x) -> String:
+		return str(RpgData.weapon_kind(str(x)).get("label", x))))) if not armes.is_empty() else Langue.m("ecran.magie_aucune_arme_necessaire")]), 15)
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(ht)
-	var lv := UiTheme.label("Niv. %d" % n, 22, UiTheme.WARN)
+	var lv := UiTheme.label(Langue.m("ecran.niv_2", [n]), 22, UiTheme.WARN)
 	hh.add_child(lv)
 	var cost := RpgData.sp_mastery(n)
 	var tt: String = _sk_tree
@@ -2387,7 +2387,7 @@ func _fill_skills() -> void:
 			_play("research", -8.0), UiTheme.GOOD.darkened(0.2))
 	up.custom_minimum_size = Vector2(44, 44)
 	up.disabled = sp < cost or n >= lvl
-	up.tooltip_text = "Monter la maîtrise au niveau %d : %d SP" % [n + 1, cost] + ("\n(une maîtrise ne dépasse pas mon niveau)" if n >= lvl else "")
+	up.tooltip_text = Langue.m("ecran.monter_la_maitrise_au_niveau_sp", [n + 1, cost]) + (Langue.m("ecran.une_maitrise_ne_depasse_pas_mon") if n >= lvl else "")
 	hh.add_child(up)
 	# grille des competences : une ligne par palier de maitrise
 	var grid := GridContainer.new()
@@ -2397,7 +2397,7 @@ func _fill_skills() -> void:
 	var gp := UiTheme.panel(Color(0, 0, 0, 0.3), 10)
 	skills_box.add_child(gp)
 	gp.add_child(grid)
-	var detail := UiTheme.label("Clique sur une compétence pour l'apprendre. Passe la souris dessus pour la voir.", 13, UiTheme.TEXT_DIM)
+	var detail := UiTheme.label(Langue.m("ecran.clique_sur_une_competence_pour"), 13, UiTheme.TEXT_DIM)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.custom_minimum_size = Vector2(520, 60)
 	var tree_skills: Array = []
@@ -2425,29 +2425,29 @@ func _fill_skills() -> void:
 			upl.add_theme_constant_override("outline_size", 4)
 			upl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ib.add_child(upl)
-		var info := "%s%s\n%s\n%s" % [d["label"], ("  (rang %d / %d)" % [rank, rmax]) if has else "", d.get("desc", ""),
-			("Toujours active" if str(d["type"]) == "passif" else
-			"Mana %d · recharge %s s" % [int(RpgWorld.skill_mana(_me, sid) if has else float(d["mana"])), str(d["recharge"])])]
+		var info := "%s%s\n%s\n%s" % [d["label"], (Langue.m("ecran.rang", [rank, rmax])) if has else "", d.get("desc", ""),
+			(Langue.m("ecran.toujours_active") if str(d["type"]) == "passif" else
+			Langue.m("ecran.mana_recharge_s", [int(RpgWorld.skill_mana(_me, sid) if has else float(d["mana"])), str(d["recharge"])]))]
 		if rank >= rmax:
-			info += "\n✓ Rang maximum"
+			info += Langue.m("ecran.rang_maximum")
 		elif not open:
-			info += "\n✖ %s : il faut la maîtrise au niveau %d" % ["Rang %d" % (rank + 1) if has else "Pour l'apprendre", RpgWorld.rank_mastery(d, rank + 1)]
+			info += Langue.m("ecran.il_faut_la_maitrise_au_niveau", [Langue.m("ecran.rang_2", [(rank + 1)]) if has else Langue.m("ecran.pour_l_apprendre"), RpgWorld.rank_mastery(d, rank + 1)])
 		elif has:
-			info += "\n▲ Rang %d (+20 %% de puissance) : %d SP (clic)" % [rank + 1, RpgWorld.rank_sp(d, rank + 1)]
+			info += Langue.m("ecran.rang_20_de_puissance_sp_clic", [rank + 1, RpgWorld.rank_sp(d, rank + 1)])
 		else:
-			info += "\nApprendre : %d SP (clic)" % RpgWorld.rank_sp(d, 1)
+			info += Langue.m("ecran.apprendre_sp_clic", [RpgWorld.rank_sp(d, 1)])
 		ib.tooltip_text = info
 		var ss: String = sid
 		if has and str(d["type"]) != "passif":
-			ib.tooltip_text += "\nGlisse-la sur la barre du bas pour l'utiliser avec une touche."
+			ib.tooltip_text += Langue.m("ecran.glisse_la_sur_la_barre_du_bas")
 			ib.set_drag_forwarding(func(_p: Vector2) -> Variant:
 				var hs := {"t": "skill", "id": ss}
 				ib.set_drag_preview(_drag_preview(hs))
 				return {"hot": hs}, Callable(), Callable())
 		var txt := info
-		ib.mouse_entered.connect(func() -> void: detail.text = txt.replace("\n", " — ", ))
+		ib.mouse_entered.connect(func() -> void: detail.text = Langue.lire(txt).replace("\n", " — "))
 		ib.pressed.connect(func() -> void:
-			detail.text = txt.replace("\n", " — ")
+			detail.text = Langue.lire(txt).replace("\n", " — ")
 			if open and _send({"k": "learn", "s": ss}) == "":
 				_play("victory", -10.0))
 		grid.add_child(ib)
@@ -2457,10 +2457,10 @@ func _fill_skills() -> void:
 		total += int(mast[a])
 	var foot := UiTheme.hbox(10)
 	skills_box.add_child(foot)
-	var f1 := UiTheme.label("Points de compétence : %d SP" % sp, 15, Color("80deea"))
+	var f1 := UiTheme.label(Langue.m("ecran.points_de_competence_sp", [sp]), 15, Color("80deea"))
 	f1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(f1)
-	foot.add_child(UiTheme.label("Total des maîtrises : %d / %d" % [total, int(RpgData.num("progression", "maitrise_totale", 300))], 15, UiTheme.WARN))
+	foot.add_child(UiTheme.label(Langue.m("ecran.total_des_maitrises", [total, int(RpgData.num("progression", "maitrise_totale", 300))]), 15, UiTheme.WARN))
 
 
 ## Nombre de competences ameliorables maintenant : dans une maitrise (tree), ou dans la famille Armes / Magie.
@@ -2507,7 +2507,7 @@ func _skill_icon(id: String, px: int, lit: bool, learned: bool) -> Button:
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(tr)
 	else:
-		var words := (str(RpgData.section("arbres")[tree_id]["label"]) if is_tree else str(d.get("label", "?"))).split(" ")
+		var words := Langue.lire(str(RpgData.section("arbres")[tree_id]["label"]) if is_tree else str(d.get("label", "?"))).split(" ")
 		var ini := ""
 		for wd in words:
 			if wd.length() > 2 and ini.length() < 2:
@@ -2534,26 +2534,26 @@ func _stat_lines(st: Dictionary) -> PackedStringArray:
 	var out: PackedStringArray = []
 	var f := func(k: String) -> float: return float(st.get(k, 0.0))
 	var lv := int(_me.get("niveau", 1))
-	out.append("Attaque physique : %d ~ %d" % [roundi(f.call("phys") * 0.9), roundi(f.call("phys") * 1.1)])
-	out.append("Attaque magique : %d ~ %d" % [roundi(f.call("mag") * 0.9), roundi(f.call("mag") * 1.1)])
-	out.append("Défense : %d physique, %d magique" % [roundi(f.call("def_phys")), roundi(f.call("def_mag"))])
-	out.append("Absorption : %.1f %% physique, %.1f %% magique" % [f.call("abs_phys"), f.call("abs_mag")])
+	out.append(Langue.m("ecran.attaque_physique", [roundi(f.call("phys") * 0.9), roundi(f.call("phys") * 1.1)]))
+	out.append(Langue.m("ecran.attaque_magique", [roundi(f.call("mag") * 0.9), roundi(f.call("mag") * 1.1)]))
+	out.append(Langue.m("ecran.defense_physique_magique", [roundi(f.call("def_phys")), roundi(f.call("def_mag"))]))
+	out.append(Langue.m("ecran.absorption_physique_magique", [f.call("abs_phys"), f.call("abs_mag")]))
 	# contre un monstre de mon niveau (parade d'un monstre : taux_base + niveau)
 	var hit := 1.0 - RpgWorld.dodge_chance(RpgData.num("stats", "esquive"), RpgData.num("stats", "taux_base") + lv, f.call("taux_attaque"))
-	out.append("Taux d'attaque : %d  (touche %d %% à mon niveau)" % [roundi(f.call("taux_attaque")), roundi(hit * 100.0)])
-	out.append("Taux de parade : %d  (esquive %.1f %% à mon niveau)" % [roundi(f.call("parade")),
-		RpgWorld.dodge_chance(f.call("esquive"), f.call("parade"), RpgWorld.mob_rate(lv)) * 100.0])
-	out.append("Critique : %.1f %% · blocage : %.1f %%" % [f.call("critique") * 100.0, f.call("blocage") * 100.0])
-	out.append("Distance d'attaque : %d · un coup toutes les %s s" % [roundi(f.call("portee")), str(snappedf(f.call("cadence"), 0.01))])
+	out.append(Langue.m("ecran.taux_d_attaque_touche_a_mon", [roundi(f.call("taux_attaque")), roundi(hit * 100.0)]))
+	out.append(Langue.m("ecran.taux_de_parade_esquive_a_mon", [roundi(f.call("parade")),
+		RpgWorld.dodge_chance(f.call("esquive"), f.call("parade"), RpgWorld.mob_rate(lv)) * 100.0]))
+	out.append(Langue.m("ecran.critique_blocage", [f.call("critique") * 100.0, f.call("blocage") * 100.0]))
+	out.append(Langue.m("ecran.distance_d_attaque_un_coup", [roundi(f.call("portee")), str(snappedf(f.call("cadence"), 0.01))]))
 	if f.call("crit_parade") > 0.0:
-		out.append("Résistance aux critiques : %d %%" % roundi(f.call("crit_parade")))
+		out.append(Langue.m("ecran.resistance_aux_critiques", [roundi(f.call("crit_parade"))]))
 	var res: PackedStringArray = []
 	for el in RpgWorld.RESISTANCES:
 		var v: float = f.call(RpgWorld.RESISTANCES[el])
 		if v > 0.0:
 			res.append("%s %d %%" % [el, roundi(v)])
 	if not res.is_empty():
-		out.append("Résistances : " + ", ".join(res))
+		out.append(Langue.m("ecran.resistances") + ", ".join(res))
 	return out
 
 
@@ -2576,7 +2576,7 @@ func _fill_char() -> void:
 	var labels: Dictionary = RpgData.rules().get("emplacements_labels", {})
 	for slot in RpgData.rules().get("emplacements", []):
 		var it = eq.get(slot, null)
-		var tip := (RpgItemIcon.tooltip(it) + "\nClic : enlever\nGlisser : vers une case du sac") if it != null else str(labels.get(slot, slot))
+		var tip := (RpgItemIcon.tooltip(it) + Langue.m("ecran.clic_enlever_glisser_vers_une")) if it != null else str(labels.get(slot, slot))
 		n += 1
 		if _keep_cell(eq_grid, n - 1, _cell_key(it), it, tip):
 			continue
@@ -2622,7 +2622,7 @@ func _fill_stats() -> void:
 		var eqb := 0   # bonus des attributs de l'equipement porte
 		for sl in (_me.get("eq", {}) as Dictionary).values():
 			eqb += int((sl.get("opt", {}) as Dictionary).get(k, 0))
-		var l := UiTheme.label("%s : %d%s" % ["STR (force)" if k == "str" else "INT (intelligence)", int(_me[k]) + eqb,
+		var l := UiTheme.label("%s : %d%s" % [Langue.m("ecran.str_force") if k == "str" else Langue.m("ecran.int_intelligence"), int(_me[k]) + eqb,
 			("  (+%d)" % eqb) if eqb > 0 else ""], 15)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
@@ -2630,7 +2630,7 @@ func _fill_stats() -> void:
 			var kk: String = k
 			h.add_child(UiTheme.button("+1", func() -> void: _send({"k": "stat", "s": kk, "n": 1}), UiTheme.GOOD.darkened(0.3)))
 	if pts > 0:
-		stats_box.add_child(UiTheme.label("%d point(s) à répartir" % pts, 14, UiTheme.WARN))
+		stats_box.add_child(UiTheme.label(Langue.m("ecran.point_s_a_repartir", [pts]), 14, UiTheme.WARN))
 	for line in _stat_lines(st):
 		stats_box.add_child(UiTheme.label(line, 13, UiTheme.TEXT_DIM))
 
@@ -2650,16 +2650,16 @@ func _fill_bag() -> void:
 			var ity := str(RpgData.item(str(it["id"])).get("type", ""))
 			var is_elixir := ity in ["elixir", "tablette"]
 			var to_alc := win_alc.visible and (is_elixir or ity in ["arme", "armure", "bijou"])
-			tip = RpgItemIcon.tooltip(it, price if shop else -1) + "\nClic : utiliser / équiper" + \
-				("\nClic droit : vendre" if shop else ("\nClic droit : ranger dans le coffre" if stock else \
-				("\nClic droit : mettre dans l'alchimie" if to_alc or is_elixir else \
-				("\nClic droit : casser (donne des éléments)" if _breakable(it) else ""))))
-			tip += "\nGlisser : vers la barre du bas" + (" ou sur le marchand pour vendre" if shop else "")
-			tip += "\nGlisser sur une autre case : ranger · sur l'équipement : équiper · par terre : jeter"
+			tip = RpgItemIcon.tooltip(it, price if shop else -1) + Langue.m("ecran.clic_utiliser_equiper") + \
+				(Langue.m("ecran.clic_droit_vendre") if shop else (Langue.m("ecran.clic_droit_ranger_dans_le") if stock else \
+				(Langue.m("ecran.clic_droit_mettre_dans_l") if to_alc or is_elixir else \
+				(Langue.m("ecran.clic_droit_casser_donne_des") if _breakable(it) else ""))))
+			tip += Langue.m("ecran.glisser_vers_la_barre_du_bas") + (Langue.m("ecran.ou_sur_le_marchand_pour_vendre") if shop else "")
+			tip += Langue.m("ecran.glisser_sur_une_autre_case")
 			if int(it.get("q", 1)) > 1:
-				tip += "\nCtrl + clic : séparer la pile"
+				tip += Langue.m("ecran.ctrl_clic_separer_la_pile")
 		elif pk >= 0:
-			tip = "Case réservée : %s" % RpgData.label(RpgWorld.POCHE[pk])
+			tip = Langue.m("ecran.case_reservee", [RpgData.label(RpgWorld.POCHE[pk])])
 		var lit := i == _alc_eq or i == _alc_tool
 		var grid := poche_grid if pk >= 0 else inv_grid
 		var at := pk if pk >= 0 else i
@@ -2739,7 +2739,7 @@ func _fill_tracker() -> void:
 	var qs: Dictionary = _me.get("quetes", {})
 	var ready: Array = _me.get("pretes", [])
 	var n := 0
-	tracker.add_child(UiTheme.label("Quêtes en cours", 13, UiTheme.WARN))
+	tracker.add_child(UiTheme.label(Langue.m("ecran.quetes_en_cours"), 13, UiTheme.WARN))
 	for q in qs:
 		if str(qs[q].get("etat", "")) != "en_cours":
 			continue
@@ -2754,10 +2754,10 @@ func _fill_tracker() -> void:
 		l.tooltip_text = str(d.get("texte", ""))
 		tracker.add_child(l)
 		if done:
-			var r := UiTheme.label("   → va voir %s" % RpgData.label(str(d.get("pnj", ""))), 11, UiTheme.TEXT_DIM)
+			var r := UiTheme.label(Langue.m("ecran.va_voir", [RpgData.label(str(d.get("pnj", "")))]), 11, UiTheme.TEXT_DIM)
 			tracker.add_child(r)
 	if n == 0:
-		tracker.add_child(UiTheme.label("Aucune : va voir le maître des quêtes !", 11, UiTheme.TEXT_DIM))
+		tracker.add_child(UiTheme.label(Langue.m("ecran.aucune_va_voir_le_maitre_des"), 11, UiTheme.TEXT_DIM))
 
 
 func _fill_quests() -> void:
@@ -2782,17 +2782,17 @@ func _fill_quests() -> void:
 		var done := (_me.get("pretes", []) as Array).has(q)
 		quests_box.add_child(UiTheme.label(("✓ " if done else "• ") + RpgData.label(q) + ("  (" + prog + ")" if prog != "" else ""),
 			15, UiTheme.GOOD if done else UiTheme.TEXT))
-		var tl := UiTheme.label(str(d.get("texte", "")) + ("\nTerminée : va voir %s." % RpgData.label(str(d.get("pnj", ""))) if done else ""), 13, UiTheme.TEXT_DIM)
+		var tl := UiTheme.label(str(d.get("texte", "")) + (Langue.m("ecran.terminee_va_voir", [RpgData.label(str(d.get("pnj", "")))]) if done else ""), 13, UiTheme.TEXT_DIM)
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		quests_box.add_child(tl)
 	if not any:
-		quests_box.add_child(UiTheme.label("Aucune quête en cours. Va voir le Sage Plouf en ville !", 14, UiTheme.TEXT_DIM))
+		quests_box.add_child(UiTheme.label(Langue.m("ecran.aucune_quete_en_cours_va_voir"), 14, UiTheme.TEXT_DIM))
 	var finished := 0
 	for q in qs:
 		if str(qs[q].get("etat", "")) == "finie":
 			finished += 1
 	if finished > 0:
-		quests_box.add_child(UiTheme.label("Quêtes terminées : %d" % finished, 13, UiTheme.TEXT_DIM))
+		quests_box.add_child(UiTheme.label(Langue.m("ecran.quetes_terminees", [finished]), 13, UiTheme.TEXT_DIM))
 
 
 ## Onglet de boutique d'un objet : type d'arme, type d'armure, bouclier, bijou, elixirs.
@@ -2803,15 +2803,15 @@ func _shop_group(id: String) -> String:
 			return str(RpgData.section("armes").get(str(it.get("arme", "")), {}).get("label", "Armes"))
 		"armure":
 			if str(it.get("slot", "")) == "secondaire":
-				return "Bouclier"
-			return "Armure " + str(RpgData.section("armures").get(str(it.get("armure", "")), {}).get("label", "")).to_lower()
+				return Langue.m("ecran.bouclier")
+			return Langue.m("ecran.armure", [Langue.petit(str(RpgData.section("armures").get(str(it.get("armure", "")), {}).get("label", "")))])
 		"bijou":
 			var sl := str(it.get("slot", ""))
 			var labs := RpgData.section("emplacements_labels")
 			return str(labs.get(sl, labs.get(sl + "1", "Bijoux")))
 		"elixir":
-			return "Élixirs"
-	return "Tout"
+			return Langue.m("ecran.elixirs")
+	return Langue.m("ecran.tout")
 
 
 ## Descendre de cheval, c'est le perdre : on demande d'abord.
@@ -2821,13 +2821,13 @@ var _dismount_dlg: ConfirmationDialog
 func _ask_dismount() -> void:
 	if _dismount_dlg == null:
 		_dismount_dlg = ConfirmationDialog.new()
-		_dismount_dlg.title = "Descendre de cheval"
-		_dismount_dlg.ok_button_text = "Descendre"
-		_dismount_dlg.cancel_button_text = "Rester en selle"
+		_dismount_dlg.title = Langue.m("ecran.descendre_de_cheval")
+		_dismount_dlg.ok_button_text = Langue.m("ecran.descendre")
+		_dismount_dlg.cancel_button_text = Langue.m("ecran.rester_en_selle")
 		_dismount_dlg.confirmed.connect(func() -> void: _order({"k": "horse_ride", "on": false}))
 		add_child(_dismount_dlg)
 	var lab := RpgData.label(str((_me.get("cheval", {}) as Dictionary).get("id", "")))
-	_dismount_dlg.dialog_text = "Si je descends, mon %s s'en va : je le perds.\nDescendre quand même ?" % lab.to_lower()
+	_dismount_dlg.dialog_text = Langue.m("ecran.si_je_descends_mon_s_en_va", [Langue.petit(lab)])
 	_dismount_dlg.popup_centered()
 
 
@@ -2843,15 +2843,15 @@ func _update_job() -> void:
 		var jd: Dictionary = (RpgData.section("commerce").get("metiers", {}) as Dictionary).get(job, {})
 		var nxt := int(_me.get("metier_suivant", 0))
 		var prot := int(float(_me.get("protege", 0.0)))
-		job_lbl.text = "%s niv. %d (%d%s)%s" % [str(jd.get("label", job)), int(_me.get("metier_niv", 1)), int(_me.get("metier_pts", 0)),
-			(" / %d" % nxt) if nxt > 0 else "", ("  · protégé %d s" % prot) if prot > 0 else ""]
+		job_lbl.text = Langue.m("ecran.niv_3", [str(jd.get("label", job)), int(_me.get("metier_niv", 1)), int(_me.get("metier_pts", 0)),
+			(" / %d" % nxt) if nxt > 0 else "", (Langue.m("ecran.protege_s", [prot])) if prot > 0 else ""])
 		var left := int(float(_me.get("repaire", 0.0)))
 		if left > 0:
-			job_lbl.text += "  · repaire dans %d:%02d" % [left / 60, left % 60]
+			job_lbl.text += Langue.m("ecran.repaire_dans", [left / 60, left % 60])
 		job_lbl.add_theme_color_override("font_color", Color.html(str(jd.get("couleur", "#ffd54f"))))
 		var on := bool(_me.get("tenue", false))
-		job_btn.text = "Enlever la tenue" if on else "Mettre la tenue"
-		job_btn.tooltip_text = "En tenue, le combat entre joueurs est possible :\nvoleur contre marchand ou chasseur (jamais en ville)."
+		job_btn.text = Langue.m("ecran.enlever_la_tenue") if on else Langue.m("ecran.mettre_la_tenue")
+		job_btn.tooltip_text = Langue.m("ecran.en_tenue_le_combat_entre")
 	var tr: Dictionary = _me.get("transport", {})
 	cart_bar.get_parent().visible = not tr.is_empty()
 	ride_btn.visible = not tr.is_empty()
@@ -2859,7 +2859,7 @@ func _update_job() -> void:
 	var hv: Dictionary = _me.get("cheval", {})
 	var mounted := bool(hv.get("monte", false))
 	horse_btn.visible = not hv.is_empty()
-	horse_btn.text = "Descendre de cheval" if mounted else "Monter à cheval"
+	horse_btn.text = Langue.m("ecran.descendre_de_cheval") if mounted else Langue.m("ecran.monter_a_cheval")
 	horse_bar.get_parent().visible = mounted
 	if mounted:
 		horse_bar.max_value = maxf(1.0, float(hv.get("vie_max", 1.0)))
@@ -2869,15 +2869,15 @@ func _update_job() -> void:
 	var high := top_panel.get_combined_minimum_size().y
 	top_panel.size.y = high
 	party_box.position.y = maxf(120.0, high + 16.0)
-	ride_btn.text = "Descendre" if bool(tr.get("monte", false)) else "Monter dessus"
+	ride_btn.text = Langue.m("ecran.descendre") if bool(tr.get("monte", false)) else Langue.m("ecran.monter_dessus")
 	if not tr.is_empty():
 		var n := 0
 		for g in tr.get("cargo", {}):
 			n += int(tr["cargo"][g])
 		cart_bar.max_value = maxf(1.0, float(tr.get("vie_max", 1.0)))
 		cart_bar.value = float(tr.get("vie", 0.0))
-		cart_lbl.text = "%s : %d / %d caisses%s" % [str(RpgData.section("transports").get(str(tr.get("type", "")), {}).get("label", "Transport")),
-			n, int(tr.get("caisses", 0)), "  (trop loin !)" if bool(tr.get("loin", false)) else ""]
+		cart_lbl.text = Langue.m("ecran.caisses", [str(RpgData.section("transports").get(str(tr.get("type", "")), {}).get("label", "Transport")),
+			n, int(tr.get("caisses", 0)), Langue.m("ecran.trop_loin") if bool(tr.get("loin", false)) else ""])
 
 
 ## Fenetre des PNJ du commerce : maitre des metiers, comptoir, vendeur de transports, receleur.
@@ -2887,9 +2887,7 @@ func _fill_trade_npc(d: Dictionary) -> void:
 	var tr: Dictionary = _me.get("transport", {})
 	var cargo: Dictionary = tr.get("cargo", {})
 	if d.get("metiers", false):
-		npc_box.add_child(UiTheme.label("Choisis ton métier (tu peux en changer quand tu veux, sauf avec des marchandises).\n"
-			+ "En tenue de métier, hors des villes : le voleur peut attaquer les marchands et les chasseurs,\n"
-			+ "les marchands et les chasseurs peuvent attaquer les voleurs. Les voleurs ne s'attaquent pas entre eux.", 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.choisis_ton_metier_tu_peux_en"), 13, UiTheme.TEXT_DIM))
 		for m in com.get("metiers", {}):
 			var md: Dictionary = com["metiers"][m]
 			var h := UiTheme.hbox(8)
@@ -2901,32 +2899,29 @@ func _fill_trade_npc(d: Dictionary) -> void:
 			h.add_child(l)
 			var mm := str(m)
 			if mm == job:
-				h.add_child(UiTheme.label("Mon métier\nniveau %d" % int(_me.get("metier_niv", 1)), 13, UiTheme.GOOD))
+				h.add_child(UiTheme.label(Langue.m("ecran.mon_metier_niveau", [int(_me.get("metier_niv", 1))]), 13, UiTheme.GOOD))
 			else:
-				h.add_child(UiTheme.button("Devenir " + str(md["label"]).to_lower(), func() -> void:
+				h.add_child(UiTheme.button(Langue.m("ecran.devenir", [Langue.petit(str(md["label"]))]), func() -> void:
 					_send({"k": "job_set", "m": mm}), UiTheme.ACCENT.darkened(0.3)))
 		if job != "":
-			npc_box.add_child(UiTheme.button("Quitter mon métier", func() -> void: _send({"k": "job_set", "m": ""}), UiTheme.BAD.darkened(0.4)))
+			npc_box.add_child(UiTheme.button(Langue.m("ecran.quitter_mon_metier"), func() -> void: _send({"k": "job_set", "m": ""}), UiTheme.BAD.darkened(0.4)))
 	if d.get("transports", false):
-		npc_box.add_child(UiTheme.label("Tu achètes une carte : elle va dans ton sac. Clique dessus pour sortir le transport, qui porte les caisses et te suit.\n"
-			+ "Chargé, il attire les bandits, et il ne passe pas par les téléporteurs.", 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.tu_achetes_une_carte_elle_va"), 13, UiTheme.TEXT_DIM))
 		for t in RpgData.section("transports"):
 			var td: Dictionary = RpgData.section("transports")[t]
 			var h := UiTheme.hbox(8)
 			npc_box.add_child(h)
 			var low := int(_me.get("metier_niv", 0)) < int(td.get("niveau_metier", 1)) or not (job in ["marchand", "voleur"])
-			var l := UiTheme.label("%s — %d caisses, vie ×%.1f\n%d or · métier niveau %d" % [str(td["label"]), int(td["caisses"]), float(td["vie"]),
-				int(td["prix"]), int(td["niveau_metier"])], 13, UiTheme.BAD if low else UiTheme.TEXT)
+			var l := UiTheme.label(Langue.m("ecran.caisses_vie_or_metier_niveau", [str(td["label"]), int(td["caisses"]), float(td["vie"]),
+				int(td["prix"]), int(td["niveau_metier"])]), 13, UiTheme.BAD if low else UiTheme.TEXT)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(l)
 			var tt := str(t)
-			h.add_child(UiTheme.button("Acheter", func() -> void: _send({"k": "cart_buy", "t": tt}), UiTheme.GOOD.darkened(0.3)))
+			h.add_child(UiTheme.button(Langue.m("ecran.acheter"), func() -> void: _send({"k": "cart_buy", "t": tt}), UiTheme.GOOD.darkened(0.3)))
 		if not tr.is_empty():
-			npc_box.add_child(UiTheme.button("Ranger mon transport dans mon sac", func() -> void: _send({"k": "cart_dismiss"}), UiTheme.BAD.darkened(0.4)))
+			npc_box.add_child(UiTheme.button(Langue.m("ecran.ranger_mon_transport_dans_mon"), func() -> void: _send({"k": "cart_dismiss"}), UiTheme.BAD.darkened(0.4)))
 		# chevaux : pour tout le monde (pas besoin de métier), selon le niveau
-		npc_box.add_child(UiTheme.label("Chevaux (pour tout le monde) : je clique sur le cheval dans mon sac pour monter.\n"
-			+ "On se bat en selle, mais c'est le cheval qui prend les coups : s'il tombe, il est perdu.\n"
-			+ "Si je descends (obligatoire pour le téléporteur), le cheval s'en va.", 14, UiTheme.WARN))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.chevaux_pour_tout_le_monde_je"), 14, UiTheme.WARN))
 		var lvl := int(_me.get("niveau", 1))
 		for hk in RpgData.section("chevaux"):
 			var hd: Dictionary = RpgData.section("chevaux")[hk]
@@ -2936,49 +2931,49 @@ func _fill_trade_npc(d: Dictionary) -> void:
 			ic.custom_minimum_size = Vector2(48, 48)
 			h.add_child(ic)
 			var low := lvl < int(hd["niveau"])
-			var l := UiTheme.label("%s — %s plus vite qu'à pied\n%d or · niveau %d" % [str(hd["label"]),
-				("×%s" % str(hd["vitesse"]).replace(".", ",")), int(hd["prix"]), int(hd["niveau"])], 13, UiTheme.BAD if low else UiTheme.TEXT)
+			var l := UiTheme.label(Langue.m("ecran.plus_vite_qu_a_pied_or_niveau", [str(hd["label"]),
+				"×%s" % str(hd["vitesse"]), int(hd["prix"]), int(hd["niveau"])]), 13, UiTheme.BAD if low else UiTheme.TEXT)
 			l.tooltip_text = str(hd.get("desc", ""))
 			l.mouse_filter = Control.MOUSE_FILTER_STOP
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(l)
 			var hh := str(hk)
-			var b := UiTheme.button("Acheter", func() -> void:
+			var b := UiTheme.button(Langue.m("ecran.acheter"), func() -> void:
 				if _send({"k": "horse_buy", "h": hh}) == "":
 					_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3))
 			b.disabled = low
 			h.add_child(b)
 	if d.get("comptoir", false):
 		var here := str(d.get("ville", ""))
-		npc_box.add_child(UiTheme.label("Marchandises de %s (pour les marchands, à charger dans ton transport) :" % str(RpgData.town(here).get("label", "")), 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.marchandises_de_pour_les", [str(RpgData.town(here).get("label", ""))]), 13, UiTheme.TEXT_DIM))
 		for g in RpgData.section("objets"):
 			var gd := RpgData.item(str(g))
 			if str(gd.get("type", "")) != "marchandise" or str(gd.get("ville", "")) != here:
 				continue
 			var h := UiTheme.hbox(6)
 			npc_box.add_child(h)
-			var l := UiTheme.label("%s — %d or la caisse" % [str(gd["label"]), int(gd["prix"])], 14)
+			var l := UiTheme.label(Langue.m("ecran.or_la_caisse", [str(gd["label"]), int(gd["prix"])]), 14)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(l)
 			var gg := str(g)
 			for n in [1, 10, 100]:
 				var nn: int = n
-				h.add_child(UiTheme.button("Charger %s" % ("tout" if nn == 100 else str(nn)), func() -> void:
+				h.add_child(UiTheme.button(Langue.m("ecran.charger_2", [("tout" if nn == 100 else str(nn))]), func() -> void:
 					if _send({"k": "goods_buy", "g": gg, "n": nn}) == "":
 						_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3 if nn == 1 else 0.4)))
 	if d.get("comptoir", false) or d.get("receleur", false):
 		if d.get("receleur", false):
-			npc_box.add_child(UiTheme.label("Le receleur rachète aux voleurs les marchandises volées (prix ×%.1f)." % float(com.get("prix_receleur", 2.2)), 13, UiTheme.TEXT_DIM))
-		npc_box.add_child(UiTheme.label("Ma cargaison :" if not cargo.is_empty() else "Mon transport est vide.", 14, UiTheme.WARN))
+			npc_box.add_child(UiTheme.label(Langue.m("ecran.le_receleur_rachete_aux_voleurs", [float(com.get("prix_receleur", 2.2))]), 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.ma_cargaison") if not cargo.is_empty() else Langue.m("ecran.mon_transport_est_vide"), 14, UiTheme.WARN))
 		var cours: Dictionary = _me.get("cours", {})
 		var total := 0
 		for g in cargo:
 			var p := int(cours.get(g, 0))
 			total += p * int(cargo[g])
 			npc_box.add_child(UiTheme.label("%d × %s — %s" % [int(cargo[g]), RpgData.label(str(g)),
-				("%d or la caisse" % p) if p > 0 else "pas à vendre ici"], 13, UiTheme.TEXT if p > 0 else UiTheme.TEXT_DIM))
+				(Langue.m("ecran.or_la_caisse_2", [p])) if p > 0 else Langue.m("ecran.pas_a_vendre_ici")], 13, UiTheme.TEXT if p > 0 else UiTheme.TEXT_DIM))
 		if total > 0:
-			npc_box.add_child(UiTheme.button("Tout vendre (environ %d or)" % total, func() -> void:
+			npc_box.add_child(UiTheme.button(Langue.m("ecran.tout_vendre_environ_or", [total]), func() -> void:
 				if _send({"k": "goods_sell"}) == "":
 					_play("deposit", -4.0), UiTheme.GOOD.darkened(0.2)))
 
@@ -2987,10 +2982,10 @@ func _fill_npc() -> void:
 	for c in npc_box.get_children():
 		c.queue_free()
 	var d := RpgData.npc(_npc)
-	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role", "")]
+	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role_nom", "")]
 	_fill_trade_npc(d)
 	if d.has("vend"):
-		npc_box.add_child(UiTheme.label("Glisse un objet de ton sac ici (ou clic droit dessus) pour le vendre.", 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.glisse_un_objet_de_ton_sac_ici"), 13, UiTheme.TEXT_DIM))
 		# onglets par type (comme dans les boutiques de Silkroad)
 		var tabs: Array = []
 		for id in d["vend"]:
@@ -3024,12 +3019,12 @@ func _fill_npc() -> void:
 			ic.tooltip_text = RpgItemIcon.tooltip({"id": str(id), "q": 1, "dur": float(it.get("durabilite", 1))})
 			h.add_child(ic)
 			var too_low := int(it.get("niveau", 1)) > int(_me.get("niveau", 1))
-			var l := UiTheme.label("%s\n%d or%s" % [RpgData.label(str(id)), int(it.get("prix", 0)),
-				("  (niveau %d)" % int(it["niveau"])) if too_low else ""], 13, UiTheme.BAD if too_low else UiTheme.TEXT)
+			var l := UiTheme.label(Langue.m("ecran.or_4", [RpgData.label(str(id)), int(it.get("prix", 0)),
+				(Langue.m("ecran.niveau_3", [int(it["niveau"])])) if too_low else ""]), 13, UiTheme.BAD if too_low else UiTheme.TEXT)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(l)
 			var sid := str(id)
-			h.add_child(UiTheme.button("Acheter", func() -> void:
+			h.add_child(UiTheme.button(Langue.m("ecran.acheter"), func() -> void:
 				if _send({"k": "buy", "it": sid, "n": 1}) == "":
 					_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3)))
 			if RpgData.stack_max(sid) > 1:
@@ -3038,13 +3033,13 @@ func _fill_npc() -> void:
 						_play("deposit", -6.0), UiTheme.GOOD.darkened(0.4)))
 	if d.get("repare", false):
 		var cost := int(_me.get("reparation", 0))
-		npc_box.add_child(UiTheme.label("Réparer tout mon équipement : %d or" % cost if cost > 0 else "Ton équipement est en parfait état.", 15))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.reparer_tout_mon_equipement_or", [cost]) if cost > 0 else Langue.m("ecran.ton_equipement_est_en_parfait"), 15))
 		if cost > 0:
-			npc_box.add_child(UiTheme.button("Réparer", func() -> void:
+			npc_box.add_child(UiTheme.button(Langue.m("ecran.reparer"), func() -> void:
 				if _send({"k": "repair"}) == "":
 					_play("hammer", -6.0), UiTheme.GOOD.darkened(0.2)))
 	if d.get("stockage", false):
-		npc_box.add_child(UiTheme.label("Glisse un objet de ton sac ici (ou clic droit dessus) pour le ranger.\nClic ou glisse vers le sac pour le reprendre.", 13, UiTheme.TEXT_DIM))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.glisse_un_objet_de_ton_sac_ici_2"), 13, UiTheme.TEXT_DIM))
 		var g := GridContainer.new()
 		g.columns = 6
 		npc_box.add_child(g)
@@ -3066,12 +3061,12 @@ func _fill_npc() -> void:
 					else:
 						_send({"k": "stock_put", "i": int(data["inv"])})
 					_play("ui_snap", -10.0))
-			b.tooltip_text += "\nClic : reprendre · Glisser sur un autre objet du coffre : changer de place"
+			b.tooltip_text += Langue.m("ecran.clic_reprendre_glisser_sur_un")
 			g.add_child(b)
 		if st.is_empty():
-			npc_box.add_child(UiTheme.label("Le coffre est vide.", 13, UiTheme.TEXT_DIM))
+			npc_box.add_child(UiTheme.label(Langue.m("ecran.le_coffre_est_vide"), 13, UiTheme.TEXT_DIM))
 	if d.get("teleport", false):
-		npc_box.add_child(UiTheme.label("Où veux-tu aller ? Pouf, tu y es tout de suite !", 14))
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.ou_veux_tu_aller_pouf_tu_y"), 14))
 		var here := ""
 		for tid in _map_towns():
 			if RpgData.npc(_npc).get("ville", "") == tid:
@@ -3083,19 +3078,19 @@ func _fill_npc() -> void:
 			var h := UiTheme.hbox(6)
 			npc_box.add_child(h)
 			var price := _travel_price(here, tid)
-			var l := UiTheme.label("%s\nniveaux %s · %d or" % [t["label"], t.get("niveaux", ""), price], 14)
+			var l := UiTheme.label(Langue.m("ecran.niveaux_or", [t["label"], t.get("niveaux", ""), price]), 14)
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(l)
 			var tt: String = tid
-			var b := UiTheme.button("Voyager", func() -> void:
+			var b := UiTheme.button(Langue.m("ecran.voyager"), func() -> void:
 				if _send({"k": "travel", "ville": tt}) == "":
 					_play("victory", -10.0)
 					win_npc.visible = false, UiTheme.ACCENT)
 			b.disabled = int(_me.get("or", 0)) < price
 			h.add_child(b)
 	if d.get("entraineur", false):
-		npc_box.add_child(UiTheme.label("Je t'apprends à te battre ! Monte tes maîtrises avec tes SP, puis apprends des compétences.", 14))
-		npc_box.add_child(UiTheme.button("Ouvrir mes compétences (K)", func() -> void:
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.je_t_apprends_a_te_battre_monte"), 14))
+		npc_box.add_child(UiTheme.button(Langue.m("ecran.ouvrir_mes_competences_k"), func() -> void:
 			win_skills.visible = true
 			_inv_sig = "", UiTheme.ACCENT))
 	if d.get("quetes", false):
@@ -3108,7 +3103,7 @@ func _fill_npc() -> void:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(l)
 			var qq := str(q)
-			h.add_child(UiTheme.button("Rendre", func() -> void:
+			h.add_child(UiTheme.button(Langue.m("ecran.rendre"), func() -> void:
 				if _send({"k": "quest_done", "q": qq}) == "":
 					_play("victory", -8.0), UiTheme.GOOD))
 		for q in _me.get("dispo", []):
@@ -3119,13 +3114,13 @@ func _fill_npc() -> void:
 			var v := UiTheme.vbox(2)
 			npc_box.add_child(v)
 			v.add_child(UiTheme.label(RpgData.label(str(q)), 15, UiTheme.WARN))
-			var tl := UiTheme.label("%s\nRécompense : %d XP, %d or" % [qd.get("texte", ""), int(r.get("xp", 0)), int(r.get("or", 0))], 13, UiTheme.TEXT_DIM)
+			var tl := UiTheme.label(Langue.m("ecran.recompense_xp_or", [qd.get("texte", ""), int(r.get("xp", 0)), int(r.get("or", 0))]), 13, UiTheme.TEXT_DIM)
 			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(tl)
 			var qq := str(q)
-			v.add_child(UiTheme.button("Accepter", func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
+			v.add_child(UiTheme.button(Langue.m("ecran.accepter"), func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
 		if not ((_me.get("pretes", []) + _me.get("dispo", [])) as Array).any(func(q) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == _npc):
-			npc_box.add_child(UiTheme.label("Pas de nouvelle quête pour l'instant.", 14, UiTheme.TEXT_DIM))
+			npc_box.add_child(UiTheme.label(Langue.m("ecran.pas_de_nouvelle_quete_pour_l"), 14, UiTheme.TEXT_DIM))
 	if d.has("vend") or d.get("stockage", false):
 		_sell_drop_on(win_npc)
 
@@ -3163,9 +3158,9 @@ func _ask_break(i: int) -> void:
 	var it: Dictionary = inv[i]
 	var eqp := str(RpgData.item(str(it["id"])).get("type", "")) in ["arme", "armure", "bijou"]
 	_break_idx = i
-	break_confirm.dialog_text = "Casser %s%s ?\nTu obtiendras des éléments au hasard%s.\nL'objet est détruit." % [RpgData.item_name(it),
+	break_confirm.dialog_text = Langue.m("ecran.casser_tu_obtiendras_des", [RpgData.item_name(it),
 		(" ×%d" % int(it["q"])) if int(it.get("q", 1)) > 1 else "",
-		" (et parfois des tablettes de ses attributs, de la poudre de chance)" if eqp else ""]
+		Langue.m("ecran.et_parfois_des_tablettes_de_ses") if eqp else ""])
 	break_confirm.popup_centered()
 
 
@@ -3199,7 +3194,7 @@ func _fill_alc() -> void:
 	if _alc_tool >= inv.size() or (_alc_tool >= 0 and (inv[_alc_tool] == null
 			or not str(RpgData.item(str(inv[_alc_tool]["id"])).get("type", "")) in ["elixir", "tablette"])):
 		_alc_tool = -1
-	var help := UiTheme.label("Glisse (ou clic droit) un équipement de ton sac, puis un élixir (+1) ou une tablette (option en bleu).", 13, UiTheme.TEXT_DIM)
+	var help := UiTheme.label(Langue.m("ecran.glisse_ou_clic_droit_un"), 13, UiTheme.TEXT_DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size.x = 340
 	alc_box.add_child(help)
@@ -3209,11 +3204,11 @@ func _fill_alc() -> void:
 	for k in 2:
 		var v := UiTheme.vbox(4)
 		h.add_child(v)
-		v.add_child(UiTheme.label("Équipement" if k == 0 else "Élixir / tablette", 13, UiTheme.TEXT_DIM))
+		v.add_child(UiTheme.label(Langue.m("ecran.equipement") if k == 0 else Langue.m("ecran.elixir_tablette"), 13, UiTheme.TEXT_DIM))
 		var at := _alc_eq if k == 0 else _alc_tool
 		var b := _slot_button(inv[at] if at >= 0 else null, 64)
 		b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.35, 0.2, 0.5, 0.45), 6, 2, Color(0.8, 0.6, 1, 0.6)))
-		b.tooltip_text = (RpgItemIcon.tooltip(inv[at]) + "\nClic : retirer") if at >= 0 else "Glisse un objet de ton sac ici"
+		b.tooltip_text = (RpgItemIcon.tooltip(inv[at]) + Langue.m("ecran.clic_retirer")) if at >= 0 else Langue.m("ecran.glisse_un_objet_de_ton_sac_ici_3")
 		var kk := k
 		b.pressed.connect(func() -> void:
 			if kk == 0:
@@ -3228,7 +3223,7 @@ func _fill_alc() -> void:
 	var pn := RpgWorld.count_in(inv, "poudre_chance")
 	var pb := float(RpgData.section("alchimie").get("poudre_bonus", 0.15))
 	if _alc_eq < 0 or _alc_tool < 0:
-		alc_box.add_child(UiTheme.label("Poudre de chance : %d" % pn, 13, UiTheme.TEXT_DIM))
+		alc_box.add_child(UiTheme.label(Langue.m("ecran.poudre_de_chance", [pn]), 13, UiTheme.TEXT_DIM))
 		return
 	var it: Dictionary = inv[_alc_eq]
 	var tool: Dictionary = inv[_alc_tool]
@@ -3242,20 +3237,20 @@ func _fill_alc() -> void:
 		var plus := int(it.get("plus", 0))
 		ch = RpgWorld.with_luck(it, RpgWorld.enhance_chance(plus))
 		if str(d.get("type", "")) != str(dt.get("pour", "?")):
-			info = "Cet élixir ne va pas sur cet objet (il sert pour : %s)." % str(dt.get("pour", "?"))
+			info = Langue.m("ecran.cet_elixir_ne_va_pas_sur_cet", [Langue.m("jeu.pour_" + str(dt.get("pour", "?")))])
 			ok = false
 		elif int(dt.get("degre", 1)) < int(d.get("degre", 1)):
-			info = "Élixir trop faible : il faut un élixir de degré %d ou plus." % int(d.get("degre", 1))
+			info = Langue.m("ecran.elixir_trop_faible_il_faut_un", [int(d.get("degre", 1))])
 			ok = false
 		elif plus >= 10:
-			info = "Cet objet est déjà au maximum (+10)."
+			info = Langue.m("ecran.cet_objet_est_deja_au_maximum")
 			ok = false
 		else:
-			info = "Amélioration : +%d → +%d\n%s" % [plus, plus + 1, "Si ça rate, l'objet redescend à +%d." % (plus - 1)
-				if plus >= int(RpgData.section("alchimie").get("recul_a_partir_de", 4)) else "Si ça rate, seul l'élixir est perdu."]
+			info = Langue.m("ecran.amelioration", [plus, plus + 1, Langue.m("ecran.si_ca_rate_l_objet_redescend_a", [(plus - 1)])
+				if plus >= int(RpgData.section("alchimie").get("recul_a_partir_de", 4)) else Langue.m("ecran.si_ca_rate_seul_l_elixir_est")])
 			if plus >= int(RpgData.section("alchimie").get("abime_a_partir_de", 5)) and d.has("durabilite"):
-				info += "\nLa solidité maximum est protégée (Stabilité)." if int((it.get("opt", {}) as Dictionary).get("stable", 0)) > 0 \
-					else "\nUne fois sur deux, sa solidité maximum baisse aussi pour de bon."
+				info += Langue.m("ecran.la_solidite_maximum_est") if int((it.get("opt", {}) as Dictionary).get("stable", 0)) > 0 \
+					else Langue.m("ecran.une_fois_sur_deux_sa_solidite")
 	else:
 		var k := str(dt["option"])
 		var od: Dictionary = RpgData.section("options").get(k, {})
@@ -3267,19 +3262,19 @@ func _fill_alc() -> void:
 		var opt: Dictionary = it.get("opt", {})
 		var unit := " %" if od.get("pct", false) else ""
 		if not (od.get("pour", []) as Array).has(RpgWorld.opt_kind(d)):
-			info = "« %s » ne va pas sur cet objet." % str(od.get("label", k))
+			info = Langue.m("ecran.ne_va_pas_sur_cet_objet", [str(od.get("label", k))])
 			ok = false
 		elif charge and int(opt.get(k, 0)) >= int(RpgData.section("alchimie").get("charges_max", 6)):
-			info = "%s a déjà toutes ses charges sur cet objet." % str(od.get("label", k))
+			info = Langue.m("ecran.a_deja_toutes_ses_charges_sur", [str(od.get("label", k))])
 			ok = false
 		else:
 			if charge:
-				info = "%s : une charge de plus (%d / %d)" % [od["label"], int(opt.get(k, 0)), int(RpgData.section("alchimie").get("charges_max", 6))]
+				info = Langue.m("ecran.une_charge_de_plus", [od["label"], int(opt.get(k, 0)), int(RpgData.section("alchimie").get("charges_max", 6))])
 			else:
-				info = "%s : une valeur au hasard, de +%d à +%d%s" % [od["label"], RpgWorld.option_value(k, d, 0.0), RpgWorld.option_value(k, d, 100.0), unit]
+				info = Langue.m("ecran.une_valeur_au_hasard_de_a", [od["label"], RpgWorld.option_value(k, d, 0.0), RpgWorld.option_value(k, d, 100.0), unit])
 				if opt.has(k):
-					info += "\nMaintenant : %s\nRéussi, l'ancienne valeur est remplacée, même si elle était meilleure." % RpgItemIcon.option_text(it, k, true)
-			info += "\nCoûte %d × %s (j'en ai %d)" % [cost, RpgData.label(el).to_lower(), have]
+					info += Langue.m("ecran.maintenant_reussi_l_ancienne", [RpgItemIcon.option_text(it, k, true)])
+			info += Langue.m("ecran.coute_j_en_ai", [cost, Langue.petit(RpgData.label(el)), have])
 			if have < cost:
 				ok = false
 	var l := UiTheme.label(info, 14, UiTheme.TEXT if ok else UiTheme.BAD)
@@ -3288,20 +3283,20 @@ func _fill_alc() -> void:
 	alc_box.add_child(l)
 	var use_p := pn > 0 and ch < 1.0
 	var total := minf(1.0, ch + (pb if use_p and not tab else 0.0))   # tablette : la poudre joue sur la valeur, pas sur la reussite
-	alc_box.add_child(UiTheme.label("Chances de réussite : %d %%" % int(round(total * 100)), 16, UiTheme.GOOD if total >= 0.5 else UiTheme.WARN))
-	var ptxt := "Poudre de chance : %d" % pn
+	alc_box.add_child(UiTheme.label(Langue.m("ecran.chances_de_reussite", [int(round(total * 100))]), 16, UiTheme.GOOD if total >= 0.5 else UiTheme.WARN))
+	var ptxt := Langue.m("ecran.poudre_de_chance", [pn])
 	if use_p:
-		ptxt = "Poudre de chance utilisée : %s (il m'en reste %d)" % ["deux tirages, le meilleur compte" if tab else "+%d %%" % int(pb * 100), pn]
+		ptxt = Langue.m("ecran.poudre_de_chance_utilisee_il_m", [Langue.m("ecran.deux_tirages_le_meilleur_compte") if tab else "+%d %%" % int(pb * 100), pn])
 	alc_box.add_child(UiTheme.label(ptxt, 13, UiTheme.TEXT_DIM))
 	if ok:
 		var ie := _alc_eq
 		var ix := _alc_tool
-		alc_box.add_child(UiTheme.button("Lancer l'alchimie", func() -> void:
+		alc_box.add_child(UiTheme.button(Langue.m("ecran.lancer_l_alchimie"), func() -> void:
 			var k := str(dt.get("option", ""))
 			var q := RpgWorld.option_quality(it, k) if tab and not RpgWorld.is_charge(k) and (it.get("opt", {}) as Dictionary).has(k) else 0
 			if q >= int(RpgData.section("alchimie").get("qualite_belle", 61)):
 				_imbue_cmd = {"i": ie, "x": ix, "eq": str(it["id"]), "tab": str(tool["id"])}
-				imbue_confirm.dialog_text = "Cet objet a déjà une belle option :\n%s\n\nSi ça réussit, elle est remplacée par un nouveau tirage,\nmême s'il est moins bon. Retenter ?" % RpgItemIcon.option_text(it, k, true)
+				imbue_confirm.dialog_text = Langue.m("ecran.cet_objet_a_deja_une_belle", [RpgItemIcon.option_text(it, k, true)])
 				imbue_confirm.popup_centered()
 			else:
 				_alc_launch("imbue" if tab else "enhance", ie, ix), Color("7e57c2")))
@@ -3320,7 +3315,7 @@ func _ask_split(i: int) -> void:
 	_split_idx = i
 	var q := int(inv[i]["q"])
 	split_dlg.dialog_text = ""
-	split_dlg.title = "Séparer : %s ×%d" % [RpgData.label(str(inv[i]["id"])), q]
+	split_dlg.title = Langue.m("ecran.separer_2", [RpgData.label(str(inv[i]["id"])), q])
 	_split_n.text = str(q / 2)
 	split_dlg.popup_centered()
 	_split_n.grab_focus()
@@ -3344,8 +3339,8 @@ func _ask_throw(i: int) -> void:
 	var it: Dictionary = inv[i]
 	var q := int(it.get("q", 1))
 	_throw_idx = i
-	throw_confirm.dialog_text = "Jeter %s%s par terre ?\nN'importe qui pourra le ramasser, et il disparaît au bout de %d secondes." % [
-		RpgData.item_name(it), (" ×%d" % q) if q > 1 else "", int(RpgData.num("butin", "duree_sol", 90.0))]
+	throw_confirm.dialog_text = Langue.m("ecran.jeter_par_terre_n_importe_qui", [
+		RpgData.item_name(it), (" ×%d" % q) if q > 1 else "", int(RpgData.num("butin", "duree_sol", 90.0))])
 	throw_confirm.popup_centered()
 
 
@@ -3357,7 +3352,7 @@ func _ask_sell(i: int) -> void:
 	var q := int(it["q"])
 	var gold := RpgWorld.sell_price(it) * q
 	_sell_idx = i
-	sell_confirm.dialog_text = "Vendre %s%s pour %d or ?" % [RpgData.label(str(it["id"])), (" ×%d" % q) if q > 1 else "", gold]
+	sell_confirm.dialog_text = Langue.m("ecran.vendre_pour_or", [RpgData.label(str(it["id"])), (" ×%d" % q) if q > 1 else "", gold])
 	sell_confirm.popup_centered()
 
 
@@ -3372,12 +3367,12 @@ func _on_event(ev: Dictionary) -> void:
 	if str(ev.get("k", "")) == "ping":
 		_pings = _pings.filter(func(pg: Dictionary) -> bool: return str(pg["nom"]) != str(ev.get("nom", "")))
 		_pings.append({"x": float(ev.get("x", 0)), "y": float(ev.get("y", 0)), "nom": str(ev.get("nom", "")), "t": Time.get_ticks_msec() / 1000.0})
-		_print("%s a placé un point sur la carte (M)." % str(ev.get("nom", "")), "info")
+		_print(Langue.m("ecran.a_place_un_point_sur_la_carte", [str(ev.get("nom", ""))]), "info")
 		if win_map != null and win_map.visible:
 			big_dot.queue_redraw()
 		return
 	if str(ev.get("k", "")) == "prof":
-		_toast("Message du professeur :\n" + str(ev.get("txt", "")))
+		_toast(Langue.m("ecran.message_du_professeur") + str(ev.get("txt", "")))
 		return
 	if str(ev.get("k", "")) == "npc":
 		_npc = str(ev["npc"])
@@ -3431,7 +3426,7 @@ func _on_click_ent(id: int, kind: String) -> void:
 
 func _print(txt: String, lvl: String) -> void:
 	var col := {"ok": "#9ccc65", "warn": "#ffb74d", "bad": "#ef5350", "error": "#ef5350"}.get(lvl, "#e0e0e0") as String
-	console.append_text("[color=%s]%s[/color]\n" % [col, txt.replace("[", "(")])
+	console.append_text("[color=%s]%s[/color]\n" % [col, Langue.lire(txt).replace("[", "(")])
 
 
 func _input(ev: InputEvent) -> void:
@@ -3495,7 +3490,7 @@ func _draw_mini() -> void:
 	for tid in _map_towns():
 		var t: Dictionary = _map_towns()[tid]
 		var p := Vector2((float(t["x"]) + 0.5) * view.tile, (float(t["y"]) + 0.5) * view.tile) * s
-		mini_dot.draw_string(ThemeDB.fallback_font, p + Vector2(-20, -10), str(t["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+		mini_dot.draw_string(ThemeDB.fallback_font, p + Vector2(-20, -10), Langue.lire(str(t["label"])), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 
 
 func _on_mini_input(ev: InputEvent) -> void:

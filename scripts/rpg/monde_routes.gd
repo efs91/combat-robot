@@ -27,7 +27,7 @@ const TINT := [Color("92b958"), Color("54784d"), Color("eab665"), Color("dceaf2"
 		Color("754738"), Color("a8a2dc")]
 ## Le repaire des voleurs : au bord ouest du monde, derrière les montagnes, loin des villes et des routes.
 const REPAIRE := Vector2i(34, 580)
-## L'ancien repaire, près de Carrefour : son chemin reste, car le sol 3D est déjà dessiné avec.
+## L'ancien repaire, près de Crossbourg : son chemin reste, car le sol 3D est déjà dessiné avec.
 const VIEUX_CAMP := Vector2i(-56, -48)
 ## Le PNJ des voleurs, dans une ruelle de chaque ville (cases depuis le centre).
 const PASSEURS := [Vector2i(29, 13), Vector2i(-32, -26), Vector2i(33, 34), Vector2i(-35, -32), Vector2i(-17, 38),

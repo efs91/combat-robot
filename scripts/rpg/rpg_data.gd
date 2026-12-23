@@ -15,9 +15,28 @@ static func rules() -> Dictionary:
 			var parsed = JSON.parse_string(f.get_as_text())
 			if parsed is Dictionary:
 				_r = parsed
+				_codes(_r, "r")
 		if _r.is_empty():
 			push_error("RPG : regles introuvables (%s)" % PATH)
 	return _r
+
+
+## Dans regles.json, les textes à afficher sont en français : ils deviennent des codes, « ⟦r.objets.epee_1.label⟧ », dont la
+## phrase est dans langues/*.json (tools/langues/generer.py). Le « role » d'un PNJ sert à le reconnaître : son code est à part.
+const TEXTES := ["label", "desc", "texte", "niveaux", "donjon"]
+const LISTES := ["elements", "emplacements_labels"]
+
+static func _codes(d: Variant, chemin: String) -> void:
+	for k in (d.size() if d is Array else d.keys()):
+		var v: Variant = d[k]
+		var ici := "%s.%s" % [chemin, k]
+		if v is Dictionary or v is Array:
+			_codes(v, ici)
+		elif v is String and v != "" and d is Dictionary:
+			if k == "role" and chemin.begins_with("r.pnj."):
+				d["role_nom"] = Langue.m(ici)
+			elif TEXTES.has(k) or LISTES.has(chemin.trim_prefix("r.")):
+				d[k] = Langue.m(ici)
 
 
 static func section(k: String) -> Dictionary:

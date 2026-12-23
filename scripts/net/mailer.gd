@@ -10,7 +10,7 @@ var from := "contact@efs91.fr"
 var user := ""
 var password := ""
 var capture := false          # tests : on garde les mails au lieu de les envoyer
-var sent: Array = []          # (capture) [{to, subject, html}]
+var sent: Array = []          # (capture) [{to, subject, html, nom}]
 var _queue: Array = []
 var _busy := false
 
@@ -24,11 +24,12 @@ func _ready() -> void:
 	password = OS.get_environment("SMTP_PASSWORD")
 
 
-func send(to: String, subject: String, html: String) -> void:
+## nom : l'expéditeur affiché (le jeu utilisé).
+func send(to: String, subject: String, html: String, nom := "Robot Combat") -> void:
 	if capture:
-		sent.append({"to": to, "subject": subject, "html": html})
+		sent.append({"to": to, "subject": subject, "html": html, "nom": nom})
 		return
-	_queue.append([to, subject, html])
+	_queue.append([to, subject, html, nom])
 	if not _busy:
 		_run()
 
@@ -37,7 +38,7 @@ func _run() -> void:
 	_busy = true
 	while not _queue.is_empty():
 		var m: Array = _queue.pop_front()
-		var err: String = await _deliver(m[0], m[1], m[2])
+		var err: String = await _deliver(m[0], m[1], m[2], m[3])
 		if err != "":
 			printerr("Mail vers %s : %s" % [m[0], err])
 		else:
@@ -45,7 +46,7 @@ func _run() -> void:
 	_busy = false
 
 
-func _deliver(to: String, subject: String, html: String) -> String:
+func _deliver(to: String, subject: String, html: String, nom := "Robot Combat") -> String:
 	var tcp := StreamPeerTCP.new()
 	if tcp.connect_to_host(host, port) != OK:
 		return "connexion impossible a %s:%d" % [host, port]
@@ -67,7 +68,7 @@ func _deliver(to: String, subject: String, html: String) -> String:
 		["MAIL FROM:<%s>\r\n" % from, "250"],
 		["RCPT TO:<%s>\r\n" % to, "250"],
 		["DATA\r\n", "354"],
-		[_message(to, subject, html), "250"],
+		[_message(to, subject, html, nom), "250"],
 		["QUIT\r\n", "221"],
 	])
 	for s in steps:
@@ -103,9 +104,9 @@ func _reply(tcp: StreamPeerTCP, buf: Array) -> String:
 	return "delai depasse"
 
 
-func _message(to: String, subject: String, html: String) -> String:
+func _message(to: String, subject: String, html: String, nom := "Robot Combat") -> String:
 	var subj := "=?UTF-8?B?" + Marshalls.utf8_to_base64(subject) + "?="
 	var body := html.replace("\r\n", "\n").replace("\n", "\r\n").replace("\r\n.", "\r\n..")
-	return ("From: Robot Combat <%s>\r\nTo: <%s>\r\nSubject: %s\r\nMIME-Version: 1.0\r\n" % [from, to, subj]
+	return ("From: %s <%s>\r\nTo: <%s>\r\nSubject: %s\r\nMIME-Version: 1.0\r\n" % [nom, from, to, subj]
 		+ "Content-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n"
 		+ body + "\r\n.\r\n")

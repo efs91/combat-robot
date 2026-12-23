@@ -176,13 +176,13 @@ func _init() -> void:
 	s._me = w.view("essai")["c"]
 	s.win_npc.visible = true
 	s._fill_npc()
-	var labels: Array = s.npc_box.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var labels: Array = s.npc_box.find_children("*", "Label", true, false).map(func(l: Label) -> String: return Langue.lire(l.text))
 	check(labels.any(func(t: String) -> bool: return t.begins_with("Cheval de selle")), "le vendeur montre les chevaux")
-	check(RpgItemIcon.tooltip({"id": "cheval_1", "q": 1}).contains("Monture"), "infobulle du cheval")
+	check(Langue.lire(RpgItemIcon.tooltip({"id": "cheval_1", "q": 1})).contains("Monture"), "infobulle du cheval")
 	w.command("essai", {"k": "horse_ride", "on": true})
 	s._me = w.view("essai")["c"]
 	s._update_job()
-	check(e.horse == 1 and s.horse_btn.visible and s.horse_btn.text.begins_with("Descendre") and s.horse_bar.get_parent().visible, "a cheval")
+	check(e.horse == 1 and s.horse_btn.visible and Langue.lire(s.horse_btn.text).begins_with("Descendre") and s.horse_bar.get_parent().visible, "a cheval")
 	if s.view.has_method("_horse"):   # vue 2D
 		s.view.setup(w.w, w.h, w.tile, w.sector)
 		s._refresh()

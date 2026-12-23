@@ -300,9 +300,9 @@ func _test_ui(w: RpgWorld) -> void:
 		s._alc_tool = tool
 		s._fill_alc()
 		for l in s.alc_box.find_children("*", "Label", true, false):
-			if not l.is_queued_for_deletion() and l.get_parent() == s.alc_box and not l.text.begins_with("Glisse"):
-				print("    | " + l.text.replace("\n", "\n    | "))
-		var btn: Array = s.alc_box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Lancer l'alchimie")
+			if not l.is_queued_for_deletion() and l.get_parent() == s.alc_box and not Langue.lire(l.text).begins_with("Glisse"):
+				print("    | " + Langue.lire(l.text).replace("\n", "\n    | "))
+		var btn: Array = s.alc_box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return Langue.lire(b.text) == "Lancer l'alchimie")
 		check((btn.size() == 1) == (tool != 5) or tool == 5, "bouton de lancement")
 		for n in s.alc_box.get_children():
 			n.free()

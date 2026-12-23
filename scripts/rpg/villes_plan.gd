@@ -59,7 +59,7 @@ static func plan(id: String, layout: Dictionary, gates: Array) -> Dictionary:
 		if n.ville == id and TB.PLAZA.has(n.role):
 			p.pnj.append(Vector2(float(n.dx), float(n.dy)) * 2.0)
 	_placer(p)
-	# l'ancien repaire, près de Carrefour : aucune maison ni étal dessus (la ville 3D est construite ainsi).
+	# l'ancien repaire, près de Crossbourg : aucune maison ni étal dessus (la ville 3D est construite ainsi).
 	# Les passeurs des voleurs, eux, se glissent entre les maisons : ils ne changent pas le plan.
 	for nid in layout.pnj:
 		var n: Dictionary = layout.pnj[nid]

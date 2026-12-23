@@ -92,10 +92,14 @@ var web: WebServer = null
 var accounts: Accounts = null  # mode comptes (serveur dedie) ; null sinon
 var mailer: Mailer = null
 var site_url := "https://combat-robot.efs91.fr"
+const JEUX := {"rc": "Robot Combat", "rero": "Rare Earth Road Online"}   # le nom écrit dans les mails
+var jeu := "rc"                            # client : le jeu que je suis
+var _langues := {}                         # serveur : connexion -> [langue, jeu]
 var link: LinkNode                         # version du jeu et personnage remplace (voir net_link.gd)
 
 
 func _ready() -> void:
+	Langue.choisir(Langue.DEFAUT)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -240,6 +244,7 @@ func reset() -> void:
 	_rooms = {}
 	_use_room("")
 	_peers = {}
+	_langues = {}
 	_server_running = false
 	_pending_hello = []
 
@@ -282,13 +287,14 @@ func local_addresses() -> Array:
 
 func _on_connected_to_server() -> void:
 	if _link_mode:
+		_dire_langue()
 		link_ready.emit()
 	elif _pending_hello.size() == 4:
 		_to_server("c_hello", _pending_hello)
 
 
 func _on_connection_failed() -> void:
-	connection_failed.emit("Impossible de joindre le serveur.")
+	connection_failed.emit(Langue.m("net.impossible_de_joindre_le"))
 	reset()
 
 
@@ -299,7 +305,7 @@ func server_silent() -> void:
 
 func _on_server_disconnected() -> void:
 	reset()
-	disconnected.emit("Connexion au serveur perdue.")
+	disconnected.emit(Langue.m("net.connexion_au_serveur_perdue"))
 
 
 # ================================================================ outils RPC
@@ -508,6 +514,7 @@ func _on_peer_disconnected(pid: int) -> void:
 	if not multiplayer.is_server():
 		return
 	_rpg_drop(pid)
+	_langues.erase(pid)
 	_rpg_watchers.erase(pid)
 	if _rts_solo_watchers.has(pid):
 		var wk := str(_rts_solo_watchers[pid])
@@ -531,12 +538,12 @@ func _on_peer_disconnected(pid: int) -> void:
 func c_hello(p_name: String, as_master: bool, code: String, program: Array) -> void:
 	var pid := _sender()
 	if accounts != null:
-		_send(pid, "s_error", ["Ce serveur demande un compte : connecte-toi avec ton compte."])
+		_send(pid, "s_error", [Langue.m("net.ce_serveur_demande_un_compte")])
 		return
 	_use_room("")
 	if as_master:
 		if code != master_code:
-			_send(pid, "s_error", ["Code professeur incorrect."])
+			_send(pid, "s_error", [Langue.m("net.code_professeur_incorrect")])
 			return
 		_peers[pid] = {"role": "master", "key": "", "room": ""}
 		_send(pid, "s_welcome", ["", "master"])
@@ -545,7 +552,7 @@ func c_hello(p_name: String, as_master: bool, code: String, program: Array) -> v
 		return
 	var nm := p_name.strip_edges().substr(0, 24)
 	if nm == "":
-		_send(pid, "s_error", ["Écris ton prénom."])
+		_send(pid, "s_error", [Langue.m("net.ecris_ton_prenom")])
 		return
 	_student_enter(pid, nm.to_lower(), nm, BlockDefs.sanitize(program), "")
 
@@ -631,7 +638,7 @@ func c_test(map_id: String) -> void:
 	var key := _key_of(st)
 	var cur := _active_match_of(key)
 	if cur >= 0 and _matches[cur]["phase"] == "run":
-		_send(_sender(), "s_error", ["Un match est en cours : impossible de tester maintenant."])
+		_send(_sender(), "s_error", [Langue.m("net.un_match_est_en_cours")])
 		return
 	_remove_tests_of(key)
 	var m := _new_match_record("test", map_id, [[key]], [st["name"]], 120.0, 0.0)
@@ -831,7 +838,7 @@ func m_create_matches(cfg: Dictionary) -> void:
 				i += size
 			matches = _pair_teams(tl)
 	if matches.is_empty():
-		_send(pid, "s_error", ["Aucun participant : vérifie la sélection (élèves connectés, équipes...)."])
+		_send(pid, "s_error", [Langue.m("net.aucun_participant_verifie_la")])
 		return
 	for mm in matches:
 		var teams: Array = mm[0]
@@ -1057,7 +1064,7 @@ func m_rts_create(cfg: Dictionary) -> void:
 		if _students.has(k) and _students[k]["online"]:
 			keys.append(k)
 	if keys.is_empty():
-		_send(pid, "s_error", ["Choisis au moins un élève connecté."])
+		_send(pid, "s_error", [Langue.m("net.choisis_au_moins_un_eleve")])
 		return
 	var players: Array = []
 	var kmap := {}
@@ -1076,7 +1083,7 @@ func m_rts_create(cfg: Dictionary) -> void:
 	for i in clampi(int(cfg.get("ais", 0)), 0, 4):
 		players.append({"name": "Ordinateur %d" % (i + 1), "team": 200 + i, "ai": lvl})
 	if players.size() > 8:
-		_send(pid, "s_error", ["8 joueurs au maximum dans une partie de stratégie (fais des équipes)."])
+		_send(pid, "s_error", [Langue.m("net.8_joueurs_au_maximum_dans_une")])
 		return
 	var seed_v := int(cfg.get("seed", 0))
 	if seed_v <= 0:
@@ -1551,10 +1558,46 @@ func _auth(pid: int, step: String, msg: String) -> void:
 	_send(pid, "s_auth", [step, msg])
 
 
+## Le joueur choisit sa langue : gardée sur son ordinateur, et dite au serveur (mails, programmes).
+func changer_langue(lg: String) -> void:
+	Langue.garder(lg)
+	_dire_langue()
+
+
+func _dire_langue() -> void:
+	if _link_mode and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_to_server("a_langue", [Langue.langue, jeu])
+
+
+## Ma langue et le jeu que j'utilise (envoyé dès la connexion, puis à chaque changement).
+@rpc("any_peer", "call_remote", "reliable")
+func a_langue(lg: String, j: String) -> void:
+	var pid := _sender()
+	if accounts == null or not Langue.LANGUES.has(lg) or not JEUX.has(j):
+		return
+	_langues[pid] = [lg, j]
+	_garder_langue(pid)
+	if _rpg_peers.has(pid) and _rpg.has(_rpg_peers[pid]["wid"]):
+		(_rpg[_rpg_peers[pid]["wid"]]["w"] as RpgWorld).langues[str(_rpg_peers[pid]["cid"])] = lg
+
+
+func _langue_de(pid: int) -> Array:
+	return _langues.get(pid, [Langue.DEFAUT, "rc"])
+
+
+## Le compte retient la dernière langue de son joueur : une invitation lui est écrite dans cette langue.
+func _garder_langue(pid: int) -> void:
+	var u := _user_of(pid)
+	if not u.is_empty() and _langues.has(pid) and str(u.get("langue", "")) != _langues[pid][0]:
+		u["langue"] = _langues[pid][0]
+		accounts.dirty = true
+
+
 func _login_ok(pid: int, u: Dictionary, token: String = "") -> void:
 	if token == "":
 		token = accounts.new_token(u)
 	_peers[pid] = {"role": "account", "key": "", "room": "", "acc": u["id"]}
+	_garder_langue(pid)
 	_send(pid, "s_account", [accounts.public_view(u), token])
 
 
@@ -1566,10 +1609,27 @@ func _push_account(u: Dictionary) -> void:
 			_send(pid, "s_account", [view.duplicate(true), ""])
 
 
-func _mail_page(title: String, body: String) -> String:
-	return ("<div style=\"font-family:Arial,sans-serif;font-size:16px;max-width:520px\">"
-		+ "<h2 style=\"color:#e76f51\">Robot Combat</h2><h3>%s</h3>%s" % [title, body]
-		+ "<p style=\"color:#888;font-size:13px\"><a href=\"%s\">%s</a></p></div>" % [site_url, site_url])
+## Un mail aux couleurs du jeu, dans une langue. titre et lignes : des textes à codes (les valeurs déjà protégées par _html).
+func _mail(to: String, lg: String, j: String, sujet: String, titre: String, lignes: Array) -> void:
+	var html := "<div style=\"font-family:Arial,sans-serif;font-size:16px;max-width:520px\">"
+	html += "<h2 style=\"color:#e76f51\">%s</h2><h3>%s</h3>" % [JEUX[j], Langue.lire(titre, lg)]
+	for l: String in lignes:
+		if l.begins_with("#"):   # un code à recopier
+			html += "<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">%s</p>" % l.substr(1)
+		else:
+			html += "<p>%s</p>" % Langue.lire(l, lg)
+	if j == "rc":   # le site est celui de Robot Combat
+		html += "<p style=\"color:#888;font-size:13px\">%s</p>" % _lien()
+	mailer.send(to, Langue.lire(sujet, lg), html + "</div>", JEUX[j])
+
+
+func _lien() -> String:
+	return "<a href=\"%s\">%s</a>" % [site_url, site_url]
+
+
+## Ce qu'un joueur a écrit, dans un mail : ni balise, ni code de texte.
+static func _html(t: String) -> String:
+	return Langue.brut(t).xml_escape()
 
 
 ## Code envoye a u["email"] (ou a u["pending_email"] pour "email"). Le client recoit l'adresse.
@@ -1577,15 +1637,16 @@ func _send_code(pid: int, u: Dictionary, purpose: String) -> void:
 	var to: String = u["pending_email"] if purpose == "email" else u["email"]
 	var code := accounts.new_mail_code(u, purpose)
 	if code != "":
-		var big := "<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">%s</p>" % code
-		var nm := str(u["name"]).xml_escape()
+		var lg: String = _langue_de(pid)[0]
+		var j: String = _langue_de(pid)[1]
+		var bonjour := Langue.m("mail.bonjour", [_html(str(u["name"]))])
 		if purpose == "reset":
-			mailer.send(to, "Nouveau mot de passe Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
-				"<p>Voici ton code pour choisir un nouveau mot de passe :</p>" + big
-				+ "<p>Ton identifiant : <b>%s</b></p><p>Si tu n'as rien demandé, ignore ce mail.</p>" % str(u["login"]).xml_escape()))
+			_mail(to, lg, j, Langue.m("mail.sujet_mot_de_passe", [JEUX[j], code]), bonjour, [
+				Langue.m("mail.code_mot_de_passe"), "#" + code,
+				Langue.m("mail.identifiant", ["<b>%s</b>" % _html(str(u["login"]))]), Langue.m("mail.rien_demande")])
 		else:
-			mailer.send(to, "Ton code Robot Combat : " + code, _mail_page("Bonjour %s !" % nm,
-				"<p>Voici ton code pour confirmer ton email :</p>" + big + "<p>Tape-le dans le jeu. Il est valable 30 minutes.</p>"))
+			_mail(to, lg, j, Langue.m("mail.sujet_confirmer", [JEUX[j], code]), bonjour, [
+				Langue.m("mail.code_confirmer"), "#" + code, Langue.m("mail.tape_le")])
 	_auth(pid, purpose, to)
 
 
@@ -1598,27 +1659,27 @@ func a_register(p_name: String, login: String, email: String, password: String, 
 	login = Accounts.clean_login(login)
 	email = Accounts.clean_email(email)
 	if nm == "":
-		_auth(pid, "error", "Écris ton prénom.")
+		_auth(pid, "error", Langue.m("net.ecris_ton_prenom"))
 		return
 	if not Accounts.valid_login(login):
-		_auth(pid, "error", "Identifiant : 3 à 24 lettres sans accent, chiffres, point ou tiret.")
+		_auth(pid, "error", Langue.m("net.identifiant_3_a_24_lettres_sans"))
 		return
 	if not Accounts.valid_email(email):
-		_auth(pid, "error", "Cet email n'est pas valide.")
+		_auth(pid, "error", Langue.m("net.cet_email_n_est_pas_valide"))
 		return
 	if password.length() < 6:
-		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
+		_auth(pid, "error", Langue.m("net.le_mot_de_passe_doit_faire_au"))
 		return
 	if admin_code != "" and admin_code != master_code:
-		_auth(pid, "error", "Code professeur incorrect.")
+		_auth(pid, "error", Langue.m("net.code_professeur_incorrect"))
 		return
 	var u := accounts.user_by_email(email)
 	if not u.is_empty() and u["confirmed"]:
-		_auth(pid, "error", "Un compte existe déjà avec cet email : connecte-toi.")
+		_auth(pid, "error", Langue.m("net.un_compte_existe_deja_avec_cet"))
 		return
 	var other := accounts.user_by_login(login)
 	if not other.is_empty() and (u.is_empty() or other["id"] != u["id"]):
-		_auth(pid, "error", "Cet identifiant est déjà pris, choisis-en un autre.")
+		_auth(pid, "error", Langue.m("net.cet_identifiant_est_deja_pris"))
 		return
 	if u.is_empty():
 		u = accounts.create_user(nm, login, email, password, admin_code != "")
@@ -1640,7 +1701,7 @@ func a_confirm(ident: String, code: String) -> void:
 		return
 	var u := accounts.user_by_ident(ident)
 	if u.is_empty() or not accounts.check_mail_code(u, "confirm", code):
-		_auth(pid, "error", "Code incorrect ou trop vieux.")
+		_auth(pid, "error", Langue.m("net.code_incorrect_ou_trop_vieux"))
 		return
 	u["confirmed"] = true
 	accounts.dirty = true
@@ -1658,7 +1719,7 @@ func a_resend(ident: String, purpose: String) -> void:
 	if u.is_empty() or (purpose == "confirm" and u["confirmed"]):
 		return
 	if Accounts.now() - int(u["code_sent"]) < Accounts.RESEND_DELAY:
-		_auth(pid, "error", "Attends une minute avant de redemander un code.")
+		_auth(pid, "error", Langue.m("net.attends_une_minute_avant_de"))
 		return
 	u["code_sent"] = 0
 	_send_code(pid, u, purpose if purpose in ["confirm", "reset", "email"] else "confirm")
@@ -1671,7 +1732,7 @@ func a_login(ident: String, password: String) -> void:
 		return
 	var u := accounts.user_by_ident(ident)
 	if not u.is_empty() and Accounts.now() < int(u["lock_until"]):
-		_auth(pid, "error", "Trop d'essais : attends une minute.")
+		_auth(pid, "error", Langue.m("net.trop_d_essais_attends_une"))
 		return
 	if u.is_empty() or not accounts.check_password(u, password):
 		if not u.is_empty():
@@ -1679,7 +1740,7 @@ func a_login(ident: String, password: String) -> void:
 			if u["fails"] >= 5:
 				u["fails"] = 0
 				u["lock_until"] = Accounts.now() + 60
-		_auth(pid, "error", "Identifiant ou mot de passe incorrect.")
+		_auth(pid, "error", Langue.m("net.identifiant_ou_mot_de_passe"))
 		return
 	u["fails"] = 0
 	if not u["confirmed"]:
@@ -1707,10 +1768,10 @@ func a_forgot(ident: String) -> void:
 		return
 	var u := accounts.user_by_ident(ident)
 	if u.is_empty():
-		_auth(pid, "error", "Aucun compte avec cet identifiant ou cet email.")
+		_auth(pid, "error", Langue.m("net.aucun_compte_avec_cet"))
 		return
 	if str(u["email"]) == "":
-		_auth(pid, "error", "Pas d'email sur ce compte : demande un nouveau mot de passe à ton professeur.")
+		_auth(pid, "error", Langue.m("net.pas_d_email_sur_ce_compte"))
 		return
 	_send_code(pid, u, "reset")
 
@@ -1721,11 +1782,11 @@ func a_reset(ident: String, code: String, password: String) -> void:
 	if accounts == null:
 		return
 	if password.length() < 6:
-		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
+		_auth(pid, "error", Langue.m("net.le_mot_de_passe_doit_faire_au"))
 		return
 	var u := accounts.user_by_ident(ident)
 	if u.is_empty() or not accounts.check_mail_code(u, "reset", code):
-		_auth(pid, "error", "Code incorrect ou trop vieux.")
+		_auth(pid, "error", Langue.m("net.code_incorrect_ou_trop_vieux"))
 		return
 	accounts.set_password(u, password)
 	u["confirmed"] = true
@@ -1741,11 +1802,11 @@ func a_set_email(email: String) -> void:
 		return
 	email = Accounts.clean_email(email)
 	if not Accounts.valid_email(email):
-		_auth(pid, "error", "Cet email n'est pas valide.")
+		_auth(pid, "error", Langue.m("net.cet_email_n_est_pas_valide"))
 		return
 	var other := accounts.user_by_email(email)
 	if not other.is_empty() and other["id"] != u["id"]:
-		_auth(pid, "error", "Cet email est déjà utilisé par un autre compte.")
+		_auth(pid, "error", Langue.m("net.cet_email_est_deja_utilise_par"))
 		return
 	u["pending_email"] = email
 	u["code_sent"] = 0
@@ -1759,11 +1820,11 @@ func a_confirm_email(code: String) -> void:
 	if u.is_empty() or str(u["pending_email"]) == "":
 		return
 	if not accounts.check_mail_code(u, "email", code):
-		_auth(pid, "error", "Code incorrect ou trop vieux.")
+		_auth(pid, "error", Langue.m("net.code_incorrect_ou_trop_vieux"))
 		return
 	accounts.set_email(u, u["pending_email"])
 	_push_account(u)
-	_auth(pid, "info", "Email enregistré.")
+	_auth(pid, "info", Langue.m("net.email_enregistre"))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1773,15 +1834,15 @@ func a_set_password(old: String, password: String) -> void:
 	if u.is_empty():
 		return
 	if not accounts.check_password(u, old):
-		_auth(pid, "error", "Ancien mot de passe incorrect.")
+		_auth(pid, "error", Langue.m("net.ancien_mot_de_passe_incorrect"))
 		return
 	if password.length() < 6:
-		_auth(pid, "error", "Le mot de passe doit faire au moins 6 caractères.")
+		_auth(pid, "error", Langue.m("net.le_mot_de_passe_doit_faire_au"))
 		return
 	accounts.set_password(u, password)
 	var t := accounts.new_token(u)
 	_send(pid, "s_account", [accounts.public_view(u), t])
-	_auth(pid, "info", "Mot de passe changé.")
+	_auth(pid, "info", Langue.m("net.mot_de_passe_change"))
 
 
 ## Le professeur cree un compte eleve (prenom, identifiant, mot de passe), deja dans son groupe.
@@ -1794,22 +1855,22 @@ func a_create_student(code: String, p_name: String, login: String, password: Str
 	var nm := p_name.strip_edges().substr(0, 24)
 	login = Accounts.clean_login(login)
 	if nm == "":
-		_auth(pid, "error", "Écris le prénom de l'élève.")
+		_auth(pid, "error", Langue.m("net.ecris_le_prenom_de_l_eleve"))
 		return
 	if not Accounts.valid_login(login):
-		_auth(pid, "error", "Identifiant : 3 à 24 lettres sans accent, chiffres, point ou tiret.")
+		_auth(pid, "error", Langue.m("net.identifiant_3_a_24_lettres_sans"))
 		return
 	if not accounts.user_by_login(login).is_empty():
-		_auth(pid, "error", "L'identifiant « %s » est déjà pris (proposition : %s)." % [login, accounts.free_login(login)])
+		_auth(pid, "error", Langue.m("net.l_identifiant_est_deja_pris", [login, accounts.free_login(login)]))
 		return
 	if password.length() < 4:
-		_auth(pid, "error", "Le mot de passe doit faire au moins 4 caractères.")
+		_auth(pid, "error", Langue.m("net.le_mot_de_passe_doit_faire_au_2"))
 		return
 	var st := accounts.create_user(nm, login, "", password, false, true)
 	st["classes"].append(code)
 	_add_to_room(code, st)
 	_push_account(u)
-	_auth(pid, "info", "Compte créé pour %s : identifiant « %s »." % [nm, login])
+	_auth(pid, "info", Langue.m("net.compte_cree_pour_identifiant", [nm, login]))
 
 
 ## Le professeur donne un nouveau mot de passe a un eleve de son groupe.
@@ -1823,10 +1884,10 @@ func a_member_password(code: String, uid: String, password: String) -> void:
 	if st.is_empty() or not st["classes"].has(code):
 		return
 	if password.length() < 4:
-		_auth(pid, "error", "Le mot de passe doit faire au moins 4 caractères.")
+		_auth(pid, "error", Langue.m("net.le_mot_de_passe_doit_faire_au_2"))
 		return
 	accounts.set_password(st, password)
-	_auth(pid, "info", "Nouveau mot de passe pour %s (identifiant « %s »)." % [st["name"], st["login"]])
+	_auth(pid, "info", Langue.m("net.nouveau_mot_de_passe_pour", [st["name"], st["login"]]))
 
 
 func _add_to_room(code: String, st: Dictionary) -> void:
@@ -1859,10 +1920,10 @@ func a_join_class(code: String) -> void:
 		return
 	code = code.strip_edges().to_upper()
 	if not accounts.classes.has(code):
-		_auth(pid, "error", "Ce code de groupe n'existe pas.")
+		_auth(pid, "error", Langue.m("net.ce_code_de_groupe_n_existe_pas"))
 		return
 	if accounts.classes[code]["owner"] == u["id"]:
-		_auth(pid, "error", "C'est ton propre groupe.")
+		_auth(pid, "error", Langue.m("net.c_est_ton_propre_groupe"))
 		return
 	if not u["classes"].has(code):
 		u["classes"].append(code)
@@ -1872,7 +1933,7 @@ func a_join_class(code: String) -> void:
 	var owner: Dictionary = accounts.users.get(accounts.classes[code]["owner"], {})
 	if not owner.is_empty():
 		_push_account(owner)
-	_auth(pid, "info", "Tu as rejoint le groupe « %s »." % accounts.classes[code]["name"])
+	_auth(pid, "info", Langue.m("net.tu_as_rejoint_le_groupe", [accounts.classes[code]["name"]]))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1902,11 +1963,11 @@ func a_class_create(cname: String) -> void:
 		return
 	cname = cname.strip_edges().substr(0, 40)
 	if cname == "":
-		_auth(pid, "error", "Donne un nom au groupe.")
+		_auth(pid, "error", Langue.m("net.donne_un_nom_au_groupe"))
 		return
 	var c := accounts.create_class(u, cname)
 	_push_account(u)
-	_auth(pid, "info", "Groupe « %s » créé : code %s" % [cname, c["code"]])
+	_auth(pid, "info", Langue.m("net.groupe_cree_code", [cname, c["code"]]))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1920,7 +1981,7 @@ func a_class_delete(code: String) -> void:
 		if _peers[p].get("room", "") == code:
 			_peers[p]["role"] = "account"
 			_peers[p]["room"] = ""
-			_send(p, "s_left_class", ["Le groupe a été supprimé."])
+			_send(p, "s_left_class", [Langue.m("net.le_groupe_a_ete_supprime")])
 	_rooms.erase(code)
 	_use_room("")
 	accounts.delete_class(code)
@@ -1943,22 +2004,24 @@ func a_invite(code: String, ident: String, via: String) -> void:
 	var done: Array = []
 	if via == "message":
 		if target.is_empty():
-			_auth(pid, "error", "Aucun compte avec cet identifiant ou cet email.")
+			_auth(pid, "error", Langue.m("net.aucun_compte_avec_cet"))
 			return
-		accounts.add_message(target, u["name"], "Rejoins mon groupe « %s » : le code est %s" % [c["name"], code], code)
+		accounts.add_message(target, u["name"], Langue.m("net.rejoins_mon_groupe", [Langue.brut(str(c["name"])), code]), code)
 		_push_account(target)
 		done.append("message")
 	else:
 		if not Accounts.valid_email(email):
-			_auth(pid, "error", "Pas d'email valide pour « %s »." % ident)
+			_auth(pid, "error", Langue.m("net.pas_d_email_valide_pour", [ident]))
 			return
-		mailer.send(email, "Invitation : groupe « %s » sur Robot Combat" % c["name"], _mail_page(
-			"%s t'invite dans son groupe !" % str(u["name"]).xml_escape(),
-			"<p>Groupe : <b>%s</b></p><p>Code du groupe :</p>" % str(c["name"]).xml_escape()
-			+ "<p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">%s</p>" % code
-			+ "<p>Va sur <a href=\"%s\">%s</a>, crée ton compte (ou connecte-toi), puis tape ce code dans « Rejoindre un groupe ».</p>" % [site_url, site_url]))
+		if target.is_empty():
+			target = accounts.user_by_email(email)
+		_mail(email, str(target.get("langue", _langue_de(pid)[0])), "rc",   # les groupes sont dans Robot Combat
+			Langue.m("mail.sujet_invitation", [Langue.brut(str(c["name"])), JEUX["rc"]]),
+			Langue.m("mail.t_invite", [_html(str(u["name"]))]), [
+			Langue.m("mail.groupe", ["<b>%s</b>" % _html(str(c["name"]))]), Langue.m("mail.code_du_groupe"), "#" + code,
+			Langue.m("mail.va_sur", [_lien()])])
 		done.append("mail")
-	_auth(pid, "info", "Code envoyé à %s (%s)." % [ident, " + ".join(PackedStringArray(done))])
+	_auth(pid, "info", Langue.m("net.code_envoye_a", [ident, " + ".join(PackedStringArray(done))]))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1981,7 +2044,7 @@ func a_enter_class(code: String, program: Array) -> void:
 	_leave_room(pid)
 	var mine: bool = accounts.classes[code]["owner"] == u["id"]
 	if not mine and not u["classes"].has(code):
-		_auth(pid, "error", "Tu ne fais pas partie de ce groupe.")
+		_auth(pid, "error", Langue.m("net.tu_ne_fais_pas_partie_de_ce"))
 		return
 	_use_room(code)
 	if mine:
@@ -2037,6 +2100,8 @@ const RPG_MAX_CHARS := 5
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
 		_rpg_save_all()
+	if what == NOTIFICATION_PREDELETE:
+		Langue.finir()
 
 
 func _rpg_save_all() -> void:
@@ -2115,7 +2180,7 @@ func c_rpg_create(kind: String, nm: String, col: String) -> void:
 	var owner := _rpg_owner(peer)
 	nm = nm.strip_edges().substr(0, 16)
 	if nm.length() < 2 or w.store.chars_of(owner).size() >= RPG_MAX_CHARS:
-		_send(peer, "s_rpg_error", ["Impossible de créer ce Gloupon (nom trop court ou déjà %d Gloupons)." % RPG_MAX_CHARS])
+		_send(peer, "s_rpg_error", [Langue.m("net.impossible_de_creer_ce_gloupon", [RPG_MAX_CHARS])])
 		return
 	if not RpgScreen.COLORS.has(col):
 		col = RpgScreen.COLORS[0]
@@ -2145,7 +2210,7 @@ func c_rpg_join(kind: String, cid: String) -> void:
 	var w := _rpg_world(wid)
 	var owner := _rpg_owner(peer)
 	if not (w.store.index["comptes"].get(owner, []) as Array).has(cid):
-		_send(peer, "s_rpg_error", ["Ce Gloupon n'est pas à toi."])
+		_send(peer, "s_rpg_error", [Langue.m("net.ce_gloupon_n_est_pas_a_toi")])
 		return
 	# deja en jeu sur une autre connexion (page rechargee) : l'ancienne est remplacee
 	for other in _rpg_peers.keys():
@@ -2157,8 +2222,9 @@ func c_rpg_join(kind: String, cid: String) -> void:
 	if c.is_empty():
 		c = w.store.load_char(cid)
 		if c.is_empty():
-			_send(peer, "s_rpg_error", ["Gloupon introuvable."])
+			_send(peer, "s_rpg_error", [Langue.m("net.gloupon_introuvable")])
 			return
+	w.langues[cid] = _langue_de(peer)[0]
 	w.join(c)
 	_rpg_peers[peer] = {"wid": wid, "cid": cid, "since": 0}
 	var progs: Dictionary = c.get("programmes", {})
@@ -2224,7 +2290,7 @@ func m_rpg_ctl(op: String, arg: Dictionary) -> void:
 		"say":
 			w.teacher_say(str(arg.get("txt", "")))
 			for c in mine:
-				main_w.log_to(str(c), "Professeur : " + str(arg.get("txt", "")).left(200), "warn")
+				main_w.log_to(str(c), Langue.m("net.professeur") + str(arg.get("txt", "")).left(200), "warn")
 				main_w.push_event(str(c), {"k": "prof", "txt": str(arg.get("txt", "")).left(200)})
 		"give":
 			if cw != null:
@@ -2279,7 +2345,9 @@ func _rpg_drop(peer: int) -> void:
 	var rp: Dictionary = _rpg_peers[peer]
 	_rpg_peers.erase(peer)
 	if _rpg.has(rp["wid"]):
-		(_rpg[rp["wid"]]["w"] as RpgWorld).leave(str(rp["cid"]))
+		var w: RpgWorld = _rpg[rp["wid"]]["w"]
+		w.leave(str(rp["cid"]))
+		w.langues.erase(str(rp["cid"]))
 
 
 @rpc("any_peer", "call_remote", "reliable")

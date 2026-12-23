@@ -2,11 +2,11 @@ extends RefCounted
 
 # Les boutiques et la maison des quêtes ouvrent vers le sud.
 const SHOPS := {
-	"Marchande de potions": ["Apothicaire", Vector2i(-19, -10), Vector2i(9, 8), "427764", "potion_vie_1"],
-	"Marchand d'armes": ["Vendeur d'armes", Vector2i(19, -10), Vector2i(11, 9), "873e32", "epee_1"],
-	"Marchande d'armures": ["Armurerie", Vector2i(19, 16), Vector2i(11, 9), "53647d", "torse_lourde_1"],
-	"Marchande de bijoux": ["Bijouterie", Vector2i(-19, 16), Vector2i(9, 8), "74526e", "bague_1"],
-	"Maître des quêtes": ["Maison des quêtes", Vector2i(0, -17), Vector2i(13, 10), "586d87", "parchemin_retour_1"],
+	"Marchande de potions": ["⟦lieu.apothicaire⟧", Vector2i(-19, -10), Vector2i(9, 8), "427764", "potion_vie_1"],
+	"Marchand d'armes": ["⟦lieu.vendeur_d_armes⟧", Vector2i(19, -10), Vector2i(11, 9), "873e32", "epee_1"],
+	"Marchande d'armures": ["⟦lieu.armurerie⟧", Vector2i(19, 16), Vector2i(11, 9), "53647d", "torse_lourde_1"],
+	"Marchande de bijoux": ["⟦lieu.bijouterie⟧", Vector2i(-19, 16), Vector2i(9, 8), "74526e", "bague_1"],
+	"Maître des quêtes": ["⟦lieu.maison_des_quetes⟧", Vector2i(0, -17), Vector2i(13, 10), "586d87", "parchemin_retour_1"],
 }
 const PLAZA := {
 	"Forgeron (réparations)": Vector2i(11, -7),

@@ -27,9 +27,10 @@ const PICK_DIST := 40.0
 const LEASH := 520.0             # un monstre abandonne au-dela de cette distance de sa zone
 const ACTIVE_RANGE := 2          # secteurs autour d'un joueur ou les monstres bougent
 const AUTOSAVE := 20.0
-const BUFF_LABELS := {"phys": "force", "mag": "sagesse", "def_phys": "protection", "def_mag": "protection magique",
-	"vitesse": "vitesse", "regen": "régénération", "poison": "poison", "critique": "coups critiques",
-	"impregnation": "imprégnation", "gel": "gel", "brulure": "brûlure", "choc": "choc", "etourdi": "étourdissement"}
+const BUFF_LABELS := {"phys": "⟦jeu.effet_force⟧", "mag": "⟦jeu.effet_sagesse⟧", "def_phys": "⟦jeu.effet_protection⟧",
+	"def_mag": "⟦jeu.effet_protection_magique⟧", "vitesse": "⟦jeu.effet_vitesse⟧", "regen": "⟦jeu.effet_regeneration⟧",
+	"poison": "⟦jeu.effet_poison⟧", "critique": "⟦jeu.effet_coups_critiques⟧", "impregnation": "⟦jeu.effet_impregnation⟧",
+	"gel": "⟦jeu.effet_gel⟧", "brulure": "⟦jeu.effet_brulure⟧", "choc": "⟦jeu.effet_choc⟧", "etourdi": "⟦jeu.effet_etourdissement⟧"}
 const ELEMENTS := ["feu", "glace", "foudre", "terre"]
 
 var layout: Dictionary = {}
@@ -43,6 +44,7 @@ var time := 0.0
 var ents := {}                     # id -> Ent
 var next_id := 1
 var grid := {}                     # index de secteur -> {id: true}
+var langues := {}                  # serveur : id de personnage -> langue de son joueur (ses programmes lisent les noms)
 var chars := {}                    # personnages connectes : id -> dictionnaire persistant
 var pc_of := {}                    # id de personnage -> id d'entite
 var npc_ids := {}                  # id de PNJ (donnees) -> id d'entite
@@ -244,7 +246,7 @@ func _generate(s: int) -> void:
 	var towns := map_section("villes")
 	for tid in towns:
 		var t := map_town(tid)
-		if str(t.get("niveaux", "")) == "tous":
+		if Langue.lire(str(t.get("niveaux", "")), "fr") == "tous":
 			hub = Vector2i(int(t["x"]), int(t["y"]))
 	for tid in towns:
 		var t := map_town(tid)
@@ -508,7 +510,9 @@ func _spawn_mob(zi: int) -> void:
 	e.hp_max = float(d["vie"]) * float(v.get("vie", 1.0))
 	e.hp = e.hp_max
 	e.speed = float(d.get("vitesse", 70))
-	e.name = str(d["label"]) + ("" if str(v.get("label", "")) == "" or e.variant == "unique" else " " + str(v["label"]).to_lower())
+	e.name = str(d["label"])
+	if str(v.get("label", "")) != "" and e.variant != "unique":
+		e.name = Langue.m("jeu.variante", [d["label"], v["label"]])
 	e.color = str(d.get("couleur", "#ffffff"))
 	e.wander_t = rng.randf_range(1.0, 5.0)
 	z["vivants"] = int(z["vivants"]) + 1
@@ -521,7 +525,7 @@ static func new_character(cid: String, account: String, cname: String, color: St
 	var st := RpgData.section("stats")
 	var inv: Array = []
 	inv.resize(bag_places() + POCHE.size())
-	var c := {"id": cid, "compte": account, "nom": cname.strip_edges().left(16), "couleur": color, "apparence": look,
+	var c := {"id": cid, "compte": account, "nom": Langue.brut(cname).strip_edges().left(16), "couleur": color, "apparence": look,
 		"niveau": 1, "xp": 0, "sp": 0, "str": int(st.get("str_depart", 10)), "int": int(st.get("int_depart", 10)), "points": 0,
 		"maitrises": {}, "competences": {}, "eq": {}, "inv": inv, "stock": [], "or": 50,
 		"quetes": {}, "programmes": {}, "pos": [], "ville_retour": str(RpgData.section("monde").get("ville_depart", "ville_1")),
@@ -569,7 +573,7 @@ func join(c: Dictionary) -> int:
 	e.task = {"k": "idle"}
 	if not logs.has(cid):
 		logs[cid] = []
-	log_to(cid, "Bienvenue, %s !" % e.name, "ok")
+	log_to(cid, Langue.m("jeu.bienvenue", [e.name]), "ok")
 	if str(c.get("familier", "")) != "":
 		_spawn_pet(e, str(c["familier"]))
 	if c.get("transport", null) is Dictionary:
@@ -601,7 +605,7 @@ func leave(cid: String) -> void:
 	duel_asks.erase(cid)
 	trade_asks.erase(cid)
 	unreachable.erase(cid)
-	_trade_end(cid, "L'autre joueur est parti : échange annulé.")
+	_trade_end(cid, Langue.m("jeu.l_autre_joueur_est_parti"))
 	if store != null and chars.has(cid):
 		store.save_char(chars[cid])
 	chars.erase(cid)
@@ -823,7 +827,7 @@ func _pill(e: Ent, i: int, d: Dictionary) -> String:
 		if k == "vitesse" and float(b[0]) >= 0.0:
 			continue   # un bonus de vitesse n'est pas un mauvais effet
 		var lvl := float(b[4]) if b.size() > 4 else 0.0
-		var nm := "ralenti" if k == "vitesse" else str(BUFF_LABELS.get(k, k))
+		var nm := Langue.m("jeu.ralenti") if k == "vitesse" else str(BUFF_LABELS.get(k, k))
 		if lvl <= force:
 			e.buffs.erase(k)
 			cured.append(nm)
@@ -831,13 +835,13 @@ func _pill(e: Ent, i: int, d: Dictionary) -> String:
 			b[1] = time + (float(b[1]) - time) * 0.5
 			shorter.append(nm)
 	if cured.is_empty() and shorter.is_empty():
-		return _err(e, "Je n'ai aucun mauvais effet à soigner.")
+		return _err(e, Langue.m("jeu.je_n_ai_aucun_mauvais_effet_a"))
 	_take(e.cid, i, 1)
-	_fx(e.pos + Vector2(0, -20), "Soigné !" if shorter.is_empty() else "Pilule", "heal")
+	_fx(e.pos + Vector2(0, -20), Langue.m("jeu.soigne") if shorter.is_empty() else Langue.m("jeu.pilule"), "heal")
 	if not cured.is_empty():
-		tell(e, "La pilule soigne : %s." % ", ".join(cured), "ok")
+		tell(e, Langue.m("jeu.la_pilule_soigne", [", ".join(cured)]), "ok")
 	if not shorter.is_empty():
-		tell(e, "Trop fort pour cette pilule (%s) : l'effet dure deux fois moins longtemps." % ", ".join(shorter), "warn")
+		tell(e, Langue.m("jeu.trop_fort_pour_cette_pilule_l", [", ".join(shorter)]), "warn")
 	return ""
 
 
@@ -861,7 +865,7 @@ func _apply_status(a: Ent, t: Ent, el: String, dmg: float, mult: float) -> void:
 	var roll := rng.randf()
 	if roll >= odds * keep:
 		if roll < odds:
-			_fx(t.pos + Vector2(0, -34), "Résisté", "miss")
+			_fx(t.pos + Vector2(0, -34), Langue.m("jeu.resiste"), "miss")
 		return
 	var k := str(et["etat"])
 	var dur := float(et.get("duree", 2.0))
@@ -881,7 +885,7 @@ func _apply_status(a: Ent, t: Ent, el: String, dmg: float, mult: float) -> void:
 			t.buffs[k] = [1.0, time + dur, a.id, el, a.level]
 	_fx(t.pos + Vector2(0, -34), str(et.get("label", k)), "skill")
 	if t.kind == "pc":
-		tell(t, "%s ! (%s)" % [str(et.get("label", k)), BUFF_LABELS.get(k, k)], "warn")
+		tell(t, Langue.m("jeu.etat_subi", [et.get("label", k), BUFF_LABELS.get(k, k)]), "warn")
 
 
 ## Vitesse effective (bonus et ralentissements).
@@ -909,7 +913,7 @@ func _tick_buffs(e: Ent) -> void:
 		if time >= float(e.buffs[k][1]) or e.dead:
 			e.buffs.erase(k)
 			if e.kind == "pc" and not e.dead and k != "resiste":
-				tell(e, "Effet terminé : %s." % BUFF_LABELS.get(k, k), "info")
+				tell(e, Langue.m("jeu.effet_termine", [BUFF_LABELS.get(k, k)]), "info")
 			continue
 		if (k == "poison" or k == "brulure") and _tick_n % 10 == 0:
 			var dmg := maxf(1.0, round(e.hp_max * float(e.buffs[k][0]) if k == "poison" else float(e.buffs[k][0])))
@@ -1004,7 +1008,7 @@ func _tick_pc(e: Ent) -> void:
 		var tw := town_at(e.pos)
 		if tw != "" and str(chars[e.cid].get("ville_retour", "")) != tw:
 			chars[e.cid]["ville_retour"] = tw
-			tell(e, "J'arrive à %s." % str(map_town(tw).get("label", tw)), "ok")
+			tell(e, Langue.m("jeu.j_arrive_a", [str(map_town(tw).get("label", tw))]), "ok")
 	# regeneration hors combat
 	var st := map_section("stats")
 	if time - e.fight_t > float(st.get("delai_hors_combat", 5.0)):
@@ -1028,7 +1032,7 @@ func _tick_pc(e: Ent) -> void:
 		"follow":
 			var t: Ent = ents.get(int(e.task["t"]))
 			if t == null or t.kind != "pc" or t.dead or t.pos.distance_to(e.pos) > FOLLOW_LOST:
-				_end_task(e, false, "J'ai perdu %s de vue." % (t.name if t != null else "ce joueur"))
+				_end_task(e, false, Langue.m("jeu.j_ai_perdu_de_vue", [(t.name if t != null else Langue.m("jeu.ce_joueur"))]))
 				return
 			if e.pos.distance_to(t.pos) > 70.0:
 				_walk(e, t.pos, 48.0)
@@ -1037,7 +1041,7 @@ func _tick_pc(e: Ent) -> void:
 		"pickup":
 			var t: Ent = ents.get(int(e.task["t"]))
 			if t == null or t.kind != "drop":
-				_end_task(e, false, "L'objet n'est plus là.")
+				_end_task(e, false, Langue.m("jeu.l_objet_n_est_plus_la"))
 				return
 			if _walk(e, t.pos, PICK_DIST - 8.0):
 				var err := _pickup(e, t)
@@ -1046,7 +1050,7 @@ func _tick_pc(e: Ent) -> void:
 			var sid := str(e.task["s"])
 			var t: Ent = ents.get(int(e.task.get("t", 0)))
 			if t == null or t.dead:
-				_end_task(e, false, "Ma cible a disparu.")
+				_end_task(e, false, Langue.m("jeu.ma_cible_a_disparu"))
 				return
 			var reach := skill_range(e, sid)
 			if e.pos.distance_to(t.pos) > reach + 10.0:
@@ -1060,7 +1064,7 @@ func _tick_pc(e: Ent) -> void:
 		"ride":
 			var cart: Ent = ents.get(e.cart)
 			if cart == null:
-				_end_task(e, false, "Je n'ai plus de transport.")
+				_end_task(e, false, Langue.m("jeu.je_n_ai_plus_de_transport"))
 				return
 			if _walk(e, cart.pos, 45.0):
 				e.riding = true
@@ -1083,7 +1087,7 @@ func _give_up(e: Ent) -> void:
 		if not unreachable.has(e.cid):
 			unreachable[e.cid] = {}
 		unreachable[e.cid][tid] = time + 30.0
-	_end_task(e, false, "Je ne peux pas aller là-bas : je laisse tomber.")
+	_end_task(e, false, Langue.m("jeu.je_ne_peux_pas_aller_la_bas"))
 
 
 func is_unreachable(cid: String, id: int) -> bool:
@@ -1133,7 +1137,7 @@ func _walk(e: Ent, p: Vector2, arrive: float) -> bool:
 				return true
 			e.task["_fail"] = int(e.task.get("_fail", 0)) + 1
 			if int(e.task["_fail"]) > 4 and e.kind == "pc":
-				_end_task(e, false, "Je ne peux pas aller là-bas.")
+				_end_task(e, false, Langue.m("jeu.je_ne_peux_pas_aller_la_bas_2"))
 			return false
 	var nxt: Vector2 = e.path[0]
 	var delta := nxt - e.pos
@@ -1193,12 +1197,12 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var dodge_rate := dodge_chance(float(sd["esquive"]), float(sd.get("parade", 0.0)), float(sa.get("taux_attaque", 1.0)))
 	var dodge_roll := rng.randf()
 	if dodge_roll < dodge_rate:
-		_fx(t.pos, "Esquive", "miss")
+		_fx(t.pos, Langue.m("jeu.esquive"), "miss")
 		_passive_combat_fx(t, "pas_chasseur", "esquive", dodge_roll, dodge_rate,
 			parry_ratio(float(sd.get("parade", 0.0)), float(sa.get("taux_attaque", 1.0))))
 		return 0.0
 	if rng.randf() < float(sd["blocage"]):
-		_fx(t.pos, "Bloqué", "miss")
+		_fx(t.pos, Langue.m("jeu.bloque"), "miss")
 		return 0.0
 	var lvl_a := float(a.level)
 	var red_p := float(sd["def_phys"]) / (float(sd["def_phys"]) + 40.0 + lvl_a * 8.0)
@@ -1287,9 +1291,9 @@ func _wear(e: Ent, slot: String, amount: float) -> void:
 		o["dur"] = maxf(0.0, before - amount)
 		if before > 0.0 and float(o["dur"]) <= 0.0:
 			_derive(e)
-			tell(e, "Mon équipement est cassé : %s. Il faut le réparer chez le forgeron." % RpgData.item_name(o), "warn")
+			tell(e, Langue.m("jeu.mon_equipement_est_casse_il", [RpgData.item_name(o)]), "warn")
 		elif before >= 10.0 and float(o["dur"]) < 10.0:
-			tell(e, "Mon équipement doit être réparé.", "warn")
+			tell(e, Langue.m("jeu.mon_equipement_doit_etre_repare"), "warn")
 			if vm != null:
 				vm.fire(e, "ev_worn", {})
 
@@ -1301,7 +1305,7 @@ func _die(t: Ent, killer: Ent) -> void:
 	t.path = []
 	t.task = {}
 	if t.depart > 0.0:
-		_den_cancel(t, "Je suis K.O. : le parchemin de repaire s'éteint.")
+		_den_cancel(t, Langue.m("jeu.je_suis_k_o_le_parchemin_de"))
 	if t.kind == "pet":
 		_cart_destroyed(t, killer)
 		return
@@ -1320,14 +1324,14 @@ func _die(t: Ent, killer: Ent) -> void:
 		if killer != null and killer.kind == "pc":
 			# K.O. de metier : pas de perte d'XP, et quelques minutes de protection
 			_prot[t.cid] = time + RpgData.num("commerce", "protection", 120.0)
-			tell(t, "%s m'a mis K.O. ! Pas de perte d'XP, et je suis protégé %d s." % [killer.name, int(RpgData.num("commerce", "protection", 120.0))], "bad")
-			tell(killer, "J'ai mis %s K.O. !" % t.name, "ok")
+			tell(t, Langue.m("jeu.m_a_mis_k_o_pas_de", [killer.name, int(RpgData.num("commerce", "protection", 120.0))]), "bad")
+			tell(killer, Langue.m("jeu.j_ai_mis_k_o", [t.name]), "ok")
 			if job_of(killer.cid) == "chasseur" and job_of(t.cid) == "voleur":
 				_job_points(killer, 50 * int(c["niveau"]))
 		else:
 			var lost := int(RpgData.xp_need(int(c["niveau"])) * RpgData.num("progression", "mort_perte_xp", 0.02))
 			c["xp"] = maxi(0, int(c["xp"]) - lost)
-			tell(t, "Je suis K.O. ! (−%d XP) Clique sur « Revenir en ville »." % lost, "bad")
+			tell(t, Langue.m("jeu.je_suis_k_o_xp_clique_sur", [lost]), "bad")
 		_drop_aggro(t.id)
 		if vm != null:
 			vm.fire(t, "ev_dead", {})
@@ -1369,21 +1373,21 @@ func _reward(m: Ent, killer: Ent) -> void:
 			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
 			var each := int(round(xp * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()))
 			for o: Ent in mates:
-				_fx(o.pos + Vector2(0, -64), "+%d XP" % each, "xp")
-				log_to(o.cid, "+%d XP (%s, en groupe)" % [each, RpgData.label(m.type)], "ok")
+				_fx(o.pos + Vector2(0, -64), Langue.m("jeu.xp", [each]), "xp")
+				log_to(o.cid, Langue.m("jeu.xp_en_groupe", [each, RpgData.label(m.type)]), "ok")
 				gain_xp(o, each, int(round(each / float(p.get("sp_div", 6)) * float(rules_mult["sp"]))))
 				if o != e:
 					_quest_kill(o, m, false)
 		else:
 			var sp := int(round(xp / float(p.get("sp_div", 6)) * float(rules_mult["sp"])))
-			_fx(e.pos + Vector2(0, -64), "+%d XP" % xp, "xp")
-			log_to(e.cid, "+%d XP (%s)" % [xp, RpgData.label(m.type)], "ok")
+			_fx(e.pos + Vector2(0, -64), Langue.m("jeu.xp", [xp]), "xp")
+			log_to(e.cid, Langue.m("jeu.xp_2", [xp, RpgData.label(m.type)]), "ok")
 			gain_xp(e, xp, sp)
 		_quest_kill(e, m, e == killer)
 		if vm != null:
 			vm.fire(e, "ev_kill", {"id": m.id, "type": m.type})
 	if d.get("unique", false) and killer != null:
-		_announce("%s a vaincu %s !" % [killer.name, m.name])
+		_announce(Langue.m("jeu.a_vaincu", [killer.name, m.name]))
 
 
 func gain_xp(e: Ent, xp: int, sp: int) -> void:
@@ -1399,8 +1403,8 @@ func gain_xp(e: Ent, xp: int, sp: int) -> void:
 		_derive(e)
 		e.hp = e.hp_max
 		e.mp = e.mp_max
-		_fx(e.pos + Vector2(0, -46), "Niveau %d !" % int(c["niveau"]), "level")
-		tell(e, "Niveau %d ! J'ai %d points à répartir (STR / INT)." % [int(c["niveau"]), int(c["points"])], "ok")
+		_fx(e.pos + Vector2(0, -46), Langue.m("jeu.niveau", [int(c["niveau"])]), "level")
+		tell(e, Langue.m("jeu.niveau_j_ai_points_a_repartir", [int(c["niveau"]), int(c["points"])]), "ok")
 		if vm != null:
 			vm.fire(e, "ev_level", {})
 
@@ -1514,7 +1518,7 @@ func _tick_mob(m: Ent) -> void:
 		if cart == null or in_town(cart.pos) or (m.target == 0 and time > m.expire):
 			# transport arrive en ville (ou detruit) : les bandits s'enfuient
 			_drop_aggro(m.id)
-			_fx(m.pos + Vector2(0, -30), "Pouf !", "skill")
+			_fx(m.pos + Vector2(0, -30), Langue.m("jeu.pouf"), "skill")
 			_remove(m)
 			return
 		m.home = m.pos
@@ -1890,7 +1894,7 @@ func _inv_move(e: Ent, a: int, b: int) -> String:
 	var x: Dictionary = inv[a]
 	var y = inv[b]
 	if not slot_accepts(b, str(x["id"])) or (y != null and str(y["id"]) != str(x["id"]) and not slot_accepts(a, str(y["id"]))):
-		return _err(e, "Cette case de la sacoche est réservée à : %s." % RpgData.label(POCHE[(b if not slot_accepts(b, str(x["id"])) else a) - bag_places()]))
+		return _err(e, Langue.m("jeu.cette_case_de_la_sacoche_est", [RpgData.label(POCHE[(b if not slot_accepts(b, str(x["id"])) else a) - bag_places()])]))
 	var mx := RpgData.stack_max(str(x["id"]))
 	if y != null and str(y["id"]) == str(x["id"]) and mx > 1 and int(y["q"]) < mx \
 			and int(y.get("plus", 0)) == int(x.get("plus", 0)):
@@ -1925,20 +1929,20 @@ func _gold(cid: String, delta: int, why: String) -> void:
 
 func _pickup(e: Ent, d: Ent) -> String:
 	if d.prio != "" and d.prio != e.cid and time < d.prio_t:
-		return "Cet objet est réservé à un autre joueur pour quelques secondes."
+		return Langue.m("jeu.cet_objet_est_reserve_a_un")
 	if is_goods(str(d.item["id"])):
 		return _pickup_goods(e, d)
 	if is_full_share(e.cid) and _share_pickup(e, d):
 		return ""
 	if str(d.item["id"]) == "or":
 		_gold(e.cid, int(d.item["q"]), "ramasse")
-		_fx(e.pos + Vector2(0, -24), "+%d or" % int(d.item["q"]), "gold")
+		_fx(e.pos + Vector2(0, -24), Langue.m("jeu.or", [int(d.item["q"])]), "gold")
 		_remove(d)
 		return ""
 	var left := _add_item(e.cid, d.item)
 	if left > 0:
 		d.item["q"] = left
-		return "Mon inventaire est plein."
+		return Langue.m("jeu.mon_inventaire_est_plein")
 	_fx(e.pos + Vector2(0, -24), RpgData.item_name(d.item), "item")
 	_remove(d)
 	return ""
@@ -1954,13 +1958,13 @@ func _talk(e: Ent, n: Ent) -> void:
 		var avail := quests_available(e.cid)
 		var ready := quests_ready(e.cid)
 		if not ready.is_empty():
-			n.say = "Bravo ! Tu as terminé : %s." % RpgData.label(str(ready[0]))
+			n.say = Langue.m("jeu.bravo_tu_as_termine", [RpgData.label(str(ready[0]))])
 		elif not avail.is_empty():
-			n.say = "J'ai une quête pour toi : %s." % RpgData.label(str(avail[0]))
+			n.say = Langue.m("jeu.j_ai_une_quete_pour_toi", [RpgData.label(str(avail[0]))])
 		else:
-			n.say = "Reviens me voir plus tard !"
+			n.say = Langue.m("jeu.reviens_me_voir_plus_tard")
 	else:
-		n.say = "Bonjour %s !" % e.name
+		n.say = Langue.m("jeu.bonjour", [e.name])
 	n.say_t = 3.0
 	push_event(e.cid, {"k": "npc", "npc": n.type, "id": n.id})
 
@@ -2034,8 +2038,8 @@ func _quest_progress(e: Ent, kind: String, arg: String) -> void:
 		var before := int(st.get("n", 0))
 		st["n"] = mini(before + 1, int(o.get("n", 1)))
 		if before < int(o.get("n", 1)) and int(st["n"]) >= int(o.get("n", 1)):
-			tell(e, "Quête terminée : %s ! Va voir %s." % [RpgData.label(q),
-				RpgData.label(str(RpgData.quest(q).get("pnj", "")))], "ok")
+			tell(e, Langue.m("jeu.quete_terminee_va_voir", [RpgData.label(q),
+				RpgData.label(str(RpgData.quest(q).get("pnj", "")))]), "ok")
 			if vm != null:
 				vm.fire(e, "ev_quest", {})
 
@@ -2057,7 +2061,7 @@ func _quest_talk(e: Ent, npc_type: String) -> void:
 func command(cid: String, cmd: Dictionary) -> String:
 	var e := pc(cid)
 	if e == null:
-		return "Personnage absent."
+		return Langue.m("jeu.personnage_absent")
 	var c: Dictionary = chars[cid]
 	var k := str(cmd.get("k", ""))
 	# programmes : toujours possibles (meme K.O.)
@@ -2086,13 +2090,13 @@ func command(cid: String, cmd: Dictionary) -> String:
 					"step": vm.debug[cid]["step"] = int(vm.debug[cid].get("step", 0)) + 1
 			return ""
 	if paused and k != "say":
-		return _err(e, "Le professeur a mis le monde en pause.")
+		return _err(e, Langue.m("jeu.le_professeur_a_mis_le_monde_en"))
 	if e.dead and k != "respawn":
-		return "Je suis K.O. : il faut revenir en ville."
+		return Langue.m("jeu.je_suis_k_o_il_faut_revenir")
 	var src := str(cmd.get("src", "mouse"))
 	if src != "prog" and k in ["move", "attack", "pickup", "talk", "skill", "cart_ride"] and vm != null and vm.is_running(cid):
 		if control == "programmes":
-			return _err(e, "Dans ce monde, mon Gloupon n'obéit qu'à ses programmes.")
+			return _err(e, Langue.m("jeu.dans_ce_monde_mon_gloupon_n"))
 		vm.pause_for_manual(cid)   # le programme attend la fin de l'action manuelle
 	if k in ["attack", "skill"]:
 		e.riding = false   # on descend du transport pour se battre (à cheval, on se bat en selle)
@@ -2110,22 +2114,22 @@ func command(cid: String, cmd: Dictionary) -> String:
 				if not can_hit(e, t):
 					return _err(e, _cart_why(e, t))
 			elif t == null or t.kind != "mob" or t.dead:
-				return _err(e, "Il n'y a pas de monstre à attaquer ici.")
+				return _err(e, Langue.m("jeu.il_n_y_a_pas_de_monstre"))
 			if in_town(e.pos) and in_town(t.pos) and t.kind == "mob":
-				return _err(e, "On ne se bat pas en ville.")
+				return _err(e, Langue.m("jeu.on_ne_se_bat_pas_en_ville"))
 			e.task = {"k": "attack", "t": t.id, "src": src}
 			e.path = []
 		"follow":
 			var t: Ent = ents.get(int(cmd.get("t", 0)))
 			if t == null or t.kind != "pc" or t == e or t.dead:
-				return _err(e, "Il faut choisir un autre Gloupon à suivre.")
+				return _err(e, Langue.m("jeu.il_faut_choisir_un_autre"))
 			e.task = {"k": "follow", "t": t.id, "src": src}
 			e.path = []
-			tell(e, "Je suis %s." % t.name, "info")
+			tell(e, Langue.m("jeu.je_suis", [t.name]), "info")
 		"pickup":
 			var t: Ent = ents.get(int(cmd.get("t", 0)))
 			if t == null or t.kind != "drop":
-				return _err(e, "Il n'y a rien à ramasser ici.")
+				return _err(e, Langue.m("jeu.il_n_y_a_rien_a_ramasser"))
 			e.task = {"k": "pickup", "t": t.id, "src": src}
 			e.path = []
 		"talk":
@@ -2134,7 +2138,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 				var nid := str(cmd.get("npc", ""))
 				t = ents.get(int(npc_ids.get(nid, 0)))
 			if t == null:
-				return _err(e, "Je ne trouve pas ce personnage.")
+				return _err(e, Langue.m("jeu.je_ne_trouve_pas_ce_personnage"))
 			e.task = {"k": "talk", "t": t.id, "src": src}
 			e.path = []
 		"stop":
@@ -2156,20 +2160,20 @@ func command(cid: String, cmd: Dictionary) -> String:
 			var from := str(trade_asks.get(cid, ""))
 			trade_asks.erase(cid)
 			if pc(from) != null:
-				tell(pc(from), "%s ne veut pas échanger." % e.name, "warn")
+				tell(pc(from), Langue.m("jeu.ne_veut_pas_echanger", [e.name]), "warn")
 		"trade_put", "trade_take", "trade_gold":
 			return _trade_change(e, str(cmd["k"]), cmd)
 		"trade_ok":
 			return _trade_ok(e)
 		"trade_cancel":
-			_trade_end(cid, "%s a annulé l'échange." % e.name)
+			_trade_end(cid, Langue.m("jeu.a_annule_l_echange", [e.name]))
 		"stat":
 			var s := str(cmd.get("s", ""))
 			var n := clampi(int(cmd.get("n", 1)), 1, 100)
 			if s != "str" and s != "int":
-				return _err(e, "Je ne connais que STR et INT.")
+				return _err(e, Langue.m("jeu.je_ne_connais_que_str_et_int"))
 			if int(c["points"]) < n:
-				return _err(e, "Je n'ai pas assez de points à répartir.")
+				return _err(e, Langue.m("jeu.je_n_ai_pas_assez_de_points"))
 			c["points"] = int(c["points"]) - n
 			c[s] = int(c[s]) + n
 			_derive(e)
@@ -2190,7 +2194,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 		"hotbar":
 			var b = cmd.get("b", [])
 			if not b is Array or (b as Array).size() > HOTBAR_SIZE:
-				return "Barre invalide."
+				return Langue.m("jeu.barre_invalide")
 			var clean: Array = []
 			for s in b:
 				if s is Dictionary and str(s.get("t", "")) in ["item", "skill"] and str(s.get("id", "")).length() <= 40:
@@ -2203,7 +2207,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 			_dirty[cid] = true
 		"button":
 			if vm == null or not vm.is_running(cid):
-				return _err(e, "Mon programme est arrêté : le bouton ne fait rien.")
+				return _err(e, Langue.m("jeu.mon_programme_est_arrete_le"))
 			vm.fire(e, "ev_button", {"b": str(cmd.get("b", "")).left(16)})
 		"party_invite":
 			return _party_invite(e, ents.get(int(cmd.get("t", 0))))
@@ -2213,7 +2217,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 			var from := str(invites.get(cid, ""))
 			invites.erase(cid)
 			if pc(from) != null:
-				tell(pc(from), "%s ne veut pas rejoindre le groupe." % e.name, "info")
+				tell(pc(from), Langue.m("jeu.ne_veut_pas_rejoindre_le_groupe", [e.name]), "info")
 		"cart_ride":
 			return _cart_ride(e, bool(cmd.get("on", true)), src)
 		"job_set":
@@ -2253,7 +2257,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 			var from := str(duel_asks.get(cid, ""))
 			duel_asks.erase(cid)
 			if pc(from) != null:
-				tell(pc(from), "%s ne veut pas de duel." % e.name, "info")
+				tell(pc(from), Langue.m("jeu.ne_veut_pas_de_duel", [e.name]), "info")
 		"revive":
 			return _revive_other(e, ents.get(int(cmd.get("t", 0))))
 		"buy":
@@ -2280,7 +2284,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 			(c["quetes"] as Dictionary).erase(str(cmd.get("q", "")))
 		"respawn":
 			if not e.dead:
-				return _err(e, "Je ne suis pas K.O.")
+				return _err(e, Langue.m("jeu.je_ne_suis_pas_k_o"))
 			e.dead = false
 			_derive(e)
 			e.hp = e.hp_max * 0.5
@@ -2291,9 +2295,9 @@ func command(cid: String, cmd: Dictionary) -> String:
 			if vm != null:
 				vm.fire(e, "ev_revive", {})
 		"say":
-			say(e, str(cmd.get("s", "")).left(80))
+			say(e, Langue.brut(str(cmd.get("s", ""))).left(80))
 		_:
-			return _err(e, "Ordre inconnu : %s" % k)
+			return _err(e, Langue.m("jeu.ordre_inconnu", [k]))
 	return ""
 
 
@@ -2341,18 +2345,18 @@ static func travel_price(from_tid: String, to_tid: String, lvl: int) -> int:
 func _travel(e: Ent, tid: String) -> String:
 	var n := near_npc(e, "teleport")
 	if n == null:
-		return _err(e, "Il faut être à côté d'un téléporteur.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_d_un"))
 	if cargo_count(e.cid) > 0:
-		return _err(e, "Avec des marchandises, pas de téléporteur : il faut voyager à pied !")
+		return _err(e, Langue.m("jeu.avec_des_marchandises_pas_de"))
 	if e.horse > 0:
-		return _err(e, "Pas de cheval dans le téléporteur : il faut d'abord descendre (et le cheval s'en va).")
+		return _err(e, Langue.m("jeu.pas_de_cheval_dans_le"))
 	var here := town_at(e.pos)
 	if map_town(tid).is_empty() or tid == here:
-		return _err(e, "Je ne connais pas cette ville.")
+		return _err(e, Langue.m("jeu.je_ne_connais_pas_cette_ville"))
 	var c: Dictionary = chars[e.cid]
 	var price := travel_price(here, tid, int(c["niveau"]))
 	if int(c["or"]) < price:
-		return _err(e, "Le voyage coûte %d or." % price)
+		return _err(e, Langue.m("jeu.le_voyage_coute_or", [price]))
 	_gold(e.cid, -price, "voyage")
 	e.pos = _town_spawn(tid)
 	e.task = {"k": "idle"}
@@ -2364,8 +2368,8 @@ func _travel(e: Ent, tid: String) -> String:
 			ents[pid].path = []
 			_regrid(ents[pid])
 	c["ville_retour"] = tid
-	_fx(e.pos + Vector2(0, -30), "Pouf !", "skill")
-	tell(e, "Me voilà à %s ! (−%d or)" % [str(map_town(tid)["label"]), price], "ok")
+	_fx(e.pos + Vector2(0, -30), Langue.m("jeu.pouf"), "skill")
+	tell(e, Langue.m("jeu.me_voila_a_or", [str(map_town(tid)["label"]), price]), "ok")
 	var t := ents.get(int(npc_ids.get(_teleporter_of(tid), 0))) as Ent
 	if t != null:
 		_quest_talk(e, t.type)
@@ -2416,7 +2420,7 @@ func send_home(cid: String) -> void:
 	if ents.has(e.pet):
 		ents[e.pet].pos = e.pos
 		_regrid(ents[e.pet])
-	tell(e, "Le professeur m'a ramené en ville.", "info")
+	tell(e, Langue.m("jeu.le_professeur_m_a_ramene_en"), "info")
 
 
 ## Cadeau du professeur : objet (id, n), or, XP, SP. Seulement a un Gloupon connecte.
@@ -2436,31 +2440,31 @@ func teacher_give(cid: String, a: Dictionary) -> void:
 		if n - left > 0:
 			parts.append("%d × %s" % [n - left, RpgData.label(id)])
 		if left > 0:
-			log_to(cid, "Sac plein : %d × %s n'ont pas pu être rangés." % [left, RpgData.label(id)], "warn")
+			log_to(cid, Langue.m("jeu.sac_plein_n_ont_pas_pu_etre", [left, RpgData.label(id)]), "warn")
 	var g := clampi(int(a.get("or", 0)), 0, 100000000)
 	if g > 0:
 		_gold(cid, g, "+or professeur")
-		parts.append("%d or" % g)
+		parts.append(Langue.m("jeu.or_2", [g]))
 	var sp := clampi(int(a.get("sp", 0)), 0, 10000000)
 	var xp := clampi(int(a.get("xp", 0)), 0, 1000000000)
 	if xp > 0 or sp > 0:
 		gain_xp(e, xp, sp)
 		if xp > 0:
-			parts.append("%d XP" % xp)
+			parts.append(Langue.m("jeu.xp_3", [xp]))
 		if sp > 0:
-			parts.append("%d SP" % sp)
+			parts.append(Langue.m("jeu.sp", [sp]))
 	if parts.is_empty():
 		return
 	_dirty[cid] = true
-	var msg := "Cadeau du professeur : " + ", ".join(parts)
+	var msg := Langue.m("jeu.cadeau_du_professeur") + ", ".join(parts)
 	log_to(cid, msg, "ok")
-	_fx(e.pos + Vector2(0, -64), "Cadeau !", "xp")
+	_fx(e.pos + Vector2(0, -64), Langue.m("jeu.cadeau"), "xp")
 	push_event(cid, {"k": "prof", "txt": msg})
 
 
 func teacher_say(txt: String) -> void:
 	for cid in logs:
-		log_to(cid, "Professeur : " + txt.left(200), "warn")
+		log_to(cid, Langue.m("jeu.professeur") + txt.left(200), "warn")
 	for cid in pc_of:
 		push_event(cid, {"k": "prof", "txt": txt.left(200)})
 
@@ -2482,7 +2486,7 @@ func admin_rows() -> Array:
 				var zc := _center(Vector2i(int(z["x"]), int(z["y"])))
 				if zc.distance_to(e.pos) < best:
 					best = zc.distance_to(e.pos)
-					zone = "près des " + str(RpgData.monster(str(z["monstre"])).get("label", "monstres")).to_lower() + "s"
+					zone = Langue.m("jeu.pres_des_s", [Langue.petit(str(RpgData.monster(str(z["monstre"])).get("label", "")))])
 		out.append({"cid": cid, "nom": c["nom"], "compte": c["compte"], "niveau": c["niveau"], "vie": roundf(e.hp / e.hp_max * 100.0),
 			"mort": e.dead, "lieu": zone, "tache": str(e.task.get("k", "idle")), "prog": vm != null and vm.is_running(cid),
 			"or": c["or"], "monstres": int(c["stats"].get("monstres", 0)), "x": roundf(e.pos.x), "y": roundf(e.pos.y),
@@ -2543,7 +2547,7 @@ func _tick_pet(p: Ent) -> void:
 				var err := _pickup(o, t)
 				p.task = {}
 				if err != "":
-					tell(o, "Mon %s : %s" % [p.name, err], "warn")
+					tell(o, Langue.m("jeu.mon", [p.name, err]), "warn")
 					p.task = {"pause": time + 10.0}
 				else:
 					_start_action(p, Action.GATHER, pos)
@@ -2588,15 +2592,15 @@ func party_members(cid: String) -> Array:
 
 func _party_invite(e: Ent, t: Ent) -> String:
 	if t == null or t.kind != "pc" or t == e:
-		return _err(e, "Il faut choisir un autre Gloupon.")
+		return _err(e, Langue.m("jeu.il_faut_choisir_un_autre_2"))
 	if party_of.has(t.cid):
-		return _err(e, "%s est déjà dans un groupe." % t.name)
+		return _err(e, Langue.m("jeu.est_deja_dans_un_groupe", [t.name]))
 	var pid := str(party_of.get(e.cid, ""))
 	if pid != "" and (parties[pid]["membres"] as Array).size() >= PARTY_MAX:
-		return _err(e, "Mon groupe est complet (%d)." % PARTY_MAX)
+		return _err(e, Langue.m("jeu.mon_groupe_est_complet", [PARTY_MAX]))
 	invites[t.cid] = e.cid
-	tell(e, "Invitation envoyée à %s." % t.name, "info")
-	tell(t, "%s t'invite dans son groupe !" % e.name, "ok")
+	tell(e, Langue.m("jeu.invitation_envoyee_a", [t.name]), "info")
+	tell(t, Langue.m("jeu.t_invite_dans_son_groupe", [e.name]), "ok")
 	push_event(t.cid, {"k": "invite", "from": e.name})
 	return ""
 
@@ -2606,7 +2610,7 @@ func _party_accept(e: Ent) -> String:
 	invites.erase(e.cid)
 	var o := pc(from)
 	if o == null:
-		return _err(e, "Cette invitation n'est plus valable.")
+		return _err(e, Langue.m("jeu.cette_invitation_n_est_plus"))
 	if party_of.has(e.cid):
 		_party_leave(e.cid)
 	var pid := str(party_of.get(from, ""))
@@ -2616,12 +2620,12 @@ func _party_accept(e: Ent) -> String:
 		parties[pid] = {"chef": from, "membres": [from]}
 		party_of[from] = pid
 	if (parties[pid]["membres"] as Array).size() >= PARTY_MAX:
-		return _err(e, "Ce groupe est complet.")
+		return _err(e, Langue.m("jeu.ce_groupe_est_complet"))
 	parties[pid]["membres"].append(e.cid)
 	party_of[e.cid] = pid
 	for m in parties[pid]["membres"]:
 		if pc(str(m)) != null:
-			tell(pc(str(m)), "%s rejoint le groupe !" % e.name, "ok")
+			tell(pc(str(m)), Langue.m("jeu.rejoint_le_groupe", [e.name]), "ok")
 	return ""
 
 
@@ -2634,10 +2638,10 @@ func is_full_share(cid: String) -> bool:
 func _party_mode(e: Ent, mode: String) -> String:
 	var pid := str(party_of.get(e.cid, ""))
 	if pid == "" or str(parties[pid]["chef"]) != e.cid:
-		return _err(e, "Seul le chef du groupe choisit le partage.")
+		return _err(e, Langue.m("jeu.seul_le_chef_du_groupe_choisit"))
 	parties[pid]["partage"] = "full" if mode == "full" else "normal"
-	var txt := "Partage du groupe : Full Share (XP, or et objets répartis entre tous)" if mode == "full" \
-		else "Partage du groupe : Normal (XP partagée, chacun garde ce qu'il ramasse)"
+	var txt := Langue.m("jeu.partage_du_groupe_full_share_xp") if mode == "full" \
+		else Langue.m("jeu.partage_du_groupe_normal_xp")
 	for m in parties[pid]["membres"]:
 		if pc(str(m)) != null:
 			tell(pc(str(m)), txt, "ok")
@@ -2657,7 +2661,7 @@ func _share_pickup(e: Ent, d: Ent) -> bool:
 			var g := each + (q - each * mates.size() if o == e else 0)
 			if g > 0:
 				_gold(o.cid, g, "partage")
-				_fx(o.pos + Vector2(0, -24), "+%d or" % g, "gold")
+				_fx(o.pos + Vector2(0, -24), Langue.m("jeu.or", [g]), "gold")
 		_remove(d)
 		return true
 	var pid := str(party_of[e.cid])
@@ -2671,7 +2675,7 @@ func _share_pickup(e: Ent, d: Ent) -> bool:
 			continue   # sac plein : au suivant
 		var what := RpgData.item_name(it) + (" ×%d" % (before - left) if before > 1 else "")
 		for m: Ent in mates:
-			log_to(m.cid, ("Je reçois : %s (partage)" % what) if m == o else ("%s reçoit : %s (partage)" % [o.name, what]), "info")
+			log_to(m.cid, (Langue.m("jeu.je_recois_partage", [what])) if m == o else (Langue.m("jeu.recoit_partage", [o.name, what])), "info")
 		_fx(o.pos + Vector2(0, -24), RpgData.item_name(it), "item")
 		if left == 0:
 			parties[pid]["tour"] = start + k + 1
@@ -2688,10 +2692,10 @@ func _party_leave(cid: String) -> void:
 	party_of.erase(cid)
 	var mem: Array = parties[pid]["membres"]
 	mem.erase(cid)
-	var who: String = str(chars[cid]["nom"]) if chars.has(cid) else "Un Gloupon"
+	var who: String = str(chars[cid]["nom"]) if chars.has(cid) else Langue.m("jeu.un_gloupon")
 	for m in mem:
 		if pc(str(m)) != null:
-			tell(pc(str(m)), "%s a quitté le groupe." % who, "info")
+			tell(pc(str(m)), Langue.m("jeu.a_quitte_le_groupe", [who]), "info")
 	if mem.size() <= 1:
 		for m in mem:
 			party_of.erase(m)
@@ -2705,14 +2709,14 @@ func _party_leave(cid: String) -> void:
 
 func _trade_ask(e: Ent, t: Ent) -> String:
 	if t == null or t.kind != "pc" or t == e or t.dead:
-		return _err(e, "Il faut choisir un autre Gloupon.")
+		return _err(e, Langue.m("jeu.il_faut_choisir_un_autre_2"))
 	if trades.has(e.cid) or trades.has(t.cid):
-		return _err(e, "Un échange est déjà en cours.")
+		return _err(e, Langue.m("jeu.un_echange_est_deja_en_cours"))
 	if e.pos.distance_to(t.pos) > TRADE_RANGE:
-		return _err(e, "Approche-toi de %s pour échanger." % t.name)
+		return _err(e, Langue.m("jeu.approche_toi_de_pour_echanger", [t.name]))
 	trade_asks[t.cid] = e.cid
-	tell(e, "Proposition d'échange envoyée à %s." % t.name, "info")
-	tell(t, "%s te propose un échange." % e.name, "ok")
+	tell(e, Langue.m("jeu.proposition_d_echange_envoyee_a", [t.name]), "info")
+	tell(t, Langue.m("jeu.te_propose_un_echange", [e.name]), "ok")
 	push_event(t.cid, {"k": "trade", "from": e.name})
 	return ""
 
@@ -2722,18 +2726,18 @@ func _trade_accept(e: Ent) -> String:
 	trade_asks.erase(e.cid)
 	var o := pc(from)
 	if o == null or o.dead or e.dead or trades.has(from) or trades.has(e.cid):
-		return _err(e, "Cette proposition n'est plus valable.")
+		return _err(e, Langue.m("jeu.cette_proposition_n_est_plus"))
 	if o.pos.distance_to(e.pos) > TRADE_RANGE:
-		return _err(e, "%s est trop loin pour échanger." % o.name)
+		return _err(e, Langue.m("jeu.est_trop_loin_pour_echanger", [o.name]))
 	trades[from] = {"with": e.cid, "init": true, "items": [], "or": 0, "ok": false}
 	trades[e.cid] = {"with": from, "init": false, "items": [], "or": 0, "ok": false}
-	tell(o, "%s accepte l'échange." % e.name, "ok")
+	tell(o, Langue.m("jeu.accepte_l_echange", [e.name]), "ok")
 	return ""
 
 
 func _trade_change(e: Ent, k: String, cmd: Dictionary) -> String:
 	if not trades.has(e.cid):
-		return _err(e, "Aucun échange en cours.")
+		return _err(e, Langue.m("jeu.aucun_echange_en_cours"))
 	var me: Dictionary = trades[e.cid]
 	var items: Array = me["items"]
 	match k:
@@ -2749,14 +2753,14 @@ func _trade_change(e: Ent, k: String, cmd: Dictionary) -> String:
 			if items.has(uid):
 				return ""
 			if items.size() >= TRADE_MAX:
-				return _err(e, "%d objets au maximum dans un échange." % TRADE_MAX)
+				return _err(e, Langue.m("jeu.objets_au_maximum_dans_un", [TRADE_MAX]))
 			items.append(uid)
 		"trade_take":
 			items.erase(int(cmd.get("u", 0)))
 		"trade_gold":
 			var want := int(cmd.get("n", 0))
 			if want > int(chars[e.cid]["or"]):
-				return _err(e, "Je n'ai que %d pièces d'or." % int(chars[e.cid]["or"]))
+				return _err(e, Langue.m("jeu.je_n_ai_que_pieces_d_or", [int(chars[e.cid]["or"])]))
 			me["or"] = maxi(0, want)
 	# l'offre a change : les deux doivent confirmer a nouveau
 	me["ok"] = false
@@ -2766,7 +2770,7 @@ func _trade_change(e: Ent, k: String, cmd: Dictionary) -> String:
 
 func _trade_ok(e: Ent) -> String:
 	if not trades.has(e.cid):
-		return _err(e, "Aucun échange en cours.")
+		return _err(e, Langue.m("jeu.aucun_echange_en_cours"))
 	var me: Dictionary = trades[e.cid]
 	var oc := str(me["with"])
 	var other: Dictionary = trades[oc]
@@ -2774,10 +2778,10 @@ func _trade_ok(e: Ent) -> String:
 	if bool(me["init"]):
 		me["ok"] = true
 		if o != null:
-			tell(o, "%s a confirmé l'échange : à toi de confirmer." % e.name, "ok")
+			tell(o, Langue.m("jeu.a_confirme_l_echange_a_toi_de", [e.name]), "ok")
 		return ""
 	if not bool(other["ok"]):
-		return _err(e, "Attends que %s confirme d'abord." % (o.name if o != null else "l'autre joueur"))
+		return _err(e, Langue.m("jeu.attends_que_confirme_d_abord", [(o.name if o != null else Langue.m("jeu.l_autre_joueur"))]))
 	me["ok"] = true
 	return _trade_do(oc, e.cid)
 
@@ -2799,12 +2803,12 @@ func _trade_do(a: String, b: String) -> String:
 		for uid in side[1]["items"]:
 			var i := _uid_slot(side[0], int(uid))
 			if i < 0:
-				_trade_end(a, "Un objet a bougé : échange annulé.")
-				return "Un objet a bougé : échange annulé."
+				_trade_end(a, Langue.m("jeu.un_objet_a_bouge_echange_annule"))
+				return Langue.m("jeu.un_objet_a_bouge_echange_annule")
 			slots[side[0]].append(i)
 		if int(chars[side[0]]["or"]) < int(side[1]["or"]):
-			_trade_end(a, "Pas assez d'or : échange annulé.")
-			return "Pas assez d'or : échange annulé."
+			_trade_end(a, Langue.m("jeu.pas_assez_d_or_echange_annule"))
+			return Langue.m("jeu.pas_assez_d_or_echange_annule")
 	# place dans les sacs (les cases donnees se liberent)
 	var freed := {a: 0, b: 0}
 	for cid in [a, b]:
@@ -2813,8 +2817,8 @@ func _trade_do(a: String, b: String) -> String:
 				freed[cid] = int(freed[cid]) + 1
 	if free_slots(a) + int(freed[a]) < (slots[b] as Array).size() \
 			or free_slots(b) + int(freed[b]) < (slots[a] as Array).size():
-		_trade_end(a, "Un des sacs est trop plein : échange annulé.")
-		return "Sac trop plein."
+		_trade_end(a, Langue.m("jeu.un_des_sacs_est_trop_plein"))
+		return Langue.m("jeu.sac_trop_plein")
 	var give := {a: [], b: []}
 	for cid in [a, b]:
 		var inv := _inv(cid)
@@ -2837,7 +2841,7 @@ func _trade_do(a: String, b: String) -> String:
 	for cid in [a, b]:
 		var e := pc(cid)
 		if e != null:
-			tell(e, "Échange réussi !", "ok")
+			tell(e, Langue.m("jeu.echange_reussi"), "ok")
 			_derive(e)
 	return ""
 
@@ -2862,7 +2866,7 @@ func _check_trades() -> void:
 		var e := pc(str(cid))
 		var o := pc(str(trades[cid]["with"]))
 		if e == null or o == null or e.dead or o.dead or e.pos.distance_to(o.pos) > TRADE_RANGE * 2.0:
-			_trade_end(str(cid), "Trop loin : échange annulé.")
+			_trade_end(str(cid), Langue.m("jeu.trop_loin_echange_annule"))
 
 
 func _trade_view(cid: String) -> Dictionary:
@@ -2888,14 +2892,14 @@ func is_duel(a: Ent, b: Ent) -> bool:
 
 func _duel_ask(e: Ent, t: Ent) -> String:
 	if t == null or t.kind != "pc" or t == e:
-		return _err(e, "Il faut choisir un autre Gloupon.")
+		return _err(e, Langue.m("jeu.il_faut_choisir_un_autre_2"))
 	if duels.has(e.cid) or duels.has(t.cid):
-		return _err(e, "Un duel est déjà en cours.")
+		return _err(e, Langue.m("jeu.un_duel_est_deja_en_cours"))
 	if in_town(e.pos) or in_town(t.pos):
-		return _err(e, "Pas de duel en ville : sortez des murs !")
+		return _err(e, Langue.m("jeu.pas_de_duel_en_ville_sortez_des"))
 	duel_asks[t.cid] = e.cid
-	tell(e, "Défi envoyé à %s." % t.name, "info")
-	tell(t, "%s te propose un duel amical (personne n'est K.O.) !" % e.name, "ok")
+	tell(e, Langue.m("jeu.defi_envoye_a", [t.name]), "info")
+	tell(t, Langue.m("jeu.te_propose_un_duel_amical", [e.name]), "ok")
 	push_event(t.cid, {"k": "duel", "from": e.name})
 	return ""
 
@@ -2905,13 +2909,13 @@ func _duel_accept(e: Ent) -> String:
 	duel_asks.erase(e.cid)
 	var o := pc(from)
 	if o == null or o.dead or e.dead:
-		return _err(e, "Ce défi n'est plus valable.")
+		return _err(e, Langue.m("jeu.ce_defi_n_est_plus_valable"))
 	if o.pos.distance_to(e.pos) > 600.0:
-		return _err(e, "%s est trop loin pour un duel." % o.name)
+		return _err(e, Langue.m("jeu.est_trop_loin_pour_un_duel", [o.name]))
 	duels[e.cid] = from
 	duels[from] = e.cid
 	for x: Ent in [e, o]:
-		tell(x, "Duel : %s contre %s ! Le premier à 1 point de vie a perdu." % [e.name, o.name], "ok")
+		tell(x, Langue.m("jeu.duel_contre_le_premier_a_1", [e.name, o.name]), "ok")
 		x.target = (o if x == e else e).id
 	return ""
 
@@ -2930,30 +2934,30 @@ func _duel_end(loser: String, winner: String) -> void:
 				_end_task(o, true)
 			o.target = 0
 			if winner != "":
-				tell(o, "Duel terminé : %s a gagné !" % str(chars[winner]["nom"]), "ok")
+				tell(o, Langue.m("jeu.duel_termine_a_gagne", [str(chars[winner]["nom"])]), "ok")
 				if x == winner:
-					_fx(o.pos + Vector2(0, -46), "Victoire !", "level")
+					_fx(o.pos + Vector2(0, -46), Langue.m("jeu.victoire"), "level")
 			else:
-				tell(o, "Duel interrompu.", "info")
+				tell(o, Langue.m("jeu.duel_interrompu"), "info")
 
 
 func _revive_other(e: Ent, t: Ent) -> String:
 	if t == null or t.kind != "pc" or not t.dead:
-		return _err(e, "Il faut choisir un Gloupon K.O.")
+		return _err(e, Langue.m("jeu.il_faut_choisir_un_gloupon_k_o"))
 	if t.pos.distance_to(e.pos) > 120.0:
-		return _err(e, "Je dois être tout près de lui.")
+		return _err(e, Langue.m("jeu.je_dois_etre_tout_pres_de_lui"))
 	var i := find_item(e.cid, "parchemin_resurrection")
 	if i < 0:
-		return _err(e, "Il me faut un parchemin de résurrection.")
+		return _err(e, Langue.m("jeu.il_me_faut_un_parchemin_de"))
 	_take(e.cid, i, 1)
 	t.dead = false
 	_derive(t)
 	t.hp = t.hp_max * 0.3
 	t.mp = t.mp_max * 0.3
 	t.task = {"k": "idle"}
-	tell(e, "J'ai relevé %s !" % t.name, "ok")
-	tell(t, "%s m'a relevé !" % e.name, "ok")
-	_fx(t.pos + Vector2(0, -30), "Debout !", "heal")
+	tell(e, Langue.m("jeu.j_ai_releve", [t.name]), "ok")
+	tell(t, Langue.m("jeu.m_a_releve", [e.name]), "ok")
+	_fx(t.pos + Vector2(0, -30), Langue.m("jeu.debout"), "heal")
 	if vm != null:
 		vm.fire(t, "ev_revive", {})
 	return ""
@@ -2982,22 +2986,22 @@ func mastery_total(c: Dictionary) -> int:
 func _mastery_up(e: Ent, a: String) -> String:
 	var c: Dictionary = chars[e.cid]
 	if not RpgData.section("arbres").has(a):
-		return _err(e, "Je ne connais pas cette maîtrise.")
+		return _err(e, Langue.m("jeu.je_ne_connais_pas_cette"))
 	if not c.has("maitrises"):
 		c["maitrises"] = {}
 	var n := int(c["maitrises"].get(a, 0))
 	if n >= int(c["niveau"]):
-		return _err(e, "Une maîtrise ne peut pas dépasser mon niveau (%d)." % int(c["niveau"]))
+		return _err(e, Langue.m("jeu.une_maitrise_ne_peut_pas", [int(c["niveau"])]))
 	if mastery_total(c) >= int(RpgData.num("progression", "maitrise_totale", 300)):
-		return _err(e, "J'ai atteint le total maximum de maîtrises.")
+		return _err(e, Langue.m("jeu.j_ai_atteint_le_total_maximum"))
 	var cost := RpgData.sp_mastery(n)
 	if int(c["sp"]) < cost:
-		return _err(e, "Il me faut %d SP pour monter cette maîtrise." % cost)
+		return _err(e, Langue.m("jeu.il_me_faut_sp_pour_monter_cette", [cost]))
 	c["sp"] = int(c["sp"]) - cost
 	c["maitrises"][a] = n + 1
 	_dirty[e.cid] = true
 	_derive(e)
-	tell(e, "Maîtrise %s : niveau %d !" % [str(RpgData.section("arbres")[a]["label"]), n + 1], "ok")
+	tell(e, Langue.m("jeu.maitrise_niveau", [str(RpgData.section("arbres")[a]["label"]), n + 1]), "ok")
 	return ""
 
 
@@ -3035,15 +3039,15 @@ static func skill_mana(c: Dictionary, sid: String) -> float:
 static func can_learn(c: Dictionary, sid: String) -> String:
 	var d := RpgData.skill(sid)
 	if d.is_empty():
-		return "Je ne connais pas cette compétence."
+		return Langue.m("jeu.je_ne_connais_pas_cette_2")
 	var r := rank_of(c, sid) + 1
 	if r > int(d.get("rangs", 1)):
-		return "« %s » est déjà au rang maximum." % str(d["label"])
+		return Langue.m("jeu.est_deja_au_rang_maximum", [str(d["label"])])
 	var need := rank_mastery(d, r)
 	if int(c.get("maitrises", {}).get(str(d["arbre"]), 0)) < need:
-		return "Il faut la maîtrise %s au niveau %d." % [str(RpgData.section("arbres")[str(d["arbre"])]["label"]), need]
+		return Langue.m("jeu.il_faut_la_maitrise_au_niveau", [str(RpgData.section("arbres")[str(d["arbre"])]["label"]), need])
 	if int(c["sp"]) < rank_sp(d, r):
-		return "Il me faut %d SP." % rank_sp(d, r)
+		return Langue.m("jeu.il_me_faut_sp", [rank_sp(d, r)])
 	return ""
 
 
@@ -3062,9 +3066,9 @@ func _learn(e: Ent, sid: String) -> String:
 	_derive(e)
 	if r == 1:
 		_quest_progress(e, "apprendre", sid)
-		tell(e, "Nouvelle compétence : %s !" % str(d["label"]), "ok")
+		tell(e, Langue.m("jeu.nouvelle_competence", [str(d["label"])]), "ok")
 	else:
-		tell(e, "%s passe au rang %d !" % [str(d["label"]), r], "ok")
+		tell(e, Langue.m("jeu.passe_au_rang", [str(d["label"]), r]), "ok")
 	if str(d["type"]) == "passif":
 		_skill_fx(str(d.get("fx", sid)), "", e.pos, e.pos, e.id)
 	return ""
@@ -3084,21 +3088,21 @@ func skill_ready(e: Ent, sid: String) -> String:
 	var c: Dictionary = chars[e.cid]
 	var d := RpgData.skill(sid)
 	if d.is_empty():
-		return "Je ne connais pas cette compétence."
+		return Langue.m("jeu.je_ne_connais_pas_cette_2")
 	if not c.get("competences", {}).has(sid):
-		return "Je n'ai pas appris « %s »." % str(d["label"])
+		return Langue.m("jeu.je_n_ai_pas_appris", [str(d["label"])])
 	if stunned(e):
-		return "Je suis gelé !" if e.buffs.has("gel") else "Je suis étourdi !"
+		return Langue.m("jeu.je_suis_gele") if e.buffs.has("gel") else Langue.m("jeu.je_suis_etourdi")
 	if str(d["type"]) == "passif":
-		return "« %s » est toujours active." % str(d["label"])
+		return Langue.m("jeu.est_toujours_active", [str(d["label"])])
 	var tree: Dictionary = RpgData.section("arbres").get(str(d["arbre"]), {})
 	var armes: Array = tree.get("armes", [])
 	if not armes.is_empty() and not armes.has(str(e.st.get("arme", ""))):
-		return "Il faut une arme du type %s." % str(tree["label"]).to_lower()
+		return Langue.m("jeu.il_faut_une_arme_du_type", [Langue.petit(str(tree["label"]))])
 	if time < float(e.skill_cd.get(sid, 0.0)):
-		return "« %s » se recharge." % str(d["label"])
+		return Langue.m("jeu.se_recharge", [str(d["label"])])
 	if e.mp < skill_mana(c, sid):
-		return "Pas assez de mana."
+		return Langue.m("jeu.pas_assez_de_mana")
 	return ""
 
 
@@ -3128,9 +3132,9 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 		if t == null or t.dead or not can_hit(e, t):
 			t = ents.get(e.target)
 		if t == null or t.dead or not can_hit(e, t):
-			return _err(e, "Il me faut une cible pour « %s »." % str(d["label"]))
+			return _err(e, Langue.m("jeu.il_me_faut_une_cible_pour", [str(d["label"])]))
 		if in_town(e.pos) and in_town(t.pos):
-			return _err(e, "On ne se bat pas en ville.")
+			return _err(e, Langue.m("jeu.on_ne_se_bat_pas_en_ville"))
 		e.target = t.id
 		e.task = {"k": "skill", "s": sid, "t": t.id, "src": src}
 		e.path = []
@@ -3138,7 +3142,7 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 	if t != null and (t.kind != "pc" or t.dead):
 		t = null
 	if t != null and t.pos.distance_to(e.pos) > maxf(float(d.get("portee", 0)), 60.0) + 20.0:
-		return _err(e, "Mon allié est trop loin.")
+		return _err(e, Langue.m("jeu.mon_allie_est_trop_loin"))
 	_cast_src = src
 	var r := _cast(e, sid, t if t != null else e)
 	_cast_src = ""
@@ -3239,7 +3243,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 				e.buffs["impregnation"] = [float(d["bonus"]) * mast * rank_power(rank), time + float(d["duree"]), e.id, str(d["arbre"])]
 			else:
 				e.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"])]
-			tell(e, "%s : %s pendant %d s." % [str(d["label"]), str(d.get("desc", "")), int(d["duree"])], "ok")
+			tell(e, Langue.m("jeu.pendant_s", [str(d["label"]), str(d.get("desc", "")), int(d["duree"])]), "ok")
 	_skill_fx(fx_id, str(d["label"]) + (" %d" % rank if rank > 1 else ""), origin, center, follow, links)
 	fx.back()["skill"]["sid"] = sid   # pour le son de la competence
 	return ""
@@ -3286,20 +3290,20 @@ static func enhance_chance(plus: int) -> float:
 func _enhance(e: Ent, i: int, x: int) -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null or x < 0 or x >= inv.size() or inv[x] == null:
-		return _err(e, "Il faut un équipement et un élixir dans mon sac.")
+		return _err(e, Langue.m("jeu.il_faut_un_equipement_et_un"))
 	var it: Dictionary = inv[i]
 	var el: Dictionary = inv[x]
 	var d := RpgData.item(str(it["id"]))
 	var de := RpgData.item(str(el["id"]))
 	if str(de.get("type", "")) != "elixir":
-		return _err(e, "Ce n'est pas un élixir.")
+		return _err(e, Langue.m("jeu.ce_n_est_pas_un_elixir"))
 	if str(de["pour"]) != str(d.get("type", "")):
-		return _err(e, "Cet élixir sert pour : %s." % str(de["pour"]))
+		return _err(e, Langue.m("jeu.cet_elixir_sert_pour", [Langue.m("jeu.pour_" + str(de["pour"]))]))
 	if int(de["degre"]) < int(d.get("degre", 1)):
-		return _err(e, "Il faut un élixir de degré %d ou plus." % int(d.get("degre", 1)))
+		return _err(e, Langue.m("jeu.il_faut_un_elixir_de_degre_ou", [int(d.get("degre", 1))]))
 	var plus := int(it.get("plus", 0))
 	if plus >= 10:
-		return _err(e, "Cet objet est déjà au maximum (+10).")
+		return _err(e, Langue.m("jeu.cet_objet_est_deja_au_maximum"))
 	_take(e.cid, x, 1)
 	var base := enhance_chance(plus)
 	var ch := with_luck(it, base)
@@ -3309,16 +3313,16 @@ func _enhance(e: Ent, i: int, x: int) -> String:
 		it["plus"] = plus + 1
 		_quest_progress(e, "alchimie", "")
 		_fx(e.pos + Vector2(0, -30), "+%d !" % (plus + 1), "level")
-		tell(e, "Réussi ! %s" % RpgData.item_name(it), "ok")
+		tell(e, Langue.m("jeu.reussi", [RpgData.item_name(it)]), "ok")
 		if store != null:
 			store.journal(e.cid, "alchimie", {"id": str(it["id"]), "plus": plus + 1, "ok": true})
 		return ""
 	var back := int(RpgData.section("alchimie").get("recul_a_partir_de", 4))
 	if plus >= back:
 		it["plus"] = plus - 1
-		tell(e, "Raté… l'objet redescend à +%d." % (plus - 1), "bad")
+		tell(e, Langue.m("jeu.rate_l_objet_redescend_a", [(plus - 1)]), "bad")
 	else:
-		tell(e, "Raté… l'élixir est perdu, l'objet ne change pas.", "warn")
+		tell(e, Langue.m("jeu.rate_l_elixir_est_perdu_l_objet"), "warn")
 	_damage_item(e, it, plus)
 	if store != null:
 		store.journal(e.cid, "alchimie", {"id": str(it["id"]), "plus": plus + 1, "ok": false})
@@ -3334,18 +3338,18 @@ func _damage_item(e: Ent, it: Dictionary, plus: int) -> void:
 			or rng.randf() >= float(alc.get("abime_chance", 0.5)):
 		return
 	if use_charge(it, "stable"):
-		tell(e, "Stabilité : la solidité de l'objet est protégée (une charge utilisée).", "info")
+		tell(e, Langue.m("jeu.stabilite_la_solidite_de_l"), "info")
 		return
 	it["abime"] = mini(int(it.get("abime", 0)) + int(alc.get("abime_perte", 10)), int(alc.get("abime_max", 70)))
 	it["dur"] = minf(float(it.get("dur", 0.0)), max_dur(it))
-	tell(e, "L'objet est abîmé : solidité maximum %d." % int(max_dur(it)), "bad")
+	tell(e, Langue.m("jeu.l_objet_est_abime_solidite", [int(max_dur(it))]), "bad")
 
 
 ## Poudre de chance : utilisee toute seule si j'en ai. Renvoie le bonus de reussite (0 sans poudre).
 func _use_powder(e: Ent, base: float) -> float:
 	if base >= 1.0 or not _take_powder(e):
 		return 0.0
-	tell(e, "Poudre de chance utilisée (+%d %%)." % int(float(RpgData.section("alchimie").get("poudre_bonus", 0.15)) * 100), "info")
+	tell(e, Langue.m("jeu.poudre_de_chance_utilisee", [int(float(RpgData.section("alchimie").get("poudre_bonus", 0.15)) * 100)]), "info")
 	return float(RpgData.section("alchimie").get("poudre_bonus", 0.15))
 
 
@@ -3462,41 +3466,41 @@ static func options_for(d: Dictionary) -> Array:
 func _imbue(e: Ent, i: int, x: int) -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null or x < 0 or x >= inv.size() or inv[x] == null:
-		return _err(e, "Il faut un équipement et une tablette dans mon sac.")
+		return _err(e, Langue.m("jeu.il_faut_un_equipement_et_une"))
 	var it: Dictionary = inv[i]
 	var d := RpgData.item(str(it["id"]))
 	var dt := RpgData.item(str(inv[x]["id"]))
 	if str(dt.get("type", "")) != "tablette":
-		return _err(e, "Ce n'est pas une tablette.")
+		return _err(e, Langue.m("jeu.ce_n_est_pas_une_tablette"))
 	var k := str(dt["option"])
 	var od: Dictionary = RpgData.section("options").get(k, {})
 	if not (od.get("pour", []) as Array).has(opt_kind(d)):
-		return _err(e, "« %s » ne va pas sur cet objet." % str(od.get("label", k)))
+		return _err(e, Langue.m("jeu.ne_va_pas_sur_cet_objet", [str(od.get("label", k))]))
 	var had := int((it.get("opt", {}) as Dictionary).get(k, 0))
 	var charge := is_charge(k)
 	if charge and had >= int(RpgData.section("alchimie").get("charges_max", 6)):
-		return _err(e, "« %s » a déjà toutes ses charges sur cet objet." % str(od["label"]))
+		return _err(e, Langue.m("jeu.a_deja_toutes_ses_charges_sur", [str(od["label"])]))
 	var el := "elem_" + str(od.get("element", "feu"))
 	var cost := imbue_cost()
 	if count_item(e.cid, el) < cost:
-		return _err(e, "Il me faut %d × %s (j'en ai %d)." % [cost, RpgData.label(el).to_lower(), count_item(e.cid, el)])
+		return _err(e, Langue.m("jeu.il_me_faut_j_en_ai", [cost, Langue.petit(RpgData.label(el)), count_item(e.cid, el)]))
 	_take(e.cid, x, 1)
 	_take_id(e.cid, el, cost)
 	var powder := not charge and _take_powder(e)
 	if powder:
-		tell(e, "Poudre de chance utilisée : deux tirages, le meilleur compte.", "info")
+		tell(e, Langue.m("jeu.poudre_de_chance_utilisee_deux"), "info")
 	if rng.randf() < imbue_chance(k):
 		var q := 0 if charge else roll_quality(rng, 2 if powder else 1)
 		set_option(it, k, q)
 		_derive(e)
 		var unit := " %" if od.get("pct", false) else ""
-		var txt := "%s : %d charge(s)" % [od["label"], int(it["opt"][k])] if charge else "%s +%d%s (+%d %%)" % [od["label"], int(it["opt"][k]), unit, q]
+		var txt := Langue.m("jeu.charge_s", [od["label"], int(it["opt"][k])]) if charge else "%s +%d%s (+%d %%)" % [od["label"], int(it["opt"][k]), unit, q]
 		_fx(e.pos + Vector2(0, -30), txt, "level")
-		tell(e, "Réussi ! %s : %s%s." % [RpgData.item_name(it), txt, ", avant +%d%s" % [had, unit] if had > 0 and not charge else ""], "ok")
+		tell(e, Langue.m("jeu.reussi_2", [RpgData.item_name(it), txt, Langue.m("jeu.avant", [had, unit]) if had > 0 and not charge else ""]), "ok")
 		if store != null:
 			store.journal(e.cid, "option", {"id": str(it["id"]), "k": k, "v": int(it["opt"][k]), "q": q, "avant": had, "ok": true})
 		return ""
-	tell(e, "Raté… la tablette et les éléments sont perdus, l'objet ne change pas.", "warn")
+	tell(e, Langue.m("jeu.rate_la_tablette_et_les"), "warn")
 	if vm != null:
 		vm.fire(e, "ev_failed", {})
 	return "rate"
@@ -3507,7 +3511,7 @@ func _imbue(e: Ent, i: int, x: int) -> String:
 func _break(e: Ent, i: int) -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
-		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	var it: Dictionary = inv[i]
 	var d := RpgData.item(str(it["id"]))
 	var t := str(d.get("type", ""))
@@ -3533,24 +3537,24 @@ func _break(e: Ent, i: int) -> String:
 		if pw > 0:
 			gain["poudre_chance"] = pw
 	elif d.get("tresor", false):
-		return _err(e, "Un trésor, ça ne se casse pas : ça se vend très cher !")
+		return _err(e, Langue.m("jeu.un_tresor_ca_ne_se_casse_pas"))
 	else:
-		return _err(e, "Ça ne se casse pas.")
+		return _err(e, Langue.m("jeu.ca_ne_se_casse_pas"))
 	# place : les piles existantes suffisent, sinon une case libre par nouvel objet (la case cassee se libere)
 	var need := 0
 	for id in gain:
 		if find_item(e.cid, str(id)) < 0 and not POCHE.has(str(id)):
 			need += 1
 	if free_slots(e.cid) + 1 < need:
-		return _err(e, "Fais un peu de place dans ton sac avant de casser.")
+		return _err(e, Langue.m("jeu.fais_un_peu_de_place_dans_ton"))
 	var what := RpgData.item_name(it) + (" ×%d" % q if q > 1 else "")
 	inv[i] = null
 	var parts: Array = []
 	for id in gain:
 		_add_item(e.cid, {"id": str(id), "q": int(gain[id]), "plus": 0, "rar": 0})
-		parts.append("%d %s" % [int(gain[id]), RpgData.label(str(id)).to_lower()])
-	tell(e, "Cassé : %s → %s." % [what, ", ".join(parts)], "ok")
-	_fx(e.pos + Vector2(0, -30), "Cassé !", "item")
+		parts.append("%d %s" % [int(gain[id]), Langue.petit(RpgData.label(str(id)))])
+	tell(e, Langue.m("jeu.casse", [what, ", ".join(parts)]), "ok")
+	_fx(e.pos + Vector2(0, -30), Langue.m("jeu.casse_2"), "item")
 	if store != null:
 		store.journal(e.cid, "casse", {"id": str(it["id"]), "q": q, "gain": gain})
 	return ""
@@ -3570,7 +3574,7 @@ static func corps_hash(b: Variant) -> int:
 
 func _set_body(e: Ent, b: Variant) -> String:
 	if not (b is Dictionary):
-		return _err(e, "Apparence invalide.")
+		return _err(e, Langue.m("jeu.apparence_invalide"))
 	var src: Dictionary = b
 	var out := {"macros": {}, "reglages": {}, "visage": 0.0}
 	var v: Variant = src.get("visage", 0.0)
@@ -3603,20 +3607,20 @@ func _err(e: Ent, msg: String) -> String:
 func _use(e: Ent, i: int, src: String) -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
-		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	var it: Dictionary = inv[i]
 	var d := RpgData.item(str(it["id"]))
 	match str(d.get("type", "")):
 		"potion":
 			if e.potion_cd > 0.0:
-				return _err(e, "J'ai déjà bu une potion il y a un instant.")
+				return _err(e, Langue.m("jeu.j_ai_deja_bu_une_potion_il"))
 			var before := e.hp / e.hp_max
 			if str(d["effet"]) == "vie":
 				e.hp = minf(e.hp_max, e.hp + float(d["valeur"]))
 				_fx(e.pos + Vector2(0, -20), "+%d" % int(d["valeur"]), "heal")
 			else:
 				e.mp = minf(e.mp_max, e.mp + float(d["valeur"]))
-				_fx(e.pos + Vector2(0, -20), "+%d mana" % int(d["valeur"]), "mana")
+				_fx(e.pos + Vector2(0, -20), Langue.m("jeu.mana", [int(d["valeur"])]), "mana")
 			e.potion_cd = float(d.get("recharge", 1.0))
 			_take(e.cid, i, 1)
 			if src == "prog" and str(d["effet"]) == "vie" and before < 0.4:
@@ -3628,17 +3632,17 @@ func _use(e: Ent, i: int, src: String) -> String:
 				return _den_start(e, d, src)
 			if str(d["effet"]) == "retour":
 				if cargo_count(e.cid) > 0:
-					return _err(e, "Avec des marchandises, pas de parchemin de retour : il faut voyager à pied !")
+					return _err(e, Langue.m("jeu.avec_des_marchandises_pas_de_2"))
 				if e.horse > 0:
-					return _err(e, "Pas de parchemin de retour à cheval : il faut d'abord descendre (et le cheval s'en va).")
+					return _err(e, Langue.m("jeu.pas_de_parchemin_de_retour_a"))
 				_take(e.cid, i, 1)
 				e.pos = _town_spawn(str(chars[e.cid].get("ville_retour", "ville_1")))
 				e.task = {"k": "idle"}
 				e.path = []
 				_regrid(e)
-				tell(e, "Hop ! Me voilà en ville.", "ok")
+				tell(e, Langue.m("jeu.hop_me_voila_en_ville"), "ok")
 			else:
-				return _err(e, "Ce parchemin sert à ressusciter un autre Gloupon.")
+				return _err(e, Langue.m("jeu.ce_parchemin_sert_a_ressusciter"))
 		"monture":
 			return _horse_toggle(e, str(d.get("monture", it["id"])))
 		"transport":
@@ -3656,13 +3660,13 @@ func _use(e: Ent, i: int, src: String) -> String:
 				e.pet = 0
 				c["familier"] = ""
 				if was == kind:
-					tell(e, "Mon %s rentre se reposer." % str(RpgData.section("familiers")[kind]["label"]), "info")
+					tell(e, Langue.m("jeu.mon_rentre_se_reposer", [str(RpgData.section("familiers")[kind]["label"])]), "info")
 					return ""
 			c["familier"] = kind
 			_spawn_pet(e, kind)
-			tell(e, "Mon %s arrive : %s" % [str(RpgData.section("familiers")[kind]["label"]), str(RpgData.section("familiers")[kind]["desc"])], "ok")
+			tell(e, Langue.m("jeu.mon_arrive", [str(RpgData.section("familiers")[kind]["label"]), str(RpgData.section("familiers")[kind]["desc"])]), "ok")
 		_:
-			return _err(e, "Je ne peux pas utiliser ça.")
+			return _err(e, Langue.m("jeu.je_ne_peux_pas_utiliser_ca"))
 	return ""
 
 
@@ -3681,7 +3685,7 @@ func _equip(e: Ent, i: int, want := "") -> String:
 	var c: Dictionary = chars[e.cid]
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
-		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	var it: Dictionary = inv[i]
 	var d := RpgData.item(str(it["id"]))
 	var slot := _slot_for(e, d)
@@ -3690,19 +3694,19 @@ func _equip(e: Ent, i: int, want := "") -> String:
 		if str(d.get("slot", "")) == "anneau" and want in ["anneau1", "anneau2"]:
 			slot = want
 		else:
-			return _err(e, "Ça ne va pas à cet endroit.")
+			return _err(e, Langue.m("jeu.ca_ne_va_pas_a_cet_endroit"))
 	if slot == "" or not (RpgData.rules()["emplacements"] as Array).has(slot):
-		return _err(e, "Ça ne s'équipe pas.")
+		return _err(e, Langue.m("jeu.ca_ne_s_equipe_pas"))
 	if int(c["niveau"]) < int(d.get("niveau", 1)):
-		return _err(e, "Il faut être niveau %d pour utiliser ça." % int(d["niveau"]))
+		return _err(e, Langue.m("jeu.il_faut_etre_niveau_pour", [int(d["niveau"])]))
 	var eq: Dictionary = c["eq"]
 	# une arme a deux mains libere la main gauche
 	if slot == "arme" and RpgData.weapon_kind(str(d["arme"])).get("deux_mains", false) and eq.has("secondaire"):
 		if free_slots(e.cid) < 1:
-			return _err(e, "Mon inventaire est plein.")
+			return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 		_unequip(e, "secondaire")
 	if slot == "secondaire" and eq.has("arme") and RpgData.weapon_kind(str(RpgData.item(str(eq["arme"]["id"])).get("arme", ""))).get("deux_mains", false):
-		return _err(e, "Mon arme se tient à deux mains : pas de bouclier avec.")
+		return _err(e, Langue.m("jeu.mon_arme_se_tient_a_deux_mains"))
 	inv[i] = eq.get(slot, null)
 	eq[slot] = it
 	_derive(e)
@@ -3712,11 +3716,11 @@ func _equip(e: Ent, i: int, want := "") -> String:
 func _unequip(e: Ent, slot: String, to := -1) -> String:
 	var eq: Dictionary = chars[e.cid]["eq"]
 	if not eq.has(slot):
-		return _err(e, "Rien n'est équipé ici.")
+		return _err(e, Langue.m("jeu.rien_n_est_equipe_ici"))
 	var inv := _inv(e.cid)
 	if to >= 0 and to < inv.size():
 		if not slot_accepts(to, str(eq[slot]["id"])):
-			return _err(e, "Cette case est réservée à la sacoche d'alchimie.")
+			return _err(e, Langue.m("jeu.cette_case_est_reservee_a_la"))
 		if inv[to] == null:
 			inv[to] = eq[slot]
 			eq.erase(slot)
@@ -3729,22 +3733,22 @@ func _unequip(e: Ent, slot: String, to := -1) -> String:
 		eq.erase(slot)
 		_derive(e)
 		return ""
-	return _err(e, "Mon inventaire est plein.")
+	return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 
 
 func _buy(e: Ent, id: String, n: int) -> String:
 	var npc := near_npc(e, "vend")
 	if npc == null:
-		return _err(e, "Il faut être à côté d'un marchand.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_d_un_2"))
 	if not (RpgData.npc(npc.type)["vend"] as Array).has(id):
-		return _err(e, "%s ne vend pas ça." % npc.name)
+		return _err(e, Langue.m("jeu.ne_vend_pas_ca", [npc.name]))
 	var d := RpgData.item(id)
 	var price := int(d.get("prix", 1)) * n
 	if int(chars[e.cid]["or"]) < price:
-		return _err(e, "Il me manque %d pièces d'or." % (price - int(chars[e.cid]["or"])))
+		return _err(e, Langue.m("jeu.il_me_manque_pieces_d_or", [(price - int(chars[e.cid]["or"]))]))
 	var need := ceili(float(n) / RpgData.stack_max(id)) if RpgData.stack_max(id) > 1 else n
 	if free_slots(e.cid) < need and find_item(e.cid, id) < 0:
-		return _err(e, "Mon inventaire est plein.")
+		return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 	var it := {"id": id, "q": n, "plus": 0, "rar": 0}
 	if d.has("durabilite"):
 		it["dur"] = float(d["durabilite"])
@@ -3752,7 +3756,7 @@ func _buy(e: Ent, id: String, n: int) -> String:
 	var bought := n - left
 	_gold(e.cid, -int(d.get("prix", 1)) * bought, "achat")
 	if left > 0:
-		tell(e, "Mon inventaire est plein : j'en ai acheté %d." % bought, "warn")
+		tell(e, Langue.m("jeu.mon_inventaire_est_plein_j_en", [bought]), "warn")
 	return ""
 
 
@@ -3811,16 +3815,16 @@ static func sell_price(it: Dictionary) -> int:
 
 func _sell(e: Ent, i: int, n: int) -> String:
 	if near_npc(e, "vend") == null:
-		return _err(e, "Il faut être à côté d'un marchand.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_d_un_2"))
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
-		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	var it: Dictionary = inv[i]
 	var q := int(it["q"]) if n <= 0 else mini(n, int(it["q"]))
 	var gold := sell_price(it) * q
 	_take(e.cid, i, q)
 	_gold(e.cid, gold, "vente")
-	_fx(e.pos + Vector2(0, -24), "+%d or" % gold, "gold")
+	_fx(e.pos + Vector2(0, -24), Langue.m("jeu.or", [gold]), "gold")
 	return ""
 
 
@@ -3836,12 +3840,12 @@ func repair_cost(cid: String) -> int:
 
 func _repair(e: Ent) -> String:
 	if near_npc(e, "repare") == null:
-		return _err(e, "Il faut être à côté du forgeron.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_forgeron"))
 	var cost := repair_cost(e.cid)
 	if cost <= 0:
-		return _err(e, "Mon équipement n'a pas besoin de réparation.")
+		return _err(e, Langue.m("jeu.mon_equipement_n_a_pas_besoin"))
 	if int(chars[e.cid]["or"]) < cost:
-		return _err(e, "La réparation coûte %d pièces d'or : je n'en ai pas assez." % cost)
+		return _err(e, Langue.m("jeu.la_reparation_coute_pieces_d_or", [cost]))
 	_gold(e.cid, -cost, "reparation")
 	for s in chars[e.cid]["eq"]:
 		var o: Dictionary = chars[e.cid]["eq"][s]
@@ -3849,17 +3853,17 @@ func _repair(e: Ent) -> String:
 		if d.has("durabilite"):
 			o["dur"] = max_dur(o)
 	_derive(e)
-	tell(e, "Équipement réparé (%d or)." % cost, "ok")
+	tell(e, Langue.m("jeu.equipement_repare_or", [cost]), "ok")
 	return ""
 
 
 func _stock_put(e: Ent, i: int) -> String:
 	if near_npc(e, "stockage") == null:
-		return _err(e, "Il faut être à côté du gardien du coffre.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
 	var inv := _inv(e.cid)
 	var st: Array = chars[e.cid]["stock"]
 	if i < 0 or i >= inv.size() or inv[i] == null:
-		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	# meme objet empilable deja dans le coffre : on complete la pile
 	var it: Dictionary = inv[i]
 	var mx := RpgData.stack_max(str(it["id"]))
@@ -3873,7 +3877,7 @@ func _stock_put(e: Ent, i: int) -> String:
 					inv[i] = null
 					return ""
 	if st.size() >= int(RpgData.section("inventaire").get("stockage", 60)):
-		return _err(e, "Le coffre est plein.")
+		return _err(e, Langue.m("jeu.le_coffre_est_plein"))
 	st.append(inv[i])
 	inv[i] = null
 	return ""
@@ -3883,9 +3887,9 @@ func _stock_put(e: Ent, i: int) -> String:
 func _throw(e: Ent, i: int) -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
-		return _err(e, "Il n'y a rien à cet endroit de mon sac.")
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	if e.dead:
-		return _err(e, "Je suis K.O.")
+		return _err(e, Langue.m("jeu.je_suis_k_o"))
 	var it: Dictionary = inv[i]
 	inv[i] = null
 	if store != null:
@@ -3897,7 +3901,7 @@ func _throw(e: Ent, i: int) -> String:
 ## Ranger le coffre : la case a va sur la case b (echange, ou regroupe une pile du meme objet).
 func _stock_move(e: Ent, a: int, b: int) -> String:
 	if near_npc(e, "stockage") == null:
-		return _err(e, "Il faut être à côté du gardien du coffre.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
 	var st: Array = chars[e.cid]["stock"]
 	if a < 0 or b < 0 or a >= st.size() or b >= st.size() or a == b or st[a] == null or st[b] == null:
 		return ""
@@ -3923,14 +3927,14 @@ func _inv_split(e: Ent, i: int, n: int) -> String:
 		return ""
 	var it: Dictionary = inv[i]
 	if n < 1 or n >= int(it["q"]):
-		return _err(e, "Choisis un nombre entre 1 et %d." % (int(it["q"]) - 1))
+		return _err(e, Langue.m("jeu.choisis_un_nombre_entre_1_et", [(int(it["q"]) - 1)]))
 	var k := -1
 	for j in mini(bag_places(), inv.size()):
 		if inv[j] == null:
 			k = j
 			break
 	if k < 0:
-		return _err(e, "Il faut une case libre dans mon sac pour séparer la pile.")
+		return _err(e, Langue.m("jeu.il_faut_une_case_libre_dans_mon"))
 	var o := it.duplicate(true)
 	o["q"] = n
 	o["uid"] = int(chars[e.cid]["uid"])
@@ -3942,10 +3946,10 @@ func _inv_split(e: Ent, i: int, n: int) -> String:
 
 func _stock_take(e: Ent, i: int) -> String:
 	if near_npc(e, "stockage") == null:
-		return _err(e, "Il faut être à côté du gardien du coffre.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
 	var st: Array = chars[e.cid]["stock"]
 	if i < 0 or i >= st.size():
-		return _err(e, "Il n'y a rien à cet endroit du coffre.")
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet_2"))
 	var inv := _inv(e.cid)
 	var sid := str(st[i]["id"])
 	var mx := RpgData.stack_max(sid)
@@ -3960,26 +3964,26 @@ func _stock_take(e: Ent, i: int) -> String:
 		inv[k] = st[i]
 		st.remove_at(i)
 		return ""
-	return _err(e, "Mon inventaire est plein.")
+	return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 
 
 func _quest_accept(e: Ent, q: String) -> String:
 	_dirty[e.cid] = true
 	if near_npc(e, "quetes") == null:
-		return _err(e, "Il faut être à côté du maître des quêtes.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_maitre"))
 	if not quests_available(e.cid).has(q):
-		return _err(e, "Cette quête n'est pas disponible.")
+		return _err(e, Langue.m("jeu.cette_quete_n_est_pas"))
 	chars[e.cid]["quetes"][q] = {"etat": "en_cours", "n": 0}
-	tell(e, "Nouvelle quête : %s. %s" % [RpgData.label(q), str(RpgData.quest(q).get("texte", ""))], "ok")
+	tell(e, Langue.m("jeu.nouvelle_quete", [RpgData.label(q), str(RpgData.quest(q).get("texte", ""))]), "ok")
 	return ""
 
 
 func _quest_finish(e: Ent, q: String) -> String:
 	_dirty[e.cid] = true
 	if near_npc(e, "quetes") == null:
-		return _err(e, "Il faut être à côté du maître des quêtes.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_maitre"))
 	if not quest_done(e.cid, q):
-		return _err(e, "Cette quête n'est pas encore terminée.")
+		return _err(e, Langue.m("jeu.cette_quete_n_est_pas_encore"))
 	var d := RpgData.quest(q)
 	var o: Dictionary = d.get("objectif", {})
 	if str(o.get("k", "")) == "objet":
@@ -3998,7 +4002,7 @@ func _quest_finish(e: Ent, q: String) -> String:
 			it["dur"] = float(RpgData.item(str(row[0]))["durabilite"])
 		if _add_item(e.cid, it) > 0:
 			_drop(e.pos, it, e.cid)
-	tell(e, "Récompense : %d XP, %d SP, %d or." % [int(r.get("xp", 0)), int(r.get("sp", 0)), int(r.get("or", 0))], "ok")
+	tell(e, Langue.m("jeu.recompense_xp_sp_or", [int(r.get("xp", 0)), int(r.get("sp", 0)), int(r.get("or", 0))]), "ok")
 	gain_xp(e, int(r.get("xp", 0)), int(r.get("sp", 0)))
 	return ""
 
@@ -4041,9 +4045,9 @@ const PROG_SAVES_MAX := 20
 
 func _prog_saves(e: Ent, c: Dictionary, k: String, nom: String) -> String:
 	if store == null:
-		return _err(e, "Sauvegarde impossible ici.")
+		return _err(e, Langue.m("jeu.sauvegarde_impossible_ici"))
 	if nom == "":
-		return _err(e, "Il faut donner un nom au programme.")
+		return _err(e, Langue.m("jeu.il_faut_donner_un_nom_au"))
 	var acc := str(c.get("compte", ""))
 	var saves := store.progs(acc)
 	var cur := str(c.get("prog_actif", "principal"))
@@ -4052,23 +4056,23 @@ func _prog_saves(e: Ent, c: Dictionary, k: String, nom: String) -> String:
 	match k:
 		"prog_save":
 			if not saves.has(nom) and saves.size() >= PROG_SAVES_MAX:
-				return _err(e, "Pas plus de %d programmes sauvegardés : supprimes-en un." % PROG_SAVES_MAX)
+				return _err(e, Langue.m("jeu.pas_plus_de_programmes", [PROG_SAVES_MAX]))
 			saves[nom] = (c["programmes"].get(cur, []) as Array).duplicate(true)
 			store.save_progs(acc)
-			tell(e, "Programme sauvegardé : « %s »." % nom, "ok")
+			tell(e, Langue.m("jeu.programme_sauvegarde", [nom]), "ok")
 		"prog_load":
 			if not saves.has(nom):
-				return _err(e, "Je n'ai pas de programme « %s »." % nom)
+				return _err(e, Langue.m("jeu.je_n_ai_pas_de_programme", [nom]))
 			var prog: Array = BlockDefs.sanitize(saves[nom])
 			c["programmes"][cur] = prog
 			if vm != null and vm.is_running(e.cid):
 				vm.load_program(e.cid)
 			push_event(e.cid, {"k": "prog_loaded", "prog": prog})
-			tell(e, "Programme chargé : « %s »." % nom, "ok")
+			tell(e, Langue.m("jeu.programme_charge", [nom]), "ok")
 		"prog_del":
 			saves.erase(nom)
 			store.save_progs(acc)
-			tell(e, "Programme supprimé : « %s »." % nom, "info")
+			tell(e, Langue.m("jeu.programme_supprime", [nom]), "info")
 	return ""
 
 
@@ -4140,7 +4144,7 @@ func view(cid: String, since := 0) -> Dictionary:
 				fl |= 512
 		var label := o.name
 		if o.kind == "drop":
-			label = ("%d or" % int(o.item["q"])) if str(o.item["id"]) == "or" else RpgData.item_name(o.item)
+			label = (Langue.m("jeu.or_2", [int(o.item["q"])])) if str(o.item["id"]) == "or" else RpgData.item_name(o.item)
 			if is_goods(str(o.item["id"])):
 				label = "%d × %s" % [int(o.item.get("q", 1)), label]
 		rows.append([o.id, o.kind, o.type, snappedf(o.pos.x, 0.1), snappedf(o.pos.y, 0.1), snappedf(o.hp, 0.1),
@@ -4257,8 +4261,8 @@ func _job_points(e: Ent, pts: int) -> void:
 	c["metiers"][job] = int(c["metiers"].get(job, 0)) + pts
 	var after := job_level(e.cid)
 	if after > before:
-		tell(e, "Niveau de %s : %d !" % [str(RpgData.section("commerce")["metiers"][job]["label"]).to_lower(), after], "ok")
-		_fx(e.pos + Vector2(0, -70), "Métier niv. %d !" % after, "level")
+		tell(e, Langue.m("jeu.niveau_de", [Langue.petit(str(RpgData.section("commerce")["metiers"][job]["label"])), after]), "ok")
+		_fx(e.pos + Vector2(0, -70), Langue.m("jeu.metier_niv", [after]), "level")
 	_dirty[e.cid] = true
 
 
@@ -4284,32 +4288,29 @@ func can_hit(a: Ent, t: Ent) -> bool:
 
 
 ## Raison pour laquelle a ne peut pas attaquer le joueur t ("" : il peut).
-func _pvp_why(a: Ent, t: Ent) -> String:
+func _pvp_why(a: Ent, t: Ent, nom := "") -> String:
 	if a.kind != "pc" or t.kind != "pc" or a == t:
-		return "Je ne peux pas attaquer ça."
+		return Langue.m("jeu.je_ne_peux_pas_attaquer_ca")
 	if not suited(a) or not suited(t) or not jobs_enemies(job_of(a.cid), job_of(t.cid)):
-		return "On n'attaque pas un autre Gloupon… sauf en duel amical, ou en tenue de métier (voleur contre marchand ou chasseur) !"
+		return Langue.m("jeu.on_n_attaque_pas_un_autre")
 	if in_town(a.pos) or in_town(t.pos):
-		return "On ne se bat pas en ville."
+		return Langue.m("jeu.on_ne_se_bat_pas_en_ville")
 	if is_protected(t.cid):
-		return "%s est protégé quelques instants après un K.O." % t.name
+		return Langue.m("jeu.est_protege_quelques_instants", [(nom if nom != "" else t.name)])
 	if int(chars[a.cid]["niveau"]) - int(chars[t.cid]["niveau"]) > int(RpgData.num("commerce", "ecart_niveau", 10)):
-		return "%s est beaucoup plus faible que moi : je le laisse tranquille." % t.name
+		return Langue.m("jeu.est_beaucoup_plus_faible_que", [(nom if nom != "" else t.name)])
 	return ""
 
 
 func _cart_why(a: Ent, t: Ent) -> String:
 	var o: Ent = ents.get(t.owner)
 	if o == null or a.kind != "pc":
-		return "Je ne peux pas attaquer ce transport."
+		return Langue.m("jeu.je_ne_peux_pas_attaquer_ce")
 	if o == a:
-		return "C'est mon propre transport !"
+		return Langue.m("jeu.c_est_mon_propre_transport")
 	if in_town(t.pos):
-		return "On ne se bat pas en ville."
-	var why := _pvp_why(a, o)
-	if why != "":
-		return why.replace(o.name + " est", "Le transport de %s est" % o.name)
-	return ""
+		return Langue.m("jeu.on_ne_se_bat_pas_en_ville")
+	return _pvp_why(a, o, Langue.m("jeu.le_transport_de", [o.name]))
 
 
 ## Marchandise de commerce (dans un transport, pas dans le sac).
@@ -4344,9 +4345,9 @@ func cargo_cap(cid: String) -> int:
 func _cart_near(e: Ent) -> String:
 	var p: Ent = ents.get(e.cart)
 	if p == null:
-		return "Il me faut un transport dehors (sa carte est dans mon sac, ou chez le vendeur de transports)."
+		return Langue.m("jeu.il_me_faut_un_transport_dehors")
 	if p.pos.distance_to(e.pos) > CART_FAR:
-		return "Mon transport est trop loin."
+		return Langue.m("jeu.mon_transport_est_trop_loin")
 	return ""
 
 
@@ -4355,22 +4356,22 @@ func _cart_near(e: Ent) -> String:
 ## Acheter un cheval chez le vendeur de transports : il va dans le sac.
 func _horse_buy(e: Ent, h: String) -> String:
 	if near_npc(e, "transports") == null:
-		return _err(e, "Il faut être à côté du vendeur de transports.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_vendeur"))
 	var d: Dictionary = RpgData.section("chevaux").get(h, {})
 	if d.is_empty():
-		return _err(e, "Ce cheval n'existe pas.")
+		return _err(e, Langue.m("jeu.ce_cheval_n_existe_pas"))
 	var c: Dictionary = chars[e.cid]
 	if int(c["niveau"]) < int(d["niveau"]):
-		return _err(e, "Il faut être niveau %d pour monter ce cheval." % int(d["niveau"]))
+		return _err(e, Langue.m("jeu.il_faut_etre_niveau_pour_monter", [int(d["niveau"])]))
 	if find_item(e.cid, h) >= 0:
-		return _err(e, "J'ai déjà ce cheval dans mon sac.")
+		return _err(e, Langue.m("jeu.j_ai_deja_ce_cheval_dans_mon"))
 	if int(c["or"]) < int(d["prix"]):
-		return _err(e, "Il me manque %d pièces d'or." % (int(d["prix"]) - int(c["or"])))
+		return _err(e, Langue.m("jeu.il_me_manque_pieces_d_or", [(int(d["prix"]) - int(c["or"]))]))
 	if _add_item(e.cid, {"id": h, "q": 1, "plus": 0, "rar": 0}) > 0:
-		return _err(e, "Mon inventaire est plein.")
+		return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 	_gold(e.cid, -int(d["prix"]), "cheval")
 	_dirty[e.cid] = true
-	tell(e, "J'ai un nouveau cheval : %s ! Je clique dessus dans mon sac pour monter." % str(d["label"]), "ok")
+	tell(e, Langue.m("jeu.j_ai_un_nouveau_cheval_je", [str(d["label"])]), "ok")
 	return ""
 
 
@@ -4378,21 +4379,21 @@ func _horse_buy(e: Ent, h: String) -> String:
 func _horse_toggle(e: Ent, h: String) -> String:
 	var d: Dictionary = RpgData.section("chevaux").get(h, {})
 	if d.is_empty():
-		return _err(e, "Ce cheval n'existe pas.")
+		return _err(e, Langue.m("jeu.ce_cheval_n_existe_pas"))
 	var c: Dictionary = chars[e.cid]
 	var n := int(h.trim_prefix("cheval_"))
 	if e.horse == n:
 		_horse_lose(e, false)   # descendre de cheval, c'est le perdre
 		return ""
 	if e.horse > 0:
-		return _err(e, "Je suis déjà à cheval.")
+		return _err(e, Langue.m("jeu.je_suis_deja_a_cheval"))
 	if int(c["niveau"]) < int(d["niveau"]):
-		return _err(e, "Il faut être niveau %d pour monter ce cheval." % int(d["niveau"]))
+		return _err(e, Langue.m("jeu.il_faut_etre_niveau_pour_monter", [int(d["niveau"])]))
 	if is_riding(e):
-		return _err(e, "Je suis déjà sur mon transport.")
+		return _err(e, Langue.m("jeu.je_suis_deja_sur_mon_transport"))
 	c["cheval"] = h
 	e.horse = n
-	tell(e, "Je monte sur mon %s." % str(d["label"]).to_lower(), "ok")
+	tell(e, Langue.m("jeu.je_monte_sur_mon", [Langue.petit(str(d["label"]))]), "ok")
 	return ""
 
 
@@ -4431,7 +4432,7 @@ func _horse_ride(e: Ent, on: bool) -> String:
 				h = hk
 				break
 	if h == "":
-		return _err(e, "Je n'ai pas de cheval dans mon sac.")
+		return _err(e, Langue.m("jeu.je_n_ai_pas_de_cheval_dans"))
 	return _horse_toggle(e, h)
 
 
@@ -4477,7 +4478,7 @@ func _horse_lose(e: Ent, killed: bool) -> void:
 	if e.horse <= 0:
 		return
 	var h := "cheval_%d" % e.horse
-	var lab := str(RpgData.section("chevaux").get(h, {}).get("label", "cheval")).to_lower()
+	var lab := Langue.petit(str(RpgData.section("chevaux").get(h, {}).get("label", "cheval")))
 	var i := find_item(e.cid, h)
 	if i >= 0:
 		_take(e.cid, i, 1)
@@ -4486,10 +4487,10 @@ func _horse_lose(e: Ent, killed: bool) -> void:
 		chars[e.cid]["cheval"] = ""
 	_dirty[e.cid] = true
 	if killed:
-		_fx(e.pos + Vector2(0, -30), "Cheval perdu !", "hurt")
-		tell(e, "Mon %s est tombé… Je continue à pied." % lab, "bad")
+		_fx(e.pos + Vector2(0, -30), Langue.m("jeu.cheval_perdu"), "hurt")
+		tell(e, Langue.m("jeu.mon_est_tombe_je_continue_a", [lab]), "bad")
 	else:
-		tell(e, "Je descends de cheval : mon %s s'en va." % lab, "info")
+		tell(e, Langue.m("jeu.je_descends_de_cheval_mon_s_en", [lab]), "info")
 
 
 ## Hors combat, le cheval reprend des forces (plus vite en ville), comme le mana.
@@ -4515,7 +4516,7 @@ func _cart_ride(e: Ent, on: bool, src: String) -> String:
 	if is_riding(e):
 		return ""
 	if not ents.has(e.cart):
-		return _err(e, "Je n'ai pas de transport.")
+		return _err(e, Langue.m("jeu.je_n_ai_pas_de_transport"))
 	e.task = {"k": "ride", "src": src}
 	e.path = []
 	return ""
@@ -4531,7 +4532,7 @@ func _spawn_cart(e: Ent) -> void:
 		return
 	var p := _new_ent("pet", str(tr["type"]), e.pos + Vector2(-34, 12))
 	p.owner = e.id
-	p.name = "%s de %s" % [str(d["label"]), e.name]
+	p.name = Langue.m("jeu.de", [str(d["label"]), e.name])
 	p.color = str(d.get("couleur", "#a1887f"))
 	p.speed = float(d.get("vitesse", 85))
 	p.level = e.level
@@ -4589,7 +4590,7 @@ func _tick_cart(p: Ent) -> void:
 		if not p.task.get("arret", false):
 			p.task["arret"] = true
 			if not o.dead:
-				tell(o, "Mon transport s'est arrêté : je suis trop loin, je dois aller le chercher.", "warn")
+				tell(o, Langue.m("jeu.mon_transport_s_est_arrete_je"), "warn")
 	elif dist > 80.0:
 		_walk(p, o.pos, 70.0)
 	else:
@@ -4668,7 +4669,7 @@ func _spawn_bandits(p: Ent, o: Ent) -> void:
 		m.bandit_of = p.id
 		m.expire = time + 60.0   # sa cible est choisie dans _tick_mob : le maitre d'abord
 	for m: Ent in party_near(o):
-		tell(m, ("%d bandits attaquent le convoi de %s !" % [count, o.name]) if count > 1 else "Un bandit attaque le convoi de %s !" % o.name, "bad")
+		tell(m, (Langue.m("jeu.bandits_attaquent_le_convoi_de", [count, o.name])) if count > 1 else Langue.m("jeu.un_bandit_attaque_le_convoi_de", [o.name]), "bad")
 	if vm != null:
 		vm.fire(o, "ev_bandits", {})
 
@@ -4679,7 +4680,7 @@ func _cart_hit(p: Ent, a: Ent) -> void:
 		return
 	if time - float(p.task.get("alerte", -99.0)) > 10.0:
 		p.task["alerte"] = time
-		tell(o, "Mon transport est attaqué par %s !" % a.name, "bad")
+		tell(o, Langue.m("jeu.mon_transport_est_attaque_par", [a.name]), "bad")
 		if vm != null:
 			vm.fire(o, "ev_cart_hit", {"id": a.id})
 
@@ -4702,20 +4703,19 @@ func _cart_destroyed(p: Ent, killer: Ent) -> void:
 		chars[o.cid].erase("achats")
 		o.cart = 0
 		_dirty[o.cid] = true
-		tell(o, "Mon transport est détruit ! La moitié des caisses est par terre pour %d minutes : je peux revenir les charger avec un nouveau transport." \
-			% int(RpgData.num("commerce", "duree_caisses", 1200.0) / 60.0), "bad")
+		tell(o, Langue.m("jeu.mon_transport_est_detruit_la", [int(RpgData.num("commerce", "duree_caisses", 1200.0) / 60.0)]), "bad")
 		if killer != null and killer.kind == "pc":
-			tell(killer, "J'ai détruit le transport de %s : vite, je ramasse les caisses !" % o.name, "ok")
+			tell(killer, Langue.m("jeu.j_ai_detruit_le_transport_de", [o.name]), "ok")
 		if vm != null:
 			vm.fire(o, "ev_cart_lost", {})
-	_fx(p.pos, "Crac !", "hurt")
+	_fx(p.pos, Langue.m("jeu.crac"), "hurt")
 	_remove(p)
 
 
 ## Charge les caisses cliquees, et toutes celles qui sont juste a cote, dans mon transport.
 func _pickup_goods(e: Ent, d: Ent) -> String:
 	if e.depart > 0.0:
-		return "Le parchemin de repaire est lancé : plus moyen de charger des caisses (l'utiliser encore l'annule)."
+		return Langue.m("jeu.le_parchemin_de_repaire_est")
 	var why := _load_crate(e, d)
 	if why != "":
 		return why
@@ -4734,13 +4734,13 @@ func _pickup_goods(e: Ent, d: Ent) -> String:
 ## Raison pour laquelle je ne peux pas partir au repaire ("" : je peux).
 func _den_why(e: Ent) -> String:
 	if job_of(e.cid) != "voleur":
-		return "Seuls les voleurs peuvent se servir de ce parchemin."
+		return Langue.m("jeu.seuls_les_voleurs_peuvent_se")
 	if duels.has(e.cid):
-		return "Pas pendant un duel !"
+		return Langue.m("jeu.pas_pendant_un_duel")
 	if cargo_count(e.cid) > 0 and in_town(e.pos):
-		return "Avec des marchandises, pas de parchemin de repaire en ville : il faut sortir."
+		return Langue.m("jeu.avec_des_marchandises_pas_de_3")
 	if ents.has(e.cart) and _cart_near(e) != "":
-		return "Mon transport est trop loin : il doit partir avec moi."
+		return Langue.m("jeu.mon_transport_est_trop_loin_il")
 	return ""
 
 
@@ -4748,17 +4748,17 @@ func _den_why(e: Ent) -> String:
 func _den_start(e: Ent, d: Dictionary, src: String) -> String:
 	if e.depart > 0.0:
 		if src != "prog":
-			_den_cancel(e, "J'arrête le parchemin de repaire : je le garde.")
+			_den_cancel(e, Langue.m("jeu.j_arrete_le_parchemin_de"))
 		return ""
 	if near_npc(e, "receleur") != null:
-		return _err(e, "J'y suis déjà !")
+		return _err(e, Langue.m("jeu.j_y_suis_deja"))
 	var why := _den_why(e)
 	if why != "":
 		return _err(e, why)
 	var wait := float(d.get("duree", 300))
 	e.depart = time + wait
 	e.depart_alerte = 0
-	tell(e, "Parchemin de repaire lancé : départ dans %d minutes. L'utiliser encore l'annule." % ceili(wait / 60.0), "ok")
+	tell(e, Langue.m("jeu.parchemin_de_repaire_lance", [ceili(wait / 60.0)]), "ok")
 	return ""
 
 
@@ -4775,17 +4775,17 @@ func _tick_den(e: Ent) -> void:
 			_spawn_bandits(ents[e.cart], e)
 	if e.depart_alerte < 2 and left <= 60.0:
 		e.depart_alerte = 2
-		tell(e, "Départ pour le repaire dans 1 minute.", "info")
+		tell(e, Langue.m("jeu.depart_pour_le_repaire_dans_1"), "info")
 	if e.depart_alerte < 3 and left <= 10.0:
 		e.depart_alerte = 3
-		tell(e, "Départ pour le repaire dans 10 secondes !", "info")
+		tell(e, Langue.m("jeu.depart_pour_le_repaire_dans_10"), "info")
 	if cargo_count(e.cid) > 0 and in_town(e.pos):
-		_den_cancel(e, "Je suis entré en ville avec des marchandises : le parchemin de repaire s'éteint.")
+		_den_cancel(e, Langue.m("jeu.je_suis_entre_en_ville_avec_des"))
 		return
 	if left > 0.0:
 		return
 	var i := find_item(e.cid, "parchemin_repaire")
-	var why := _den_why(e) if i >= 0 else "Je n'ai plus de parchemin de repaire."
+	var why := _den_why(e) if i >= 0 else Langue.m("jeu.je_n_ai_plus_de_parchemin_de")
 	if why != "":
 		_den_cancel(e, why)
 		return
@@ -4805,7 +4805,7 @@ func _tick_den(e: Ent) -> void:
 		_drop_aggro(p.id)
 		_regrid(p)
 	_dirty[e.cid] = true
-	tell(e, "Me voilà au repaire des voleurs.", "ok")
+	tell(e, Langue.m("jeu.me_voila_au_repaire_des_voleurs"), "ok")
 
 
 ## Puis-je charger des caisses maintenant ? (les programmes ignorent celles que je ne peux pas prendre)
@@ -4816,13 +4816,13 @@ func can_load(e: Ent) -> bool:
 func _load_crate(e: Ent, d: Ent) -> String:
 	var job := job_of(e.cid)
 	if job != "marchand" and job != "voleur":
-		return "Seuls les marchands et les voleurs peuvent emporter des marchandises."
+		return Langue.m("jeu.seuls_les_marchands_et_les")
 	var why := _cart_near(e)
 	if why != "":
 		return why
 	var room := cargo_cap(e.cid) - cargo_count(e.cid)
 	if room <= 0:
-		return "Mon transport est plein."
+		return Langue.m("jeu.mon_transport_est_plein")
 	var g := str(d.item["id"])
 	var n := mini(room, int(d.item.get("q", 1)))
 	var cargo := _cargo(e.cid)
@@ -4839,23 +4839,23 @@ func _load_crate(e: Ent, d: Ent) -> String:
 	if int(d.item["q"]) <= 0:
 		_remove(d)
 		return ""
-	return "Mon transport est plein."
+	return Langue.m("jeu.mon_transport_est_plein")
 
 
 func _suit_on(e: Ent) -> void:
 	var c: Dictionary = chars[e.cid]
 	if not bool(c.get("tenue", false)):
 		c["tenue"] = true
-		tell(e, "J'enfile ma tenue de %s." % str(RpgData.section("commerce")["metiers"][job_of(e.cid)]["label"]).to_lower(), "info")
+		tell(e, Langue.m("jeu.j_enfile_ma_tenue_de", [Langue.petit(str(RpgData.section("commerce")["metiers"][job_of(e.cid)]["label"]))]), "info")
 
 
 func _job_set(e: Ent, m: String) -> String:
 	if near_npc(e, "metiers") == null:
-		return _err(e, "Il faut être à côté du maître des métiers.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_maitre_2"))
 	if m != "" and not (RpgData.section("commerce").get("metiers", {}) as Dictionary).has(m):
-		return _err(e, "Je ne connais pas ce métier.")
+		return _err(e, Langue.m("jeu.je_ne_connais_pas_ce_metier"))
 	if cargo_count(e.cid) > 0:
-		return _err(e, "Je dois d'abord vendre ou perdre mes marchandises.")
+		return _err(e, Langue.m("jeu.je_dois_d_abord_vendre_ou"))
 	var c: Dictionary = chars[e.cid]
 	c["metier"] = m
 	c["tenue"] = false
@@ -4863,45 +4863,45 @@ func _job_set(e: Ent, m: String) -> String:
 		c["metiers"] = {}
 	_dirty[e.cid] = true
 	if m == "":
-		tell(e, "Je n'ai plus de métier.", "info")
+		tell(e, Langue.m("jeu.je_n_ai_plus_de_metier"), "info")
 	else:
-		tell(e, "Me voilà %s (niveau %d) ! %s" % [str(RpgData.section("commerce")["metiers"][m]["label"]).to_lower(), job_level(e.cid),
-			str(RpgData.section("commerce")["metiers"][m]["desc"])], "ok")
+		tell(e, Langue.m("jeu.me_voila_niveau", [Langue.petit(str(RpgData.section("commerce")["metiers"][m]["label"])), job_level(e.cid),
+			str(RpgData.section("commerce")["metiers"][m]["desc"])]), "ok")
 	return ""
 
 
 func _job_suit(e: Ent, on: bool) -> String:
 	var c: Dictionary = chars[e.cid]
 	if job_of(e.cid) == "":
-		return _err(e, "Je n'ai pas de métier : il faut voir le maître des métiers.")
+		return _err(e, Langue.m("jeu.je_n_ai_pas_de_metier_il"))
 	if on == bool(c.get("tenue", false)):
 		return ""
 	if time - e.fight_t < 5.0:
-		return _err(e, "Pas pendant un combat !")
+		return _err(e, Langue.m("jeu.pas_pendant_un_combat"))
 	if not on and cargo_count(e.cid) > 0:
-		return _err(e, "Avec des marchandises, je garde ma tenue.")
+		return _err(e, Langue.m("jeu.avec_des_marchandises_je_garde"))
 	c["tenue"] = on
-	var lab := str(RpgData.section("commerce")["metiers"][job_of(e.cid)]["label"]).to_lower()
-	tell(e, ("J'enfile ma tenue de %s." if on else "J'enlève ma tenue de %s.") % lab, "info")
+	var lab := Langue.petit(str(RpgData.section("commerce")["metiers"][job_of(e.cid)]["label"]))
+	tell(e, Langue.m("jeu.j_enfile_ma_tenue_de", [lab]) if on else Langue.m("jeu.j_enleve_ma_tenue_de", [lab]), "info")
 	return ""
 
 
 ## Acheter un transport : on recoit sa carte dans le sac.
 func _cart_buy(e: Ent, t: String) -> String:
 	if near_npc(e, "transports") == null:
-		return _err(e, "Il faut être à côté du vendeur de transports.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_vendeur"))
 	var why := _cart_allowed(e, t)
 	if why != "":
 		return _err(e, why)
 	var d: Dictionary = RpgData.section("transports")[t]
 	var c: Dictionary = chars[e.cid]
 	if int(c["or"]) < int(d["prix"]):
-		return _err(e, "Il me manque %d pièces d'or." % (int(d["prix"]) - int(c["or"])))
+		return _err(e, Langue.m("jeu.il_me_manque_pieces_d_or", [(int(d["prix"]) - int(c["or"]))]))
 	if _add_item(e.cid, {"id": "carte_" + t, "q": 1, "plus": 0, "rar": 0}) > 0:
-		return _err(e, "Mon inventaire est plein.")
+		return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 	_gold(e.cid, -int(d["prix"]), "transport")
 	_dirty[e.cid] = true
-	tell(e, "J'ai la carte « %s » dans mon sac : je clique dessus pour le faire sortir." % str(d["label"]), "ok")
+	tell(e, Langue.m("jeu.j_ai_la_carte_dans_mon_sac", [str(d["label"])]), "ok")
 	return ""
 
 
@@ -4909,12 +4909,12 @@ func _cart_buy(e: Ent, t: String) -> String:
 func _cart_allowed(e: Ent, t: String) -> String:
 	var d: Dictionary = RpgData.section("transports").get(t, {})
 	if d.is_empty():
-		return "Ce transport n'existe pas."
+		return Langue.m("jeu.ce_transport_n_existe_pas")
 	var job := job_of(e.cid)
 	if job != "marchand" and job != "voleur":
-		return "Il faut être marchand ou voleur pour avoir un transport."
+		return Langue.m("jeu.il_faut_etre_marchand_ou_voleur")
 	if job_level(e.cid) < int(d.get("niveau_metier", 1)):
-		return "Il faut être %s de niveau %d." % [job, int(d["niveau_metier"])]
+		return Langue.m("jeu.il_faut_etre_de_niveau", [Langue.petit(str(RpgData.section("commerce")["metiers"][job]["label"])), int(d["niveau_metier"])])
 	return ""
 
 
@@ -4924,7 +4924,7 @@ func _cart_out(e: Ent, i: int) -> String:
 	var t := str(RpgData.item(str(it["id"])).get("transport", ""))
 	var c: Dictionary = chars[e.cid]
 	if c.get("transport", null) is Dictionary:
-		return _err(e, "J'ai déjà un transport dehors : je dois d'abord le ranger.")
+		return _err(e, Langue.m("jeu.j_ai_deja_un_transport_dehors"))
 	var why := _cart_allowed(e, t)
 	if why != "":
 		return _err(e, why)
@@ -4933,7 +4933,7 @@ func _cart_out(e: Ent, i: int) -> String:
 	c["transport"] = {"type": t, "vie": hp, "cargo": {}}
 	_spawn_cart(e)
 	_dirty[e.cid] = true
-	tell(e, "Voici mon transport : %s !" % str(RpgData.section("transports")[t]["label"]), "ok")
+	tell(e, Langue.m("jeu.voici_mon_transport", [str(RpgData.section("transports")[t]["label"])]), "ok")
 	return ""
 
 
@@ -4941,46 +4941,46 @@ func _cart_out(e: Ent, i: int) -> String:
 func _cart_dismiss(e: Ent) -> String:
 	var c: Dictionary = chars[e.cid]
 	if not c.get("transport", null) is Dictionary:
-		return _err(e, "Je n'ai pas de transport dehors.")
+		return _err(e, Langue.m("jeu.je_n_ai_pas_de_transport_dehors"))
 	if cargo_count(e.cid) > 0:
-		return _err(e, "Mon transport est chargé : je dois d'abord vendre mes marchandises.")
+		return _err(e, Langue.m("jeu.mon_transport_est_charge_je"))
 	var why := _cart_near(e)
 	if why != "":
 		return _err(e, why)
 	var p: Ent = ents[e.cart]
 	if time - p.fight_t < 5.0:
-		return _err(e, "Pas pendant un combat !")
+		return _err(e, Langue.m("jeu.pas_pendant_un_combat"))
 	if _add_item(e.cid, {"id": "carte_" + str(c["transport"]["type"]), "q": 1, "plus": 0, "rar": 0, "vie": snappedf(p.hp, 0.1)}) > 0:
-		return _err(e, "Mon inventaire est plein.")
+		return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 	_drop_aggro(p.id)
 	_remove(p)
 	e.cart = 0
 	e.riding = false
 	c.erase("transport")
 	_dirty[e.cid] = true
-	tell(e, "Mon transport est rangé dans mon sac.", "info")
+	tell(e, Langue.m("jeu.mon_transport_est_range_dans"), "info")
 	return ""
 
 
 func _goods_buy(e: Ent, g: String, n: int) -> String:
 	var npc := near_npc(e, "comptoir")
 	if npc == null:
-		return _err(e, "Il faut être à côté du comptoir des marchandises.")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_comptoir"))
 	var d := RpgData.item(g)
 	if not is_goods(g) or str(d.get("ville", "")) != str(RpgData.npc(npc.type).get("ville", "")):
-		return _err(e, "Ce comptoir ne vend pas ça.")
+		return _err(e, Langue.m("jeu.ce_comptoir_ne_vend_pas_ca"))
 	if job_of(e.cid) != "marchand":
-		return _err(e, "Il faut être marchand pour acheter des marchandises (maître des métiers).")
+		return _err(e, Langue.m("jeu.il_faut_etre_marchand_pour"))
 	var why := _cart_near(e)
 	if why != "":
 		return _err(e, why)
 	n = mini(n, cargo_cap(e.cid) - cargo_count(e.cid))
 	if n <= 0:
-		return _err(e, "Mon transport est plein.")
+		return _err(e, Langue.m("jeu.mon_transport_est_plein"))
 	var c: Dictionary = chars[e.cid]
 	n = mini(n, int(c["or"]) / maxi(1, int(d["prix"])))
 	if n <= 0:
-		return _err(e, "Je n'ai pas assez d'or (%d or la caisse)." % int(d["prix"]))
+		return _err(e, Langue.m("jeu.je_n_ai_pas_assez_d_or", [int(d["prix"])]))
 	_gold(e.cid, -n * int(d["prix"]), "marchandises")
 	var cargo := _cargo(e.cid)
 	cargo[g] = int(cargo.get(g, 0)) + n
@@ -4989,7 +4989,7 @@ func _goods_buy(e: Ent, g: String, n: int) -> String:
 	c["achats"][g] = int(c["achats"].get(g, 0)) + n * int(d["prix"])   # pour calculer le benefice
 	_suit_on(e)
 	_dirty[e.cid] = true
-	tell(e, "J'ai chargé %d × %s." % [n, RpgData.label(g)], "ok")
+	tell(e, Langue.m("jeu.j_ai_charge", [n, RpgData.label(g)]), "ok")
 	return ""
 
 
@@ -5020,7 +5020,7 @@ func _goods_sell(e: Ent, only: String) -> String:
 	elif near_npc(e, "receleur") != null:
 		at = "receleur"
 	else:
-		return _err(e, "Il faut être à côté d'un comptoir des marchandises (ou du receleur).")
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_d_un_3"))
 	var why := _cart_near(e)
 	if why != "":
 		return _err(e, why)
@@ -5054,16 +5054,16 @@ func _goods_sell(e: Ent, only: String) -> String:
 		cargo.erase(g)
 	if sold == 0:
 		if at == "receleur":
-			return _err(e, "Le receleur n'achète qu'aux voleurs.")
-		return _err(e, "Ce comptoir n'achète rien de ma cargaison (pas ses propres marchandises, et seulement aux marchands).")
+			return _err(e, Langue.m("jeu.le_receleur_n_achete_qu_aux"))
+		return _err(e, Langue.m("jeu.ce_comptoir_n_achete_rien_de_ma"))
 	_gold(e.cid, total, "commerce")
-	_fx(e.pos + Vector2(0, -30), "+%d or" % total, "gold")
+	_fx(e.pos + Vector2(0, -30), Langue.m("jeu.or", [total]), "gold")
 	if at == "receleur":
 		_job_points(e, total)
-		tell(e, "Le receleur m'achète %d caisses : %d or." % [sold, total], "ok")
+		tell(e, Langue.m("jeu.le_receleur_m_achete_caisses_or", [sold, total]), "ok")
 	else:
 		_job_points(e, maxi(0, profit))
-		tell(e, "Vendu %d caisses : %d or (bénéfice %d)." % [sold, total, profit], "ok")
+		tell(e, Langue.m("jeu.vendu_caisses_or_benefice", [sold, total, profit]), "ok")
 		# les chasseurs du convoi touchent leur part
 		if profit > 0:
 			for m: Ent in party_near(e):
@@ -5071,7 +5071,7 @@ func _goods_sell(e: Ent, only: String) -> String:
 					var part := int(profit * float(RpgData.num("commerce", "part_chasseur", 0.1)))
 					_gold(m.cid, part, "escorte")
 					_job_points(m, part)
-					tell(m, "Ma part pour l'escorte de %s : %d or." % [e.name, part], "ok")
+					tell(m, Langue.m("jeu.ma_part_pour_l_escorte_de_or", [e.name, part]), "ok")
 	_dirty[e.cid] = true
 	return ""
 
