@@ -4,7 +4,7 @@ extends RefCounted
 const ETALS := [
 	["Forge", 25, -16, -1.12], ["Coffre", -14, 18, 2.98],
 	["Armes", 14, 26, -2.94], ["Alchimie", -26, -14, 1.36],
-	["Portail", 16, -25, -0.44], ["Métiers", -16, -25, 0.48],
+	["Métiers", -16, -25, 0.48],
 	["Comptoir", -26, 12, 1.88], ["Transport", 26, 12, -1.72],
 	["Fruits", -18, -9, 0.73], ["Étoffes", 20, -8, -0.94],
 ]

@@ -632,6 +632,15 @@ func _settlements() -> void:
 			terr[_ti(c)] = T_WALL
 			if _cell(c / SCALE) == c:
 				navigation.set_point_solid(c / SCALE)
+	for id in TownBuildings.PORTAILS:
+		var place: Array = TownBuildings.PORTAILS[id]
+		var cases: Array[Vector2i] = []
+		VillesPlan._bloc(cases, Vector2(place[0], place[1]), place[2], Vector2(2.07, 1.06))
+		for decalage in cases:
+			var c := Vector2i(int(towns[id].x), int(towns[id].y)) + decalage
+			terr[_ti(c)] = T_WALL
+			if _cell(c / SCALE) == c:
+				navigation.set_point_solid(c / SCALE)
 	for target in [HEART, ARCHIVES]:
 		_dungeon(_cell(target))
 

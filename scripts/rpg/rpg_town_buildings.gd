@@ -19,6 +19,14 @@ const PLAZA := {
 	"Vendeur de transports": Vector2i(11, 6),
 }
 
+# Le portail à côté de chaque téléporteur : mètres depuis le centre de la ville (X vers l'est, Z vers le sud), orientation.
+# Tourné vers le PNJ, à 3,5 m de lui, sur le sol le plus plat autour. Obstacle pour le serveur, objet 3D dans portail.gd.
+const PORTAILS := {
+	"ville_1": [10.77, -20.66, 1.96], "ville_2": [16.0, -43.5, 0.0], "ville_3": [-14.66, -29.23, -0.39],
+	"ville_4": [27.23, -16.66, -1.96], "ville_5": [12.48, -34.48, -0.79], "ville_6": [9.23, -37.34, -1.18],
+	"ville_7": [-46.0, -49.5, 0.0],
+}
+
 # Boutiques dans l'ordre armes, armures, potions, bijoux et quêtes.
 const SHOP_PLACEMENT := {
 	"ville_2": [Vector2i(-30, 2), Vector2i(23, -10), Vector2i(-23, -26), Vector2i(27, 24), Vector2i(1, -30)],

@@ -530,6 +530,15 @@ func _test_regions() -> void:
 	check(w.command("p1", {"k": "travel", "ville": "ville_2"}) == "", "voyage vers Bourg-Moussu")
 	check(w.town_at(e.pos) == "ville_2" and str(c["ville_retour"]) == "ville_2", "arrive a Bourg-Moussu")
 	check(int(c["or"]) < 1000, "voyage paye")
+	for tid in RpgData.section("villes"):   # dans chaque ville, on arrive a cote du teleporteur
+		c["or"] = 100000
+		if w.town_at(e.pos) == tid:
+			w.command("p1", {"k": "travel", "ville": "ville_1" if tid != "ville_1" else "ville_3"})
+		w.command("p1", {"k": "travel", "ville": tid})
+		var la: RpgWorld.Ent = w.near_npc(e, "teleport")
+		check(w.town_at(e.pos) == tid and la != null and w.passable(w.tile_of(e.pos)) and e.pos.distance_to(la.pos) >= 20.0,
+			"arrive a cote du teleporteur : " + str(tid))
+	w.command("p1", {"k": "travel", "ville": "ville_2"})
 	# long trajet a pied (A* partiel puis recalcul)
 	var dest := w._center(Vector2i(192, 194))
 	w.command("p1", {"k": "move", "x": dest.x, "y": dest.y})

@@ -2359,7 +2359,7 @@ func _travel(e: Ent, tid: String) -> String:
 	if int(c["or"]) < price:
 		return _err(e, Langue.m("jeu.le_voyage_coute_or", [price]))
 	_gold(e.cid, -price, "voyage")
-	e.pos = _town_spawn(tid)
+	e.pos = _beside_teleporter(e, tid)
 	e.task = {"k": "idle"}
 	e.path = []
 	_regrid(e)
@@ -2375,6 +2375,25 @@ func _travel(e: Ent, tid: String) -> String:
 	if t != null:
 		_quest_talk(e, t.type)
 	return ""
+
+
+## Où l'on arrive en se téléportant : à deux pas du téléporteur de la ville, là où l'on peut lui parler.
+func _beside_teleporter(e: Ent, tid: String) -> Vector2:
+	var t := ents.get(int(npc_ids.get(_teleporter_of(tid), 0))) as Ent
+	if t == null:
+		return _town_spawn(tid)
+	var from := e.pos
+	var spot := Vector2.INF
+	for d: float in [36.0, 48.0, 24.0]:
+		for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, PI]:   # devant lui d'abord
+			e.pos = t.pos + Vector2(0, d).rotated(turn)
+			if passable(tile_of(e.pos)) and _npc_reachable(e, t):
+				spot = e.pos
+				break
+		if spot.is_finite():
+			break
+	e.pos = from
+	return spot if spot.is_finite() else _town_spawn(tid)
 
 
 func _teleporter_of(tid: String) -> String:

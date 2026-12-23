@@ -40,7 +40,7 @@ func _init() -> void:
 		check(is_equal_approx(house["alpha"], 0.4) and v._textures.has(house["tex"]), "derriere une maison : transparente")
 		await _stand(v, Vector2(house["body"].get_center().x, house["depth"] + 150.0))
 		check(is_equal_approx(house["alpha"], 1.0), "devant : pleine")
-		var others: bool = v._textures.keys().any(func(k): return "batiments/" in str(k) and not ("/%s/" % id) in str(k))
+		var others: bool = v._textures.keys().any(func(k): return "batiments/" in str(k) and not "/portail." in str(k) and not ("/%s/" % id) in str(k))
 		check(not others, "les images des villes quittees sont liberees")
 	var shop: Dictionary = world.layout.buildings["marchand_armes"]
 	await _stand(v, (Vector2(shop.rect.get_center()) + Vector2(0.5, 0.5)) * 32.0, 5)
