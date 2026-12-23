@@ -106,6 +106,12 @@ var map_leg: Label
 var mini_dot: Control
 var win_char: PanelContainer
 var win_quests: PanelContainer
+var win_recit: PanelContainer       # ce qu'on me raconte pendant une quête, et les questions
+var recit_box: VBoxContainer
+var _recit: Array = []              # [quête, texte] à lire
+var _npc_mots: Array = []           # [quête, réplique] du PNJ à qui je parle
+var _ordre := {}                    # quête -> numéros déjà choisis (énigme à mettre dans l'ordre)
+var _chronos: Array = []            # [quête, étiquette] du temps qui reste
 var win_npc: PanelContainer
 var win_prog: Control
 var win_skills: PanelContainer
@@ -572,7 +578,7 @@ func apply_mirror_state(st: Dictionary) -> void:
 func _mirror_windows() -> Array:
 	var out: Array = []
 	for pair in [["char", win_char], ["quests", win_quests], ["skills", win_skills], ["map", win_map], ["prog", win_prog],
-			["npc", win_npc], ["trade", win_trade], ["alc", win_alc]]:
+			["npc", win_npc], ["trade", win_trade], ["alc", win_alc], ["recit", win_recit]]:
 		if pair[1] != null:
 			out.append(pair)
 	return out
@@ -664,6 +670,7 @@ func _apply_view(v: Dictionary) -> void:
 			win_npc.visible = false
 	if win_prog.visible:
 		_update_prog_state()
+	_update_chronos()
 
 
 func _load_sectors() -> void:
@@ -1253,9 +1260,45 @@ func _map_npcs() -> Dictionary:
 	var all: Dictionary = map_layout.get("pnj", RpgData.section("pnj"))
 	var out := {}
 	for nid in all:
-		if not all[nid].get("repaire", false):   # le repaire des voleurs n'est sur aucune carte
+		if not RpgQuetes.cache(nid) and not _npc_outside(all[nid]):   # le repaire des voleurs n'est sur aucune carte
 			out[nid] = all[nid]
 	return out
+
+
+## PNJ des quêtes installé loin des villes : sur la carte du monde, pas sur le plan de la ville.
+func _npc_outside(n: Dictionary) -> bool:
+	var t: Dictionary = _map_towns().get(str(n.get("ville", "")), {})
+	return n.has("carte") and Vector2(float(n.get("dx", 0)), float(n.get("dy", 0))).length() > float(t.get("rayon", 10))
+
+
+## Un point et son nom, sur la carte du monde.
+func _map_mark(font: Font, p: Vector2, txt: String, col: Color, r: float) -> void:
+	big_dot.draw_circle(p, r + 1.5, Color.BLACK)
+	big_dot.draw_circle(p, r, col)
+	if txt == "":
+		return
+	txt = Langue.lire(txt)
+	var large := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	big_dot.draw_string_outline(font, p + Vector2(-large / 2.0, -r - 5.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color.BLACK)
+	big_dot.draw_string(font, p + Vector2(-large / 2.0, -r - 5.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+
+
+## Où aller pour mes quêtes, et qui en propose loin des villes.
+func _draw_quest_marks(font: Font, cell: Vector2) -> void:
+	var all: Dictionary = map_layout.get("pnj", RpgData.section("pnj"))
+	for nid in ([] if _map_town != "" else all.keys()):
+		var n: Dictionary = all[nid]
+		if RpgQuetes.cache(nid) or not _npc_outside(n):
+			continue
+		var propose: bool = (_me.get("dispo", []) as Array).any(func(q: Variant) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == nid)
+		var nom := ("! " if propose else "") + str(n.get("label", nid)) if propose or _map_zoom >= 1.75 else ""
+		_map_mark(font, (_npc_cell(n) + Vector2(0.5, 0.5)) * cell, nom, Color("ffd740") if propose else Color("e0e0e0"), 5.0 if propose else 3.0)
+	var suivi: Dictionary = _me.get("suivi", {})
+	for q in suivi:
+		if suivi[q].has("x"):
+			var p := Vector2(float(suivi[q]["x"]), float(suivi[q]["y"])) / float(view.tile) * cell
+			big_dot.draw_arc(p, 11.0, 0.0, TAU, 28, Color("69f0ae"), 2.5, true)
+			_map_mark(font, p, "? " + RpgData.label(q), Color("69f0ae"), 4.0)
 
 
 ## Case (en cases de la carte) d'un personnage d'une ville.
@@ -1421,6 +1464,7 @@ func _draw_big_map() -> void:
 		var w2 := font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		big_dot.draw_string_outline(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color.BLACK)
 		big_dot.draw_string(font, p + Vector2(-w2 / 2.0, -12), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffd740"))
+	_draw_quest_marks(font, cell)
 	var now := Time.get_ticks_msec() / 1000.0
 	_pings = _pings.filter(func(pg: Dictionary) -> bool: return now - float(pg["t"]) < 60.0)
 	for pg in _pings:
@@ -1563,7 +1607,18 @@ func _build_windows() -> void:
 	win_quests = wq[0]
 	win_quests.position = Vector2(270, 90)
 	quests_box = UiTheme.vbox(6)
-	wq[1].add_child(quests_box)
+	quests_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var qsc := ScrollContainer.new()
+	qsc.custom_minimum_size = Vector2(400, 440)
+	qsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	wq[1].add_child(qsc)
+	qsc.add_child(quests_box)
+	# --- histoire d'une quête
+	var wr := _window(Langue.m("ecran.quetes"), 460)
+	win_recit = wr[0]
+	win_recit.position = Vector2(420, 120)
+	recit_box = UiTheme.vbox(8)
+	wr[1].add_child(recit_box)
 	# --- PNJ (marchand, forgeron, coffre, quetes)
 	var wn := _window("", 420)
 	win_npc = wn[0]
@@ -2248,14 +2303,14 @@ func _update_windows() -> void:
 	if progs_dlg != null and progs_dlg.visible:
 		_fill_progs()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("st"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
-		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible,
+		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible,
 		_me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		(_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type")])
 	if sig == _inv_sig:
 		return
 	if _inv_sig == "":   # demande de tout refaire
-		for win in [win_quests, win_npc, win_skills, win_alc]:
+		for win in [win_quests, win_npc, win_skills, win_alc, win_recit]:
 			win.set_meta("sig", "")
 	_inv_sig = sig
 	if skills_btn != null:
@@ -2267,9 +2322,10 @@ func _update_windows() -> void:
 	# chaque fenetre ne se refait que si ce qu'elle montre a change : en combat, l'usure, l'XP et l'or bougent sans arret
 	var inv := m_inv()
 	var bag: Array = inv.map(func(it: Variant) -> Variant: return [it["id"], it.get("q", 1), it.get("plus", 0)] if it != null else null)
-	_refill(win_quests, [_me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), bag], [], _fill_quests)
+	_refill(win_quests, [_me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), bag, _suivi_sig(), _ordre], [], _fill_quests)
+	_refill(win_recit, [_recit, _me.get("quetes"), _ordre], [], _fill_recit)
 	_fill_tracker()
-	_refill(win_npc, [_npc, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("or"),
+	_refill(win_npc, [_npc, _npc_mots, _ordre, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("or"),
 		_me.get("sp"), _me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		_me.get("metier_niv"), (_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type"),
 		(_me.get("cheval", {}) as Dictionary).get("id"), win_alc.visible], [_me.get("reparation")], _fill_npc)
@@ -2724,13 +2780,124 @@ func _fill_bag() -> void:
 		_put_cell(grid, at, b, b, key)
 
 
-func _quest_progress_text(q: String, st: Dictionary) -> String:
-	var o: Dictionary = RpgData.quest(q).get("objectif", {})
-	var need := int(o.get("n", 1))
-	match str(o.get("k", "")):
-		"objet": return "%d / %d" % [mini(_count_prefix(m_inv(), str(o["objet"])), need), need]
-		"parler": return ""
-	return "%d / %d" % [int(st.get("n", 0)), need]
+## Compteur de l'étape en cours ("" quand il n'y a rien à compter).
+func _quest_progress_text(q: String, _st: Dictionary) -> String:
+	var s: Dictionary = (_me.get("suivi", {}) as Dictionary).get(q, {})
+	if s.is_empty() or int(s.get("sur", 1)) <= 1 or (_me.get("pretes", []) as Array).has(q):
+		return ""
+	return "%d / %d" % [int(s["n"]), int(s["sur"])]
+
+
+## Ce qui change dans le suivi des quêtes, sans le chronomètre ni les positions (ils bougent sans arrêt).
+func _suivi_sig() -> Array:
+	var out: Array = []
+	var suivi: Dictionary = _me.get("suivi", {})
+	for q in suivi:
+		out.append([q, suivi[q].get("n"), suivi[q].get("suit"), suivi[q].has("reste")])
+	return out
+
+
+## Ce qu'il faut faire maintenant pour cette quête.
+func _quest_now(q: String) -> String:
+	if (_me.get("pretes", []) as Array).has(q):
+		return Langue.m("ecran.va_voir_qui", [RpgData.label(RpgQuetes.receveur(q))])
+	var o := RpgQuetes.objectif(q, (_me.get("quetes", {}) as Dictionary).get(q, {}))
+	return str(o.get("texte", RpgData.quest(q).get("texte", "")))
+
+
+func _quest_line(box: Control, txt: String, taille: int, col: Color, large := 380.0) -> Label:
+	var l := UiTheme.label(txt, taille, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = large
+	box.add_child(l)
+	return l
+
+
+func _quest_chrono(box: Control, q: String, taille: int) -> void:
+	if (_me.get("suivi", {}) as Dictionary).get(q, {}).has("reste"):
+		var l := UiTheme.label("", taille, UiTheme.BAD)
+		box.add_child(l)
+		_chronos.append([q, l])
+		_update_chronos()
+
+
+func _update_chronos() -> void:
+	_chronos = _chronos.filter(func(c: Array) -> bool: return is_instance_valid(c[1]) and not c[1].is_queued_for_deletion())
+	for c in _chronos:
+		var reste := int((_me.get("suivi", {}) as Dictionary).get(c[0], {}).get("reste", 0))
+		(c[1] as Label).text = Langue.m("ecran.temps_restant", ["%d:%02d" % [reste / 60, reste % 60]])
+
+
+## La question ou l'énigme de l'étape en cours, avec ses réponses.
+func _quest_choice(box: Control, q: String) -> void:
+	var o := RpgQuetes.objectif(q, (_me.get("quetes", {}) as Dictionary).get(q, {}))
+	if str(o.get("k", "")) != "choix" or (_me.get("pretes", []) as Array).has(q):
+		return
+	if o.has("aide"):
+		_quest_line(box, str(o["aide"]), 13, UiTheme.TEXT_DIM)
+	var l: Array = o["choix"]
+	var pris: Array = _ordre.get(q, [])
+	var rang := range(l.size())
+	if o.get("ordre", false):
+		_quest_line(box, Langue.m("ecran.dans_l_ordre"), 13, UiTheme.TEXT)
+		for i in pris.size():
+			_quest_line(box, "%d. %s" % [i + 1, l[pris[i]]["texte"]], 14, UiTheme.GOOD)
+		var hasard := RandomNumberGenerator.new()   # mélangées, mais toujours pareil pour une quête
+		hasard.seed = hash(q)
+		for i in range(rang.size() - 1, 0, -1):
+			var j := hasard.randi_range(0, i)
+			var t: int = rang[i]
+			rang[i] = rang[j]
+			rang[j] = t
+		if rang == range(l.size()):
+			rang.reverse()
+	for i: int in rang:
+		if pris.has(i):
+			continue
+		var b := UiTheme.button(str(l[i]["texte"]), func() -> void: _quest_answer(q, i, l.size() if o.get("ordre", false) else 0), UiTheme.ACCENT)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = 380
+		b.focus_mode = Control.FOCUS_NONE
+		box.add_child(b)
+	if not pris.is_empty():
+		box.add_child(UiTheme.button(Langue.m("ecran.reprendre_au_debut"), func() -> void:
+			_ordre.erase(q)
+			_inv_sig = "", UiTheme.PANEL_LIGHT))
+
+
+func _quest_answer(q: String, i: int, combien: int) -> void:
+	_inv_sig = ""
+	if combien == 0:
+		_send({"k": "quest_choix", "q": q, "c": i})
+		return
+	var pris: Array = _ordre.get(q, []) + [i]
+	_ordre[q] = pris
+	if pris.size() == combien:
+		_ordre.erase(q)
+		_send({"k": "quest_choix", "q": q, "c": pris})
+
+
+## Les répliques à lire, puis ce qu'il faut faire ensuite.
+func _quest_story(box: Control, mots: Array) -> void:
+	var suite: Array = []
+	for m in mots:
+		var q := str(m[0])
+		_quest_line(box, RpgData.label(q), 15, UiTheme.WARN)
+		_quest_line(box, str(m[1]), 15, UiTheme.TEXT)
+		if not suite.has(q):
+			suite.append(q)
+	for q: String in suite:
+		if str((_me.get("quetes", {}) as Dictionary).get(q, {}).get("etat", "")) == "en_cours":
+			_quest_line(box, "→ " + _quest_now(q), 14, UiTheme.GOOD)
+			_quest_chrono(box, q, 13)
+			_quest_choice(box, q)
+
+
+func _fill_recit() -> void:
+	for c in recit_box.get_children():
+		c.queue_free()
+	_quest_story(recit_box, _recit)
+	recit_box.add_child(UiTheme.button(Langue.m("ecran.fermer"), func() -> void: win_recit.visible = false, UiTheme.PANEL_LIGHT))
 
 
 func _fill_tracker() -> void:
@@ -2744,18 +2911,17 @@ func _fill_tracker() -> void:
 		if str(qs[q].get("etat", "")) != "en_cours":
 			continue
 		n += 1
+		if n > 7:
+			continue
 		var done := ready.has(q)
 		var prog := _quest_progress_text(q, qs[q])
-		var d := RpgData.quest(q)
-		var l := UiTheme.label(("✓ " if done else "• ") + RpgData.label(q) + (("  " + prog) if prog != "" else ""), 12,
-			UiTheme.GOOD if done else UiTheme.TEXT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 244
-		l.tooltip_text = str(d.get("texte", ""))
-		tracker.add_child(l)
-		if done:
-			var r := UiTheme.label(Langue.m("ecran.va_voir", [RpgData.label(str(d.get("pnj", "")))]), 11, UiTheme.TEXT_DIM)
-			tracker.add_child(r)
+		var l := _quest_line(tracker, ("✓ " if done else "• ") + RpgData.label(q) + (("  " + prog) if prog != "" else ""), 12,
+			UiTheme.GOOD if done else UiTheme.TEXT, 244)
+		l.tooltip_text = str(RpgData.quest(q).get("texte", ""))
+		_quest_line(tracker, _quest_now(q), 11, UiTheme.TEXT_DIM, 244)
+		_quest_chrono(tracker, q, 12)
+	if n > 7:
+		tracker.add_child(UiTheme.label(Langue.m("ecran.et_autres_quetes", [n - 7]), 11, UiTheme.TEXT_DIM))
 	if n == 0:
 		tracker.add_child(UiTheme.label(Langue.m("ecran.aucune_va_voir_le_maitre_des"), 11, UiTheme.TEXT_DIM))
 
@@ -2771,20 +2937,21 @@ func _fill_quests() -> void:
 			continue
 		any = true
 		var d := RpgData.quest(q)
-		var o: Dictionary = d.get("objectif", {})
-		var n := int(st.get("n", 0))
-		var need := int(o.get("n", 1))
-		var prog := ""
-		if str(o.get("k", "")) == "objet":
-			prog = "%d / %d" % [mini(_count_prefix(m_inv(), str(o["objet"])), need), need]
-		elif str(o.get("k", "")) != "parler":
-			prog = "%d / %d" % [n, need]
+		var prog := _quest_progress_text(q, st)
 		var done := (_me.get("pretes", []) as Array).has(q)
-		quests_box.add_child(UiTheme.label(("✓ " if done else "• ") + RpgData.label(q) + ("  (" + prog + ")" if prog != "" else ""),
-			15, UiTheme.GOOD if done else UiTheme.TEXT))
-		var tl := UiTheme.label(str(d.get("texte", "")) + (Langue.m("ecran.terminee_va_voir", [RpgData.label(str(d.get("pnj", "")))]) if done else ""), 13, UiTheme.TEXT_DIM)
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		quests_box.add_child(tl)
+		_quest_line(quests_box, ("✓ " if done else "• ") + RpgData.label(q) + ("  (" + prog + ")" if prog != "" else ""),
+			15, UiTheme.GOOD if done else UiTheme.TEXT)
+		var etapes: Array = d.get("etapes", [])
+		_quest_line(quests_box, str(d.get("texte", "")), 13, UiTheme.TEXT_DIM)
+		for i in mini(int(st.get("e", 0)), etapes.size()):
+			_quest_line(quests_box, "✓ " + str(etapes[i].get("texte", "")), 12, UiTheme.TEXT_DIM)
+		if not etapes.is_empty() and not done:
+			quests_box.add_child(UiTheme.label(Langue.m("ecran.etape_sur", [int(st.get("e", 0)) + 1, etapes.size()]), 12, UiTheme.WARN))
+		_quest_line(quests_box, "→ " + _quest_now(q), 14, UiTheme.GOOD)
+		if not done and RpgQuetes.cache(str(RpgQuetes.objectif(q, st).get("pnj", ""))):
+			_quest_line(quests_box, Langue.m("ecran.le_repaire_est_cache"), 12, UiTheme.TEXT_DIM)
+		_quest_chrono(quests_box, q, 13)
+		_quest_choice(quests_box, q)
 	if not any:
 		quests_box.add_child(UiTheme.label(Langue.m("ecran.aucune_quete_en_cours_va_voir"), 14, UiTheme.TEXT_DIM))
 	var finished := 0
@@ -2978,11 +3145,53 @@ func _fill_trade_npc(d: Dictionary) -> void:
 					_play("deposit", -4.0), UiTheme.GOOD.darkened(0.2)))
 
 
+## Quêtes que ce PNJ propose, et celles qu'il attend.
+func _npc_dispo() -> Array:
+	return (_me.get("dispo", []) as Array).filter(func(q: Variant) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == _npc)
+
+
+func _npc_pretes() -> Array:
+	return (_me.get("pretes", []) as Array).filter(func(q: Variant) -> bool: return RpgQuetes.receveur(str(q)) == _npc)
+
+
+## Les quêtes de ce PNJ : ce qu'il me répond, ce que je lui rends, ce qu'il propose.
+func _fill_npc_quests(d: Dictionary) -> void:
+	_quest_story(npc_box, _npc_mots)
+	if not RpgQuetes.attendu(_me, _npc).is_empty():   # il a encore quelque chose à me dire
+		npc_box.add_child(UiTheme.button(Langue.m("ecran.continuer"), func() -> void: _order({"k": "talk", "t": _npc_id}), UiTheme.ACCENT))
+	for q in _npc_pretes():
+		var h := UiTheme.hbox(6)
+		npc_box.add_child(h)
+		var l := UiTheme.label("✓ " + RpgData.label(str(q)), 15, UiTheme.GOOD)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var qq := str(q)
+		h.add_child(UiTheme.button(Langue.m("ecran.rendre"), func() -> void:
+			if _send({"k": "quest_done", "q": qq}) == "":
+				_play("victory", -8.0), UiTheme.GOOD))
+	for q in _npc_dispo():
+		var qd := RpgData.quest(str(q))
+		var r := qd.get("recompense", {}) as Dictionary
+		var v := UiTheme.vbox(2)
+		npc_box.add_child(v)
+		v.add_child(UiTheme.label(RpgData.label(str(q)), 15, UiTheme.WARN))
+		_quest_line(v, Langue.m("ecran.recompense_xp_or", [qd.get("texte", ""), int(r.get("xp", 0)), int(r.get("or", 0))]), 13, UiTheme.TEXT_DIM)
+		_quest_line(v, "→ " + str(RpgQuetes.objectif(str(q), {}).get("texte", "")), 13, UiTheme.GOOD)
+		var cadeaux: Array = (r.get("objets", []) as Array).map(func(x: Array) -> String: return "%d × %s" % [int(x[1]), RpgData.label(str(x[0]))])
+		if not cadeaux.is_empty():
+			_quest_line(v, Langue.m("ecran.recompense_objets", [", ".join(cadeaux)]), 13, UiTheme.TEXT_DIM)
+		var qq := str(q)
+		v.add_child(UiTheme.button(Langue.m("ecran.accepter"), func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
+	if d.get("quetes", false) and _npc_mots.is_empty() and _npc_pretes().is_empty() and _npc_dispo().is_empty():
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.pas_de_nouvelle_quete_pour_l"), 14, UiTheme.TEXT_DIM))
+
+
 func _fill_npc() -> void:
 	for c in npc_box.get_children():
 		c.queue_free()
 	var d := RpgData.npc(_npc)
 	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role_nom", "")]
+	_fill_npc_quests(d)
 	_fill_trade_npc(d)
 	if d.has("vend"):
 		npc_box.add_child(UiTheme.label(Langue.m("ecran.glisse_un_objet_de_ton_sac_ici"), 13, UiTheme.TEXT_DIM))
@@ -3093,34 +3302,6 @@ func _fill_npc() -> void:
 		npc_box.add_child(UiTheme.button(Langue.m("ecran.ouvrir_mes_competences_k"), func() -> void:
 			win_skills.visible = true
 			_inv_sig = "", UiTheme.ACCENT))
-	if d.get("quetes", false):
-		for q in _me.get("pretes", []):
-			if str(RpgData.quest(str(q)).get("pnj", "")) != _npc:
-				continue
-			var h := UiTheme.hbox(6)
-			npc_box.add_child(h)
-			var l := UiTheme.label("✓ " + RpgData.label(str(q)), 15, UiTheme.GOOD)
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			h.add_child(l)
-			var qq := str(q)
-			h.add_child(UiTheme.button(Langue.m("ecran.rendre"), func() -> void:
-				if _send({"k": "quest_done", "q": qq}) == "":
-					_play("victory", -8.0), UiTheme.GOOD))
-		for q in _me.get("dispo", []):
-			var qd := RpgData.quest(str(q))
-			if str(qd.get("pnj", "")) != _npc:
-				continue
-			var r := RpgData.section("quetes")[str(q)].get("recompense", {}) as Dictionary
-			var v := UiTheme.vbox(2)
-			npc_box.add_child(v)
-			v.add_child(UiTheme.label(RpgData.label(str(q)), 15, UiTheme.WARN))
-			var tl := UiTheme.label(Langue.m("ecran.recompense_xp_or", [qd.get("texte", ""), int(r.get("xp", 0)), int(r.get("or", 0))]), 13, UiTheme.TEXT_DIM)
-			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(tl)
-			var qq := str(q)
-			v.add_child(UiTheme.button(Langue.m("ecran.accepter"), func() -> void: _send({"k": "quest_accept", "q": qq}), UiTheme.ACCENT))
-		if not ((_me.get("pretes", []) + _me.get("dispo", [])) as Array).any(func(q) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == _npc):
-			npc_box.add_child(UiTheme.label(Langue.m("ecran.pas_de_nouvelle_quete_pour_l"), 14, UiTheme.TEXT_DIM))
 	if d.has("vend") or d.get("stockage", false):
 		_sell_drop_on(win_npc)
 
@@ -3374,15 +3555,25 @@ func _on_event(ev: Dictionary) -> void:
 	if str(ev.get("k", "")) == "prof":
 		_toast(Langue.m("ecran.message_du_professeur") + str(ev.get("txt", "")))
 		return
+	if str(ev.get("k", "")) == "quete":
+		if not win_recit.visible or _recit.size() >= 3:
+			_recit = []
+		_recit = _recit + [[str(ev.get("q", "")), str(ev.get("txt", ""))]]
+		win_recit.visible = true
+		win_recit.move_to_front()
+		_inv_sig = ""
+		_play("ui_open", -8.0)
+		return
 	if str(ev.get("k", "")) == "npc":
 		_npc = str(ev["npc"])
 		_npc_id = int(ev.get("id", 0))
+		_npc_mots = ev.get("mots", [])
 		view.play_greeting(_npc_id)
 		win_npc.visible = true
 		_inv_sig = ""
 		_play("ui_open", -8.0)
 		if RpgData.npc(_npc).get("alchimie", false):
-			win_npc.visible = false
+			win_npc.visible = not (_npc_mots.is_empty() and _npc_dispo().is_empty() and _npc_pretes().is_empty() and RpgQuetes.attendu(_me, _npc).is_empty())
 			win_alc.visible = true
 			win_char.visible = true
 			win_alc.move_to_front()
@@ -3467,6 +3658,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 			else:
 				win_char.visible = false
 				win_quests.visible = false
+				win_recit.visible = false
 				win_npc.visible = false
 				win_skills.visible = false
 				win_map.visible = false
@@ -3486,6 +3678,9 @@ func _draw_mini() -> void:
 		var col := Color("ff5252") if k == "mob" else (Color("ffd740") if k == "npc" else (Color.WHITE if k == "pc" else Color.TRANSPARENT))
 		if col.a > 0.0 and int(r[8]) & 1 == 0:
 			mini_dot.draw_circle(Vector2(float(r[3]), float(r[4])) * s, 1.5, col)
+	for m: Dictionary in (_me.get("suivi", {}) as Dictionary).values():
+		if m.has("x"):
+			mini_dot.draw_arc(Vector2(float(m["x"]), float(m["y"])) * s, 4.0, 0.0, TAU, 16, Color("ffd740"), 1.5)
 	mini_dot.draw_circle(view.me_pos() * s, 3.0, Color("69f0ae"))
 	for tid in _map_towns():
 		var t: Dictionary = _map_towns()[tid]

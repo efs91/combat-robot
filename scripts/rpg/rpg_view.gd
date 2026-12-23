@@ -263,7 +263,26 @@ func all_missing_sectors(limit: int, skip: Dictionary = {}) -> Array:
 	return out
 
 
+var _fiche: Dictionary = {}
+var _signes := {}                # PNJ -> ce qu'il a pour moi (RpgQuetes.signe), refait à chaque vue
+
+
+## « ! » or : une nouvelle quête ; « ? » vert : il m'attend ; « ? » gris : j'ai une des siennes en cours.
+func _draw_signe(r: Array, at: Vector2) -> void:
+	var qui := str(r[2])
+	if not _signes.has(qui):
+		_signes[qui] = "" if int(r[8]) & RpgQuetes.COMPAGNON else RpgQuetes.signe(_fiche, qui)
+	var etat := str(_signes[qui])
+	if etat != "":
+		var haut := at + Vector2(0, -26 + sin(_t * 2.4) * 2.0)
+		draw_circle(haut, 11.0, Color("3e2723"))
+		draw_circle(haut, 9.0, {"nouvelle": Color("ffca28"), "finie": Color("66bb6a"), "en_cours": Color("b0bec5")}[etat])
+		draw_string(ThemeDB.fallback_font, haut + Vector2(-8, 6), "!" if etat == "nouvelle" else "?", HORIZONTAL_ALIGNMENT_CENTER, 16, 16, Color("3e2723"))
+
+
 func set_view(v: Dictionary) -> void:
+	_fiche = v.get("c", {})
+	_signes = {}
 	rows = v.get("e", [])
 	var stamp := float(v.get("t", _snapshot_time))
 	if stamp != _snapshot_time:
@@ -1330,6 +1349,8 @@ func _draw_drop(r: Array) -> void:
 	var bob := sin(_t * 3.0 + float(r[0])) * 2.0
 	if int(r[0]) == hover_id:
 		_ring(sp, 14.0 * zoom, Color(1, 1, 1, 0.7))
+	elif RpgQuetes.est_objet_de_quete(id):   # à trouver pour une quête : un cercle doré qui bat
+		_ring(sp, (15.0 + sin(_t * 3.0) * 3.0) * zoom, Color("ffd740"))
 	var ip := RpgItemIcon.image_path(id)
 	var tex := _tex(ip) if ip != "" else null
 	if tex != null:
@@ -1430,7 +1451,7 @@ func _draw_overhead(r: Array) -> void:
 	if k == "pc" and _seat(r) > 0.0:
 		top.y -= _seat(r) * zoom
 	if k == "drop":
-		if int(r[0]) == hover_id or RpgWorld.is_goods(str(r[2])):
+		if int(r[0]) == hover_id or RpgWorld.is_goods(str(r[2])) or RpgQuetes.est_objet_de_quete(str(r[2])):
 			_text_center(sp + Vector2(0, -16), str(r[11]), 13, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))
 		return
 	var dead := int(r[8]) & 1 != 0
@@ -1444,6 +1465,8 @@ func _draw_overhead(r: Array) -> void:
 			_text_center(top - Vector2(0, 4), Langue.m("ecran.niv_4", [str(r[11]), lvl]), 13, name_col)
 	elif k == "npc":
 		_text_center(top, str(r[11]), 14, Color("ffe082"))
+		if str(r[10]) == "":
+			_draw_signe(r, top)
 	elif k == "pet":
 		if float(r[6]) > 1.0 and _ridden(int(r[0])):
 			# chevauche : seulement la vie, sous le transport (le nom du cavalier est deja au-dessus)

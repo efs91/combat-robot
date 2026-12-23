@@ -23,7 +23,7 @@ static func rules() -> Dictionary:
 
 ## Dans regles.json, les textes à afficher sont en français : ils deviennent des codes, « ⟦r.objets.epee_1.label⟧ », dont la
 ## phrase est dans langues/*.json (tools/langues/generer.py). Le « role » d'un PNJ sert à le reconnaître : son code est à part.
-const TEXTES := ["label", "desc", "texte", "niveaux", "donjon"]
+const TEXTES := ["label", "desc", "texte", "niveaux", "donjon", "reponse", "aide", "fin", "nom"]
 const LISTES := ["elements", "emplacements_labels"]
 
 static func _codes(d: Variant, chemin: String) -> void:
@@ -76,7 +76,7 @@ static func num(sec: String, key: String, def := 0.0) -> float:
 
 
 static func label(id: String) -> String:
-	for sec in ["objets", "monstres", "pnj", "villes", "quetes"]:
+	for sec in ["objets", "monstres", "pnj", "villes", "quetes", "lieux"]:
 		var d: Dictionary = section(sec).get(id, {})
 		if not d.is_empty():
 			return str(d.get("label", id))

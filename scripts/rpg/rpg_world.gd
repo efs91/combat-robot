@@ -80,6 +80,9 @@ const PARTY_RANGE := 700.0         # distance pour partager l'XP
 const FULL_RANGE := 1500.0         # groupe "Full Share" : partage (XP, or, objets) plus loin
 var rules_mult := {"xp": 1.0, "sp": 1.0, "or": 1.0, "butin": 1.0}
 var _demand := {}                  # "ville|marchandise" -> saturation du comptoir (le prix baisse quand on vend beaucoup)
+var lieux := {}                    # endroits des quêtes : id -> position
+var quete_run := {}                # cid -> quête -> ce qui est dans le monde pour elle (RpgQuetes)
+var quete_points := {}             # emplacements des choses à trouver, calculés une fois
 var _prot := {}                    # cid -> fin de la protection apres un K.O. de metier
 var control := "libre"             # libre (souris + programmes) ou programmes (programmation exclusive)
 var paused := false                # monde mis en pause par le professeur
@@ -140,6 +143,9 @@ class Ent:
 	var horse := 0                 # personnage : niveau du cheval sur lequel il est monté (0 : à pied)
 	var corps_h := 0               # personnage : empreinte de sa morphologie 3D (Rare Earth Road Online), 0 : aucune
 	var bandit_of := 0             # bandit : transport qu'il attaque
+	var quete := ""                # monstre de quête : personnage pour qui il est venu
+	var caisses := 0               # garde d'un convoi à l'étoile : caisses qu'il laisse tomber
+	var rang := 0                  # compagnon : sa place dans la file
 	var ambush := 0.0              # transport charge : distance a parcourir avant la prochaine attaque
 
 
@@ -165,10 +171,17 @@ func setup(world_seed: int = -1) -> void:
 	for id in RpgData.section("pnj"):
 		var d: Dictionary = map_section("pnj")[id]
 		var tw := map_town(str(d["ville"]))
-		var e := _new_ent("npc", id, _center(Vector2i(int(tw["x"]) + int(d["dx"]), int(tw["y"]) + int(d["dy"]))))
+		var at := Vector2i(int(tw["x"]) + int(d["dx"]), int(tw["y"]) + int(d["dy"]))
+		if d.has("carte"):
+			at = _place_libre(at)   # PNJ hors des villes : jamais dans l'eau ni dans un arbre
+		var e := _new_ent("npc", id, _center(at))
 		e.name = str(d["label"])
 		e.hp = 1.0
 		npc_ids[id] = e.id
+	for id in RpgData.section("lieux"):
+		var d: Dictionary = map_section("lieux")[id]
+		var tw := map_town(str(d["ville"]))
+		lieux[id] = _center(_place_libre(Vector2i(int(tw["x"]) + int(d["dx"]), int(tw["y"]) + int(d["dy"]))))
 	zones = []
 	for z in layout.get("zones", RpgData.rules().get("zones", [])):
 		var zz: Dictionary = (z as Dictionary).duplicate()
@@ -456,6 +469,31 @@ func _nearest_free(c: Vector2i, mob := false) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## La case libre la plus proche, d'où l'on peut marcher (pas un trou dans la forêt).
+func _place_libre(c: Vector2i) -> Vector2i:
+	for r in 60:
+		for dy in range(-r, r + 1):
+			for dx in ([-r, r] if absi(dy) != r else range(-r, r + 1)):
+				var q := c + Vector2i(dx, dy)
+				if passable(q) and _assez_grand(q):
+					return q
+	return c
+
+
+func _assez_grand(c: Vector2i) -> bool:
+	var vus := {c: true}
+	var file: Array[Vector2i] = [c]
+	while not file.is_empty():
+		var p: Vector2i = file.pop_back()
+		for v: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if not vus.has(p + v) and passable(p + v):
+				vus[p + v] = true
+				file.append(p + v)
+				if vus.size() >= 500:
+					return true
+	return false
+
+
 # ============================================================ entites
 
 func _new_ent(kind: String, type: String, pos: Vector2) -> Ent:
@@ -591,6 +629,7 @@ func leave(cid: String) -> void:
 		if vm != null:
 			vm.on_leave(e)
 		_drop_aggro(e.id)
+		RpgQuetes.ranger(self, cid)
 		if ents.has(e.pet):
 			_remove(ents[e.pet])
 		if ents.has(e.cart):
@@ -963,7 +1002,13 @@ func step() -> void:
 		if not e.buffs.is_empty():
 			_tick_buffs(e)
 		match e.kind:
-			"pc": _tick_pc(e)
+			"pc":
+				if (_tick_n + e.id) % RpgQuetes.PAS == 0:
+					RpgQuetes.passage(self, e)
+				_tick_pc(e)
+			"npc":
+				if e.owner != 0:
+					RpgQuetes.suivre(self, e)
 			"pet":
 				if e.type.begins_with("transport_"):
 					_tick_cart(e)
@@ -1317,6 +1362,8 @@ func _die(t: Ent, killer: Ent) -> void:
 		if t.bandit_of != 0 and killer != null and killer.kind == "pc" and suited(killer) and job_of(killer.cid) == "chasseur":
 			_job_points(killer, t.level * 10)
 		_loot(t)
+		if t.caisses > 0:
+			RpgQuetes.caisses(self, t, killer)
 		_drop_aggro(t.id)
 	elif t.kind == "pc":
 		var c: Dictionary = chars[t.cid]
@@ -1932,6 +1979,8 @@ func _pickup(e: Ent, d: Ent) -> String:
 		return Langue.m("jeu.cet_objet_est_reserve_a_un")
 	if is_goods(str(d.item["id"])):
 		return _pickup_goods(e, d)
+	if d.item.has("quete"):
+		return RpgQuetes.ramasser(self, e, d)
 	if is_full_share(e.cid) and _share_pickup(e, d):
 		return ""
 	if str(d.item["id"]) == "or":
@@ -1951,28 +2000,36 @@ func _pickup(e: Ent, d: Ent) -> String:
 # ============================================================ PNJ, quetes
 
 func _talk(e: Ent, n: Ent) -> void:
-	var d := RpgData.npc(n.type)
 	e.task = {"k": "idle"}
-	_quest_talk(e, n.type)
-	if d.get("quetes", false):
-		var mine := func(q: Variant) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == n.type   # il ne parle que des siennes
-		var avail := quests_available(e.cid).filter(mine)
-		var ready := quests_ready(e.cid).filter(mine)
-		if not ready.is_empty():
-			n.say = Langue.m("jeu.bravo_tu_as_termine", [RpgData.label(str(ready[0]))])
-		elif not avail.is_empty():
-			n.say = Langue.m("jeu.j_ai_une_quete_pour_toi", [RpgData.label(str(avail[0]))])
-		else:
-			n.say = Langue.m("jeu.reviens_me_voir_plus_tard")
+	if n.owner != 0:
+		n.say = Langue.m("jeu.quete_on_y_va")   # un compagnon de route : pas de boutique en marchant
+		n.say_t = 3.0
+		return
+	var mots := _quest_talk(e, n.type)
+	var mine := func(q: Variant) -> bool: return str(RpgData.quest(str(q)).get("pnj", "")) == n.type   # il ne parle que des siennes
+	var avail := quests_available(e.cid).filter(mine)
+	var ready := quests_ready(e.cid).filter(func(q: Variant) -> bool: return RpgQuetes.receveur(str(q)) == n.type)
+	if not ready.is_empty():
+		n.say = Langue.m("jeu.bravo_tu_as_termine", [RpgData.label(str(ready[0]))])
+	elif not avail.is_empty():
+		n.say = Langue.m("jeu.j_ai_une_quete_pour_toi", [RpgData.label(str(avail[0]))])
+	elif RpgData.npc(n.type).get("quetes", false):
+		n.say = Langue.m("jeu.reviens_me_voir_plus_tard")
 	else:
 		n.say = Langue.m("jeu.bonjour", [e.name])
 	n.say_t = 3.0
-	push_event(e.cid, {"k": "npc", "npc": n.type, "id": n.id})
+	push_event(e.cid, {"k": "npc", "npc": n.type, "id": n.id, "mots": mots})
+
+
+## Ce PNJ est-il a cote de moi ?
+func near_pnj(e: Ent, id: String) -> bool:
+	var n: Ent = ents.get(int(npc_ids.get(id, 0)))
+	return n != null and n.pos.distance_to(e.pos) <= NEAR_NPC and _npc_reachable(e, n)
 
 
 func near_npc(e: Ent, flag: String) -> Ent:
 	for o: Ent in near_ents(e.pos, 1):
-		if o.kind == "npc" and o.pos.distance_to(e.pos) <= NEAR_NPC and _npc_reachable(e, o):
+		if o.kind == "npc" and o.owner == 0 and o.pos.distance_to(e.pos) <= NEAR_NPC and _npc_reachable(e, o):
 			var d := RpgData.npc(o.type)
 			if flag == "" or d.get(flag, false) or (flag == "vend" and d.has("vend")):
 				return o
@@ -2016,43 +2073,29 @@ func quest_done(cid: String, q: String) -> bool:
 	var st: Dictionary = c["quetes"].get(q, {})
 	if str(st.get("etat", "")) != "en_cours":
 		return false
-	var o: Dictionary = RpgData.quest(q).get("objectif", {})
-	match str(o.get("k", "")):
-		"objet": return count_item(cid, str(o["objet"])) >= int(o["n"])
-		_: return int(st.get("n", 0)) >= int(o.get("n", 1))
+	var o := RpgQuetes.objectif(q, st)
+	if o.is_empty():
+		return true    # toutes les etapes sont faites
+	if RpgData.quest(q).has("etapes"):
+		return false
+	if str(o.get("k", "")) == "objet":
+		return count_item(cid, str(o["objet"])) >= int(o["n"])
+	return int(st.get("n", 0)) >= int(o.get("n", 1))
 
 
-func _quest_progress(e: Ent, kind: String, arg: String) -> void:
-	var c: Dictionary = chars[e.cid]
-	_dirty[e.cid] = true
-	for q in c["quetes"]:
-		var st: Dictionary = c["quetes"][q]
-		if str(st.get("etat", "")) != "en_cours":
-			continue
-		var o: Dictionary = RpgData.quest(q).get("objectif", {})
-		if str(o.get("k", "")) != kind:
-			continue
-		if kind == "tuer" and str(o.get("monstre", "")) != arg:
-			continue
-		if kind == "parler" and str(o.get("pnj", "")) != arg:
-			continue
-		var before := int(st.get("n", 0))
-		st["n"] = mini(before + 1, int(o.get("n", 1)))
-		if before < int(o.get("n", 1)) and int(st["n"]) >= int(o.get("n", 1)):
-			tell(e, Langue.m("jeu.quete_terminee_va_voir", [RpgData.label(q),
-				RpgData.label(str(RpgData.quest(q).get("pnj", "")))]), "ok")
-			if vm != null:
-				vm.fire(e, "ev_quest", {})
+func _quest_progress(e: Ent, kind: String, _arg := "") -> void:
+	RpgQuetes.progresser(self, e, kind)
 
 
 func _quest_kill(e: Ent, m: Ent, by_me: bool) -> void:
-	_quest_progress(e, "tuer", m.type)
+	RpgQuetes.battu(self, e, m)
 	if by_me and str(e.task.get("src", "")) == "prog":
-		_quest_progress(e, "tuer_programme", "")
+		RpgQuetes.progresser(self, e, "tuer_programme")
 
 
-func _quest_talk(e: Ent, npc_type: String) -> void:
-	_quest_progress(e, "parler", npc_type)
+## Renvoie les repliques des etapes finies : [[quete, texte]].
+func _quest_talk(e: Ent, npc_type: String) -> Array:
+	return RpgQuetes.parler(self, e, npc_type)
 
 
 # ============================================================ commandes
@@ -2282,7 +2325,9 @@ func command(cid: String, cmd: Dictionary) -> String:
 		"quest_done":
 			return _quest_finish(e, str(cmd.get("q", "")))
 		"quest_drop":
-			(c["quetes"] as Dictionary).erase(str(cmd.get("q", "")))
+			RpgQuetes.abandonner(self, cid, str(cmd.get("q", "")))
+		"quest_choix":
+			return RpgQuetes.choisir(self, e, str(cmd.get("q", "")), cmd.get("c", -1))
 		"respawn":
 			if not e.dead:
 				return _err(e, Langue.m("jeu.je_ne_suis_pas_k_o"))
@@ -2557,7 +2602,7 @@ func _tick_pet(p: Ent) -> void:
 			t = null
 			var best := reach
 			for x: Ent in near_ents(o.pos, 1):
-				if x.kind == "drop" and not is_goods(str(x.item["id"])) and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
+				if x.kind == "drop" and x.cid == "" and not is_goods(str(x.item["id"])) and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
 					best = x.pos.distance_to(o.pos)
 					t = x
 			p.task = {"t": t.id} if t != null else {}
@@ -2766,6 +2811,8 @@ func _trade_change(e: Ent, k: String, cmd: Dictionary) -> String:
 			var i := int(cmd.get("i", -1))
 			if i < 0 or i >= inv.size() or inv[i] == null:
 				return ""
+			if RpgQuetes.est_objet_de_quete(str(inv[i]["id"])):
+				return _err(e, Langue.m("jeu.objet_de_quete"))
 			if not inv[i].has("uid"):   # ancien objet sans numero : on lui en donne un
 				inv[i]["uid"] = int(chars[e.cid]["uid"])
 				chars[e.cid]["uid"] = int(chars[e.cid]["uid"]) + 1
@@ -3839,6 +3886,8 @@ func _sell(e: Ent, i: int, n: int) -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
 		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
+	if RpgQuetes.est_objet_de_quete(str(inv[i]["id"])):
+		return _err(e, Langue.m("jeu.objet_de_quete"))
 	var it: Dictionary = inv[i]
 	var q := int(it["q"]) if n <= 0 else mini(n, int(it["q"]))
 	var gold := sell_price(it) * q
@@ -3884,6 +3933,8 @@ func _stock_put(e: Ent, i: int) -> String:
 	var st: Array = chars[e.cid]["stock"]
 	if i < 0 or i >= inv.size() or inv[i] == null:
 		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
+	if RpgQuetes.est_objet_de_quete(str(inv[i]["id"])):
+		return _err(e, Langue.m("jeu.objet_de_quete"))
 	# meme objet empilable deja dans le coffre : on complete la pile
 	var it: Dictionary = inv[i]
 	var mx := RpgData.stack_max(str(it["id"]))
@@ -3910,6 +3961,8 @@ func _throw(e: Ent, i: int) -> String:
 		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	if e.dead:
 		return _err(e, Langue.m("jeu.je_suis_k_o"))
+	if RpgQuetes.est_objet_de_quete(str(inv[i]["id"])):
+		return _err(e, Langue.m("jeu.objet_de_quete"))
 	var it: Dictionary = inv[i]
 	inv[i] = null
 	if store != null:
@@ -3989,32 +4042,29 @@ func _stock_take(e: Ent, i: int) -> String:
 
 func _quest_accept(e: Ent, q: String) -> String:
 	_dirty[e.cid] = true
-	if near_npc(e, "quetes") == null:
-		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_maitre"))
 	if not quests_available(e.cid).has(q):
 		return _err(e, Langue.m("jeu.cette_quete_n_est_pas"))
+	if not near_pnj(e, str(RpgData.quest(q)["pnj"])):
+		return _err(e, Langue.m("jeu.quete_a_cote_de", [RpgData.label(str(RpgData.quest(q)["pnj"]))]))
 	chars[e.cid]["quetes"][q] = {"etat": "en_cours", "n": 0}
+	RpgQuetes.commencer(self, e, q)
 	tell(e, Langue.m("jeu.nouvelle_quete", [RpgData.label(q), str(RpgData.quest(q).get("texte", ""))]), "ok")
 	return ""
 
 
 func _quest_finish(e: Ent, q: String) -> String:
 	_dirty[e.cid] = true
-	if near_npc(e, "quetes") == null:
-		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_maitre"))
 	if not quest_done(e.cid, q):
 		return _err(e, Langue.m("jeu.cette_quete_n_est_pas_encore"))
+	if not near_pnj(e, RpgQuetes.receveur(q)):
+		return _err(e, Langue.m("jeu.quete_a_cote_de", [RpgData.label(RpgQuetes.receveur(q))]))
 	var d := RpgData.quest(q)
 	var o: Dictionary = d.get("objectif", {})
 	if str(o.get("k", "")) == "objet":
-		var need := int(o["n"])
-		while need > 0:
-			var i := find_item(e.cid, str(o["objet"]))
-			var take := mini(need, int(_inv(e.cid)[i]["q"]))
-			_take(e.cid, i, take)
-			need -= take
+		RpgQuetes.prendre(self, e.cid, str(o["objet"]), int(o["n"]))
 	var r: Dictionary = d.get("recompense", {})
-	chars[e.cid]["quetes"][q]["etat"] = "finie"
+	RpgQuetes.ranger(self, e.cid, q)
+	chars[e.cid]["quetes"][q] = {"etat": "finie"}
 	_gold(e.cid, int(r.get("or", 0)), "quete")
 	for row in r.get("objets", []):
 		var it := {"id": str(row[0]), "q": int(row[1]), "plus": 0, "rar": 0}
@@ -4024,6 +4074,7 @@ func _quest_finish(e: Ent, q: String) -> String:
 			_drop(e.pos, it, e.cid)
 	tell(e, Langue.m("jeu.recompense_xp_sp_or", [int(r.get("xp", 0)), int(r.get("sp", 0)), int(r.get("or", 0))]), "ok")
 	gain_xp(e, int(r.get("xp", 0)), int(r.get("sp", 0)))
+	RpgQuetes.raconter(self, e, q, str(d.get("fin", "")))
 	return ""
 
 
@@ -4139,7 +4190,9 @@ func view(cid: String, since := 0) -> Dictionary:
 	var bodies := {}                           # empreinte -> morphologie 3D, jointe toutes les 2 s
 	var with_bodies := fmod(time, 2.0) < 0.25
 	for o: Ent in near_ents(e.pos, 1):
-		var fl := 0
+		if o.kind == "drop" and o.cid != "" and o.cid != cid:
+			continue   # chose de la quete d'un autre
+		var fl := RpgQuetes.COMPAGNON if o.kind == "npc" and o.owner != 0 else 0
 		if o.dead:
 			fl |= 1
 		if time - o.moved_at < DT * 1.5:
@@ -4204,9 +4257,9 @@ func view(cid: String, since := 0) -> Dictionary:
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"echange": _trade_view(cid), "echange_demande": str(chars.get(str(trade_asks.get(cid, "")), {}).get("nom", "")),
-			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": c["quetes"], "st": e.st, "dead": e.dead,
+			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": RpgQuetes.vues(c["quetes"]), "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
-			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid),
+			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid), "suivi": RpgQuetes.suivi(self, e),
 			"progs_saves": store.progs(str(c.get("compte", ""))).keys() if store != null else [],
 			"prog": vm != null and vm.is_running(cid), "prog_pause": vm != null and vm.ctxs.has(cid) and vm.ctxs[cid].paused,
 			"debug": vm.debug.get(cid, {}) if vm != null else {}, "control": control,
@@ -4753,7 +4806,7 @@ func _pickup_goods(e: Ent, d: Ent) -> String:
 
 ## Raison pour laquelle je ne peux pas partir au repaire ("" : je peux).
 func _den_why(e: Ent) -> String:
-	if job_of(e.cid) != "voleur":
+	if job_of(e.cid) != "voleur" and not RpgQuetes.invite_au_repaire(self, e.cid):
 		return Langue.m("jeu.seuls_les_voleurs_peuvent_se")
 	if duels.has(e.cid):
 		return Langue.m("jeu.pas_pendant_un_duel")
@@ -5072,6 +5125,7 @@ func _goods_sell(e: Ent, only: String) -> String:
 		profit += got - paid
 		sold += n
 		cargo.erase(g)
+		RpgQuetes.vendu(self, e, str(g), n, at)
 	if sold == 0:
 		if at == "receleur":
 			return _err(e, Langue.m("jeu.le_receleur_n_achete_qu_aux"))

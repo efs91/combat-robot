@@ -3,7 +3,7 @@
 Même parcours que RpgData._codes (scripts/rpg/rpg_data.gd)."""
 import json, os
 ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-TEXTES = ["label", "desc", "texte", "niveaux", "donjon"]
+TEXTES = ["label", "desc", "texte", "niveaux", "donjon", "reponse", "aide", "fin", "nom"]
 LISTES = ["elements", "emplacements_labels"]
 
 

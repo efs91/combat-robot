@@ -536,8 +536,7 @@ def town_npcs(n, tid, deg, names):
 town_npcs(2, "ville_2", (2, 4), ["Tante Grenouille", "Roseau", "Mousseline", "Nénuphar", "Clapotis", "Vasière", "Vieux Héron", "Bulle-Verte"])
 town_npcs(3, "ville_3", (4, 6), ["Oasis", "Sabre-Doux", "Dune", "Mirage", "Brasero", "Caravelle", "Sage Scarabée", "Alambic"])
 town_npcs(4, "ville_4", (6, 9), ["Flocon", "Glaçon", "Fourrure", "Givrine", "Enclume-Froide", "Igloo", "Grand Yéti", "Cristalline"])
-town_npcs(5, "ville_5", (1, 10), ["Pétillette", "Lame-Vive", "Tisseuse", "Breloque", "Martelot", "Malle", "Boussole", "Mixtou"])
-del R["pnj"]["v5_quetes"]
+town_npcs(5, "ville_5", (1, 10), ["Pétillette", "Lame-Vive", "Tisseuse", "Breloque", "Martelot", "Malle", "Maître Borne", "Mixtou"])
 town_npcs(6, "ville_6", (7, 9), ["Sève", "Cuivrin", "Braise", "Opaline", "Rivet", "Lingot", "Maître Roux", "Pépite"])
 town_npcs(7, "ville_7", (9, 10), ["Aurore", "Orion", "Lune", "Véga", "Sol", "Éclipse", "Polaris", "Nova"])
 
@@ -808,6 +807,25 @@ for _mid, _m in R["monstres"].items():
 for _mid, _m in R["monstres"].items():
     _pv = min(5, _m["niveau"] // 12 + 1)
     _m["butin"] = _m["butin"] + [["pilule_%d" % _pv, 0.04 if not _m.get("unique") else 0.5]]
+
+# ---------------------------------------------------------------- les 130 quêtes de l'histoire (étapes, PNJ hors des villes, lieux, objets)
+with open(os.path.join(os.path.dirname(__file__), "quetes.json"), encoding="utf8") as f:
+    HISTOIRE = json.load(f)
+for section in ("objets", "pnj", "lieux", "quetes"):
+    for k, d in HISTOIRE[section].items():
+        R.setdefault(section, {}).setdefault(k, {}).update(d)
+for q, t in HISTOIRE["textes"].items():   # les 73 quêtes d'avant, racontées comme les autres
+    R["quetes"][q].update(label=t["label"], texte=t["texte"])
+    R["quetes"][q]["objectif"]["texte"] = t["objectif"]
+OK_K = {"tuer", "objet", "parler", "porter", "sol", "lieu", "choix", "escorte", "vagues", "vendre", "voler", "bandits",
+        "tuer_programme", "competence_programme", "potion_programme", "apprendre", "alchimie"}
+for q, d in HISTOIRE["quetes"].items():
+    assert d["pnj"] in R["pnj"] and (not d.get("apres") or d["apres"] in R["quetes"]), q
+    for o in d.get("etapes") or [d["objectif"]]:
+        assert o["k"] in OK_K, (q, o)
+        for champ, sections in (("pnj", ["pnj"]), ("de", ["pnj"]), ("objet", ["objets"]), ("monstre", ["monstres"]), ("marchandise", ["objets"]),
+                                ("ville", ["villes"]), ("lieu", ["pnj", "villes", "lieux"]), ("depart", ["pnj"]), ("vers", ["pnj", "villes", "lieux"])):
+            assert champ not in o or any(o[champ] in R[s] for s in sections), (q, champ, o[champ])
 
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)

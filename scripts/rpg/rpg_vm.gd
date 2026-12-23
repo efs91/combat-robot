@@ -406,9 +406,13 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 			return _do(c, t, {"k": "attack", "t": best.id}, false)
 		"g_quest_accept":
 			for q in w.quests_available(c.owner):
+				if not w.near_pnj(me, str(RpgData.quest(str(q))["pnj"])):
+					continue
 				w.command(c.owner, {"k": "quest_accept", "q": q, "src": "prog"})
 		"g_quest_done":
 			for q in w.quests_ready(c.owner):
+				if not w.near_pnj(me, RpgQuetes.receveur(str(q))):
+					continue
 				w.command(c.owner, {"k": "quest_done", "q": q, "src": "prog"})
 		"g_revive":
 			w.command(c.owner, {"k": "respawn", "src": "prog"})
@@ -565,7 +569,7 @@ func _find_drop(c: Ctx, me: RpgWorld.Ent, filter: String) -> RpgWorld.Ent:
 	var best: RpgWorld.Ent = null
 	var bd := 320.0
 	for o: RpgWorld.Ent in world().near_ents(me.pos, 1):
-		if o.kind != "drop" or not _drop_ok(o, filter) or world().is_unreachable(c.owner, o.id):
+		if o.kind != "drop" or (o.cid != "" and o.cid != c.owner) or not _drop_ok(o, filter) or world().is_unreachable(c.owner, o.id):
 			continue
 		if RpgWorld.is_goods(str(o.item["id"])) and not world().can_load(me):
 			continue   # pas de transport (ou plein) : on ne s'acharne pas sur des caisses impossibles a prendre
@@ -653,7 +657,7 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_drops":
 			var k := 0
 			for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
-				if o.kind == "drop" and o.pos.distance_to(me.pos) < 320.0:
+				if o.kind == "drop" and (o.cid == "" or o.cid == c.owner) and o.pos.distance_to(me.pos) < 320.0:
 					k += 1
 			return float(k)
 		"g_worn": return w.repair_cost(c.owner) > 0

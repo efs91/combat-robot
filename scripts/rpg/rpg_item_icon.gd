@@ -246,7 +246,9 @@ static func image_path(id: String) -> String:
 		return _paths[id]
 	var out := ""
 	var p := "res://assets/rpg/objets/%s.png" % id
-	if ResourceLoader.exists(p):
+	if RpgData.item(id).has("image"):   # objet de quete : il emprunte une image
+		out = image_path(str(RpgData.item(id)["image"]))
+	elif ResourceLoader.exists(p):
 		out = p
 	elif id.begins_with("carte_transport_"):
 		# carte de transport : le dessin du transport, tant qu'elle n'a pas sa propre image

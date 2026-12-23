@@ -91,7 +91,7 @@ static func plans(rules: Dictionary, varied: bool) -> Dictionary:
 	var result := {}
 	for id in rules.pnj:
 		var npc: Dictionary = rules.pnj[id]
-		if not SHOPS.has(npc.role):
+		if not SHOPS.has(npc.role) or npc.has("carte"):   # « carte » : il est ailleurs, sans boutique
 			continue
 		var shop: Array = SHOPS[npc.role]
 		var town: Dictionary = rules.villes[npc.ville]

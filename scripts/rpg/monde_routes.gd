@@ -74,6 +74,7 @@ var navigation := AStarGrid2D.new()
 var ground := PackedByteArray()
 var climate := PackedByteArray()
 var quiet_points: Array[Vector2] = []
+var npc_points: Array[Vector2] = []   # PNJ hors des villes : pas de monstre sur leurs pieds
 var patrols: Array[Dictionary] = []
 var loaded_mobs: Dictionary = {}
 var outdoor_zones: Array[int] = []
@@ -115,6 +116,12 @@ static func map_rules(source: Dictionary, interiors := true, varied_towns := tru
 			rules.pnj["passeur_%d" % (i + 1)].merge({"dx": PASSEURS[i].x, "dy": PASSEURS[i].y}, true)
 	var den := _cell(REPAIRE) - _cell(C)
 	rules.pnj.receleur.merge({"ville": "ville_5", "dx": den.x, "dy": den.y}, true)
+	# PNJ des quêtes et lieux, hors des villes : « carte » = position sur le plan (blocs de 4 cases)
+	for d: Dictionary in rules.pnj.values() + rules.get("lieux", {}).values():
+		if d.has("carte"):
+			var cell := _cell(Vector2i(int(d.carte[0]), int(d.carte[1])))
+			d.dx = cell.x - int(rules.villes[d.ville].x)
+			d.dy = cell.y - int(rules.villes[d.ville].y)
 	rules.zones = _population(source, int(rules.villes.ville_1.rayon) if interiors else 0)
 	# Bandes pour la musique de région. Les contours précis sont calculés par _biome.
 	rules.regions = []
@@ -338,6 +345,10 @@ func _place_patrols() -> void:
 	patrols.clear()
 	for p in BRIDGES + [HEART, ARCHIVES, REPAIRE]:
 		quiet_points.append(Vector2(_cell(p)))
+	npc_points.clear()
+	for d: Dictionary in layout.pnj.values():
+		if d.has("carte"):
+			npc_points.append(Vector2(_cell(Vector2i(int(d.carte[0]), int(d.carte[1])))))
 	# Les passages suivent les intersections réelles, même si une route est déplacée.
 	for road in ROADS:
 		for i in range(1, road.size()):
@@ -390,6 +401,9 @@ func _can_spawn(cell: Vector2i) -> bool:
 		return false
 	for point in quiet_points:
 		if point.distance_squared_to(Vector2(cell)) < 48 * 48:
+			return false
+	for point in npc_points:
+		if point.distance_squared_to(Vector2(cell)) < 12 * 12:
 			return false
 	return true
 

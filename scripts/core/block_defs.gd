@@ -442,6 +442,8 @@ static func _make_choices() -> Dictionary:
 	c["mo"] = mo
 	var pn: Array = []
 	for id in RpgData.section("pnj"):
+		if RpgData.npc(id).get("cache", false):   # au repaire des voleurs : on ne le dit pas
+			continue
 		pn.append([id, "%s (%s)" % [RpgData.npc(id)["label"], RpgData.npc(id).get("role_nom", "")]])
 	c["pn"] = pn
 	var ob: Array = []
