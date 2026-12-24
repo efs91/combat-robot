@@ -162,6 +162,9 @@ func _game_wait(c: Ctx, w: Dictionary) -> bool:
 	if str(w["k"]) == "task":
 		var e: RpgWorld.Ent = world().ents.get(c.eid)
 		return e == null or e.dead or str(e.task.get("k", "idle")) == "idle"
+	if str(w["k"]) == "retour":   # le parchemin de retour est lancé : la suite se fait en ville (ou s'il est annulé)
+		var e: RpgWorld.Ent = world().ents.get(c.eid)
+		return e == null or e.dead or e.retour <= 0.0
 	if str(w["k"]) == "potion":
 		# potion en recharge : on attend, puis on la boit
 		var e: RpgWorld.Ent = world().ents.get(c.eid)
@@ -310,6 +313,8 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				t["wait"] = {"k": "potion", "ob": str(p.get("ob", ""))}
 				return ""
 			w.command(c.owner, {"k": "use", "i": i, "src": "prog"})
+			if str(RpgData.item(str(p.get("ob", ""))).get("effet", "")) == "retour" and me.retour > 0.0:
+				t["wait"] = {"k": "retour"}
 		"g_throw":
 			var ti := w.find_item(c.owner, str(p.get("ob", "")))
 			if ti < 0:

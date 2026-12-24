@@ -2089,7 +2089,7 @@ func _leave_room(pid: int) -> void:
 # Un Gloupon appartient a un compte (ou, sans comptes, au prenom de l'eleve dans la classe).
 
 const RPG_CMDS := ["move", "attack", "pickup", "follow", "talk", "stop", "use", "equip", "unequip", "stat", "buy", "sell", "repair",
-	"stock_put", "stock_take", "throw", "prog_save", "prog_load", "prog_del", "stock_move", "inv_split", "pet_put", "pet_take", "pet_move", "pet_split", "pet_garde", "quest_accept", "quest_done", "quest_drop", "quest_choix", "respawn", "say", "prog_set", "prog_run", "debug",
+	"stock_put", "stock_take", "throw", "prog_save", "prog_load", "prog_del", "stock_move", "inv_split", "pet_put", "pet_take", "pet_move", "pet_split", "pet_garde", "retour_stop", "quest_accept", "quest_done", "quest_drop", "quest_choix", "respawn", "say", "prog_set", "prog_run", "debug",
 	"mastery_up", "learn", "skill", "enhance", "imbue", "break", "party_invite", "party_accept", "party_refuse", "party_leave", "ping",
 	"job_set", "job_suit", "cart_buy", "cart_dismiss", "cart_ride", "horse_buy", "horse_ride", "corps", "goods_buy", "goods_sell",
 	"duel_ask", "duel_accept", "duel_refuse", "revive", "travel", "button", "hotbar",

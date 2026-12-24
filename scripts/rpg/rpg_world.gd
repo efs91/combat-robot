@@ -131,6 +131,7 @@ class Ent:
 	var potion_cd := 0.0
 	var depart := 0.0              # parchemin de repaire : heure du départ (0 : aucun)
 	var depart_alerte := 0         # déjà annoncé : 1 = bandits, 2 = dernière minute, 3 = dix secondes
+	var retour := 0.0              # parchemin de retour : heure du départ (0 : aucun)
 	var wander_t := 0.0
 	var repath_t := 0.0
 	var sector := -1
@@ -1055,6 +1056,8 @@ func _tick_pc(e: Ent) -> void:
 	e.potion_cd = maxf(0.0, e.potion_cd - DT)
 	if e.depart > 0.0:
 		_tick_den(e)
+	if e.retour > 0.0 and time >= e.retour:
+		_home_go(e)
 	if stunned(e):
 		return   # gele ou etourdi
 	if _tick_n % 20 == 0:
@@ -1257,6 +1260,8 @@ func _hit_do(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var sd := stats_of(t)
 	a.fight_t = time
 	t.fight_t = time
+	if t.kind == "pc":
+		attacked_at[t.cid] = time   # même esquivé ou bloqué : pas de parchemin de retour tout de suite
 	var dodge_rate := dodge_chance(float(sd["esquive"]), float(sd.get("parade", 0.0)), float(sa.get("taux_attaque", 1.0)))
 	var dodge_roll := rng.randf()
 	if dodge_roll < dodge_rate:
@@ -1369,6 +1374,8 @@ func _die(t: Ent, killer: Ent) -> void:
 	t.task = {}
 	if t.depart > 0.0:
 		_den_cancel(t, Langue.m("jeu.je_suis_k_o_le_parchemin_de"))
+	if t.retour > 0.0:
+		_home_cancel(t, Langue.m("jeu.je_suis_k_o_parchemin_de_retour"))
 	if t.kind == "pet":
 		_cart_destroyed(t, killer)
 		return
@@ -2338,6 +2345,9 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _stock_take(e, int(cmd.get("i", -1)))
 		"stock_move":
 			return _stock_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)))
+		"retour_stop":
+			if e.retour > 0.0:
+				_home_cancel(e, Langue.m("jeu.j_arrete_le_parchemin_de_retour"))
 		"inv_split":
 			return _inv_split(e, int(cmd.get("i", -1)), int(cmd.get("n", 0)))
 		"pet_put", "pet_take":
@@ -2446,6 +2456,7 @@ func _travel(e: Ent, tid: String) -> String:
 			ents[pid].path = []
 			_regrid(ents[pid])
 	c["ville_retour"] = tid
+	e.retour = 0.0   # j'y suis déjà : le parchemin de retour s'arrête, je le garde
 	_fx(e.pos + Vector2(0, -30), Langue.m("jeu.pouf"), "skill")
 	tell(e, Langue.m("jeu.me_voila_a_or", [str(map_town(tid)["label"]), price]), "ok")
 	var t := ents.get(int(npc_ids.get(_teleporter_of(tid), 0))) as Ent
@@ -3865,16 +3876,7 @@ func _use(e: Ent, i: int, src: String) -> String:
 			if str(d["effet"]) == "repaire":
 				return _den_start(e, d, src)
 			if str(d["effet"]) == "retour":
-				if cargo_count(e.cid) > 0:
-					return _err(e, Langue.m("jeu.avec_des_marchandises_pas_de_2"))
-				if e.horse > 0:
-					return _err(e, Langue.m("jeu.pas_de_parchemin_de_retour_a"))
-				_take(e.cid, i, 1)
-				e.pos = _town_spawn(str(chars[e.cid].get("ville_retour", "ville_1")))
-				e.task = {"k": "idle"}
-				e.path = []
-				_regrid(e)
-				tell(e, Langue.m("jeu.hop_me_voila_en_ville"), "ok")
+				return _home_start(e, d, src)
 			else:
 				return _err(e, Langue.m("jeu.ce_parchemin_sert_a_ressusciter"))
 		"monture":
@@ -4437,6 +4439,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"debug": vm.debug.get(cid, {}) if vm != null else {}, "control": control,
 			"metier": job_of(cid), "tenue": suited(e), "metier_niv": job_level(cid), "metier_pts": job_points(cid),
 			"metier_suivant": job_next(cid), "transport": _cart_view(e), "cours": _prices_view(e), "cheval": _horse_view(e),
+			"retour": maxf(0.05, e.retour - time) if e.retour > 0.0 else 0.0,
 			"repaire": maxf(0.0, e.depart - time) if e.depart > 0.0 else 0.0,
 			"protege": maxf(0.0, float(_prot.get(cid, 0.0)) - time),
 			"dbg": vm.info(vm.ctxs[cid]) if vm != null and vm.ctxs.has(cid) else {}}}
@@ -4971,6 +4974,60 @@ func _pickup_goods(e: Ent, d: Ent) -> String:
 			if why != "":
 				return why
 	return ""
+
+
+# --- parchemin de retour : il faut ne pas avoir été attaqué depuis un moment (« calme »), puis il part au bout de
+# « duree » secondes. En attendant je peux bouger, me battre et prendre des coups ; il n'est dépensé qu'au départ.
+
+var attacked_at := {}   # personnage -> heure du dernier coup reçu (gardée s'il se reconnecte)
+
+
+## Raison pour laquelle le parchemin de retour ne peut pas m'emmener ("" : il peut).
+func _home_why(e: Ent) -> String:
+	if cargo_count(e.cid) > 0:
+		return Langue.m("jeu.avec_des_marchandises_pas_de_2")
+	if e.horse > 0:
+		return Langue.m("jeu.pas_de_parchemin_de_retour_a")
+	return ""
+
+
+## Lancer le parchemin ; l'utiliser encore l'annule (un programme, lui, attend le départ).
+func _home_start(e: Ent, d: Dictionary, src: String) -> String:
+	if e.retour > 0.0:
+		if src != "prog":
+			_home_cancel(e, Langue.m("jeu.j_arrete_le_parchemin_de_retour"))
+		return ""
+	var why := _home_why(e)
+	if why != "":
+		return _err(e, why)
+	var wait := float(attacked_at.get(e.cid, -1000.0)) + float(d.get("calme", 30)) - time
+	if wait > 0.0:
+		return _err(e, Langue.m("jeu.on_m_a_attaque_il_y_a_peu", [int(d.get("calme", 30)), ceili(wait)]))
+	e.retour = time + float(d.get("duree", 10))
+	tell(e, Langue.m("jeu.parchemin_de_retour_lance", [int(d.get("duree", 10))]), "ok")
+	return ""
+
+
+func _home_cancel(e: Ent, msg: String) -> void:
+	e.retour = 0.0
+	tell(e, msg, "warn")
+
+
+func _home_go(e: Ent) -> void:
+	var i := find_item(e.cid, "parchemin_retour")
+	var why := _home_why(e) if i >= 0 else Langue.m("jeu.je_n_ai_plus_de_parchemin_de_retour")
+	if why != "":
+		_home_cancel(e, why)
+		return
+	e.retour = 0.0
+	_take(e.cid, i, 1)
+	e.pos = _town_spawn(str(chars[e.cid].get("ville_retour", "ville_1")))
+	e.task = {"k": "idle"}
+	e.path = []
+	_drop_aggro(e.id)
+	_regrid(e)
+	_dirty[e.cid] = true
+	tell(e, Langue.m("jeu.hop_me_voila_en_ville"), "ok")
 
 
 # --- parchemin de repaire (comme le « Bandit Den Return Scroll » de Silkroad) : il part au bout de plusieurs minutes.

@@ -5296,7 +5296,10 @@
    "type": "parchemin",
    "effet": "retour",
    "prix": 30,
-   "pile": 20
+   "pile": 20,
+   "calme": 30,
+   "duree": 10,
+   "desc": "Me ramène en ville 10 secondes après l'avoir lancé. Il faut ne pas avoir été attaqué depuis 30 secondes. L'utiliser encore l'annule, et je le garde."
   },
   "sifflet_fouineur": {
    "label": "Sifflet du Fouineur",

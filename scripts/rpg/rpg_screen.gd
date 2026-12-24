@@ -144,6 +144,9 @@ var _imbue_cmd := {}
 var _break_idx := -1
 var party_box: VBoxContainer
 var ask_box: PanelContainer
+var home_box: PanelContainer        # parchemin de retour lancé : compte à rebours et bouton Annuler
+var home_lbl: Label
+var home_bar: ProgressBar
 var ask_lbl: Label
 var ask_kind := ""
 var pc_menu: PopupMenu
@@ -770,6 +773,29 @@ func _build_game() -> void:
 	ah.add_child(UiTheme.button(Langue.m("ecran.refuser"), func() -> void:
 		_send({"k": ask_kind + "_refuse"})
 		ask_box.visible = false, UiTheme.BAD.darkened(0.3)))
+	home_box = UiTheme.panel(Color(UiTheme.PANEL, 0.95), 8)
+	home_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	home_box.offset_left = -170
+	home_box.offset_right = 170
+	home_box.offset_top = -152
+	home_box.offset_bottom = -92
+	home_box.grow_vertical = Control.GROW_DIRECTION_BEGIN   # au-dessus de la barre de raccourcis
+	home_box.visible = false
+	game_root.add_child(home_box)
+	var bh := UiTheme.hbox(10)
+	home_box.add_child(bh)
+	var bv := UiTheme.vbox(4)
+	bv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bv.alignment = BoxContainer.ALIGNMENT_CENTER
+	bh.add_child(bv)
+	home_lbl = UiTheme.label("", 15, UiTheme.WARN)
+	bv.add_child(home_lbl)
+	home_bar = _bar(UiTheme.ACCENT)
+	home_bar.step = 0.0
+	bv.add_child(home_bar)
+	var stop := UiTheme.button(Langue.m("ecran.annuler"), func() -> void: _send({"k": "retour_stop"}), UiTheme.BAD.darkened(0.3))
+	stop.focus_mode = Control.FOCUS_NONE
+	bh.add_child(stop)
 	pause_lbl = UiTheme.label(Langue.m("ecran.le_professeur_a_mis_le_monde_en"), 26, UiTheme.WARN)
 	pause_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	pause_lbl.offset_left = -300
@@ -1845,6 +1871,12 @@ func _quit() -> void:
 
 func _update_hud() -> void:
 	var m := _me
+	var home := float(m.get("retour", 0.0))
+	home_box.visible = home > 0.0
+	if home_box.visible:
+		home_bar.max_value = float(RpgData.item("parchemin_retour").get("duree", 10))
+		home_bar.value = home_bar.max_value - home
+		home_lbl.text = Langue.m("ecran.retour_en_ville_dans", [ceili(home)])
 	name_lbl.text = Langue.m("ecran.niveau", [m["nom"], int(m["niveau"])])
 	hp_bar.max_value = float(m["vie_max"])
 	hp_bar.value = float(m["vie"])

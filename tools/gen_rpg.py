@@ -190,7 +190,10 @@ for i, prix in enumerate([8, 30, 90, 240, 650], 1):
         "niveau": (i - 1) * 20, "prix": prix, "pile": 100,
         "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau %d. "
                 "Plus fort : l'effet dure deux fois moins longtemps." % (i * 20)}
-OBJ["parchemin_retour"] = {"label": "Parchemin de retour", "type": "parchemin", "effet": "retour", "prix": 30, "pile": 20}
+OBJ["parchemin_retour"] = {"label": "Parchemin de retour", "type": "parchemin", "effet": "retour", "prix": 30, "pile": 20,
+                           # secondes : sans avoir été attaqué pour pouvoir le lancer, puis avant le départ
+                           "calme": 30, "duree": 10,
+                           "desc": "Me ramène en ville 10 secondes après l'avoir lancé. Il faut ne pas avoir été attaqué depuis 30 secondes. L'utiliser encore l'annule, et je le garde."}
 OBJ["sifflet_fouineur"] = {"label": "Sifflet du Fouineur", "type": "familier", "familier": "fouineur", "prix": 250, "pile": 1}
 OBJ["sifflet_luciole"] = {"label": "Sifflet de la Luciole", "type": "familier", "familier": "luciole", "prix": 600, "pile": 1}
 R["familiers"] = {
