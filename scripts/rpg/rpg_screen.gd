@@ -2805,6 +2805,12 @@ func _quest_now(q: String) -> String:
 	return str(o.get("texte", RpgData.quest(q).get("texte", "")))
 
 
+## La même chose avec son compteur : « → Battre 8 crapouilles  3 / 8 ».
+func _quest_todo(q: String) -> String:
+	var prog := _quest_progress_text(q, {})
+	return "→ " + _quest_now(q) + ("  " + prog if prog != "" else "")
+
+
 func _quest_line(box: Control, txt: String, taille: int, col: Color, large := 380.0) -> Label:
 	var l := UiTheme.label(txt, taille, col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2900,6 +2906,30 @@ func _fill_recit() -> void:
 	recit_box.add_child(UiTheme.button(Langue.m("ecran.fermer"), func() -> void: win_recit.visible = false, UiTheme.PANEL_LIGHT))
 
 
+## Les étapes déjà faites à montrer dans le suivi : {quête : ["✓ …"]}. S'il n'y a pas la place pour toutes, les plus anciennes restent dans la fenêtre des quêtes.
+func _quest_done_steps(qs: Dictionary, combien: int) -> Dictionary:
+	var place := int((get_viewport_rect().size.y - maxf(tracker.global_position.y, 370.0)) / 18.0) - 2
+	var out := {}
+	var reste := {}
+	for q in qs:
+		if str(qs[q].get("etat", "")) != "en_cours" or reste.size() >= combien:
+			continue
+		var etapes: Array = RpgData.quest(q).get("etapes", [])
+		reste[q] = etapes.slice(0, int(qs[q].get("e", 0)))
+		out[q] = []
+		place -= 3 if etapes.is_empty() else 4
+	while reste.values().any(func(l: Array) -> bool: return not l.is_empty()):
+		for q in reste:   # une de plus pour chaque quête, en partant de la dernière faite
+			if (reste[q] as Array).is_empty():
+				continue
+			var t := "✓ " + str((reste[q] as Array).pop_back().get("texte", ""))
+			place -= 1 + Langue.lire(t).length() / 40
+			if place < 0:
+				return out
+			(out[q] as Array).push_front(t)
+	return out
+
+
 func _fill_tracker() -> void:
 	for c in tracker.get_children():
 		c.queue_free()
@@ -2907,6 +2937,7 @@ func _fill_tracker() -> void:
 	var ready: Array = _me.get("pretes", [])
 	var n := 0
 	tracker.add_child(UiTheme.label(Langue.m("ecran.quetes_en_cours"), 13, UiTheme.WARN))
+	var faites := _quest_done_steps(qs, 7)
 	for q in qs:
 		if str(qs[q].get("etat", "")) != "en_cours":
 			continue
@@ -2914,11 +2945,14 @@ func _fill_tracker() -> void:
 		if n > 7:
 			continue
 		var done := ready.has(q)
-		var prog := _quest_progress_text(q, qs[q])
-		var l := _quest_line(tracker, ("✓ " if done else "• ") + RpgData.label(q) + (("  " + prog) if prog != "" else ""), 12,
-			UiTheme.GOOD if done else UiTheme.TEXT, 244)
+		var etapes: Array = RpgData.quest(q).get("etapes", [])
+		var l := _quest_line(tracker, ("✓ " if done else "• ") + RpgData.label(q), 12, UiTheme.GOOD if done else UiTheme.TEXT, 244)
 		l.tooltip_text = str(RpgData.quest(q).get("texte", ""))
-		_quest_line(tracker, _quest_now(q), 11, UiTheme.TEXT_DIM, 244)
+		if not etapes.is_empty() and not done:
+			tracker.add_child(UiTheme.label(Langue.m("ecran.etape_sur", [int(qs[q].get("e", 0)) + 1, etapes.size()]), 11, UiTheme.WARN))
+		for t: String in faites.get(q, []):
+			_quest_line(tracker, t, 11, UiTheme.TEXT_DIM, 244)
+		_quest_line(tracker, _quest_todo(q), 11, UiTheme.GOOD, 244)
 		_quest_chrono(tracker, q, 12)
 	if n > 7:
 		tracker.add_child(UiTheme.label(Langue.m("ecran.et_autres_quetes", [n - 7]), 11, UiTheme.TEXT_DIM))
@@ -2937,17 +2971,15 @@ func _fill_quests() -> void:
 			continue
 		any = true
 		var d := RpgData.quest(q)
-		var prog := _quest_progress_text(q, st)
 		var done := (_me.get("pretes", []) as Array).has(q)
-		_quest_line(quests_box, ("✓ " if done else "• ") + RpgData.label(q) + ("  (" + prog + ")" if prog != "" else ""),
-			15, UiTheme.GOOD if done else UiTheme.TEXT)
+		_quest_line(quests_box, ("✓ " if done else "• ") + RpgData.label(q), 15, UiTheme.GOOD if done else UiTheme.TEXT)
 		var etapes: Array = d.get("etapes", [])
 		_quest_line(quests_box, str(d.get("texte", "")), 13, UiTheme.TEXT_DIM)
 		for i in mini(int(st.get("e", 0)), etapes.size()):
 			_quest_line(quests_box, "✓ " + str(etapes[i].get("texte", "")), 12, UiTheme.TEXT_DIM)
 		if not etapes.is_empty() and not done:
 			quests_box.add_child(UiTheme.label(Langue.m("ecran.etape_sur", [int(st.get("e", 0)) + 1, etapes.size()]), 12, UiTheme.WARN))
-		_quest_line(quests_box, "→ " + _quest_now(q), 14, UiTheme.GOOD)
+		_quest_line(quests_box, _quest_todo(q), 14, UiTheme.GOOD)
 		if not done and RpgQuetes.cache(str(RpgQuetes.objectif(q, st).get("pnj", ""))):
 			_quest_line(quests_box, Langue.m("ecran.le_repaire_est_cache"), 12, UiTheme.TEXT_DIM)
 		_quest_chrono(quests_box, q, 13)

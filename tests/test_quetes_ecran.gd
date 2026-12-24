@@ -89,6 +89,20 @@ func _ready() -> void:
 	check(clic(s.npc_box, "Rendre"), "bouton Rendre")
 	await vue()
 	check(texte(s.recit_box).contains("laine de Germain") and str(c["quetes"]["e1_5"]["etat"]) == "finie", "la fin de l'histoire")
+	# le suivi : les étapes faites, celle en cours avec son compteur, rien sur la suite
+	c["quetes"]["e1_6"] = {"etat": "en_cours", "n": 3, "e": 2}
+	await vue()
+	var suivi := texte(s.tracker)
+	check(suivi.contains("Étape 3 sur 4") and suivi.contains("→ Repêcher 8 pavés — le Gué-Luisant  3 / 8"), "suivi : l'étape en cours")
+	check(suivi.find("✓ Parler à Tessel") >= 0 and suivi.find("✓ Parler à Tessel") < suivi.find("✓ Battre 10 loupiots"), "suivi : les étapes faites, dans l'ordre")
+	check(not suivi.contains("Défendre"), "suivi : rien sur l'étape suivante")
+	var combien := func(n: int) -> int:
+		var tout := {}
+		for i in n:
+			tout[["e1_6", "e1_1", "e1_2", "e1_3", "e1_4", "e1_7", "e5_1"][i]] = {"etat": "en_cours", "n": 0, "e": 2}
+		return s._quest_done_steps(tout, 7).values().reduce(func(t: int, l: Array) -> int: return t + l.size(), 0)
+	print("  place : écran %d, haut du suivi %d, étapes montrées pour 1, 3 et 7 quêtes : %d %d %d" % [s.get_viewport_rect().size.y, s.tracker.global_position.y, combien.call(1), combien.call(3), combien.call(7)])
+	c["quetes"].erase("e1_6")
 	# une énigme dans l'ordre
 	c["quetes"]["e5_1"] = {"etat": "en_cours", "n": 0, "e": 2}
 	s._inv_sig = ""
