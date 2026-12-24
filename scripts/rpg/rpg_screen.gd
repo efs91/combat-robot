@@ -144,6 +144,8 @@ var _imbue_cmd := {}
 var _break_idx := -1
 var party_box: VBoxContainer
 var ask_box: PanelContainer
+var win_debut: PanelContainer       # première partie : va voir le Sage Plouf
+var _debut_vu := false
 var home_box: PanelContainer        # parchemin de retour lancé : compte à rebours et bouton Annuler
 var home_lbl: Label
 var home_bar: ProgressBar
@@ -773,6 +775,7 @@ func _build_game() -> void:
 	ah.add_child(UiTheme.button(Langue.m("ecran.refuser"), func() -> void:
 		_send({"k": ask_kind + "_refuse"})
 		ask_box.visible = false, UiTheme.BAD.darkened(0.3)))
+	_build_debut()
 	home_box = UiTheme.panel(Color(UiTheme.PANEL, 0.95), 8)
 	home_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	home_box.offset_left = -170
@@ -1869,8 +1872,41 @@ func _quit() -> void:
 
 # ================================================================ mise a jour
 
+## Première partie : une petite fenêtre au milieu de l'écran dit où prendre ses premières quêtes.
+func _build_debut() -> void:
+	var wd := _window("", 440)
+	win_debut = wd[0]
+	win_debut.set_meta("title", wd[2])
+	win_debut.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	win_debut.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	win_debut.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var qui := RpgData.label("maitre_quetes")
+	for t in [[Langue.m("ecran.debut_va_voir", [qui]), 18, UiTheme.TEXT], [Langue.m("ecran.debut_ou"), 15, UiTheme.TEXT_DIM]]:
+		var l := UiTheme.label(t[0], t[1], t[2])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wd[1].add_child(l)
+	var b := UiTheme.button(Langue.m("ecran.debut_compris"), func() -> void: win_debut.visible = false, UiTheme.GOOD.darkened(0.2))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	wd[1].add_child(b)
+
+
+## Montrée une fois en entrant en jeu, tant que je suis au niveau 1 sans aucune quête ; elle part dès que je parle à quelqu'un.
+func _update_debut() -> void:
+	var rien := (_me.get("quetes", {}) as Dictionary).is_empty()
+	if not _debut_vu:
+		_debut_vu = true
+		if not watch and rien and int(_me.get("niveau", 1)) == 1:
+			(win_debut.get_meta("title") as Label).text = Langue.m("jeu.bienvenue", [_me["nom"]])
+			win_debut.visible = true
+			win_debut.move_to_front()
+	elif win_debut.visible and (not rien or win_npc.visible):
+		win_debut.visible = false
+
+
 func _update_hud() -> void:
 	var m := _me
+	_update_debut()
 	var home := float(m.get("retour", 0.0))
 	home_box.visible = home > 0.0
 	if home_box.visible:
@@ -3896,6 +3932,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 				win_char.visible = false
 				win_quests.visible = false
 				win_recit.visible = false
+				win_debut.visible = false
 				win_npc.visible = false
 				win_skills.visible = false
 				win_map.visible = false
