@@ -361,6 +361,21 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				if inv[i] != null and str(RpgData.item(str(inv[i]["id"])).get("type", "")) == "butin":
 					if w.command(c.owner, {"k": "sell", "i": i, "src": "prog"}) != "":
 						break
+		"g_pet_call", "g_pet_home":
+			var here: RpgWorld.Ent = w.ents.get(me.pet)
+			var kind := str(p.get("fa", "")) if str(b["t"]) == "g_pet_call" else (here.type if here != null else "")
+			if (here != null and here.type == kind) == (str(b["t"]) == "g_pet_call"):
+				return ""   # deja la, ou deja parti
+			for i in w.chars[c.owner]["inv"].size():
+				var s = w.chars[c.owner]["inv"][i]
+				if s != null and str(RpgData.item(str(s["id"])).get("familier", "")) == kind:
+					w.command(c.owner, {"k": "use", "i": i, "src": "prog"})
+					return ""
+			w.tell(me, Langue.m("prog.il_me_faut_son_sifflet"), "warn")
+		"g_pet_garde":
+			w.command(c.owner, {"k": "pet_garde", "on": str(p.get("ds", "")) == "sien", "src": "prog"})
+		"g_pet_put", "g_pet_take", "g_pet_put_all", "g_pet_take_all":
+			_pet_items(c, me, b, p)
 		"g_repair":
 			w.command(c.owner, {"k": "repair", "src": "prog"})
 		"g_suit_on", "g_suit_off":
@@ -551,8 +566,40 @@ func _find_who(c: Ctx, me: RpgWorld.Ent, who: String) -> RpgWorld.Ent:
 	return best
 
 
+## Donner des objets au familier ou les lui reprendre : n fois un objet, ou toute une sorte (« fs »).
+func _pet_items(c: Ctx, me: RpgWorld.Ent, b: Dictionary, p: Dictionary) -> void:
+	var w := world()
+	var put := str(b["t"]).begins_with("g_pet_put")
+	var all := str(b["t"]).ends_with("_all")
+	var ob := str(p.get("ob", ""))
+	var left := 1000000 if all else int(_num(c, p.get("n", "1")))
+	if not w.ents.has(me.pet):
+		w.tell(me, Langue.m("jeu.mon_familier_n_est_pas_la"), "warn")
+		return
+	var bag: Array = w.chars[c.owner]["inv"] if put else w.pet_bag(c.owner)
+	var seen := false
+	for i in bag.size():
+		if left <= 0:
+			return
+		if bag[i] == null or RpgQuetes.est_objet_de_quete(str(bag[i]["id"])):
+			continue
+		if not (_item_ok(bag[i], str(p.get("fs", "tout"))) if all else str(bag[i]["id"]) == ob):
+			continue
+		seen = true
+		var q := mini(left, int(bag[i]["q"]))
+		if w.command(c.owner, {"k": "pet_put" if put else "pet_take", "i": i, "n": q, "src": "prog"}) != "":
+			return   # plein : on s'arrete la
+		left -= q
+	if not seen and not all:
+		w.tell(me, Langue.m("prog.je_n_ai_pas_de" if put else "prog.mon_familier_n_a_pas_de", [RpgData.label(ob)]), "warn")
+
+
 func _drop_ok(d: RpgWorld.Ent, filter: String) -> bool:
-	var id := str(d.item["id"])
+	return _item_ok(d.item, filter)
+
+
+func _item_ok(item: Dictionary, filter: String) -> bool:
+	var id := str(item["id"])
 	var it := RpgData.item(id)
 	if filter == "marchandises":
 		return RpgWorld.is_goods(id)
@@ -560,7 +607,9 @@ func _drop_ok(d: RpgWorld.Ent, filter: String) -> bool:
 		"or": return id == "or"
 		"potions": return str(it.get("type", "")) == "potion"
 		"equipement": return str(it.get("type", "")) in ["arme", "armure", "bijou"]
-		"rare": return int(d.item.get("rar", 0)) >= 1
+		"soins": return str(it.get("type", "")) in ["potion", "pilule"]
+		"alchimie": return str(it.get("type", "")) in ["element", "poudre", "elixir", "tablette"]
+		"rare": return int(item.get("rar", 0)) >= 1
 		"butin": return str(it.get("type", "")) == "butin"
 	return true
 
@@ -681,5 +730,10 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_skill_ready": return w.skill_ready(me, str(n.get("sk", ""))) == ""
 		"g_knows": return ch.get("competences", {}).has(str(n.get("sk", "")))
 		"g_mastery": return float(ch.get("maitrises", {}).get(str(n.get("ar", "")), 0))
+		"g_bad_state": return RpgWorld.bad_state(me, str(n.get("ms", "tous")))
+		"g_pet_count": return float(RpgWorld.count_in(w.pet_bag(c.owner), str(n.get("ob", ""))))
+		"g_pet_free": return float(w.pet_bag(c.owner).count(null))
+		"g_has_pet": return w.ents.has(me.pet)
+		"g_pet_keeps": return bool(ch.get("fam_garde", false))
 		"g_has_buff": return me.buffs.has(str(n.get("bf", "")))
 	return null

@@ -47,12 +47,13 @@ const CATEGORIES := [
 	{"id": "g_combat", "name": "⟦bloc.combat⟧", "color": "e6505f"},
 	{"id": "g_moi", "name": "⟦bloc.mon_gloupon⟧", "color": "2bb673"},
 	{"id": "g_sac", "name": "⟦bloc.sac_et_marchands⟧", "color": "a0682d"},
+	{"id": "g_familier", "name": "⟦bloc.familier⟧", "color": "7cb342"},
 	{"id": "g_quetes", "name": "⟦bloc.quetes⟧", "color": "5c6bc0"},
 	{"id": "g_comp", "name": "⟦bloc.competences⟧", "color": "9c4dcc"},
 	{"id": "g_groupe", "name": "⟦bloc.groupe⟧", "color": "26a69a"},
 	{"id": "g_metier", "name": "⟦bloc.metier_et_commerce⟧", "color": "c49000"},
 ]
-const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac", "g_quetes", "g_metier"]
+const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac", "g_familier", "g_quetes", "g_metier"]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
 ## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
 ## worker (sait construire), building (un batiment).
@@ -272,6 +273,13 @@ const DEFS := {
 	"g_sell_loot": {"cat": "g_sac", "text": "⟦bloc.vendre_tout_mon_butin⟧", "p": {}},
 	"g_repair": {"cat": "g_sac", "text": "⟦bloc.reparer_mon_equipement⟧", "p": {}},
 	"g_stat": {"cat": "g_moi", "text": "⟦bloc.ajouter_point_s_en⟧", "p": {"n": "1", "ca": "str"}},
+	"g_pet_call": {"cat": "g_familier", "text": "⟦bloc.appeler_mon_familier⟧", "p": {"fa": "fouineur"}},
+	"g_pet_home": {"cat": "g_familier", "text": "⟦bloc.renvoyer_mon_familier⟧", "p": {}},
+	"g_pet_garde": {"cat": "g_familier", "text": "⟦bloc.mon_familier_met_le_butin⟧", "p": {"ds": "sien"}},
+	"g_pet_put": {"cat": "g_familier", "text": "⟦bloc.donner_a_mon_familier⟧", "p": {"n": "10", "ob": "potion_vie_1"}},
+	"g_pet_take": {"cat": "g_familier", "text": "⟦bloc.reprendre_a_mon_familier⟧", "p": {"n": "10", "ob": "potion_vie_1"}},
+	"g_pet_put_all": {"cat": "g_familier", "text": "⟦bloc.tout_donner_a_mon_familier⟧", "p": {"fs": "butin"}},
+	"g_pet_take_all": {"cat": "g_familier", "text": "⟦bloc.tout_reprendre_a_mon_familier⟧", "p": {"fs": "tout"}},
 	"g_quest_accept": {"cat": "g_quetes", "text": "⟦bloc.accepter_les_quetes_proposees⟧", "p": {}},
 	"g_quest_done": {"cat": "g_quetes", "text": "⟦bloc.rendre_les_quetes_terminees⟧", "p": {}},
 }
@@ -382,6 +390,10 @@ const REPORTERS := {
 	"g_free": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.places_libres_dans_mon_sac⟧", "k": {}},
 	"g_drops": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.objets_au_sol_pres_de_moi⟧", "k": {}},
 	"g_worn": {"cat": "g_sac", "shape": "bool", "text": "⟦bloc.mon_equipement_est_abime⟧", "k": {}},
+	"g_pet_count": {"cat": "g_familier", "shape": "value", "text": "⟦bloc.nombre_de_dans_le_sac_du_familier⟧", "k": {"ob": "ch"}},
+	"g_pet_free": {"cat": "g_familier", "shape": "value", "text": "⟦bloc.places_libres_du_familier⟧", "k": {}},
+	"g_has_pet": {"cat": "g_familier", "shape": "bool", "text": "⟦bloc.mon_familier_est_la⟧", "k": {}},
+	"g_pet_keeps": {"cat": "g_familier", "shape": "bool", "text": "⟦bloc.mon_familier_garde_le_butin⟧", "k": {}},
 	"g_quest_ready": {"cat": "g_quetes", "shape": "bool", "text": "⟦bloc.une_quete_est_terminee⟧", "k": {}},
 	"g_skill_ready": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.est_prete⟧", "k": {"sk": "ch"}},
 	"g_group_count": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.nombre_de_membres_de_mon_groupe⟧", "k": {}},
@@ -394,6 +406,7 @@ const REPORTERS := {
 	"str_letter": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.lettre_de⟧", "k": {"a": "num", "b": "num"}},
 	"g_knows": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.je_connais⟧", "k": {"sk": "ch"}},
 	"g_mastery": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.niveau_de_maitrise⟧", "k": {"ar": "ch"}},
+	"g_bad_state": {"cat": "g_moi", "shape": "bool", "text": "⟦bloc.j_ai_un_mauvais_statut⟧", "k": {"ms": "ch"}},
 	"g_has_buff": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.j_ai_l_effet⟧", "k": {"bf": "ch"}},
 	"g_ally_low": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.de_vie_de_l_allie_le_plus⟧", "k": {}},
 	"g_allies": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.nombre_d_allies_pres_de_moi⟧", "k": {}},
@@ -492,6 +505,16 @@ static func _make_choices() -> Dictionary:
 	c["bf"] = [["phys", Langue.m("bloc.force")], ["mag", Langue.m("bloc.sagesse")], ["def_phys", Langue.m("bloc.protection")], ["def_mag", Langue.m("bloc.protection_magique")],
 		["vitesse", Langue.m("bloc.vitesse")], ["regen", Langue.m("bloc.regeneration")], ["impregnation", Langue.m("bloc.impregnation")],
 		["gel", Langue.m("bloc.gele")], ["brulure", Langue.m("bloc.brulure")], ["choc", Langue.m("bloc.choc")], ["etourdi", Langue.m("bloc.etourdi")]]
+	c["ms"] = [["tous", Langue.m("bloc.n_importe_quel_mauvais_statut")], ["brulure", Langue.m("bloc.brulure")], ["gel", Langue.m("bloc.gele")],
+		["poison", Langue.m("bloc.empoisonne")], ["choc", Langue.m("bloc.choc")], ["etourdi", Langue.m("bloc.etourdi")], ["vitesse", Langue.m("bloc.ralenti")]]
+	# familiers : lequel, ou il met le butin, quels objets passent d'un sac a l'autre
+	var fa: Array = []
+	for id in RpgData.section("familiers"):
+		fa.append([id, str(RpgData.section("familiers")[id]["label"])])
+	c["fa"] = fa
+	c["ds"] = [["sien", Langue.m("bloc.dans_son_sac")], ["mien", Langue.m("bloc.dans_mon_sac")]]
+	c["fs"] = [["tout", Langue.m("bloc.tout")], ["butin", Langue.m("bloc.le_butin_a_revendre")], ["equipement", Langue.m("bloc.les_equipements")],
+		["rare", Langue.m("bloc.les_objets_rares")], ["soins", Langue.m("bloc.les_potions_et_les_pilules")], ["alchimie", Langue.m("bloc.les_objets_d_alchimie")]]
 	# qui cibler : « bandit » = celui que le commerce fait apparaitre, « voleur » = un vrai joueur
 	c["cq"] = [["monstre", Langue.m("bloc.le_monstre")], ["bandit", Langue.m("bloc.le_bandit_convoi")], ["voleur", Langue.m("bloc.le_voleur_joueur")],
 		["marchand", Langue.m("bloc.le_marchand_joueur")], ["chasseur", Langue.m("bloc.le_chasseur_joueur")], ["pvp", Langue.m("bloc.le_joueur_ennemi_pvp")],
@@ -518,7 +541,7 @@ const ROBOT := ["race", "combat"]
 const CAT_MODES := {"actions": ["combat"], "mouvement": ROBOT, "capteurs": ROBOT, "auto": ROBOT,
 	"r_depl": ["rts"], "r_eco": ["rts"], "r_constr": ["rts"], "r_prod": ["rts"], "r_tech": ["rts"],
 	"r_combat": ["rts"], "r_info": ["rts"], "r_groupes": ["rts"], "r_transport": ["rts"], "r_msg": ["rts"],
-	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"], "g_groupe": ["rpg"], "g_metier": ["rpg"]}
+	"r_zones": ["rts"], "g_depl": ["rpg"], "g_combat": ["rpg"], "g_moi": ["rpg"], "g_sac": ["rpg"], "g_familier": ["rpg"], "g_quetes": ["rpg"], "g_comp": ["rpg"], "g_groupe": ["rpg"], "g_metier": ["rpg"]}
 const BLOCK_MODES := {"save_var": ["rpg"], "load_var": ["rpg"], "save_list": ["rpg"], "load_list": ["rpg"], "forget_all": ["rpg"],
 	"aim": ["combat"], "repair": ["combat"], "shoot": ["combat"],
 	"shield_on": ["combat"], "shield_off": ["combat"],
@@ -660,12 +683,14 @@ const PALETTE := {
 		["g_target_name", {}], ["g_target_label", {}], ["g_untarget", {}], ["g_stop_attack", {}], ["g_revive", {}], ["g_has_target", {}], ["g_target_is", {"cq": "bandit"}], ["g_target_dead", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_lvl_of", {}]],
 	"g_moi": [["g_button_add", {}], ["g_button_del", {}], ["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
 		["g_level", {}], ["g_xp_pct", {}], ["g_sp", {}], ["g_points", {}], ["g_gold", {}], ["g_x", {}], ["g_y", {}],
-		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}]],
+		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}], ["g_bad_state", {}]],
 	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_break_loot", {}], ["g_throw", {}], ["g_repair", {}],
 		["g_count", {"ob": "potion_vie_1"}], ["g_free", {}], ["g_drops", {}], ["g_worn", {}]],
+	"g_familier": [["g_pet_garde", {}], ["g_pet_put_all", {}], ["g_pet_take_all", {}], ["g_pet_put", {}], ["g_pet_take", {}], ["g_pet_call", {}], ["g_pet_home", {}],
+		["g_pet_free", {}], ["g_pet_count", {"ob": "potion_vie_1"}], ["g_has_pet", {}], ["g_pet_keeps", {}]],
 	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
 	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],
-		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_has_buff", {"bf": "phys"}],
+		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_bad_state", {}], ["g_has_buff", {"bf": "phys"}],
 		["g_skill_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
 	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_group_list", {}], ["g_group_count", {}],
 		["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],

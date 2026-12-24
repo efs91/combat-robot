@@ -392,7 +392,8 @@
  },
  "inventaire": {
   "places": 30,
-  "stockage": 200
+  "stockage": 200,
+  "familier": 30
  },
  "armes": {
   "epee": {

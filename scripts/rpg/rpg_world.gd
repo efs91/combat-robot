@@ -855,16 +855,24 @@ func _mob_status_mult(m: Ent) -> float:
 
 
 ## Pilule universelle : soigne les etats jusqu'a sa force, raccourcit de moitie les plus forts.
+const BAD_STATES := ["gel", "etourdi", "brulure", "choc", "vitesse", "poison"]
+
+
+## Ai-je le mauvais statut k (« tous » : n'importe lequel) ? Un bonus de vitesse n'en est pas un.
+static func bad_state(e: Ent, k: String) -> bool:
+	if k == "tous":
+		return BAD_STATES.any(func(s: String) -> bool: return bad_state(e, s))
+	return e.buffs.has(k) and (k != "vitesse" or float((e.buffs[k] as Array)[0]) < 0.0)
+
+
 func _pill(e: Ent, i: int, d: Dictionary) -> String:
 	var force := float(d.get("force", 20))
 	var cured: Array = []
 	var shorter: Array = []
-	for k in ["gel", "etourdi", "brulure", "choc", "vitesse", "poison"]:
-		if not e.buffs.has(k):
+	for k: String in BAD_STATES:
+		if not bad_state(e, k):
 			continue
 		var b: Array = e.buffs[k]
-		if k == "vitesse" and float(b[0]) >= 0.0:
-			continue   # un bonus de vitesse n'est pas un mauvais effet
 		var lvl := float(b[4]) if b.size() > 4 else 0.0
 		var nm := Langue.m("jeu.ralenti") if k == "vitesse" else str(BUFF_LABELS.get(k, k))
 		if lvl <= force:
@@ -1233,6 +1241,16 @@ func _fight(e: Ent, t: Ent) -> void:
 
 ## Un coup de a sur t. Renvoie les degats infliges.
 func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
+	var n := fx.size()
+	var dmg := _hit_do(a, t, phys, mag)
+	if a.kind == "pc" and str(a.st.get("arme", "")) == "arc":   # une fleche : l'ecran joue son bruit, pas celui d'une epee
+		for i in range(n, fx.size()):
+			if str(fx[i]["k"]) in ["hit", "crit", "hurt", "miss"]:
+				fx[i]["arc"] = true
+	return dmg
+
+
+func _hit_do(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	if t.dead:
 		return 0.0
 	var sa := stats_of(a)
@@ -1974,7 +1992,8 @@ func _gold(cid: String, delta: int, why: String) -> void:
 		store.journal(cid, why, {"or": delta})
 
 
-func _pickup(e: Ent, d: Ent) -> String:
+## pet : c'est mon familier qui ramasse ; il garde l'objet dans son sac si la case est cochee.
+func _pickup(e: Ent, d: Ent, pet := false) -> String:
 	if d.prio != "" and d.prio != e.cid and time < d.prio_t:
 		return Langue.m("jeu.cet_objet_est_reserve_a_un")
 	if is_goods(str(d.item["id"])):
@@ -1988,10 +2007,11 @@ func _pickup(e: Ent, d: Ent) -> String:
 		_fx(e.pos + Vector2(0, -24), Langue.m("jeu.or", [int(d.item["q"])]), "gold")
 		_remove(d)
 		return ""
-	var left := _add_item(e.cid, d.item)
+	var garde := pet and bool(chars[e.cid].get("fam_garde", false))
+	var left := _pet_add(e.cid, d.item) if garde else _add_item(e.cid, d.item)
 	if left > 0:
 		d.item["q"] = left
-		return Langue.m("jeu.mon_inventaire_est_plein")
+		return Langue.m("jeu.son_sac_est_plein") if garde else Langue.m("jeu.mon_inventaire_est_plein")
 	_fx(e.pos + Vector2(0, -24), RpgData.item_name(d.item), "item")
 	_remove(d)
 	return ""
@@ -2320,6 +2340,15 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return _stock_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)))
 		"inv_split":
 			return _inv_split(e, int(cmd.get("i", -1)), int(cmd.get("n", 0)))
+		"pet_put", "pet_take":
+			return _pet_exchange(e, k == "pet_put", int(cmd.get("i", -1)), int(cmd.get("to", -1)), int(cmd.get("n", 0)))
+		"pet_move":
+			return _pet_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)))
+		"pet_split":
+			return _pet_split(e, int(cmd.get("i", -1)), int(cmd.get("n", 0)))
+		"pet_garde":
+			c["fam_garde"] = bool(cmd.get("on", false))
+			_dirty[cid] = true
 		"quest_accept":
 			return _quest_accept(e, str(cmd.get("q", "")))
 		"quest_done":
@@ -2356,8 +2385,11 @@ func _look(e: Ent) -> Array:
 static func look_of(c: Dictionary) -> Array:
 	var eq: Dictionary = c.get("eq", {})
 	var out: Array = []
+	var rar := ""   # rarete (Seal of...) de chaque piece, dans le meme ordre : les reflets du client 3D
 	for s in ["arme", "casque", "torse", "secondaire", "bottes", "pantalon", "epaules", "gants"]:   # 6, 7 : lus par le client 3D
 		out.append(str(eq[s]["id"]) if eq.has(s) else "")
+		rar += str(clampi(int(eq[s].get("rar", 0)), 0, 9)) if eq.has(s) else "0"
+	out.append(rar)
 	return out
 
 
@@ -2609,7 +2641,7 @@ func _tick_pet(p: Ent) -> void:
 		if t != null:
 			if _walk(p, t.pos, PICK_DIST - 10.0):
 				var pos := t.pos
-				var err := _pickup(o, t)
+				var err := _pickup(o, t, true)
 				p.task = {}
 				if err != "":
 					tell(o, Langue.m("jeu.mon", [p.name, err]), "warn")
@@ -2628,6 +2660,141 @@ func _tick_pet(p: Ent) -> void:
 		_walk(p, o.pos + Vector2(-34.0 * o.facing, 8), 20.0)
 	else:
 		p.path = []
+
+
+# --- sac du familier : range avec le personnage (chars[cid]["fam_sac"]), le meme pour tous mes familiers.
+# On y touche quand un familier est la ; quand il se repose, rien ne se perd.
+
+static func pet_places() -> int:
+	return int(RpgData.section("inventaire").get("familier", 30))
+
+
+func pet_bag(cid: String) -> Array:
+	var c: Dictionary = chars[cid]
+	if not (c.get("fam_sac") is Array):
+		c["fam_sac"] = []
+	var b: Array = c["fam_sac"]
+	if b.size() < pet_places():
+		b.resize(pet_places())
+	return b
+
+
+func _pet_view(e: Ent) -> Dictionary:
+	if not ents.has(e.pet):
+		return {}
+	return {"id": e.pet, "type": (ents[e.pet] as Ent).type, "garde": bool(chars[e.cid].get("fam_garde", false)), "sac": pet_bag(e.cid)}
+
+
+## Pose n objets de la case i de `de` dans les cases `ou` de `vers` : d'abord sur les piles du meme objet, puis dans
+## les cases libres. Renvoie ce qui n'a pas pu entrer (et reste dans sa case).
+func _transfer(c: Dictionary, de: Array, i: int, vers: Array, ou: Array, n: int) -> int:
+	var it: Dictionary = de[i]
+	var id := str(it["id"])
+	var mx := RpgData.stack_max(id)
+	var left := n
+	if mx > 1:
+		for k: int in ou:
+			var s = vers[k]
+			if left > 0 and s != null and str(s["id"]) == id and int(s.get("plus", 0)) == int(it.get("plus", 0)) and int(s["q"]) < mx:
+				var put := mini(left, mx - int(s["q"]))
+				s["q"] = int(s["q"]) + put
+				it["q"] = int(it["q"]) - put
+				left -= put
+	for k: int in ou:
+		if left <= 0:
+			break
+		if vers[k] != null:
+			continue
+		if left == int(it["q"]):   # l'objet lui-meme change de sac
+			vers[k] = it
+			de[i] = null
+			return 0
+		var o := it.duplicate(true)
+		o["q"] = left
+		o["uid"] = int(c["uid"])
+		c["uid"] = int(c["uid"]) + 1
+		vers[k] = o
+		it["q"] = int(it["q"]) - left
+		left = 0
+	if int(it["q"]) <= 0:
+		de[i] = null
+	return left
+
+
+## Le familier garde un objet ramasse. Renvoie la quantite qui n'a pas pu entrer.
+func _pet_add(cid: String, it: Dictionary) -> int:
+	var c: Dictionary = chars[cid]
+	var o := it.duplicate(true)
+	var q := int(it.get("q", 1))
+	o["q"] = q
+	o["uid"] = int(c["uid"])
+	c["uid"] = int(c["uid"]) + 1
+	var bag := pet_bag(cid)
+	var left := _transfer(c, [o], 0, bag, range(bag.size()), q)
+	if left < q and store != null:
+		store.journal(cid, "+objet", {"id": str(it["id"]), "q": q - left, "familier": true})
+	return left
+
+
+## Donner (put) un objet de mon sac au familier, ou le lui reprendre. to : case d'arrivee (-1 : ou il y a de la place),
+## n : combien (0 : tout). Sur une case occupee par autre chose, les deux objets s'echangent.
+func _pet_exchange(e: Ent, put: bool, i: int, to: int, n: int) -> String:
+	if not ents.has(e.pet):
+		return _err(e, Langue.m("jeu.mon_familier_n_est_pas_la"))
+	if trades.has(e.cid):
+		return _err(e, Langue.m("jeu.pas_pendant_un_echange"))
+	var inv := _inv(e.cid)
+	var bag := pet_bag(e.cid)
+	var de := inv if put else bag
+	var vers := bag if put else inv
+	if i < 0 or i >= de.size() or de[i] == null:
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
+	var it: Dictionary = de[i]
+	var id := str(it["id"])
+	if RpgQuetes.est_objet_de_quete(id):
+		return _err(e, Langue.m("jeu.objet_de_quete"))
+	var q := int(it["q"]) if n <= 0 else mini(n, int(it["q"]))
+	var ou: Array = range(bag.size()) if put else range(mini(bag_places(), inv.size()))
+	if not put and POCHE.has(id) and bag_places() + POCHE.find(id) < inv.size():
+		ou.push_front(bag_places() + POCHE.find(id))
+	if to >= 0 and to < vers.size():
+		var y = vers[to]
+		if not put and not slot_accepts(to, id):
+			return _err(e, Langue.m("jeu.cette_case_de_la_sacoche_est", [RpgData.label(POCHE[to - bag_places()])]))
+		if y != null and not (str(y["id"]) == id and int(y.get("plus", 0)) == int(it.get("plus", 0)) and int(y["q"]) < RpgData.stack_max(id)):
+			if q < int(it["q"]) or RpgQuetes.est_objet_de_quete(str(y["id"])) or (put and not slot_accepts(i, str(y["id"]))):
+				return _err(e, Langue.m("jeu.cette_case_est_prise"))
+			vers[to] = it
+			de[i] = y
+			return ""
+		_transfer(chars[e.cid], de, i, vers, [to], q)
+		return ""
+	if _transfer(chars[e.cid], de, i, vers, ou, q) > 0:
+		return _err(e, Langue.m("jeu.le_sac_de_mon_familier_est_plein") if put else Langue.m("jeu.mon_inventaire_est_plein"))
+	return ""
+
+
+## Ranger le sac du familier : la case a va sur la case b (echange, ou regroupe une pile du meme objet).
+func _pet_move(e: Ent, a: int, b: int) -> String:
+	if not ents.has(e.pet):
+		return _err(e, Langue.m("jeu.mon_familier_n_est_pas_la"))
+	var bag := pet_bag(e.cid)
+	if a < 0 or b < 0 or a >= bag.size() or b >= bag.size() or a == b or bag[a] == null:
+		return ""
+	var x: Dictionary = bag[a]
+	var y = bag[b]
+	if y != null and str(y["id"]) == str(x["id"]) and int(y.get("plus", 0)) == int(x.get("plus", 0)) and int(y["q"]) < RpgData.stack_max(str(x["id"])):
+		_transfer(chars[e.cid], bag, a, bag, [b], int(x["q"]))
+		return ""
+	bag[a] = y
+	bag[b] = x
+	return ""
+
+
+func _pet_split(e: Ent, i: int, n: int) -> String:
+	if not ents.has(e.pet):
+		return _err(e, Langue.m("jeu.mon_familier_n_est_pas_la"))
+	return _split(e, pet_bag(e.cid), pet_places(), i, n)
 
 
 # ============================================================ groupes, duels, entraide
@@ -3995,14 +4162,19 @@ func _stock_move(e: Ent, a: int, b: int) -> String:
 
 ## Separer une pile du sac : n objets vont dans une case libre.
 func _inv_split(e: Ent, i: int, n: int) -> String:
-	var inv := _inv(e.cid)
+	return _split(e, _inv(e.cid), bag_places(), i, n)
+
+
+func _split(e: Ent, inv: Array, places: int, i: int, n: int) -> String:
+	if trades.has(e.cid):   # une pile proposee a un autre joueur ne maigrit pas en cachette
+		return _err(e, Langue.m("jeu.pas_pendant_un_echange"))
 	if i < 0 or i >= inv.size() or inv[i] == null:
 		return ""
 	var it: Dictionary = inv[i]
 	if n < 1 or n >= int(it["q"]):
 		return _err(e, Langue.m("jeu.choisis_un_nombre_entre_1_et", [(int(it["q"]) - 1)]))
 	var k := -1
-	for j in mini(bag_places(), inv.size()):
+	for j in mini(places, inv.size()):
 		if inv[j] == null:
 			k = j
 			break
@@ -4257,7 +4429,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"echange": _trade_view(cid), "echange_demande": str(chars.get(str(trade_asks.get(cid, "")), {}).get("nom", "")),
-			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "quetes": RpgQuetes.vues(c["quetes"]), "st": e.st, "dead": e.dead,
+			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "fam": _pet_view(e), "quetes": RpgQuetes.vues(c["quetes"]), "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
 			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid), "suivi": RpgQuetes.suivi(self, e),
 			"progs_saves": store.progs(str(c.get("compte", ""))).keys() if store != null else [],

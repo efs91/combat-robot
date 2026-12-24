@@ -113,6 +113,9 @@ var _npc_mots: Array = []           # [quête, réplique] du PNJ à qui je parle
 var _ordre := {}                    # quête -> numéros déjà choisis (énigme à mettre dans l'ordre)
 var _chronos: Array = []            # [quête, étiquette] du temps qui reste
 var win_npc: PanelContainer
+var win_pet: PanelContainer         # le sac de mon familier (clic sur lui)
+var pet_grid: GridContainer
+var pet_check: CheckBox
 var win_prog: Control
 var win_skills: PanelContainer
 var skills_btn: Button             # bouton "Competences (K)" : marque si une competence peut monter
@@ -128,6 +131,7 @@ var throw_confirm: ConfirmationDialog
 var split_dlg: ConfirmationDialog
 var _split_n: LineEdit
 var _split_idx := -1
+var _split_fam := false
 var _throw_idx := -1
 var _sell_idx := -1
 var win_alc: PanelContainer         # fenetre d'alchimie (comme dans Silkroad)
@@ -578,7 +582,7 @@ func apply_mirror_state(st: Dictionary) -> void:
 func _mirror_windows() -> Array:
 	var out: Array = []
 	for pair in [["char", win_char], ["quests", win_quests], ["skills", win_skills], ["map", win_map], ["prog", win_prog],
-			["npc", win_npc], ["trade", win_trade], ["alc", win_alc], ["recit", win_recit]]:
+			["npc", win_npc], ["trade", win_trade], ["alc", win_alc], ["recit", win_recit], ["fam", win_pet]]:
 		if pair[1] != null:
 			out.append(pair)
 	return out
@@ -654,11 +658,18 @@ func _apply_view(v: Dictionary) -> void:
 			_on_event(m[4])
 		else:
 			_print(str(m[1]), str(m[2]))
-	for f in _vd.get("fx", []):
+	var fxs: Array = _vd.get("fx", [])
+	var sort := fxs.any(func(f: Dictionary) -> bool: return (f.get("skill", {}) as Dictionary).has("sid"))   # il a deja son bruit
+	for f in fxs:
 		if not view.fx_seen.has(int(f["id"])) or float(view.fx_seen[int(f["id"])]) == view._t:
 			var spell: Dictionary = f.get("skill", {})
 			if spell.has("sid"):
 				_play("skill_" + str(spell["sid"]), -4.0, 0.05, 0.05)
+			if f.get("arc", false):   # un coup d'arc : le bruit de la fleche, meme si elle rate
+				if not sort:
+					_play("arrow", -10.0, 0.12, 0.08)
+				if str(f["k"]) != "hurt":
+					continue
 			match str(f["k"]):
 				"hit", "crit": _play("sword", -10.0, 0.15, 0.08)
 				"hurt": _play("hit", -10.0, 0.15, 0.08)
@@ -1591,6 +1602,22 @@ func _build_windows() -> void:
 	win_trade.visibility_changed.connect(func() -> void:
 		if not win_trade.visible and not (_me.get("echange", {}) as Dictionary).is_empty():
 			_send({"k": "trade_cancel"}))
+	# --- sac du familier
+	var wf := _window("", 340)
+	win_pet = wf[0]
+	win_pet.position = Vector2(920, 90)
+	win_pet.set_meta("title", wf[2])
+	pet_check = CheckBox.new()
+	pet_check.text = Langue.m("ecran.familier_garde_le_butin")
+	pet_check.focus_mode = Control.FOCUS_NONE
+	pet_check.add_theme_font_size_override("font_size", 13)
+	pet_check.toggled.connect(func(on: bool) -> void: _send({"k": "pet_garde", "on": on}))
+	wf[1].add_child(pet_check)
+	wf[1].add_child(UiTheme.label(Langue.m("ecran.familier_glisser"), 13, UiTheme.TEXT_DIM))
+	pet_grid = GridContainer.new()
+	pet_grid.columns = 6
+	wf[1].add_child(pet_grid)
+	win_pet.visibility_changed.connect(func() -> void: _inv_sig = "")   # les infobulles du sac changent
 	# --- alchimie
 	var wa := _window(Langue.m("ecran.alchimie"), 380)
 	win_alc = wa[0]
@@ -2303,7 +2330,7 @@ func _update_windows() -> void:
 	if progs_dlg != null and progs_dlg.visible:
 		_fill_progs()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("st"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
-		_me.get("quetes"), _me.get("stock"), _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
+		_me.get("quetes"), _me.get("stock"), _me.get("fam"), win_pet.visible, _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible,
 		_me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		(_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type")])
@@ -2319,6 +2346,8 @@ func _update_windows() -> void:
 		skills_btn.add_theme_color_override("font_color", Color("69f0ae") if ups > 0 else UiTheme.TEXT)
 	if win_char.visible:
 		_fill_char()
+	if win_pet.visible:
+		_fill_pet()
 	# chaque fenetre ne se refait que si ce qu'elle montre a change : en combat, l'usure, l'XP et l'or bougent sans arret
 	var inv := m_inv()
 	var bag: Array = inv.map(func(it: Variant) -> Variant: return [it["id"], it.get("q", 1), it.get("plus", 0)] if it != null else null)
@@ -2691,6 +2720,69 @@ func _fill_stats() -> void:
 		stats_box.add_child(UiTheme.label(line, 13, UiTheme.TEXT_DIM))
 
 
+## Le sac de mon familier : memes gestes que le mien (glisser, Ctrl + clic pour separer), un clic reprend l'objet.
+func _open_pet() -> void:
+	win_pet.visible = true
+	win_char.visible = true
+	win_pet.move_to_front()
+	_inv_sig = ""
+	_play("ui_open", -8.0)
+
+
+func _pet_sac() -> Array:
+	return (_me.get("fam", {}) as Dictionary).get("sac", [])
+
+
+func _fill_pet() -> void:
+	var f: Dictionary = _me.get("fam", {})
+	if f.is_empty():   # il est parti se reposer
+		win_pet.visible = false
+		return
+	var d: Dictionary = RpgData.section("familiers").get(str(f.get("type", "")), {})
+	(win_pet.get_meta("title") as Label).text = Langue.m("ecran.sac_de_mon_familier", [d.get("label", "")])
+	pet_check.visible = float(d.get("portee", 0)) > 0.0   # la luciole ne ramasse rien
+	pet_check.set_pressed_no_signal(bool(f.get("garde", false)))
+	var sac := _pet_sac()
+	for i in sac.size():
+		var it = sac[i]
+		var tip := ""
+		if it != null:
+			tip = RpgItemIcon.tooltip(it) + Langue.m("ecran.clic_reprendre_au_familier") + Langue.m("ecran.glisser_sur_une_autre_case")
+			if int(it.get("q", 1)) > 1:
+				tip += Langue.m("ecran.ctrl_clic_separer_la_pile")
+		var key := _cell_key(it)
+		if _keep_cell(pet_grid, i, key, it, tip):
+			continue
+		var b := _slot_button(it, 50)
+		b.tooltip_text = tip
+		var idx := i
+		b.set_drag_forwarding(
+			func(_p: Vector2) -> Variant:
+				if idx >= _pet_sac().size() or _pet_sac()[idx] == null:
+					return null
+				_dragged = true
+				b.set_drag_preview(_drag_preview({"t": "item", "id": str(_pet_sac()[idx]["id"])}))
+				return {"fam": idx},
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("fam")),
+			func(_p: Vector2, data: Variant) -> void:
+				if data.has("fam"):
+					_send({"k": "pet_move", "a": int(data["fam"]), "b": idx})
+				else:
+					_send({"k": "pet_put", "i": int(data["inv"]), "to": idx})
+				_play("ui_snap", -10.0))
+		b.gui_input.connect(func(ev: InputEvent) -> void:
+			if not (ev is InputEventMouseButton) or ev.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+				return
+			if ev.pressed:
+				_dragged = false
+			elif not _dragged and idx < _pet_sac().size() and _pet_sac()[idx] != null:
+				if ev.ctrl_pressed:
+					_ask_split(idx, true)
+				elif _send({"k": "pet_take", "i": idx}) == "":
+					_play("ui_snap", -8.0))
+		_put_cell(pet_grid, i, b, b, key)
+
+
 func _fill_bag() -> void:
 	var inv: Array = m_inv()
 	var shop := win_npc.visible and RpgData.npc(_npc).has("vend")
@@ -2708,6 +2800,7 @@ func _fill_bag() -> void:
 			var to_alc := win_alc.visible and (is_elixir or ity in ["arme", "armure", "bijou"])
 			tip = RpgItemIcon.tooltip(it, price if shop else -1) + Langue.m("ecran.clic_utiliser_equiper") + \
 				(Langue.m("ecran.clic_droit_vendre") if shop else (Langue.m("ecran.clic_droit_ranger_dans_le") if stock else \
+				Langue.m("ecran.clic_droit_donner_au_familier") if win_pet.visible else \
 				(Langue.m("ecran.clic_droit_mettre_dans_l") if to_alc or is_elixir else \
 				(Langue.m("ecran.clic_droit_casser_donne_des") if _breakable(it) else ""))))
 			tip += Langue.m("ecran.glisser_vers_la_barre_du_bas") + (Langue.m("ecran.ou_sur_le_marchand_pour_vendre") if shop else "")
@@ -2735,10 +2828,12 @@ func _fill_bag() -> void:
 				var hs := {"t": "item", "id": str(m_inv()[idx]["id"])}
 				b.set_drag_preview(_drag_preview(hs))
 				return {"hot": hs, "inv": idx},
-			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq") or data.has("stock")),
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq") or data.has("stock") or data.has("fam")),
 			func(_p: Vector2, data: Variant) -> void:
 				if data.has("stock"):
 					_send({"k": "stock_take", "i": int(data["stock"])})
+				elif data.has("fam"):
+					_send({"k": "pet_take", "i": int(data["fam"]), "to": idx})
 				elif data.has("eq"):
 					_send({"k": "unequip", "slot": str(data["eq"]), "to": idx})
 				else:
@@ -2765,6 +2860,9 @@ func _fill_bag() -> void:
 						_ask_sell(idx)
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
 						_send({"k": "stock_put", "i": idx})
+					elif win_pet.visible:
+						if _send({"k": "pet_put", "i": idx}) == "":
+							_play("ui_snap", -8.0)
 					elif _alc_put(idx, str(RpgData.item(str(m_inv()[idx]["id"])).get("type", "")) in ["elixir", "tablette"] or win_alc.visible):
 						pass
 					elif _breakable(m_inv()[idx]):
@@ -3561,11 +3659,12 @@ func _alc_launch(cmd: String, ie: int, ix: int) -> void:
 	_inv_sig = ""
 
 
-func _ask_split(i: int) -> void:
-	var inv := m_inv()
+func _ask_split(i: int, fam := false) -> void:
+	var inv := _pet_sac() if fam else m_inv()
 	if i < 0 or i >= inv.size() or inv[i] == null or int(inv[i].get("q", 1)) < 2:
 		return
 	_split_idx = i
+	_split_fam = fam
 	var q := int(inv[i]["q"])
 	split_dlg.dialog_text = ""
 	split_dlg.title = Langue.m("ecran.separer_2", [RpgData.label(str(inv[i]["id"])), q])
@@ -3580,7 +3679,7 @@ func _do_split() -> void:
 	if _split_idx < 0 or not t.is_valid_int():
 		_split_idx = -1
 		return
-	if _send({"k": "inv_split", "i": _split_idx, "n": int(t)}) == "":
+	if _send({"k": "pet_split" if _split_fam else "inv_split", "i": _split_idx, "n": int(t)}) == "":
 		_play("ui_snap", -8.0)
 	_split_idx = -1
 
@@ -3678,7 +3777,9 @@ func _on_click_ent(id: int, kind: String) -> void:
 			# transport d'un autre joueur : on l'attaque (le serveur dit si c'est permis)
 			# le mien : on monte dessus (pour descendre : le bouton, sinon un clic a cote de soi ferait descendre)
 			var cr := view.row(id)
-			if id == int((_me.get("transport", {}) as Dictionary).get("id", 0)) and id != 0:
+			if id != 0 and id == int((_me.get("fam", {}) as Dictionary).get("id", 0)):
+				_open_pet()   # mon familier : son sac
+			elif id == int((_me.get("transport", {}) as Dictionary).get("id", 0)) and id != 0:
 				if not bool((_me.get("transport", {}) as Dictionary).get("monte", false)):
 					_toggle_ride()
 			elif not cr.is_empty() and float(cr[6]) > 1.0 and id != int((_me.get("transport", {}) as Dictionary).get("id", 0)):
@@ -3735,6 +3836,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 				win_skills.visible = false
 				win_map.visible = false
 				win_alc.visible = false
+				win_pet.visible = false
 		_: return
 	get_viewport().set_input_as_handled()
 

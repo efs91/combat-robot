@@ -420,6 +420,7 @@ func _gui_input(ev: InputEvent) -> void:
 		var id := _pick(ev.position)
 		if id != hover_id:
 			hover_id = id
+			mouse_default_cursor_shape = CURSOR_POINTING_HAND if id != 0 and id == int((_fiche.get("fam", {}) as Dictionary).get("id", 0)) else CURSOR_ARROW
 			hovered.emit(id)
 	elif ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton

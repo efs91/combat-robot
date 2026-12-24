@@ -106,7 +106,7 @@ R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
     "plus_chance": [0.2, 0.06, 0.02, 0.005],
     # chance d'une option en plus (Normal : 1 ou 2, Etoile : 2 ou 3, Lune : 3 ou 4, Soleil : 4 ou 5)
     "option_en_plus": 0.5}
-R["inventaire"] = {"places": 30, "stockage": 200}
+R["inventaire"] = {"places": 30, "stockage": 200, "familier": 30}
 
 # ---------------------------------------------------------------- armes et armures
 # "taux" : precision de l'arme ; "critique" : en % ; "coup_magique" : le coup simple fait aussi les degats magiques
