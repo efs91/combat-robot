@@ -473,9 +473,8 @@ static func _make_choices() -> Dictionary:
 	var sk: Array = []
 	var trees: Array = RpgData.section("arbres").keys()
 	var ids: Array = []
-	for id in RpgData.section("competences"):
-		if str(RpgData.skill(id).get("type", "")) != "passif":
-			ids.append(id)
+	for id in RpgData.section("competences"):   # les passives aussi : elles s'apprennent (voir choice_ok)
+		ids.append(id)
 	ids.sort_custom(func(a, b) -> bool:
 		var ta := trees.find(str(RpgData.skill(a)["arbre"]))
 		var tb := trees.find(str(RpgData.skill(b)["arbre"]))
@@ -859,6 +858,11 @@ static func mode_ok(type: String, preset: Dictionary, mode: String, cat: String 
 
 static func value_ok(table: Dictionary, value: String, mode: String) -> bool:
 	return mode == "" or not table.has(value) or table[value].has(mode)
+
+
+## Ce choix a-t-il sa place dans le menu de ce bloc ? Une competence passive s'apprend, mais ne se lance pas.
+static func choice_ok(type: String, key: String, value: String) -> bool:
+	return key != "sk" or type in ["g_learn", "g_knows"] or str(RpgData.skill(value).get("type", "")) != "passif"
 
 
 static func choice_index(key: String, value: String) -> int:

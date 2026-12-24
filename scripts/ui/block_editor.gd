@@ -525,7 +525,7 @@ func _build_field(p: Dictionary, key: String, interactive: bool, bt: String = ""
 			return _block_label(all[idx][1])
 		var items: Array = []   # seulement les choix utiles dans ce mode (+ la valeur actuelle)
 		for it in all:
-			if it[0] == str(p[key]) or BlockDefs.value_ok(BlockDefs.CHOICE_MODES, it[0], mode):
+			if it[0] == str(p[key]) or (BlockDefs.value_ok(BlockDefs.CHOICE_MODES, it[0], mode) and BlockDefs.choice_ok(bt, key, it[0])):
 				items.append(it)
 		var labels: Array = []
 		var sel := 0
@@ -845,11 +845,10 @@ func _rep_choice(n: Dictionary, k: String, interactive: bool) -> Control:
 	var idx := maxi(0, BlockDefs.choice_index(k, str(n.get(k, ""))))
 	if not interactive:
 		return _block_label(all[idx][1])
-	var labels: Array = []
-	for it in all:
-		labels.append(it[1])
-	return _option(labels, idx, func(i: int) -> void:
-		n[k] = all[i][0]
+	var items: Array = all.filter(func(it: Array) -> bool:
+		return it[0] == all[idx][0] or BlockDefs.choice_ok(str(n["t"]), k, it[0]))
+	return _option(items.map(func(it: Array) -> String: return it[1]), items.find(all[idx]), func(i: int) -> void:
+		n[k] = items[i][0]
 		program_changed.emit())
 
 

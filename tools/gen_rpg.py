@@ -97,8 +97,8 @@ R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1
                  "abime_a_partir_de": 5, "abime_chance": 0.5, "abime_perte": 10, "abime_max": 70}
 R["elements"] = {"feu": "Élément de feu", "pierre": "Élément de pierre", "eau": "Élément d'eau", "vent": "Élément de vent"}
 R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
-    # ESSAI (22/12/2026) : chances de butin ET de sceaux multipliees par ce nombre (pas l'or). Remettre 1 apres les tests.
-    "essai_x": 10,
+    # ESSAI (22/12/2026) : chances de butin ET de sceaux multipliees par ce nombre (pas l'or). 10 au debut, 3 depuis le 24/12/2026.
+    "essai_x": 3,
     # equipement tombe : chance d'un sceau (Etoile, Lune, Soleil), x selon le monstre
     "sceau_chance": {"etoile": 1.0 / 60, "lune": 1.0 / 300, "soleil": 1.0 / 1200},
     "sceau_x": {"normal": 1.0, "champion": 2.0, "groupe": 3.0, "geant": 4.0, "unique": 5.0},

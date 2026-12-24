@@ -369,7 +369,7 @@
   "duree_sol": 90.0,
   "priorite": 15.0,
   "or_par_niveau": 3,
-  "essai_x": 10,
+  "essai_x": 3,
   "sceau_chance": {
    "etoile": 0.016666666666666666,
    "lune": 0.0033333333333333335,
