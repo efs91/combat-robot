@@ -927,7 +927,7 @@ func _build_game() -> void:
 	# quetes en cours (suivi permanent)
 	var tp := UiTheme.panel(Color(UiTheme.PANEL, 0.8), 6)
 	tr.add_child(tp)
-	tracker = UiTheme.vbox(2)
+	tracker = UiTheme.vbox(4)
 	tp.add_child(tracker)
 	# --- bas gauche : console
 	console = RichTextLabel.new()
@@ -2811,10 +2811,41 @@ func _quest_todo(q: String) -> String:
 	return "→ " + _quest_now(q) + ("  " + prog if prog != "" else "")
 
 
-func _quest_line(box: Control, txt: String, taille: int, col: Color, large := 380.0) -> Label:
+## Le nom d'une quête dans une liste : « • Pim s'est perdu », puis « ✓ Pim s'est perdu  (3/3) » quand toutes les étapes sont faites.
+func _quest_title(q: String, done: bool) -> String:
+	var n := (RpgData.quest(q).get("etapes", []) as Array).size()
+	return ("✓ " if done else "• ") + RpgData.label(q) + ("  (%d/%d)" % [n, n] if done and n > 0 else "")
+
+
+## Ce qu'on a fait, pour une quête finie qui n'a pas d'étapes : « ✓ Battre 30 loupiots  30 / 30 ».
+func _quest_done_line(q: String) -> String:
+	var o: Dictionary = RpgData.quest(q).get("objectif", {})
+	var n := RpgQuetes.besoin(o)
+	return "✓ " + str(o.get("texte", "")) + ("  %d / %d" % [n, n] if n > 1 else "")
+
+
+## Un petit cadre par quête : son nom en haut et, dessous, un peu décalé, tout ce qui la concerne. Renvoie la boîte du dessous.
+func _quest_card(box: Control, q: String, done: bool, taille: int, large: float) -> VBoxContainer:
+	var cadre := UiTheme.panel()
+	cadre.add_theme_stylebox_override("panel", UiTheme.box(Color(1, 1, 1, 0.05), 6, 5, Color(UiTheme.GOOD if done else UiTheme.TEXT, 0.3)))
+	box.add_child(cadre)
+	var v := UiTheme.vbox(2)
+	cadre.add_child(v)
+	_quest_line(v, _quest_title(q, done), taille, UiTheme.GOOD if done else UiTheme.TEXT, large - 12.0)
+	var decale := MarginContainer.new()
+	decale.add_theme_constant_override("margin_left", 10)
+	v.add_child(decale)
+	var dedans := UiTheme.vbox(2)
+	dedans.set_meta("large", large - 22.0)
+	decale.add_child(dedans)
+	return dedans
+
+
+## Une ligne de texte qui passe à la ligne ; sans largeur donnée, celle de sa boîte.
+func _quest_line(box: Control, txt: String, taille: int, col: Color, large := 0.0) -> Label:
 	var l := UiTheme.label(txt, taille, col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = large
+	l.custom_minimum_size.x = large if large > 0.0 else float(box.get_meta("large", 380.0))
 	box.add_child(l)
 	return l
 
@@ -2862,7 +2893,7 @@ func _quest_choice(box: Control, q: String) -> void:
 			continue
 		var b := UiTheme.button(str(l[i]["texte"]), func() -> void: _quest_answer(q, i, l.size() if o.get("ordre", false) else 0), UiTheme.ACCENT)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size.x = 380
+		b.custom_minimum_size.x = box.get_meta("large", 380.0)
 		b.focus_mode = Control.FOCUS_NONE
 		box.add_child(b)
 	if not pris.is_empty():
@@ -2908,7 +2939,7 @@ func _fill_recit() -> void:
 
 ## Les étapes déjà faites à montrer dans le suivi : {quête : ["✓ …"]}. S'il n'y a pas la place pour toutes, les plus anciennes restent dans la fenêtre des quêtes.
 func _quest_done_steps(qs: Dictionary, combien: int) -> Dictionary:
-	var place := int((get_viewport_rect().size.y - maxf(tracker.global_position.y, 370.0)) / 18.0) - 2
+	var place := int(_tracker_height() / 18.0) - 2
 	var out := {}
 	var reste := {}
 	for q in qs:
@@ -2917,7 +2948,7 @@ func _quest_done_steps(qs: Dictionary, combien: int) -> Dictionary:
 		var etapes: Array = RpgData.quest(q).get("etapes", [])
 		reste[q] = etapes.slice(0, int(qs[q].get("e", 0)))
 		out[q] = []
-		place -= 3 if etapes.is_empty() else 4
+		place -= 5
 	while reste.values().any(func(l: Array) -> bool: return not l.is_empty()):
 		for q in reste:   # une de plus pour chaque quête, en partant de la dernière faite
 			if (reste[q] as Array).is_empty():
@@ -2930,6 +2961,11 @@ func _quest_done_steps(qs: Dictionary, combien: int) -> Dictionary:
 	return out
 
 
+## La hauteur libre sous les boutons, pour le suivi des quêtes.
+func _tracker_height() -> float:
+	return get_viewport_rect().size.y - maxf(tracker.global_position.y, 370.0)
+
+
 func _fill_tracker() -> void:
 	for c in tracker.get_children():
 		c.queue_free()
@@ -2937,25 +2973,27 @@ func _fill_tracker() -> void:
 	var ready: Array = _me.get("pretes", [])
 	var n := 0
 	tracker.add_child(UiTheme.label(Langue.m("ecran.quetes_en_cours"), 13, UiTheme.WARN))
-	var faites := _quest_done_steps(qs, 7)
+	var combien := clampi(int(_tracker_height() / 80.0), 3, 7)   # les autres sont dans la fenêtre des quêtes
+	var faites := _quest_done_steps(qs, combien)
 	for q in qs:
 		if str(qs[q].get("etat", "")) != "en_cours":
 			continue
 		n += 1
-		if n > 7:
+		if n > combien:
 			continue
 		var done := ready.has(q)
 		var etapes: Array = RpgData.quest(q).get("etapes", [])
-		var l := _quest_line(tracker, ("✓ " if done else "• ") + RpgData.label(q), 12, UiTheme.GOOD if done else UiTheme.TEXT, 244)
-		l.tooltip_text = str(RpgData.quest(q).get("texte", ""))
+		var b := _quest_card(tracker, q, done, 12, 244.0)
 		if not etapes.is_empty() and not done:
-			tracker.add_child(UiTheme.label(Langue.m("ecran.etape_sur", [int(qs[q].get("e", 0)) + 1, etapes.size()]), 11, UiTheme.WARN))
+			b.add_child(UiTheme.label(Langue.m("ecran.etape_sur", [int(qs[q].get("e", 0)) + 1, etapes.size()]), 11, UiTheme.WARN))
+		if etapes.is_empty() and done:
+			_quest_line(b, _quest_done_line(q), 11, UiTheme.TEXT_DIM)
 		for t: String in faites.get(q, []):
-			_quest_line(tracker, t, 11, UiTheme.TEXT_DIM, 244)
-		_quest_line(tracker, _quest_todo(q), 11, UiTheme.GOOD, 244)
-		_quest_chrono(tracker, q, 12)
-	if n > 7:
-		tracker.add_child(UiTheme.label(Langue.m("ecran.et_autres_quetes", [n - 7]), 11, UiTheme.TEXT_DIM))
+			_quest_line(b, t, 11, UiTheme.TEXT_DIM)
+		_quest_line(b, _quest_todo(q), 11, UiTheme.GOOD)
+		_quest_chrono(b, q, 12)
+	if n > combien:
+		tracker.add_child(UiTheme.label(Langue.m("ecran.et_autres_quetes", [n - combien]), 11, UiTheme.TEXT_DIM))
 	if n == 0:
 		tracker.add_child(UiTheme.label(Langue.m("ecran.aucune_va_voir_le_maitre_des"), 11, UiTheme.TEXT_DIM))
 
@@ -2972,18 +3010,20 @@ func _fill_quests() -> void:
 		any = true
 		var d := RpgData.quest(q)
 		var done := (_me.get("pretes", []) as Array).has(q)
-		_quest_line(quests_box, ("✓ " if done else "• ") + RpgData.label(q), 15, UiTheme.GOOD if done else UiTheme.TEXT)
+		var b := _quest_card(quests_box, q, done, 15, 384.0)
 		var etapes: Array = d.get("etapes", [])
-		_quest_line(quests_box, str(d.get("texte", "")), 13, UiTheme.TEXT_DIM)
+		_quest_line(b, str(d.get("texte", "")), 13, UiTheme.TEXT_DIM)
+		if etapes.is_empty() and done:
+			_quest_line(b, _quest_done_line(q), 12, UiTheme.TEXT_DIM)
 		for i in mini(int(st.get("e", 0)), etapes.size()):
-			_quest_line(quests_box, "✓ " + str(etapes[i].get("texte", "")), 12, UiTheme.TEXT_DIM)
+			_quest_line(b, "✓ " + str(etapes[i].get("texte", "")), 12, UiTheme.TEXT_DIM)
 		if not etapes.is_empty() and not done:
-			quests_box.add_child(UiTheme.label(Langue.m("ecran.etape_sur", [int(st.get("e", 0)) + 1, etapes.size()]), 12, UiTheme.WARN))
-		_quest_line(quests_box, _quest_todo(q), 14, UiTheme.GOOD)
+			b.add_child(UiTheme.label(Langue.m("ecran.etape_sur", [int(st.get("e", 0)) + 1, etapes.size()]), 12, UiTheme.WARN))
+		_quest_line(b, _quest_todo(q), 14, UiTheme.GOOD)
 		if not done and RpgQuetes.cache(str(RpgQuetes.objectif(q, st).get("pnj", ""))):
-			_quest_line(quests_box, Langue.m("ecran.le_repaire_est_cache"), 12, UiTheme.TEXT_DIM)
-		_quest_chrono(quests_box, q, 13)
-		_quest_choice(quests_box, q)
+			_quest_line(b, Langue.m("ecran.le_repaire_est_cache"), 12, UiTheme.TEXT_DIM)
+		_quest_chrono(b, q, 13)
+		_quest_choice(b, q)
 	if not any:
 		quests_box.add_child(UiTheme.label(Langue.m("ecran.aucune_quete_en_cours_va_voir"), 14, UiTheme.TEXT_DIM))
 	var finished := 0

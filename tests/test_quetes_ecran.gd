@@ -96,13 +96,33 @@ func _ready() -> void:
 	check(suivi.contains("Étape 3 sur 4") and suivi.contains("→ Repêcher 8 pavés — le Gué-Luisant  3 / 8"), "suivi : l'étape en cours")
 	check(suivi.find("✓ Parler à Tessel") >= 0 and suivi.find("✓ Parler à Tessel") < suivi.find("✓ Battre 10 loupiots"), "suivi : les étapes faites, dans l'ordre")
 	check(not suivi.contains("Défendre"), "suivi : rien sur l'étape suivante")
-	var combien := func(n: int) -> int:
-		var tout := {}
-		for i in n:
-			tout[["e1_6", "e1_1", "e1_2", "e1_3", "e1_4", "e1_7", "e5_1"][i]] = {"etat": "en_cours", "n": 0, "e": 2}
-		return s._quest_done_steps(tout, 7).values().reduce(func(t: int, l: Array) -> int: return t + l.size(), 0)
-	print("  place : écran %d, haut du suivi %d, étapes montrées pour 1, 3 et 7 quêtes : %d %d %d" % [s.get_viewport_rect().size.y, s.tracker.global_position.y, combien.call(1), combien.call(3), combien.call(7)])
 	c["quetes"].erase("e1_6")
+	# sept quêtes à étapes : le suivi reste dans l'écran, petit ou grand
+	var avant: Dictionary = c["quetes"].duplicate(true)
+	for q in ["e1_6", "e1_1", "e1_2", "e1_3", "e1_4", "e1_7", "e5_1"]:
+		c["quetes"][q] = {"etat": "en_cours", "n": 0, "e": 2}
+	for h: int in [720, 1080]:
+		get_window().size = Vector2i(1280 * h / 720, h)
+		get_window().content_scale_size = get_window().size
+		await vue(4)
+		s._inv_sig = ""
+		await vue(4)
+		var bas := s.tracker.get_global_rect().end.y
+		check(bas <= h, "suivi à sept quêtes : bas à %d sur %d, %d cadres" % [bas, h, s.tracker.find_children("*", "PanelContainer", true, false).size()])
+	c["quetes"].clear()
+	c["quetes"].merge(avant)
+	s._inv_sig = ""
+	await vue()
+	# quête finie : on voit encore ce qu'on a fait, et chez qui aller
+	c["quetes"]["e1_6"] = {"etat": "en_cours", "n": 0, "e": 4}
+	c["quetes"]["q2_champimoisi"] = {"etat": "en_cours", "n": 50}
+	await vue()
+	for boite: Control in [s.tracker, s.quests_box]:
+		suivi = texte(boite)
+		check(suivi.contains("✓ Le Gué-Luisant ne tient plus  (4/4)") and suivi.contains("✓ Défendre le Gué-Luisant") and suivi.contains("→ Va voir Sage Plouf"), "quête à étapes finie")
+		check(suivi.contains("✓ Battre 50 champimoisis  50 / 50") and suivi.contains("→ Va voir " + Langue.lire(RpgData.label("v2_quetes"))), "quête simple finie")
+	c["quetes"].erase("e1_6")
+	c["quetes"].erase("q2_champimoisi")
 	# une énigme dans l'ordre
 	c["quetes"]["e5_1"] = {"etat": "en_cours", "n": 0, "e": 2}
 	s._inv_sig = ""
