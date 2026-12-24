@@ -2362,7 +2362,7 @@ func _update_windows() -> void:
 	if progs_dlg != null and progs_dlg.visible:
 		_fill_progs()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("st"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
-		_me.get("quetes"), _me.get("stock"), _me.get("fam"), win_pet.visible, _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
+		_me.get("quetes"), _me.get("stock"), _me.get("coffre"), _me.get("fam"), win_pet.visible, _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible,
 		_me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		(_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type")])
@@ -2386,7 +2386,7 @@ func _update_windows() -> void:
 	_refill(win_quests, [_me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), bag, _suivi_sig(), _ordre], [], _fill_quests)
 	_refill(win_recit, [_recit, _me.get("quetes"), _ordre], [], _fill_recit)
 	_fill_tracker()
-	_refill(win_npc, [_npc, _npc_mots, _ordre, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("or"),
+	_refill(win_npc, [_npc, _npc_mots, _ordre, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("coffre"), _me.get("or"),
 		_me.get("sp"), _me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		_me.get("metier_niv"), (_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type"),
 		(_me.get("cheval", {}) as Dictionary).get("id"), win_alc.visible], [_me.get("reparation")], _fill_npc)
@@ -2863,7 +2863,7 @@ func _fill_bag() -> void:
 			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq") or data.has("stock") or data.has("fam")),
 			func(_p: Vector2, data: Variant) -> void:
 				if data.has("stock"):
-					_send({"k": "stock_take", "i": int(data["stock"])})
+					_send({"k": "stock_take", "i": int(data["stock"]), "p": _coffre_page()})
 				elif data.has("fam"):
 					_send({"k": "pet_take", "i": int(data["fam"]), "to": idx})
 				elif data.has("eq"):
@@ -2891,7 +2891,7 @@ func _fill_bag() -> void:
 					elif win_npc.visible and RpgData.npc(_npc).has("vend"):
 						_ask_sell(idx)
 					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
-						_send({"k": "stock_put", "i": idx})
+						_send({"k": "stock_put", "i": idx, "p": _coffre_page()})
 					elif win_pet.visible:
 						if _send({"k": "pet_put", "i": idx}) == "":
 							_play("ui_snap", -8.0)
@@ -3451,6 +3451,12 @@ func _fill_npc() -> void:
 					_play("hammer", -6.0), UiTheme.GOOD.darkened(0.2)))
 	if d.get("stockage", false):
 		npc_box.add_child(UiTheme.label(Langue.m("ecran.glisse_un_objet_de_ton_sac_ici_2"), 13, UiTheme.TEXT_DIM))
+		var pages := UiTheme.hbox(4)
+		npc_box.add_child(pages)
+		var combien: Array = _me.get("coffre", [0, []])[1] if not (_me.get("coffre", []) as Array).is_empty() else []
+		for p in combien.size():
+			pages.add_child(_coffre_tab(p, int(combien[p])))
+		var page := _coffre_page()
 		var g := GridContainer.new()
 		g.columns = 6
 		npc_box.add_child(g)
@@ -3459,7 +3465,7 @@ func _fill_npc() -> void:
 			var b := _slot_button(st[i], 50)
 			b.tooltip_text = RpgItemIcon.tooltip(st[i])
 			var idx := i
-			b.pressed.connect(func() -> void: _send({"k": "stock_take", "i": idx}))
+			b.pressed.connect(func() -> void: _send({"k": "stock_take", "i": idx, "p": page}))
 			b.set_meta("own_drag", true)
 			b.set_drag_forwarding(
 				func(_p: Vector2) -> Variant:
@@ -3468,9 +3474,9 @@ func _fill_npc() -> void:
 				func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("stock")),
 				func(_p: Vector2, data: Variant) -> void:
 					if data.has("stock"):
-						_send({"k": "stock_move", "a": int(data["stock"]), "b": idx})
+						_send({"k": "stock_move", "a": int(data["stock"]), "b": idx, "p": page})
 					else:
-						_send({"k": "stock_put", "i": int(data["inv"])})
+						_send({"k": "stock_put", "i": int(data["inv"]), "p": page})
 					_play("ui_snap", -10.0))
 			b.tooltip_text += Langue.m("ecran.clic_reprendre_glisser_sur_un")
 			g.add_child(b)
@@ -3508,6 +3514,32 @@ func _fill_npc() -> void:
 		_sell_drop_on(win_npc)
 
 
+## Page du coffre affichee.
+func _coffre_page() -> int:
+	var v: Array = _me.get("coffre", [])
+	return int(v[0]) if not v.is_empty() else 0
+
+
+## Onglet d'une page du coffre : un clic l'affiche, un objet lache dessus y va.
+func _coffre_tab(p: int, n: int) -> Button:
+	var places := int(RpgData.section("inventaire").get("stockage", 200))
+	var b := UiTheme.button(Langue.m("ecran.coffre_page", [p + 1]), func() -> void:
+		_send({"k": "stock_page", "p": p}), UiTheme.ACCENT if p == _coffre_page() else UiTheme.PANEL_LIGHT)
+	b.tooltip_text = Langue.m("ecran.coffre_page_aide", [n, places])
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.set_meta("own_drag", true)
+	b.set_drag_forwarding(Callable(),
+		func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("stock")),
+		func(_p: Vector2, data: Variant) -> void:
+			if data.has("stock"):
+				_send({"k": "stock_vers", "a": int(data["stock"]), "p": _coffre_page(), "vers": p})
+			else:
+				_send({"k": "stock_put", "i": int(data["inv"]), "p": p})
+			_play("ui_snap", -10.0))
+	return b
+
+
 ## Rend un controle (et tout son contenu) capable de recevoir un objet du sac : vendre au marchand, ranger au coffre.
 func _sell_drop_on(c: Control) -> void:
 	if not c.has_meta("own_drag"):
@@ -3519,7 +3551,7 @@ func _sell_drop_on(c: Control) -> void:
 				if RpgData.npc(_npc).has("vend"):
 					_ask_sell(int(data["inv"]))
 				else:
-					_send({"k": "stock_put", "i": int(data["inv"])}))
+					_send({"k": "stock_put", "i": int(data["inv"]), "p": _coffre_page()}))
 	for ch in c.get_children():
 		if ch is Control:
 			_sell_drop_on(ch)

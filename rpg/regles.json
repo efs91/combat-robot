@@ -393,6 +393,7 @@
  "inventaire": {
   "places": 30,
   "stockage": 200,
+  "pages": 3,
   "familier": 30
  },
  "armes": {
@@ -7013,11 +7014,18 @@
    "recharge": 30,
    "portee": 0,
    "mult": 1.0,
-   "desc": "+30 % de vitesse.",
+   "desc": "+20 % de vitesse au rang 1, +53 % au rang 5.",
    "duree": 30,
    "stat": "vitesse",
-   "bonus": 0.3,
-   "rangs": 10
+   "bonus": 0.2,
+   "bonus_rangs": [
+    0.2,
+    0.26,
+    0.35,
+    0.44,
+    0.53
+   ],
+   "rangs": 5
   },
   "double_taille": {
    "label": "Double taille",
@@ -7626,11 +7634,17 @@
    "recharge": 40,
    "portee": 0,
    "mult": 1.0,
-   "desc": "+45 % de vitesse.",
+   "desc": "+59 % de vitesse au rang 1, +77 % au rang 4.",
    "duree": 30,
    "stat": "vitesse",
-   "bonus": 0.45,
-   "rangs": 5
+   "bonus": 0.59,
+   "bonus_rangs": [
+    0.59,
+    0.67,
+    0.73,
+    0.77
+   ],
+   "rangs": 4
   },
   "benediction": {
    "label": "Bénédiction",

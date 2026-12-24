@@ -132,6 +132,7 @@ class Ent:
 	var depart := 0.0              # parchemin de repaire : heure du départ (0 : aucun)
 	var depart_alerte := 0         # déjà annoncé : 1 = bandits, 2 = dernière minute, 3 = dix secondes
 	var retour := 0.0              # parchemin de retour : heure du départ (0 : aucun)
+	var coffre := 0                # page du coffre affichée
 	var wander_t := 0.0
 	var repath_t := 0.0
 	var sector := -1
@@ -593,6 +594,7 @@ func join(c: Dictionary) -> int:
 	chars[cid] = c
 	fix_bag(c)
 	fix_items(c)
+	rendre_rangs(c)
 	var pos := Vector2.ZERO
 	var pa: Array = c.get("pos", [])
 	if pa.size() >= 2:
@@ -2338,13 +2340,17 @@ func command(cid: String, cmd: Dictionary) -> String:
 		"repair":
 			return _repair(e)
 		"stock_put":
-			return _stock_put(e, int(cmd.get("i", -1)))
+			return _stock_put(e, int(cmd.get("i", -1)), int(cmd.get("p", e.coffre)))
 		"throw":
 			return _throw(e, int(cmd.get("i", -1)))
 		"stock_take":
-			return _stock_take(e, int(cmd.get("i", -1)))
+			return _stock_take(e, int(cmd.get("i", -1)), int(cmd.get("p", e.coffre)))
 		"stock_move":
-			return _stock_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)))
+			return _stock_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)), int(cmd.get("p", e.coffre)))
+		"stock_vers":
+			return _stock_vers(e, int(cmd.get("a", -1)), int(cmd.get("p", e.coffre)), int(cmd.get("vers", -1)))
+		"stock_page":
+			e.coffre = clampi(int(cmd.get("p", 0)), 0, stock_pages() - 1)
 		"retour_stop":
 			if e.retour > 0.0:
 				_home_cancel(e, Langue.m("jeu.j_arrete_le_parchemin_de_retour"))
@@ -3274,6 +3280,24 @@ static func rank_effect(r: int) -> float:
 	return 1.0 + 0.1 * maxf(0.0, r - 1)
 
 
+## Bonus d'une competence au rang r : sa propre liste (vitesse), sinon +10 % par rang.
+static func skill_bonus(d: Dictionary, r: int) -> float:
+	var l: Array = d.get("bonus_rangs", [])
+	if not l.is_empty():
+		return float(l[clampi(r, 1, l.size()) - 1])
+	return float(d.get("bonus", 0.0)) * rank_effect(r)
+
+
+## Une competence qui a maintenant moins de rangs : les SP des rangs en trop sont rendus.
+static func rendre_rangs(c: Dictionary) -> void:
+	var k: Dictionary = c.get("competences", {})
+	for sid: String in k:
+		var d := RpgData.skill(sid)
+		while not d.is_empty() and int(k[sid]) > int(d.get("rangs", 1)):
+			c["sp"] = int(c.get("sp", 0)) + rank_sp(d, int(k[sid]))
+			k[sid] = int(k[sid]) - 1
+
+
 ## Mana d'une competence a son rang (+12 % par rang).
 static func skill_mana(c: Dictionary, sid: String) -> float:
 	var d := RpgData.skill(sid)
@@ -3487,7 +3511,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 				# une seule a la fois ; puissance : maitrise de la magie et rang, comme les sorts
 				e.buffs["impregnation"] = [float(d["bonus"]) * mast * rank_power(rank), time + float(d["duree"]), e.id, str(d["arbre"])]
 			else:
-				e.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank), time + float(d["duree"])]
+				e.buffs[str(d["stat"])] = [skill_bonus(d, rank), time + float(d["duree"])]
 			tell(e, Langue.m("jeu.pendant_s", [str(d["label"]), str(d.get("desc", "")), int(d["duree"])]), "ok")
 	_skill_fx(fx_id, str(d["label"]) + (" %d" % rank if rank > 1 else ""), origin, center, follow, links)
 	fx.back()["skill"]["sid"] = sid   # pour le son de la competence
@@ -4095,17 +4119,26 @@ func _repair(e: Ent) -> String:
 	return ""
 
 
-func _stock_put(e: Ent, i: int) -> String:
-	if near_npc(e, "stockage") == null:
-		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
-	var inv := _inv(e.cid)
-	var st: Array = chars[e.cid]["stock"]
-	if i < 0 or i >= inv.size() or inv[i] == null:
-		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
-	if RpgQuetes.est_objet_de_quete(str(inv[i]["id"])):
-		return _err(e, Langue.m("jeu.objet_de_quete"))
-	# meme objet empilable deja dans le coffre : on complete la pile
-	var it: Dictionary = inv[i]
+# --- coffre : plusieurs pages de la meme taille. La premiere est chars[cid]["stock"], les suivantes sont dans "stock_pages".
+
+static func stock_pages() -> int:
+	return int(RpgData.section("inventaire").get("pages", 1))
+
+
+func stock_page(cid: String, p: int) -> Array:
+	var c: Dictionary = chars[cid]
+	if clampi(p, 0, stock_pages() - 1) == 0:
+		return c["stock"]
+	if not (c.get("stock_pages") is Array):
+		c["stock_pages"] = []
+	var l: Array = c["stock_pages"]
+	while l.size() < stock_pages() - 1:
+		l.append([])
+	return l[clampi(p, 1, stock_pages() - 1) - 1]
+
+
+## Range un objet dans une page : sur les piles du meme objet, puis a la suite. false : page pleine (le reste est dans it).
+func _stock_add(st: Array, it: Dictionary) -> bool:
 	var mx := RpgData.stack_max(str(it["id"]))
 	if mx > 1:
 		for s in st:
@@ -4114,11 +4147,23 @@ func _stock_put(e: Ent, i: int) -> String:
 				s["q"] = int(s["q"]) + put
 				it["q"] = int(it["q"]) - put
 				if int(it["q"]) <= 0:
-					inv[i] = null
-					return ""
+					return true
 	if st.size() >= int(RpgData.section("inventaire").get("stockage", 60)):
+		return false
+	st.append(it)
+	return true
+
+
+func _stock_put(e: Ent, i: int, p: int) -> String:
+	if near_npc(e, "stockage") == null:
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
+	var inv := _inv(e.cid)
+	if i < 0 or i >= inv.size() or inv[i] == null:
+		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
+	if RpgQuetes.est_objet_de_quete(str(inv[i]["id"])):
+		return _err(e, Langue.m("jeu.objet_de_quete"))
+	if not _stock_add(stock_page(e.cid, p), inv[i]):
 		return _err(e, Langue.m("jeu.le_coffre_est_plein"))
-	st.append(inv[i])
 	inv[i] = null
 	return ""
 
@@ -4141,10 +4186,10 @@ func _throw(e: Ent, i: int) -> String:
 
 
 ## Ranger le coffre : la case a va sur la case b (echange, ou regroupe une pile du meme objet).
-func _stock_move(e: Ent, a: int, b: int) -> String:
+func _stock_move(e: Ent, a: int, b: int, p: int) -> String:
 	if near_npc(e, "stockage") == null:
 		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
-	var st: Array = chars[e.cid]["stock"]
+	var st := stock_page(e.cid, p)
 	if a < 0 or b < 0 or a >= st.size() or b >= st.size() or a == b or st[a] == null or st[b] == null:
 		return ""
 	var x: Dictionary = st[a]
@@ -4159,6 +4204,21 @@ func _stock_move(e: Ent, a: int, b: int) -> String:
 		return ""
 	st[a] = y
 	st[b] = x
+	return ""
+
+
+## Changer un objet de page : la case a de la page p va dans la page vers.
+func _stock_vers(e: Ent, a: int, p: int, vers: int) -> String:
+	if near_npc(e, "stockage") == null:
+		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
+	if mini(p, vers) < 0 or maxi(p, vers) >= stock_pages() or p == vers:
+		return ""
+	var st := stock_page(e.cid, p)
+	if a < 0 or a >= st.size() or st[a] == null:
+		return ""
+	if not _stock_add(stock_page(e.cid, vers), st[a]):
+		return _err(e, Langue.m("jeu.le_coffre_est_plein"))
+	st.remove_at(a)
 	return ""
 
 
@@ -4191,11 +4251,11 @@ func _split(e: Ent, inv: Array, places: int, i: int, n: int) -> String:
 	return ""
 
 
-func _stock_take(e: Ent, i: int) -> String:
+func _stock_take(e: Ent, i: int, p: int) -> String:
 	if near_npc(e, "stockage") == null:
 		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
-	var st: Array = chars[e.cid]["stock"]
-	if i < 0 or i >= st.size():
+	var st := stock_page(e.cid, p)
+	if i < 0 or i >= st.size() or st[i] == null:
 		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet_2"))
 	var inv := _inv(e.cid)
 	var sid := str(st[i]["id"])
@@ -4363,7 +4423,10 @@ func view(cid: String, since := 0) -> Dictionary:
 	var rows: Array = []
 	var bodies := {}                           # empreinte -> morphologie 3D, jointe toutes les 2 s
 	var with_bodies := fmod(time, 2.0) < 0.25
+	var gardien := false                       # le coffre ne part que pres de son gardien, et seulement la page affichee
 	for o: Ent in near_ents(e.pos, 1):
+		if o.kind == "npc" and not gardien and o.pos.distance_to(e.pos) < NEAR_NPC * 2.0:
+			gardien = RpgData.npc(o.type).get("stockage", false)
 		if o.kind == "drop" and o.cid != "" and o.cid != cid:
 			continue   # chose de la quete d'un autre
 		var fl := RpgQuetes.COMPAGNON if o.kind == "npc" and o.owner != 0 else 0
@@ -4431,7 +4494,8 @@ func view(cid: String, since := 0) -> Dictionary:
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"echange": _trade_view(cid), "echange_demande": str(chars.get(str(trade_asks.get(cid, "")), {}).get("nom", "")),
-			"inv": c["inv"], "eq": c["eq"], "stock": c["stock"], "fam": _pet_view(e), "quetes": RpgQuetes.vues(c["quetes"]), "st": e.st, "dead": e.dead,
+			"inv": c["inv"], "eq": c["eq"], "stock": stock_page(cid, e.coffre) if gardien else [],
+			"coffre": [e.coffre, range(stock_pages()).map(func(p: int) -> int: return stock_page(cid, p).size())] if gardien else [], "fam": _pet_view(e), "quetes": RpgQuetes.vues(c["quetes"]), "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
 			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid), "suivi": RpgQuetes.suivi(self, e),
 			"progs_saves": store.progs(str(c.get("compte", ""))).keys() if store != null else [],

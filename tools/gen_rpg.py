@@ -106,7 +106,7 @@ R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
     "plus_chance": [0.2, 0.06, 0.02, 0.005],
     # chance d'une option en plus (Normal : 1 ou 2, Etoile : 2 ou 3, Lune : 3 ou 4, Soleil : 4 ou 5)
     "option_en_plus": 0.5}
-R["inventaire"] = {"places": 30, "stockage": 200, "familier": 30}
+R["inventaire"] = {"places": 30, "stockage": 200, "pages": 3, "familier": 30}   # coffre : 3 pages de 200
 
 # ---------------------------------------------------------------- armes et armures
 # "taux" : precision de l'arme ; "critique" : en % ; "coup_magique" : le coup simple fait aussi les degats magiques
@@ -277,7 +277,7 @@ R["competences"] = {
     "regeneration": sk("Régénération", "soins", "buff", 8, 300, 20, 30, duree=20, stat="regen", bonus=0.02, desc="Rend 2 % de vie chaque seconde."),
     "force": sk("Force du Gloupon", "soutien", "buff", 1, 50, 12, 30, duree=30, stat="phys", bonus=0.25, desc="+25 % de dégâts physiques."),
     "sagesse": sk("Sagesse", "soutien", "buff", 5, 200, 15, 30, duree=30, stat="mag", bonus=0.25, desc="+25 % de dégâts magiques."),
-    "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, duree=30, stat="vitesse", bonus=0.3, desc="+30 % de vitesse."),
+    "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, duree=30, stat="vitesse", bonus=0.2, bonus_rangs=[0.2, 0.26, 0.35, 0.44, 0.53], desc="+20 % de vitesse au rang 1, +53 % au rang 5."),
 }
 
 # états anormaux (comme Silkroad) : un sort élémentaire, ou un coup d'arme sous imprégnation, peut les donner.
@@ -366,13 +366,15 @@ R["competences"].update({
     # soutien
     "peau_dure": sk("Peau dure", "soutien", "buff", 20, 500, 18, 40, duree=30, stat="def_phys", bonus=0.3, fx="force", desc="+30 % de protection physique."),
     "esprit_vif": sk("Esprit vif", "soutien", "buff", 40, 900, 25, 40, duree=30, stat="critique", bonus=1.0, fx="sagesse", desc="Deux fois plus de coups critiques."),
-    "ailes_vent": sk("Ailes du vent", "soutien", "buff", 60, 1400, 30, 40, duree=30, stat="vitesse", bonus=0.45, fx="vitesse", desc="+45 % de vitesse."),
+    "ailes_vent": sk("Ailes du vent", "soutien", "buff", 60, 1400, 30, 40, duree=30, stat="vitesse", bonus=0.59, bonus_rangs=[0.59, 0.67, 0.73, 0.77], fx="vitesse", desc="+59 % de vitesse au rang 1, +77 % au rang 4."),
     "benediction": sk("Bénédiction", "soutien", "buff", 80, 2200, 40, 60, duree=30, stat="esquive", bonus=2.0, fx="force", desc="Trois fois plus d'esquive."),
 })
 # rangs (comme Silkroad) : un rang de plus tous les 10 niveaux de maitrise, 10 rangs au plus
 R["progression"]["palier_rang"] = 10
 for _sid, _d in R["competences"].items():
     _d["rangs"] = max(1, min(10, (100 - _d["maitrise"]) // 10 + 1))
+    if "bonus_rangs" in _d:   # vitesse : les chiffres de Grass Walk (Flow puis Speed) dans Silkroad, au meme niveau de maitrise
+        _d["rangs"] = len(_d["bonus_rangs"])
     # animation propre dès que sa planche existe (sinon celle de "fx")
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "rpg", "effets", _sid + ".png")):
         _d.pop("fx", None)
