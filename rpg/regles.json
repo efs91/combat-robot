@@ -20244,5 +20244,353 @@
     63
    ]
   }
+ },
+ "gestes": {
+  "heros": {
+   "coup_epee_1": [
+    0.32
+   ],
+   "coup_epee_2": [
+    0.38
+   ],
+   "coup_lame_1": [
+    0.39
+   ],
+   "coup_lame_2": [
+    0.39
+   ],
+   "coup_lance_1": [
+    0.44
+   ],
+   "coup_lance_2": [
+    0.45
+   ],
+   "coup_hallebarde_1": [
+    0.47
+   ],
+   "coup_hallebarde_2": [
+    0.47
+   ],
+   "coup_arc": [
+    0.75
+   ],
+   "coup_dagues_1": [
+    0.18
+   ],
+   "coup_dagues_2": [
+    0.18
+   ],
+   "coup_baton_1": [
+    0.6
+   ],
+   "coup_baton_2": [
+    0.46
+   ],
+   "coup_sceptre_1": [
+    0.41
+   ],
+   "coup_sceptre_2": [
+    0.42
+   ],
+   "coup_mains_1": [
+    0.22
+   ],
+   "coup_mains_2": [
+    0.25
+   ],
+   "coup_puissant@epee": [
+    0.5
+   ],
+   "tourbillon@epee": [
+    0.55
+   ],
+   "garde@epee": [
+    0.4
+   ],
+   "double_taille@epee": [
+    0.55,
+    1.03
+   ],
+   "lame_tournoyante@epee": [
+    0.7
+   ],
+   "cri_guerre@epee": [
+    0.58
+   ],
+   "coup_titan@epee": [
+    1.0
+   ],
+   "coup_puissant@lame": [
+    0.62
+   ],
+   "tourbillon@lame": [
+    0.71
+   ],
+   "garde@lame": [
+    0.3
+   ],
+   "double_taille@lame": [
+    0.58,
+    1.12
+   ],
+   "lame_tournoyante@lame": [
+    0.67,
+    1.18
+   ],
+   "cri_guerre@lame": [
+    0.46
+   ],
+   "coup_titan@lame": [
+    0.92
+   ],
+   "perce": [
+    0.54
+   ],
+   "balayage": [
+    0.71
+   ],
+   "charge": [
+    0.58
+   ],
+   "triple_estoc": [
+    0.4,
+    0.69,
+    0.98
+   ],
+   "ouragan_lance": [
+    0.67,
+    1.18
+   ],
+   "bond_dragon": [
+    0.92
+   ],
+   "lance_celeste": [
+    1.0
+   ],
+   "fleche_double": [
+    0.79,
+    1.0
+   ],
+   "pluie_fleches": [
+    1.08
+   ],
+   "fleche_percante": [
+    1.32
+   ],
+   "rafale": [
+    0.85,
+    1.05,
+    1.25,
+    1.45
+   ],
+   "deluge_fleches": [
+    1.17,
+    1.38,
+    1.6
+   ],
+   "pique": [
+    0.34,
+    0.52,
+    0.71
+   ],
+   "poison": [
+    0.52
+   ],
+   "ombre": [
+    0.63
+   ],
+   "coup_sournois": [
+    0.4
+   ],
+   "venin": [
+    0.81
+   ],
+   "danse_lames": [
+    0.4,
+    0.75,
+    1.01,
+    1.57
+   ],
+   "assassin_ombre": [
+    0.96
+   ],
+   "impregnation_feu": [
+    0.48
+   ],
+   "boule_feu": [
+    0.58
+   ],
+   "brasier": [
+    0.78
+   ],
+   "meteore": [
+    0.88
+   ],
+   "flammeches": [
+    0.5
+   ],
+   "mur_feu": [
+    0.9
+   ],
+   "coeur_ardent": [
+    1.29
+   ],
+   "pluie_meteores": [
+    1.31
+   ],
+   "impregnation_glace": [
+    0.3
+   ],
+   "eclat_glace": [
+    0.3
+   ],
+   "blizzard": [
+    0.75
+   ],
+   "armure_givre": [
+    0.6
+   ],
+   "lance_glace": [
+    0.91
+   ],
+   "froid_mordant": [
+    0.78
+   ],
+   "tempete_neige": [
+    0.75
+   ],
+   "zero_absolu": [
+    1.07
+   ],
+   "impregnation_foudre": [
+    0.56
+   ],
+   "eclair": [
+    0.3
+   ],
+   "chaine": [
+    0.5
+   ],
+   "orage": [
+    0.75
+   ],
+   "etincelles": [
+    0.27,
+    0.68
+   ],
+   "foudre_boule": [
+    0.91
+   ],
+   "super_chaine": [
+    0.75
+   ],
+   "colere_ciel": [
+    1.05
+   ],
+   "impregnation_terre": [
+    0.47
+   ],
+   "rocher": [
+    0.88
+   ],
+   "seisme": [
+    0.9
+   ],
+   "peau_pierre": [
+    0.4
+   ],
+   "pluie_cailloux": [
+    1.07
+   ],
+   "pic_pierre": [
+    0.9
+   ],
+   "sables_mouvants": [
+    0.78
+   ],
+   "tremblement_geant": [
+    1.21
+   ],
+   "soin": [
+    0.48
+   ],
+   "soin_zone": [
+    1.07
+   ],
+   "regeneration": [
+    1.29
+   ],
+   "grand_soin": [
+    0.75
+   ],
+   "bouclier_lumiere": [
+    0.6
+   ],
+   "vague_soin": [
+    0.78
+   ],
+   "miracle": [
+    1.38
+   ],
+   "force": [
+    0.54
+   ],
+   "sagesse": [
+    1.29
+   ],
+   "vitesse": [
+    0.46
+   ],
+   "peau_dure": [
+    0.43
+   ],
+   "esprit_vif": [
+    0.48
+   ],
+   "ailes_vent": [
+    0.58
+   ],
+   "benediction": [
+    1.16
+   ]
+  },
+  "selle": {
+   "mains": 0.3,
+   "sort": 0.35,
+   "sort_baton": 0.46,
+   "sort_zone": 0.51,
+   "epee": 0.4,
+   "lame": 0.33,
+   "lance": 0.43,
+   "hallebarde": 0.5,
+   "arc": 0.77,
+   "dagues": 0.27,
+   "baton": 0.53,
+   "sceptre": 0.34
+  },
+  "monstres": {
+   "loup_brume": 0.35,
+   "serpent_sable": 0.35,
+   "momiot": 0.48,
+   "golem_sable": 0.48,
+   "pingouinet": 0.48,
+   "bonhomme_neige": 0.35,
+   "loup_givre": 0.27,
+   "yetiot": 0.48,
+   "chouette_neige": 0.35,
+   "spectre_givre": 0.35,
+   "golem_glace": 0.48,
+   "roi_yeti": 0.48,
+   "pandamine": 0.35,
+   "axobraise": 0.35,
+   "basalto": 0.48,
+   "dracobraise": 0.35,
+   "sentinelle_forge": 0.48,
+   "maitre_forges": 0.48,
+   "lunapin": 0.35,
+   "coeur_celeste": 0.35,
+   "sphinx_archives": 0.35,
+   "bandit": 0.52
+  }
  }
 }

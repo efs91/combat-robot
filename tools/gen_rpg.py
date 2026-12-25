@@ -851,6 +851,38 @@ for q, d in HISTOIRE["quetes"].items():
             assert champ not in o or any(o[champ] in R[s] for s in sections), (q, champ, o[champ])
 
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
+
+# ---------------------------------------------------------------- les gestes de la version 3D : quand chaque coup porte (s)
+# Lus dans Rare-Earth-Road-Online, a cote ; sans lui, ceux des regles deja ecrites restent.
+RERO = os.path.join(os.path.dirname(__file__), "..", "..", "Rare-Earth-Road-Online")
+def _json(chemin):
+    with open(chemin, encoding="utf8") as f:
+        return json.load(f)
+def _gestes():
+    import struct
+    g = _json(os.path.join(RERO, "character", "gestes_attaques.json"))
+    heros = {k: [round(t / v, 2) for t in g["gestes"][n]["coups"]] for k, (n, v) in g["attaques"].items()}
+    # en selle, les anciens mouvements (rpg_view.gd, _clip) : impact ramene a la duree demandee
+    a = _json(os.path.join(RERO, "character", "animations_armes.json"))
+    def coup(anim, duree):
+        return round(a[anim]["impact"] / max(1.0, a[anim]["length"] / duree), 2)
+    selle = {"mains": coup("poing", 0.6), "sort": coup("sort_1m", 1.0), "sort_baton": coup("sort_2m", 1.1), "sort_zone": coup("sort_zone", 1.2)}
+    for arme, d in R["armes"].items():
+        anim = {"epee": "epee_coup", "dagues": "dagues_coup", "arc": "arc_tir", "baton": "sort_2m", "sceptre": "sort_1m"}.get(arme, "lourd_coup2")
+        selle[arme] = coup(anim, d["cadence"] * 0.9)
+    # les monstres : un peu avant le milieu de leur attaque (0.3 s : ceux qui n'en ont pas d'animee)
+    monstres = {}
+    for m in list(R["monstres"]) + ["bandit"]:
+        f = os.path.join(RERO, "models", "monstres", m + ".glb")
+        if os.path.exists(f):
+            with open(f, "rb") as h:
+                j = json.loads(h.read(struct.unpack("<I", h.read(20)[12:16])[0]))
+            for x in j.get("animations", []):
+                if x.get("name") == "attack":
+                    monstres[m] = round(min(0.9, 0.42 * max(j["accessors"][s["input"]]["max"][0] for s in x["samplers"])), 2)
+    return {"heros": heros, "selle": selle, "monstres": monstres}
+R["gestes"] = _gestes() if os.path.exists(os.path.join(RERO, "character", "gestes_attaques.json")) else _json(out).get("gestes", {})
+
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf8") as f:
     json.dump(R, f, ensure_ascii=False, indent=1)

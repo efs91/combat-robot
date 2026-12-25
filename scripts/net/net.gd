@@ -2094,7 +2094,7 @@ const RPG_CMDS := ["move", "attack", "pickup", "follow", "talk", "stop", "use", 
 	"job_set", "job_suit", "cart_buy", "cart_dismiss", "cart_ride", "horse_buy", "horse_ride", "corps", "goods_buy", "goods_sell",
 	"duel_ask", "duel_accept", "duel_refuse", "revive", "travel", "button", "hotbar",
 	"inv_move", "party_mode", "trade_ask", "trade_accept", "trade_refuse", "trade_put", "trade_take", "trade_gold", "trade_ok", "trade_cancel",
-	"guild_create", "guild_ask", "guild_accept", "guild_refuse", "guild_leave", "guild_sp", "guild_or_put", "guild_or_take"]
+	"vue_3d", "guild_create", "guild_ask", "guild_accept", "guild_refuse", "guild_leave", "guild_sp", "guild_or_put", "guild_or_take"]
 const RPG_MAX_CHARS := 5
 
 
@@ -2228,6 +2228,7 @@ func c_rpg_join(kind: String, cid: String) -> void:
 			_send(peer, "s_rpg_error", [Langue.m("net.gloupon_introuvable")])
 			return
 	w.langues[cid] = _langue_de(peer)[0]
+	w.vue_3d.erase(cid)   # la version 3D le redit en entrant
 	w.join(c)
 	_rpg_peers[peer] = {"wid": wid, "cid": cid, "since": 0}
 	var progs: Dictionary = c.get("programmes", {})

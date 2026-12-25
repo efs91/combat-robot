@@ -2971,6 +2971,16 @@ func _open_pet() -> void:
 	_play("ui_open", -8.0)
 
 
+## Touche F : ouvre ou ferme le sac de mon familier.
+func _toggle_pet() -> void:
+	if win_pet.visible:
+		win_pet.visible = false
+	elif (_me.get("fam", {}) as Dictionary).is_empty():
+		_print(Langue.m("jeu.mon_familier_n_est_pas_la"), "warn")
+	else:
+		_open_pet()
+
+
 func _pet_sac() -> Array:
 	return (_me.get("fam", {}) as Dictionary).get("sac", [])
 
@@ -4138,6 +4148,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_J: _toggle(win_quests)
 		KEY_K: _toggle(win_skills)
 		KEY_M: _toggle_map()
+		KEY_F: _toggle_pet()
 		KEY_P: _toggle_prog()
 		KEY_ESCAPE:
 			if win_prog.visible:

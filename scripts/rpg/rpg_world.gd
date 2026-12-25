@@ -45,6 +45,7 @@ var time := 0.0
 var ents := {}                     # id -> Ent
 var next_id := 1
 var grid := {}                     # index de secteur -> {id: true}
+var vue_3d := {}                   # personnages joues en 3D : leurs coups portent quand le geste touche (_geste)
 var langues := {}                  # serveur : id de personnage -> langue de son joueur (ses programmes lisent les noms)
 var chars := {}                    # personnages connectes : id -> dictionnaire persistant
 var pc_of := {}                    # id de personnage -> id d'entite
@@ -118,6 +119,11 @@ class Ent:
 	var action := Action.ATTACK
 	var action_at := -100.0
 	var action_skill := ""
+	var geste: Array = []          # version 3D : [ligne de la table des gestes, cible, vol] de l'action en cours
+	var alterne := 2               # version 3D : un coup simple sur deux
+	var coups: Array = []          # version 3D : coups lances, pas encore portes : [depart, arrivee, ce qu'ils font]
+	var occupe := 0.0              # version 3D : jusqu'a quand le geste le retient
+	var attend: Array = []         # version 3D : competences demandees pendant un geste : [competence, cible, src]
 	var hit_at := -100.0
 	var fallen_at := -100.0
 	var home := Vector2.ZERO
@@ -131,6 +137,7 @@ class Ent:
 	var say := ""
 	var say_t := 0.0
 	var item: Dictionary = {}      # objet au sol (drop)
+	var ne := -100.0               # objet au sol : tombe a cette heure
 	var prio := ""                 # personnage prioritaire pour ramasser
 	var prio_t := 0.0
 	var expire := 0.0
@@ -1026,6 +1033,8 @@ func step() -> void:
 	for e: Ent in ents.values():
 		if not e.buffs.is_empty():
 			_tick_buffs(e)
+		if not e.coups.is_empty():
+			_tick_coups(e)
 		match e.kind:
 			"pc":
 				if (_tick_n + e.id) % RpgQuetes.PAS == 0:
@@ -1092,6 +1101,16 @@ func _tick_pc(e: Ent) -> void:
 		e.mp = minf(e.mp_max, e.mp + e.mp_max * float(st.get("regen_mana", 0.03)) * DT * town)
 		if _tick_n % 10 == 0:
 			_horse_regen(e, float(st.get("regen_mana", 0.03)) * DT * 10.0 * town)
+	if time < e.occupe:
+		return   # version 3D : le geste va a son bout avant la suite (marcher, se tourner, frapper)
+	while not e.attend.is_empty():
+		var q: Array = e.attend.pop_front()
+		var qt: Ent = ents.get(int(q[1]))
+		_cast_src = str(q[2])
+		_cast(e, str(q[0]), qt if qt != null and not qt.dead else e)
+		_cast_src = ""
+		if time < e.occupe:
+			return
 	match str(e.task.get("k", "idle")):
 		"move":
 			if _walk(e, e.task["p"], 4.0):
@@ -1121,6 +1140,9 @@ func _tick_pc(e: Ent) -> void:
 				var err := _pickup(e, t)
 				_end_task(e, err == "", err)
 		"skill":
+			if e.task.has("lance"):   # version 3D : le geste est fini
+				_end_task(e, true)
+				return
 			var sid := str(e.task["s"])
 			var t: Ent = ents.get(int(e.task.get("t", 0)))
 			if t == null or t.dead:
@@ -1134,6 +1156,9 @@ func _tick_pc(e: Ent) -> void:
 			if e.cool > 0.0:
 				return
 			var err := _cast(e, sid, t)
+			if err == "" and time < e.occupe:
+				e.task["lance"] = true
+				return
 			_end_task(e, err == "", err)
 		"ride":
 			var cart: Ent = ents.get(e.cart)
@@ -1241,6 +1266,7 @@ func _start_action(e: Ent, action: Action, target: Vector2, skill := "") -> void
 	e.action = action
 	e.action_at = time
 	e.action_skill = skill
+	e.geste = []
 	_face(e, target - e.pos)
 
 
@@ -1257,7 +1283,205 @@ func _fight(e: Ent, t: Ent) -> void:
 	e.cool = float(st["cadence"]) / attack_pace(e)
 	_start_action(e, Action.ATTACK, t.pos)
 	# coup simple : l'attaque magique ne compte que pour un baton ou un sceptre (et les monstres)
-	_hit(e, t, float(st["phys"]), float(st["mag"]) if st.get("coup_magique", true) else 0.0)
+	var mag := float(st["mag"]) if st.get("coup_magique", true) else 0.0
+	var g := _geste(e, t)
+	if g.is_empty():
+		_hit(e, t, float(st["phys"]), mag)
+		return
+	var vol := _vol(e, t)
+	e.geste.append_array([t.id, snappedf(vol, 0.01)])
+	_planifier(e, float(g[0]), vol, _coup.bind(e.id, t.id, float(st["phys"]), mag, 0.0, "", str(e.task.get("src", ""))))
+
+
+# ------------------------------------------------------------ les gestes de la version 3D
+# Dans Rare Earth Road Online, un coup part quand le geste touche, pas quand il commence : la vie, la mort, l'XP, le butin,
+# le familier et la cible suivante attendent donc ce moment. Le jeu 2D n'a pas de geste : chez lui, tout est immediat.
+
+const VOL_FLECHE := 45.0           # metres par seconde (une case : 2 m)
+const VOL_BOULE := 22.0
+const VOL_SORT := 0.22             # secondes
+const VOL_PLUIE := 0.65
+
+## Quand porte chaque coup de l'action (s, depuis son debut). [] : tout de suite (jeu 2D). sid "" : un coup simple.
+func _geste(e: Ent, t: Ent, sid := "") -> Array:
+	var tables := RpgData.section("gestes")
+	if tables.is_empty():
+		return []
+	if e.kind == "mob":
+		var vu: Ent = ents.get(t.owner) if t.kind == "pet" else t
+		if vu == null or not vue_3d.has(vu.cid):
+			return []
+		return [float(tables["monstres"].get("bandit" if e.type.begins_with("bandit_") else e.type, 0.3))]
+	if not vue_3d.has(e.cid):
+		return []
+	var arme := str(e.st.get("arme", ""))
+	if arme == "":
+		arme = "mains"
+	var nom := sid
+	if sid == "":
+		e.alterne = 2 if e.alterne == 1 else 1
+		nom = "coup_arc" if arme == "arc" else "coup_%s_%d" % [arme, e.alterne]
+	elif tables["heros"].has(sid + "@" + arme):
+		nom = sid + "@" + arme
+	e.geste = [nom]
+	if e.horse > 0 or is_riding(e):   # assis : les mouvements simples
+		var d := RpgData.skill(sid) if sid != "" else {}
+		if sid != "" and e.action != Action.ATTACK:
+			arme = "sort_zone" if str(d.get("type", "")) == "zone" else ("sort_baton" if arme == "baton" else "sort")
+		return [float(tables["selle"].get(arme, 0.4))]
+	return tables["heros"].get(nom, [0.4])
+
+
+## Le temps que met la fleche, la boule du baton ou le sort pour arriver.
+func _vol(e: Ent, t: Ent, sid := "") -> float:
+	var m := e.pos.distance_to(t.pos) / (tile * 0.5)
+	if sid == "":
+		match str(e.st.get("arme", "")) if e.kind == "pc" else "":
+			"arc": return m / VOL_FLECHE
+			"baton", "sceptre": return m / VOL_BOULE
+		return 0.0
+	var d := RpgData.skill(sid)
+	var ty := str(d.get("type", ""))
+	if str(d.get("arbre", "")) == "archerie":
+		return VOL_PLUIE if ty == "zone" else m / VOL_FLECHE
+	if not bool(d.get("magique", false)) or not ty in ["attaque", "multi"] or sid == "pic_pierre":
+		return 0.0
+	return VOL_SORT if str(d.get("arbre", "")) != "foudre" or sid == "foudre_boule" else 0.0
+
+
+## Un coup qui part dans `depart` secondes et arrive `vol` secondes plus tard ; le geste retient jusqu'au depart.
+func _planifier(e: Ent, depart: float, vol: float, quoi: Callable) -> void:
+	e.coups.append([time + depart, time + depart + vol, quoi])
+	e.occupe = maxf(e.occupe, time + depart + 0.15)
+	e.cool = maxf(e.cool, depart + vol + 0.1)
+
+
+func _tick_coups(e: Ent) -> void:
+	if e.dead:
+		e.coups = []
+		e.occupe = 0.0
+		return
+	if stunned(e):   # fige : son geste s'arrete avec lui, et reprend apres ; ce qui vole deja arrive
+		for c in e.coups:
+			if float(c[0]) > time:
+				c[0] = float(c[0]) + DT
+				c[1] = float(c[1]) + DT
+		if e.occupe > time:
+			e.occupe += DT
+	var i := 0
+	while i < e.coups.size():
+		var c: Array = e.coups[i]
+		if time < float(c[1]) - DT * 0.5:
+			i += 1
+			continue
+		e.coups.remove_at(i)
+		_cale = true
+		(c[2] as Callable).call()
+		_cale = false
+
+var _cale := false                 # le coup en cours est donne au moment du geste (l'ecran n'a rien a attendre)
+
+
+## Le coup est-il encore possible quand il arrive ?
+func _porte(e: Ent, t: Ent) -> bool:
+	if e == null or t == null or t.dead or e.pos.distance_to(t.pos) > 900.0:
+		return false
+	return not in_town(t.pos) if e.kind == "mob" else can_hit(e, t)
+
+
+func _coup(eid: int, tid: int, phys: float, mag: float, slow: float, el: String, src: String) -> void:
+	var e: Ent = ents.get(eid)
+	var t: Ent = ents.get(tid)
+	if not _porte(e, t):
+		return
+	_cast_src = src
+	_skill_hit(e, t, phys, mag, slow, el)
+	_cast_src = ""
+
+
+## Une attaque de competence, coup par coup, au rythme de son geste.
+func _cast_geste(e: Ent, t: Ent, sid: String, d: Dictionary, rank: int, phys: float, mag: float, slow: float, el: String, g: Array) -> void:
+	var ty := str(d["type"])
+	var src := "prog" if str(e.task.get("src", "")) == "prog" or _cast_src == "prog" else ""
+	var origin := e.pos
+	var vol := _vol(e, t, sid)
+	var vises: Array = [t]
+	var links := PackedVector2Array()
+	e.geste.append_array([t.id if t != e else 0, snappedf(vol, 0.01)])
+	if ty == "elan":
+		_bondir(e, t)
+	elif ty == "multi":
+		vises = _vises(t, d)
+		for v: Ent in vises:
+			if bool(d.get("magique", false)) and (links.is_empty() or links[-1] != v.pos):
+				links.append(v.pos)
+	var ou := [t.pos]   # ou tombe la competence, connu quand elle part
+	var eid := e.id
+	var tid := t.id
+	var nom := str(d["label"]) + (" %d" % rank if rank > 1 else "")
+	_planifier(e, float(g[0]), 0.0, func() -> void:
+		var moi: Ent = ents.get(eid)
+		var lui: Ent = ents.get(tid)
+		if moi == null:
+			return
+		ou[0] = moi.pos if ty == "elan" or lui == null and tid == eid else (lui.pos if lui != null else ou[0])
+		_skill_fx(str(d.get("fx", sid)), nom, origin, ou[0], tid if ty == "debuff" else 0, links)
+		fx.back()["skill"]["sid"] = sid
+		fx.back()["cale"] = true)
+	if ty == "zone":
+		_planifier(e, float(g[0]), vol, func() -> void:
+			var moi: Ent = ents.get(eid)
+			if moi != null:
+				_cast_src = src
+				_zone(moi, ou[0], d, phys, mag, slow, el)
+				_cast_src = "")
+	elif ty == "debuff":
+		_planifier(e, float(g[0]), vol, func() -> void:
+			_coup(eid, tid, phys, mag, 0.0, el, src)
+			var lui: Ent = ents.get(tid)
+			if _porte(ents.get(eid), lui):
+				_affaiblir(ents[eid], lui, d, rank))
+	else:
+		for i in vises.size():
+			var quand := float(g[mini(i, g.size() - 1)]) + 0.1 * maxi(0, i - g.size() + 1)
+			_planifier(e, quand, vol, _coup.bind(eid, (vises[i] as Ent).id, phys, mag, slow, el, src))
+	e.occupe = maxf(e.occupe, time + float(g.back()) + 0.15)
+	e.cool = maxf(e.cool, float(g.back()) + 0.3)
+
+
+func _bondir(e: Ent, t: Ent) -> void:
+	var dest := t.pos - (t.pos - e.pos).normalized() * 28.0
+	if passable(tile_of(dest)):
+		e.pos = dest
+		_regrid(e)
+
+
+## Qui recoit chaque coup d'une competence a plusieurs coups : la magie passe d'un monstre a l'autre.
+func _vises(t: Ent, d: Dictionary) -> Array:
+	var n := int(d.get("coups", 2))
+	var victims: Array = [t]
+	if bool(d.get("magique", false)):
+		for o: Ent in near_ents(t.pos, 1):
+			if victims.size() >= n:
+				break
+			if o.kind == "mob" and not o.dead and o != t and o.pos.distance_to(t.pos) < 160.0:
+				victims.append(o)
+	var out: Array = []
+	for i in n:
+		out.append(victims[i % victims.size()])
+	return out
+
+
+func _zone(e: Ent, center: Vector2, d: Dictionary, phys: float, mag: float, slow: float, el: String) -> void:
+	var r := float(d.get("rayon", 90))
+	for o: Ent in near_ents(center, 1):
+		if (o.kind == "mob" or is_duel(e, o)) and not o.dead and o.pos.distance_to(center) <= r and not (in_town(o.pos) and o.kind == "mob"):
+			_skill_hit(e, o, phys, mag, slow, el)
+
+
+func _affaiblir(e: Ent, t: Ent, d: Dictionary, rank: int) -> void:
+	var keep := 1.0 - (resist_of(t, "poison") if str(d["stat"]) == "poison" else 0.0)
+	t.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank) * keep, time + float(d["duree"]), e.id]
 
 
 ## Un coup de a sur t. Renvoie les degats infliges.
@@ -1268,6 +1492,10 @@ func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 		for i in range(n, fx.size()):
 			if str(fx[i]["k"]) in ["hit", "crit", "hurt", "miss"]:
 				fx[i]["arc"] = true
+	if _cale:   # donne au moment du geste : l'ecran sait qui frappe qui, et n'attend rien
+		for i in range(n, fx.size()):
+			if str(fx[i]["k"]) in ["hit", "crit", "hurt", "miss"]:
+				fx[i].merge({"cale": true, "a": a.id, "v": t.id})
 	return dmg
 
 
@@ -1391,6 +1619,9 @@ func _wear(e: Ent, slot: String, amount: float) -> void:
 func _die(t: Ent, killer: Ent) -> void:
 	t.dead = true
 	t.fallen_at = time
+	t.coups = []
+	t.attend = []
+	t.occupe = 0.0
 	t.hp = 0.0
 	t.path = []
 	t.task = {}
@@ -1585,6 +1816,7 @@ func _drop(p: Vector2, it: Dictionary, prio: String) -> void:
 			at = _center(q)
 	var e := _new_ent("drop", str(it["id"]), at)
 	e.item = it
+	e.ne = time
 	e.prio = prio
 	e.prio_t = time + RpgData.num("butin", "priorite", 15.0)
 	e.expire = time + (RpgData.num("commerce", "duree_caisses", 1200.0) if is_goods(str(it["id"])) else RpgData.num("butin", "duree_sol", 90.0))
@@ -1607,6 +1839,8 @@ func _tick_mob(m: Ent) -> void:
 	m.cool = maxf(0.0, m.cool - DT)
 	if stunned(m):
 		return   # gele ou etourdi : ne bouge plus, n'attaque plus
+	if time < m.occupe:
+		return   # version 3D : son coup va a son bout
 	if m.bandit_of != 0:
 		# bandit : il ne lache pas le transport ; il repart quand le transport n'est plus la
 		var cart: Ent = ents.get(m.bandit_of)
@@ -2145,7 +2379,7 @@ func _quest_progress(e: Ent, kind: String, _arg := "") -> void:
 
 func _quest_kill(e: Ent, m: Ent, by_me: bool) -> void:
 	RpgQuetes.battu(self, e, m)
-	if by_me and str(e.task.get("src", "")) == "prog":
+	if by_me and (str(e.task.get("src", "")) == "prog" or _cast_src == "prog"):
 		RpgQuetes.progresser(self, e, "tuer_programme")
 
 
@@ -2166,6 +2400,9 @@ func command(cid: String, cmd: Dictionary) -> String:
 	var k := str(cmd.get("k", ""))
 	# programmes : toujours possibles (meme K.O.)
 	match k:
+		"vue_3d":   # la version 3D le dit en entrant
+			vue_3d[cid] = true
+			return ""
 		"prog_set":
 			var prog: Array = BlockDefs.sanitize(cmd.get("prog", []))
 			if not c.has("programmes"):
@@ -2715,7 +2952,10 @@ func _tick_pet(p: Ent) -> void:
 			t = null
 			var best := reach
 			var plein := false
+			var pose := 0.6 if vue_3d.has(o.cid) else 0.0   # version 3D : le monstre tombe d'abord
 			for x: Ent in near_ents(o.pos, 1):
+				if time < x.ne + pose:
+					continue
 				if x.kind == "drop" and x.cid == "" and not is_goods(str(x.item["id"])) and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
 					if not _pet_can_take(o, x.item):
 						plein = true
@@ -3527,6 +3767,10 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 	if t != null and t != e and str(d["type"]) == "buff" and t.buffs.has(str(d["stat"])) \
 			and float(t.buffs[str(d["stat"])][0]) > skill_bonus(d, maxi(1, rank_of(chars[e.cid], sid))) + 0.001:
 		return _err(e, Langue.m("jeu.buff_plus_fort", [t.name]))   # on n'efface pas un meilleur buff que le sien
+	if time < e.occupe:   # version 3D : apres le geste en cours
+		if e.attend.size() < 3 and not e.attend.any(func(q: Array) -> bool: return q[0] == sid):
+			e.attend.append([sid, t.id if t != null else e.id, src])
+		return ""
 	_cast_src = src
 	var r := _cast(e, sid, t if t != null else e)
 	_cast_src = ""
@@ -3566,44 +3810,33 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	var el := str(d["arbre"]) if magic and ELEMENTS.has(str(d["arbre"])) else ""   # etat anormal possible
 	if str(e.task.get("src", "")) == "prog" or _cast_src == "prog":
 		_quest_progress(e, "competence_programme", sid)
+	var g := _geste(e, t, sid)
+	if not g.is_empty():
+		if not str(d["type"]) in ["buff", "soin"]:
+			_cast_geste(e, t, sid, d, rank, phys, mag, slow, el, g)
+			return ""
+		e.cool = maxf(e.cool, float(g.back()) + 0.3)   # un soin ou un buff agit tout de suite ; le coup suivant laisse finir le geste
 	match str(d["type"]):
 		"attaque":
 			_skill_hit(e, t, phys, mag, slow, el)
 		"elan":
-			var dir := (t.pos - e.pos).normalized()
-			var dest := t.pos - dir * 28.0
-			if passable(tile_of(dest)):
-				e.pos = dest
-				_regrid(e)
+			_bondir(e, t)
 			center = e.pos
 			_skill_hit(e, t, phys, mag, slow, el)
 		"multi":
-			var n := int(d.get("coups", 2))
-			var victims: Array = [t]
-			if magic:
-				for o: Ent in near_ents(t.pos, 1):
-					if victims.size() >= n:
-						break
-					if o.kind == "mob" and not o.dead and o != t and o.pos.distance_to(t.pos) < 160.0:
-						victims.append(o)
-			for i in n:
-				var v: Ent = victims[i % victims.size()]
+			for v: Ent in _vises(t, d):
 				if not v.dead:
 					if magic and (links.is_empty() or links[-1] != v.pos):
 						links.append(v.pos)
 					_skill_hit(e, v, phys, mag, slow, el)
 		"zone":
 			center = t.pos if _needs_target(d) else e.pos
-			var r := float(d.get("rayon", 90))
-			for o: Ent in near_ents(center, 1):
-				if (o.kind == "mob" or is_duel(e, o)) and not o.dead and o.pos.distance_to(center) <= r and not (in_town(o.pos) and o.kind == "mob"):
-					_skill_hit(e, o, phys, mag, slow, el)
+			_zone(e, center, d, phys, mag, slow, el)
 		"debuff":
 			follow = t.id
 			_skill_hit(e, t, phys, mag, 0.0, el)
 			if not t.dead:
-				var keep := 1.0 - (resist_of(t, "poison") if str(d["stat"]) == "poison" else 0.0)
-				t.buffs[str(d["stat"])] = [float(d["bonus"]) * rank_effect(rank) * keep, time + float(d["duree"]), e.id]
+				_affaiblir(e, t, d, rank)
 		"soin":
 			var heal := float(d.get("valeur", 50)) * (1.0 + float(e.st["int"]) / 50.0) * mast * rank_power(rank)
 			var targets: Array[Ent] = []
@@ -4657,7 +4890,8 @@ func view(cid: String, since := 0) -> Dictionary:
 					fins[k] = snappedf(float(o.buffs[k][1]) - time, 0.1)
 			rows.back().append(fins)
 		if o.kind == "pc":
-			rows.back().append_array([o.corps_h, RpgGuildes.nom(self, o.cid), _buff_list(o)])
+			rows.back().append_array([o.corps_h, RpgGuildes.nom(self, o.cid), _buff_list(o),
+				o.geste if time - o.action_at < ACTION_TIME else []])
 			if with_bodies and o.corps_h != 0 and not bodies.has(o.corps_h):
 				bodies[o.corps_h] = chars.get(o.cid, {}).get("corps", {})
 	var fxs: Array = []
