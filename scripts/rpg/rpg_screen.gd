@@ -127,6 +127,8 @@ var trade_box: VBoxContainer
 var _trade_sig := ""
 var _trade_gold: LineEdit
 var skills_box: VBoxContainer
+var _sel_ami := 0                  # joueur choisi : mes buffs et mes soins vont sur lui
+var pc_buffs: PopupMenu            # les buffs que je peux donner
 var _sel_target := 0               # dernier monstre clique (cible des competences)
 var _dragged := false             # un glisser-deposer vient de partir (ne pas utiliser l'objet au relachement)
 var sell_confirm: ConfirmationDialog
@@ -817,6 +819,10 @@ func _build_game() -> void:
 	pc_menu.add_item(Langue.m("ecran.inviter_dans_mon_groupe"), 0)
 	pc_menu.add_item(Langue.m("ecran.proposer_un_duel_amical"), 1)
 	pc_menu.add_item(Langue.m("ecran.le_soigner_competence_de_soin"), 2)
+	pc_buffs = PopupMenu.new()
+	pc_buffs.index_pressed.connect(func(i: int) -> void: _send({"k": "skill", "s": str(pc_buffs.get_item_metadata(i)), "t": _menu_pc}))
+	pc_menu.add_submenu_node_item(Langue.m("ecran.lui_donner_un_buff"), pc_buffs, 7)
+	pc_menu.add_item(Langue.m("ecran.le_choisir_pour_mes_buffs"), 8)
 	pc_menu.add_item(Langue.m("ecran.le_relever_parchemin_de"), 3)
 	pc_menu.add_item(Langue.m("ecran.le_suivre"), 4)
 	pc_menu.add_item(Langue.m("ecran.echanger_vendre"), 5)
@@ -2196,11 +2202,28 @@ func _drag_preview(sl: Dictionary) -> Control:
 func _update_party() -> void:
 	var g: Array = _me.get("groupe", [])
 	var full := str(_me.get("partage", "normal")) == "full"
-	var sig := JSON.stringify(g) + str(full) + str(_me.get("chef", false))
+	# le joueur choisi : dans mon groupe, ou bien en vue
+	var ami := ""
+	if _sel_ami != 0:
+		var ar := view.row(_sel_ami)
+		ami = str(ar[11]) if not ar.is_empty() else ""
+		for m: Array in g:
+			if int(m[0]) == _sel_ami:
+				ami = str(m[1])
+		if ami == "":
+			_sel_ami = 0
+	# sans les positions : sinon le panneau serait refait à chaque pas, et ses boutons ne répondraient plus
+	var sig := JSON.stringify(g.map(func(m: Array) -> Array: return m.slice(0, 6))) + str(full) + str(_me.get("chef", false)) + ami
 	if party_box.get_meta("sig", "") != sig:
 		party_box.set_meta("sig", sig)
 		for c in party_box.get_children():
 			c.queue_free()
+		if ami != "":
+			var ab := UiTheme.button("✕  " + Langue.m("ecran.mes_buffs_vont_sur", [ami]), func() -> void: _sel_ami = 0, Color("0277bd"))
+			ab.tooltip_text = Langue.m("ecran.ne_plus_le_choisir")
+			ab.focus_mode = Control.FOCUS_NONE
+			ab.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+			party_box.add_child(ab)
 		if not g.is_empty():
 			party_box.add_child(UiTheme.label(Langue.m("ecran.mon_groupe") + (Langue.m("ecran.full_share") if full else Langue.m("ecran.normal")), 13, UiTheme.WARN))
 			for m in g:
@@ -2258,11 +2281,12 @@ func _open_pc_menu(id: int) -> void:
 	_menu_pc = id
 	var r := view.row(id)
 	var dead := not r.is_empty() and int(r[8]) & 1 != 0
-	pc_menu.set_item_disabled(3, not dead)
-	pc_menu.set_item_disabled(1, dead)
-	pc_menu.set_item_disabled(4, dead)
-	pc_menu.set_item_disabled(5, dead)
-	pc_menu.set_item_disabled(6, (_me.get("guilde", {}) as Dictionary).is_empty())
+	pc_buffs.clear()
+	for sid in _ally_skills("buff"):
+		pc_buffs.add_item(Langue.lire(str(RpgData.skill(sid)["label"])))
+		pc_buffs.set_item_metadata(-1, sid)
+	for pair in [[3, not dead], [1, dead], [4, dead], [5, dead], [6, (_me.get("guilde", {}) as Dictionary).is_empty()], [7, dead or pc_buffs.item_count == 0], [8, id == _sel_ami]]:
+		pc_menu.set_item_disabled(pc_menu.get_item_index(pair[0]), pair[1])
 	pc_menu.position = Vector2i(get_viewport().get_mouse_position())
 	pc_menu.popup()
 
@@ -2272,15 +2296,28 @@ func _on_pc_menu(i: int) -> void:
 		0: _send({"k": "party_invite", "t": _menu_pc})
 		1: _send({"k": "duel_ask", "t": _menu_pc})
 		2:
-			for sid in _active_skills():
-				if str(RpgData.skill(sid).get("type", "")) == "soin":
-					_send({"k": "skill", "s": sid, "t": _menu_pc})
-					return
+			for sid in _ally_skills("soin"):
+				_send({"k": "skill", "s": sid, "t": _menu_pc})
+				return
 			_print(Langue.m("ecran.je_ne_connais_pas_encore_de"), "warn")
 		3: _send({"k": "revive", "t": _menu_pc})
 		4: _order({"k": "follow", "t": _menu_pc})
 		5: _send({"k": "trade_ask", "t": _menu_pc})
 		6: _send({"k": "guild_ask", "t": _menu_pc})
+		8:
+			_sel_ami = _menu_pc
+			_play("ui_snap", -12.0)
+
+
+## Toutes mes compétences de ce type que je peux lancer sur quelqu'un.
+func _ally_skills(type: String) -> Array:
+	return RpgData.section("competences").keys().filter(func(sid: String) -> bool:
+		return (_me.get("competences", {}) as Dictionary).has(sid) and str(RpgData.skill(sid)["type"]) == type and _on_ally(sid))
+
+
+## Ce buff ou ce soin peut-il viser un autre joueur ?
+func _on_ally(sid: String) -> bool:
+	return str(RpgData.skill(sid).get("type", "")) in ["buff", "soin"] and float(RpgData.skill(sid).get("portee", 0)) > 0.0
 
 
 func _use_skill(sid: String) -> void:
@@ -2288,6 +2325,8 @@ func _use_skill(sid: String) -> void:
 	var r := view.row(t)
 	if r.is_empty() or int(r[8]) & 1 != 0:
 		t = int(_me.get("target", 0))
+	if _sel_ami != 0 and _on_ally(sid):
+		t = _sel_ami
 	_order({"k": "skill", "s": sid, "t": t})
 
 
@@ -2630,6 +2669,8 @@ func _fill_skills() -> void:
 		var info := "%s%s\n%s\n%s" % [d["label"], (Langue.m("ecran.rang", [rank, rmax])) if has else "", d.get("desc", ""),
 			(Langue.m("ecran.toujours_active") if str(d["type"]) == "passif" else
 			Langue.m("ecran.mana_recharge_s", [int(RpgWorld.skill_mana(_me, sid) if has else float(d["mana"])), str(d["recharge"])]))]
+		if str(d["type"]) == "buff" and _on_ally(sid):
+			info += "\n" + Langue.m("ecran.sur_moi_ou_sur_un_allie")
 		if rank >= rmax:
 			info += Langue.m("ecran.rang_maximum")
 		elif not open:

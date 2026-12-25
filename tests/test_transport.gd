@@ -63,6 +63,53 @@ func _init() -> void:
 	sort(e, "soin", q.id)
 	check(w.is_riding(e) and str(e.task["k"]) == "move", "soigner en roulant : on continue d'avancer")
 
+	print("buffs sur un allié")
+	var donnes: Array = []
+	var gardes: Array = []
+	for sid: String in RpgData.section("competences"):
+		var d := RpgData.skill(sid)
+		if str(d["type"]) != "buff":
+			continue
+		e.st["arme"] = (RpgData.section("arbres")[str(d["arbre"])].get("armes", [""]) + [""])[0]
+		e.buffs = {}
+		q.buffs = {}
+		sort(e, sid, q.id)
+		if q.buffs.has(str(d["stat"])) and e.buffs.is_empty():
+			donnes.append(sid)
+		elif e.buffs.has(str(d["stat"])) and q.buffs.is_empty():
+			gardes.append(sid)
+	donnes.sort()
+	check(donnes == ["ailes_vent", "benediction", "bouclier_lumiere", "esprit_vif", "force", "peau_dure", "regeneration", "sagesse", "vitesse"], "soins et soutien : sur lui %s" % [donnes])
+	check(gardes.size() == 9, "armes et éléments : sur moi %s" % [gardes])
+	q.buffs = {}
+	var degats := float(w.stats_of(q)["phys"])
+	sort(e, "force", q.id)
+	check(w.is_riding(e) and float(w.stats_of(q)["phys"]) > degats, "il tape plus fort, et je suis toujours sur mon transport")
+	sort(e, "ailes_vent", q.id)
+	check(sort(e, "vitesse", q.id) != "" and float(q.buffs["vitesse"][0]) > 0.5, "un buff plus faible n'efface pas le sien")
+	q.pos = e.pos + Vector2(400, 0)
+	check(sort(e, "force", q.id) != "" and sort(e, "peau_pierre", q.id) == "", "trop loin : refusé, mais un buff pour moi passe")
+	q.pos = e.pos + Vector2(100, 0)
+	w.duels["p"] = "q"
+	w.duels["q"] = "p"
+	q.buffs = {}
+	sort(e, "force", q.id)
+	check(q.buffs.is_empty() and e.buffs.has("phys"), "jamais sur mon adversaire de duel")
+	w.duels.clear()
+	print("brique : donner à un allié qui ne l'a pas")
+	w.command("p", {"k": "party_invite", "t": q.id})
+	w.command("q", {"k": "party_accept"})
+	c["competences"]["force"] = 1
+	e.skill_cd = {}
+	e.buffs = {}
+	_bloc(e, "g_buff_ally", {"sk": "force"})
+	check(q.buffs.has("phys") and e.buffs.is_empty(), "il reçoit le buff")
+	e.skill_cd = {}
+	_bloc(e, "g_buff_ally", {"sk": "force"})
+	check(e.skill_cd.is_empty(), "il l'a déjà : rien n'est lancé")
+	check(BlockDefs.choice_ok("g_buff_ally", "sk", "force") and not BlockDefs.choice_ok("g_buff_ally", "sk", "garde") and not BlockDefs.choice_ok("g_buff_ally", "sk", "soin"), "le menu de la brique : seulement les buffs qui se donnent")
+	c["competences"] = {}
+
 	print("attaques : je descends")
 	var m: RpgWorld.Ent = null
 	for o: RpgWorld.Ent in w.ents.values():
@@ -88,6 +135,10 @@ func _init() -> void:
 		check(not faits.is_empty() and not faits.values().has(false), "%s : je descends (%d) %s" % [type, faits.size(), faits.keys().filter(func(s: String) -> bool: return not faits[s])])
 	print("RATES : %d" % fails if fails > 0 else "TOUT EST BON")
 	quit(1 if fails > 0 else 0)
+
+
+func _bloc(e: RpgWorld.Ent, type: String, p: Dictionary) -> void:
+	w.vm._game_exec(w.vm.make_ctx("p", "p", e.id, []), {}, {"t": type}, p)
 
 
 func _dist(e: RpgWorld.Ent) -> float:

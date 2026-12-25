@@ -336,6 +336,13 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		"g_skill_ally":
 			var a := _ally_low(me)
 			w.command(c.owner, {"k": "skill", "s": str(p.get("sk", "soin")), "t": a.id if a != null else me.id, "src": "prog"})
+		"g_buff_ally":   # le premier membre du groupe, à portée, qui n'a pas encore ce buff
+			var bs := str(p.get("sk", ""))
+			var bd := RpgData.skill(bs)
+			for o: RpgWorld.Ent in w.party_near(me, float(bd.get("portee", 0)) + 20.0):
+				if o != me and (not o.buffs.has(str(bd.get("stat", ""))) or float(o.buffs[str(bd["stat"])][0]) <= 0.0):
+					w.command(c.owner, {"k": "skill", "s": bs, "t": o.id, "src": "prog"})
+					break
 		"g_revive_ally":
 			for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
 				if o.kind == "pc" and o.dead and o != me and o.pos.distance_to(me.pos) < 500.0:

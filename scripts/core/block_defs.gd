@@ -267,6 +267,7 @@ const DEFS := {
 	"g_learn": {"cat": "g_comp", "text": "⟦bloc.apprendre_la_competence⟧", "p": {"sk": "coup_puissant"}},
 	"g_mastery_up": {"cat": "g_comp", "text": "⟦bloc.monter_la_maitrise⟧", "p": {"ar": "epee"}},
 	"g_skill_ally": {"cat": "g_comp", "text": "⟦bloc.utiliser_sur_l_allie_le_plus⟧", "p": {"sk": "soin"}},
+	"g_buff_ally": {"cat": "g_comp", "text": "⟦bloc.donner_a_un_allie_qui_ne_l_a_pas⟧", "p": {"sk": "force"}},
 	"g_revive_ally": {"cat": "g_comp", "text": "⟦bloc.relever_un_allie_k_o_pres_de⟧", "p": {}},
 	"g_pickup": {"cat": "g_sac", "text": "⟦bloc.ramasser⟧", "p": {"fi": "tout"}},
 	"g_buy": {"cat": "g_sac", "text": "⟦bloc.acheter⟧", "p": {"n": "5", "ob": "potion_vie_1"}},
@@ -692,7 +693,7 @@ const PALETTE := {
 	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
 	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],
 		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_bad_state", {}], ["g_has_buff", {"bf": "phys"}],
-		["g_skill_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
+		["g_skill_ally", {}], ["g_buff_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
 	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_group_list", {}], ["g_group_count", {}],
 		["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],
 	"g_metier": [["g_suit_on", {}], ["g_suit_off", {}], ["g_cart_out", {}], ["g_cart_in", {}], ["g_ride", {}], ["g_unride", {}], ["g_goods_buy", {}], ["g_goods_sell", {}], ["g_attack_cart", {}], ["g_attack_job", {}],
@@ -888,6 +889,8 @@ static func value_ok(table: Dictionary, value: String, mode: String) -> bool:
 
 ## Ce choix a-t-il sa place dans le menu de ce bloc ? Une competence passive s'apprend, mais ne se lance pas.
 static func choice_ok(type: String, key: String, value: String) -> bool:
+	if type == "g_buff_ally" and key == "sk":   # les buffs qui se donnent
+		return str(RpgData.skill(value).get("type", "")) == "buff" and float(RpgData.skill(value).get("portee", 0)) > 0.0
 	return key != "sk" or type in ["g_learn", "g_knows"] or str(RpgData.skill(value).get("type", "")) != "passif"
 
 

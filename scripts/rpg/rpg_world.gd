@@ -3221,6 +3221,11 @@ func _trade_view(cid: String) -> Dictionary:
 	return out
 
 
+## Un adversaire de duel, ou un ennemi de métier en tenue : on ne lui donne ni buff ni soin.
+func is_enemy(a: Ent, b: Ent) -> bool:
+	return is_duel(a, b) or (a != b and suited(a) and suited(b) and jobs_enemies(job_of(a.cid), job_of(b.cid)))
+
+
 func is_duel(a: Ent, b: Ent) -> bool:
 	return a != null and b != null and a.kind == "pc" and b.kind == "pc" and str(duels.get(a.cid, "")) == b.cid
 
@@ -3495,10 +3500,14 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 		return ""
 	if not str(d["type"]) in ["buff", "soin"]:
 		e.riding = false   # une attaque autour de soi ; les buffs et les soins se lancent depuis le transport
-	if t != null and (t.kind != "pc" or t.dead or float(d.get("portee", 0)) <= 0.0):   # sans portée (buff, soin de zone) : autour de moi, même si un allié est choisi
+	# sans portée (buff d'arme ou d'élément, soin de zone) : pour moi, même si un allié est choisi ; jamais sur un ennemi
+	if t != null and (t.kind != "pc" or t.dead or float(d.get("portee", 0)) <= 0.0 or is_enemy(e, t)):
 		t = null
 	if t != null and t.pos.distance_to(e.pos) > maxf(float(d.get("portee", 0)), 60.0) + 20.0:
 		return _err(e, Langue.m("jeu.mon_allie_est_trop_loin"))
+	if t != null and t != e and str(d["type"]) == "buff" and t.buffs.has(str(d["stat"])) \
+			and float(t.buffs[str(d["stat"])][0]) > skill_bonus(d, maxi(1, rank_of(chars[e.cid], sid))) + 0.001:
+		return _err(e, Langue.m("jeu.buff_plus_fort", [t.name]))   # on n'efface pas un meilleur buff que le sien
 	_cast_src = src
 	var r := _cast(e, sid, t if t != null else e)
 	_cast_src = ""
@@ -3592,14 +3601,18 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 				o.hp = minf(o.hp_max, o.hp + heal)
 				_fx(o.pos + Vector2(0, -20), "+%d" % int(heal), "heal")
 		"buff":
-			center = e.pos
-			follow = e.id
+			center = t.pos
+			follow = t.id
 			if str(d["stat"]) == "impregnation":
 				# une seule a la fois ; puissance : maitrise de la magie et rang, comme les sorts
 				e.buffs["impregnation"] = [float(d["bonus"]) * mast * rank_power(rank), time + float(d["duree"]), e.id, str(d["arbre"])]
 			else:
-				e.buffs[str(d["stat"])] = [skill_bonus(d, rank), time + float(d["duree"])]
-			tell(e, Langue.m("jeu.pendant_s", [str(d["label"]), str(d.get("desc", "")), int(d["duree"])]), "ok")
+				t.buffs[str(d["stat"])] = [skill_bonus(d, rank), time + float(d["duree"])]
+			if t == e:
+				tell(e, Langue.m("jeu.pendant_s", [str(d["label"]), str(d.get("desc", "")), int(d["duree"])]), "ok")
+			else:
+				tell(e, Langue.m("jeu.buff_donne", [str(d["label"]), t.name, str(d.get("desc", "")), int(d["duree"])]), "ok")
+				tell(t, Langue.m("jeu.buff_recu", [e.name, str(d["label"]), str(d.get("desc", "")), int(d["duree"])]), "ok")
 	_skill_fx(fx_id, str(d["label"]) + (" %d" % rank if rank > 1 else ""), origin, center, follow, links)
 	fx.back()["skill"]["sid"] = sid   # pour le son de la competence
 	return ""

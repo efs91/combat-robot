@@ -274,10 +274,10 @@ R["competences"] = {
     "peau_pierre": sk("Peau de pierre", "terre", "buff", 8, 300, 20, 40, duree=20, stat="def_phys", bonus=0.6, desc="+60 % de protection physique."),
     "soin": sk("Soin", "soins", "soin", 1, 50, 12, 4, portee=220, valeur=60, desc="Rend de la vie (à moi ou à un allié)."),
     "soin_zone": sk("Pluie de soin", "soins", "soin", 5, 200, 30, 12, portee=0, valeur=80, rayon=200, desc="Soigne tous les Gloupons autour."),
-    "regeneration": sk("Régénération", "soins", "buff", 8, 300, 20, 30, duree=20, stat="regen", bonus=0.02, desc="Rend 2 % de vie chaque seconde."),
-    "force": sk("Force du Gloupon", "soutien", "buff", 1, 50, 12, 30, duree=30, stat="phys", bonus=0.25, desc="+25 % de dégâts physiques."),
-    "sagesse": sk("Sagesse", "soutien", "buff", 5, 200, 15, 30, duree=30, stat="mag", bonus=0.25, desc="+25 % de dégâts magiques."),
-    "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, duree=30, stat="vitesse", bonus=0.2, bonus_rangs=[0.2, 0.26, 0.35, 0.44, 0.53], desc="+20 % de vitesse au rang 1, +53 % au rang 5."),
+    "regeneration": sk("Régénération", "soins", "buff", 8, 300, 20, 30, portee=220, duree=20, stat="regen", bonus=0.02, desc="Rend 2 % de vie chaque seconde."),
+    "force": sk("Force du Gloupon", "soutien", "buff", 1, 50, 12, 30, portee=220, duree=30, stat="phys", bonus=0.25, desc="+25 % de dégâts physiques."),
+    "sagesse": sk("Sagesse", "soutien", "buff", 5, 200, 15, 30, portee=220, duree=30, stat="mag", bonus=0.25, desc="+25 % de dégâts magiques."),
+    "vitesse": sk("Vent rapide", "soutien", "buff", 8, 300, 15, 30, portee=220, duree=30, stat="vitesse", bonus=0.2, bonus_rangs=[0.2, 0.26, 0.35, 0.44, 0.53], desc="+20 % de vitesse au rang 1, +53 % au rang 5."),
 }
 
 # états anormaux (comme Silkroad) : un sort élémentaire, ou un coup d'arme sous imprégnation, peut les donner.
@@ -360,14 +360,14 @@ R["competences"].update({
     "tremblement_geant": sk("Tremblement géant", "terre", "zone", 80, 2200, 80, 20, portee=0, mult=3.1, rayon=170, magique=True, fx="seisme", desc="Toute la terre tremble autour de moi."),
     # soins
     "grand_soin": sk("Grand soin", "soins", "soin", 20, 500, 25, 5, portee=230, valeur=150, fx="soin", desc="Rend beaucoup de vie."),
-    "bouclier_lumiere": sk("Bouclier de lumière", "soins", "buff", 40, 900, 30, 40, duree=20, stat="def_mag", bonus=0.4, fx="regeneration", desc="+40 % de protection magique."),
+    "bouclier_lumiere": sk("Bouclier de lumière", "soins", "buff", 40, 900, 30, 40, portee=220, duree=20, stat="def_mag", bonus=0.4, fx="regeneration", desc="+40 % de protection magique."),
     "vague_soin": sk("Vague de soin", "soins", "soin", 60, 1400, 50, 14, portee=0, valeur=170, rayon=250, fx="soin_zone", desc="Soigne tous les Gloupons autour."),
     "miracle": sk("Miracle", "soins", "soin", 80, 2200, 80, 30, portee=240, valeur=450, fx="soin", desc="Un soin énorme."),
     # soutien
-    "peau_dure": sk("Peau dure", "soutien", "buff", 20, 500, 18, 40, duree=30, stat="def_phys", bonus=0.3, fx="force", desc="+30 % de protection physique."),
-    "esprit_vif": sk("Esprit vif", "soutien", "buff", 40, 900, 25, 40, duree=30, stat="critique", bonus=1.0, fx="sagesse", desc="Deux fois plus de coups critiques."),
-    "ailes_vent": sk("Ailes du vent", "soutien", "buff", 60, 1400, 30, 40, duree=30, stat="vitesse", bonus=0.59, bonus_rangs=[0.59, 0.67, 0.73, 0.77], fx="vitesse", desc="+59 % de vitesse au rang 1, +77 % au rang 4."),
-    "benediction": sk("Bénédiction", "soutien", "buff", 80, 2200, 40, 60, duree=30, stat="esquive", bonus=2.0, fx="force", desc="Trois fois plus d'esquive."),
+    "peau_dure": sk("Peau dure", "soutien", "buff", 20, 500, 18, 40, portee=220, duree=30, stat="def_phys", bonus=0.3, fx="force", desc="+30 % de protection physique."),
+    "esprit_vif": sk("Esprit vif", "soutien", "buff", 40, 900, 25, 40, portee=220, duree=30, stat="critique", bonus=1.0, fx="sagesse", desc="Deux fois plus de coups critiques."),
+    "ailes_vent": sk("Ailes du vent", "soutien", "buff", 60, 1400, 30, 40, portee=220, duree=30, stat="vitesse", bonus=0.59, bonus_rangs=[0.59, 0.67, 0.73, 0.77], fx="vitesse", desc="+59 % de vitesse au rang 1, +77 % au rang 4."),
+    "benediction": sk("Bénédiction", "soutien", "buff", 80, 2200, 40, 60, portee=220, duree=30, stat="esquive", bonus=2.0, fx="force", desc="Trois fois plus d'esquive."),
 })
 # rangs (comme Silkroad) : un rang de plus tous les 10 niveaux de maitrise, 10 rangs au plus
 R["progression"]["palier_rang"] = 10
