@@ -1159,9 +1159,10 @@ func _show_buffs(box: HFlowContainer, r: Array) -> void:
 			l.add_theme_color_override("font_outline_color", Color.BLACK)
 			l.add_theme_constant_override("outline_size", 5)
 			ic.add_child(l)
+			ic.set_meta("reste", l)   # jamais « le dernier enfant » : Godot y accroche la bulle quand on survole l'icone
 			box.add_child(ic)
 	for i in list.size():
-		var l := box.get_child(i).get_child(-1) as Label
+		var l: Label = box.get_child(i).get_meta("reste")
 		l.text = str(int(list[i][1]))
 		l.modulate = Color("ff8a65") if int(list[i][1]) <= 5 else Color.WHITE   # bientot fini
 	box.visible = not list.is_empty()
