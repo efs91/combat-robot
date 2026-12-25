@@ -260,6 +260,7 @@ const DEFS := {
 	"g_skill": {"cat": "g_comp", "text": "⟦bloc.utiliser_la_competence⟧", "p": {"sk": "coup_puissant"}},
 	"g_follow": {"cat": "g_groupe", "text": "⟦bloc.suivre_ma_cible⟧", "p": {}},
 	"g_follow_leader": {"cat": "g_groupe", "text": "⟦bloc.suivre_le_chef_du_groupe⟧", "p": {}},
+	"g_follow_id": {"cat": "g_groupe", "text": "⟦bloc.suivre_le_n⟧", "p": {"id": "1"}},
 	"g_group_list": {"cat": "g_groupe", "text": "⟦bloc.mettre_les_noms_de_mon_groupe⟧", "p": {"l": "groupe"}},
 	"g_untarget": {"cat": "g_combat", "text": "⟦bloc.ne_plus_cibler⟧", "p": {}},
 	"g_stop_attack": {"cat": "g_combat", "text": "⟦bloc.arreter_d_attaquer⟧", "p": {}},
@@ -268,6 +269,7 @@ const DEFS := {
 	"g_mastery_up": {"cat": "g_comp", "text": "⟦bloc.monter_la_maitrise⟧", "p": {"ar": "epee"}},
 	"g_skill_ally": {"cat": "g_comp", "text": "⟦bloc.utiliser_sur_l_allie_le_plus⟧", "p": {"sk": "soin"}},
 	"g_buff_ally": {"cat": "g_comp", "text": "⟦bloc.donner_a_un_allie_qui_ne_l_a_pas⟧", "p": {"sk": "force"}},
+	"g_skill_id": {"cat": "g_comp", "text": "⟦bloc.lancer_sur_le_n⟧", "p": {"sk": "force", "id": "1"}},
 	"g_revive_ally": {"cat": "g_comp", "text": "⟦bloc.relever_un_allie_k_o_pres_de⟧", "p": {}},
 	"g_pickup": {"cat": "g_sac", "text": "⟦bloc.ramasser⟧", "p": {"fi": "tout"}},
 	"g_buy": {"cat": "g_sac", "text": "⟦bloc.acheter⟧", "p": {"n": "5", "ob": "potion_vie_1"}},
@@ -391,6 +393,7 @@ const REPORTERS := {
 	"g_dist": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.distance_jusqu_au_n⟧", "k": {"a": "num"}},
 	"g_hp_of": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.vie_du_n⟧", "k": {"a": "num"}},
 	"g_lvl_of": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.niveau_du_n⟧", "k": {"a": "num"}},
+	"g_hp_pct_of": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.de_vie_du_n⟧", "k": {"a": "num"}},
 	"g_count": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.nombre_de_dans_mon_sac⟧", "k": {"ob": "ch"}},
 	"g_free": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.places_libres_dans_mon_sac⟧", "k": {}},
 	"g_drops": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.objets_au_sol_pres_de_moi⟧", "k": {}},
@@ -405,6 +408,15 @@ const REPORTERS := {
 	"g_group_name": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.nom_du_membre_de_mon_groupe⟧", "k": {"a": "num"}},
 	"g_leader_name": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.nom_du_chef_du_groupe⟧", "k": {}},
 	"g_my_name": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.mon_nom⟧", "k": {}},
+	# reperer un coequipier : son n° va ensuite dans tous les blocs « le n° … »
+	"g_member_id": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.n_du_membre_de_mon_groupe⟧", "k": {"a": "num"}},
+	"g_leader_id": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.n_du_chef_du_groupe⟧", "k": {}},
+	"g_player_id": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.n_du_joueur⟧", "k": {"a": "num"}},
+	"g_job_id": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.n_du_metier_de_mon_groupe⟧", "k": {"jb": "ch"}},
+	"g_cart_of": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.n_du_transport_du_n⟧", "k": {"a": "num"}},
+	"g_attacker_of": {"cat": "g_groupe", "shape": "value", "text": "⟦bloc.n_de_celui_qui_attaque_le_n⟧", "k": {"a": "num"}},
+	"g_attacked_id": {"cat": "g_groupe", "shape": "bool", "text": "⟦bloc.le_n_est_attaque⟧", "k": {"a": "num"}},
+	"g_is_job": {"cat": "g_groupe", "shape": "bool", "text": "⟦bloc.le_n_est_metier⟧", "k": {"a": "num", "jb": "ch"}},
 	"g_target_label": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.nom_de_ma_cible⟧", "k": {}},
 	"str_has": {"cat": "operateurs", "shape": "bool", "text": "⟦bloc.contient_2⟧", "k": {"a": "num", "b": "num"}},
 	"str_len": {"cat": "operateurs", "shape": "value", "text": "⟦bloc.longueur_du_texte⟧", "k": {"a": "num"}},
@@ -413,6 +425,7 @@ const REPORTERS := {
 	"g_mastery": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.niveau_de_maitrise⟧", "k": {"ar": "ch"}},
 	"g_bad_state": {"cat": "g_moi", "shape": "bool", "text": "⟦bloc.j_ai_un_mauvais_statut⟧", "k": {"ms": "ch"}},
 	"g_has_buff": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.j_ai_l_effet⟧", "k": {"bf": "ch"}},
+	"g_has_buff_id": {"cat": "g_comp", "shape": "bool", "text": "⟦bloc.le_n_a_l_effet⟧", "k": {"a": "num", "bf": "ch"}},
 	"g_ally_low": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.de_vie_de_l_allie_le_plus⟧", "k": {}},
 	"g_allies": {"cat": "g_comp", "shape": "value", "text": "⟦bloc.nombre_d_allies_pres_de_moi⟧", "k": {}},
 }
@@ -512,6 +525,7 @@ static func _make_choices() -> Dictionary:
 		["gel", Langue.m("bloc.gele")], ["brulure", Langue.m("bloc.brulure")], ["choc", Langue.m("bloc.choc")], ["etourdi", Langue.m("bloc.etourdi")]]
 	c["ms"] = [["tous", Langue.m("bloc.n_importe_quel_mauvais_statut")], ["brulure", Langue.m("bloc.brulure")], ["gel", Langue.m("bloc.gele")],
 		["poison", Langue.m("bloc.empoisonne")], ["choc", Langue.m("bloc.choc")], ["etourdi", Langue.m("bloc.etourdi")], ["vitesse", Langue.m("bloc.ralenti")]]
+	c["jb"] = [["marchand", Langue.m("bloc.metier_marchand")], ["chasseur", Langue.m("bloc.metier_chasseur")], ["voleur", Langue.m("bloc.metier_voleur")]]
 	# familiers : lequel, ou il met le butin, quels objets passent d'un sac a l'autre
 	var fa: Array = []
 	for id in RpgData.section("familiers"):
@@ -685,7 +699,7 @@ const PALETTE := {
 	"fonctions": [["fn_def", {}], ["call", {}], ["ret", {}], ["arg1", {}], ["arg2", {}], ["arg3", {}], ["arg4", {}], ["fn_result", {}]],
 	"g_depl": [["g_go_xy", {}], ["g_go_npc", {}], ["g_go_town", {}], ["g_travel", {}], ["g_go_ent", {}], ["g_stop", {}]],
 	"g_combat": [["g_target_near", {}], ["g_target_near", {"cq": "ennemi"}], ["g_target_type", {}], ["g_target_lvl", {}], ["g_attack", {}], ["g_attack_go", {}], ["g_attack_id", {}],
-		["g_target_name", {}], ["g_target_label", {}], ["g_untarget", {}], ["g_stop_attack", {}], ["g_revive", {}], ["g_attacking", {}], ["g_attacked", {}], ["g_has_target", {}], ["g_target_is", {"cq": "bandit"}], ["g_target_dead", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_lvl_of", {}]],
+		["g_target_name", {}], ["g_target_label", {}], ["g_untarget", {}], ["g_stop_attack", {}], ["g_revive", {}], ["g_attacking", {}], ["g_attacked", {}], ["g_has_target", {}], ["g_target_is", {"cq": "bandit"}], ["g_target_dead", {}], ["g_target", {}], ["g_near_mob", {}], ["g_dist", {}], ["g_hp_of", {}], ["g_hp_pct_of", {}], ["g_lvl_of", {}]],
 	"g_moi": [["g_button_add", {}], ["g_button_del", {}], ["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
 		["g_level", {}], ["g_xp_pct", {}], ["g_sp", {}], ["g_points", {}], ["g_gold", {}], ["g_x", {}], ["g_y", {}],
 		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}], ["g_bad_state", {}]],
@@ -696,9 +710,11 @@ const PALETTE := {
 	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
 	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],
 		["g_learn", {}], ["g_mastery_up", {}], ["g_mastery", {"ar": "epee"}], ["g_bad_state", {}], ["g_has_buff", {"bf": "phys"}],
-		["g_skill_ally", {}], ["g_buff_ally", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
-	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_following", {}], ["g_group_list", {}], ["g_group_count", {}],
-		["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],
+		["g_skill_ally", {}], ["g_buff_ally", {}], ["g_skill_id", {}], ["g_has_buff_id", {}], ["g_ally_low", {}], ["g_allies", {}], ["g_revive_ally", {}]],
+	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_follow_id", {}], ["g_following", {}],
+		["g_member_id", {"a": "1"}], ["g_leader_id", {}], ["g_player_id", {"a": "⟦bloc.ex_son_nom⟧"}], ["g_job_id", {}], ["g_is_job", {}],
+		["g_dist", {}], ["g_attacked_id", {}], ["g_attacker_of", {}], ["g_cart_of", {}],
+		["g_group_list", {}], ["g_group_count", {}], ["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],
 	"g_metier": [["g_suit_on", {}], ["g_suit_off", {}], ["g_cart_out", {}], ["g_cart_in", {}], ["g_ride", {}], ["g_unride", {}], ["g_goods_buy", {}], ["g_goods_sell", {}], ["g_attack_cart", {}], ["g_attack_job", {}],
 		["g_cargo", {}], ["g_cargo_free", {}], ["g_cart_hp", {}], ["g_cart_dist", {}], ["g_job_lvl", {}], ["g_has_cart", {}], ["g_riding", {}], ["g_suited", {}]],
 }
@@ -894,6 +910,8 @@ static func value_ok(table: Dictionary, value: String, mode: String) -> bool:
 static func choice_ok(type: String, key: String, value: String) -> bool:
 	if type == "g_buff_ally" and key == "sk":   # les buffs qui se donnent
 		return str(RpgData.skill(value).get("type", "")) == "buff" and float(RpgData.skill(value).get("portee", 0)) > 0.0
+	if type == "g_skill_id" and key == "sk":   # les buffs et les soins qui vont sur un autre joueur
+		return str(RpgData.skill(value).get("type", "")) in ["buff", "soin"] and float(RpgData.skill(value).get("portee", 0)) > 0.0
 	return key != "sk" or type in ["g_learn", "g_knows"] or str(RpgData.skill(value).get("type", "")) != "passif"
 
 

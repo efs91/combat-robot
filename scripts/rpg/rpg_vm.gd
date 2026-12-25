@@ -284,6 +284,12 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				w.tell(me, Langue.m("prog.ma_cible_doit_etre_un_autre"), "warn")
 				return "yield"
 			return _do(c, t, {"k": "follow", "t": o.id}, false)
+		"g_follow_id":
+			var o := _known(c, p.get("id"))
+			if o == null:
+				w.tell(me, Langue.m("prog.je_ne_vois_pas_le_n", [_text(c, p.get("id"))]), "warn")
+				return "yield"
+			return _do(c, t, {"k": "follow", "t": o.id}, false)
 		"g_group_list":
 			var l := _list(c, str(p.get("l", "groupe")))
 			l.clear()
@@ -343,6 +349,12 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				if o != me and (not o.buffs.has(str(bd.get("stat", ""))) or float(o.buffs[str(bd["stat"])][0]) <= 0.0):
 					w.command(c.owner, {"k": "skill", "s": bs, "t": o.id, "src": "prog"})
 					break
+		"g_skill_id":
+			var o := _known(c, p.get("id"))
+			if o == null or o.kind != "pc":   # sinon le buff irait sur moi, sans rien dire
+				w.tell(me, Langue.m("prog.je_ne_vois_pas_le_n" if o == null else "prog.le_n_n_est_pas_un_joueur", [_text(c, p.get("id"))]), "warn")
+				return "yield"
+			return _do(c, t, {"k": "skill", "s": str(p.get("sk", "")), "t": o.id}, false)
 		"g_revive_ally":
 			for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
 				if o.kind == "pc" and o.dead and o != me and o.pos.distance_to(me.pos) < 500.0:
@@ -654,6 +666,65 @@ func _ent(c: Ctx, v) -> RpgWorld.Ent:
 	return o
 
 
+## Comme _ent, mais un membre de mon groupe (ou son transport) se retrouve aussi de loin.
+func _known(c: Ctx, v) -> RpgWorld.Ent:
+	var w := world()
+	var me := _me(c)
+	var o: RpgWorld.Ent = w.ents.get(int(_num(c, v)))
+	if o == null or me == null:
+		return null
+	var who: RpgWorld.Ent = w.ents.get(o.owner) if o.kind == "pet" else o
+	if who != null and who.kind == "pc" and w.party_members(c.owner).has(who.cid):
+		return o
+	return o if o.pos.distance_to(me.pos) <= 1200.0 else null
+
+
+## Le joueur qui porte ce nom : dans mon groupe, ou pres de moi.
+func _by_name(c: Ctx, me: RpgWorld.Ent, nm: String) -> RpgWorld.Ent:
+	var w := world()
+	var q := nm.strip_edges().to_lower()
+	if q == "":
+		return null
+	for m in w.party_members(c.owner):
+		if _cid_name(str(m)).to_lower() == q:
+			return w.pc(str(m))
+	for o: RpgWorld.Ent in w.near_ents(me.pos, 2):
+		if o.kind == "pc" and o.name.to_lower() == q and o.pos.distance_to(me.pos) <= 1200.0:
+			return o
+	return null
+
+
+## Le membre de mon groupe qui fait ce metier : debout, puis en tenue, puis le plus proche de moi.
+func _by_job(c: Ctx, me: RpgWorld.Ent, job: String) -> RpgWorld.Ent:
+	var w := world()
+	var best: RpgWorld.Ent = null
+	var bd := INF
+	for m in w.party_members(c.owner):
+		var o := w.pc(str(m))
+		if o == null or o == me or w.job_of(o.cid) != job:
+			continue
+		var d := o.pos.distance_to(me.pos) + (0.0 if w.suited(o) else 1e6) + (1e7 if o.dead else 0.0)
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+
+## Celui qui attaque o (ou son transport). Si j'en combats deja un, c'est lui ; sinon le plus proche que je peux frapper.
+func _attacker_of(me: RpgWorld.Ent, o: RpgWorld.Ent) -> RpgWorld.Ent:
+	var w := world()
+	var best: RpgWorld.Ent = null
+	var bd := INF
+	for a: RpgWorld.Ent in w.attackers_of(o):
+		if a.id == int(me.task.get("t", 0)) and str(me.task.get("k", "")) in ["attack", "skill"]:
+			return a
+		var d := a.pos.distance_to(me.pos) + (0.0 if w.can_hit(me, a) else 1e6)
+		if d < bd:
+			bd = d
+			best = a
+	return best
+
+
 # ------------------------------------------------------------ capteurs
 
 ## Membre du groupe proche le plus blesse (moi compris), ou null si tout le monde est en pleine forme.
@@ -663,6 +734,10 @@ func _ally_low(me: RpgWorld.Ent) -> RpgWorld.Ent:
 		if o.hp < o.hp_max and (best == null or o.hp / o.hp_max < best.hp / best.hp_max):
 			best = o
 	return best
+
+
+static func _id(o: RpgWorld.Ent) -> float:
+	return float(o.id) if o != null else 0.0
 
 
 func _game_rep(c: Ctx, n: Dictionary) -> Variant:
@@ -694,6 +769,25 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 			return _cid_name(str(ms[i])) if i >= 0 and i < ms.size() else ""
 		"g_leader_name": return _cid_name(_leader_cid(c.owner))
 		"g_my_name": return me.name
+		"g_member_id":
+			var ms := w.party_members(c.owner)
+			var i := int(_num(c, n.get("a"))) - 1
+			return _id(w.pc(str(ms[i]))) if i >= 0 and i < ms.size() else 0.0
+		"g_leader_id": return _id(w.pc(_leader_cid(c.owner)))
+		"g_player_id": return _id(_by_name(c, me, _text(c, n.get("a"))))
+		"g_job_id": return _id(_by_job(c, me, str(n.get("jb", "marchand"))))
+		"g_is_job":
+			var o := _known(c, n.get("a"))
+			return o != null and o.kind == "pc" and w.job_of(o.cid) == str(n.get("jb", "marchand"))
+		"g_cart_of":
+			var o := _known(c, n.get("a"))
+			return _id(w.ents.get(o.cart)) if o != null and o.kind == "pc" else 0.0
+		"g_attacked_id":
+			var o := _known(c, n.get("a"))
+			return o != null and not w.attackers_of(o).is_empty()
+		"g_attacker_of":
+			var o := _known(c, n.get("a"))
+			return _id(_attacker_of(me, o)) if o != null else 0.0
 		"g_has_target":
 			var o: RpgWorld.Ent = w.ents.get(int(to_num(c.vars.get("__cible", 0.0))))
 			return o != null and not o.dead
@@ -706,14 +800,17 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_near_mob":
 			var o := _find_mob(c, me, "g_target_near", {})
 			return float(o.id) if o != null else 0.0
-		"g_dist":
-			var o := _ent(c, n.get("a"))
+		"g_dist":   # un membre du groupe : la vraie distance, meme de loin
+			var o := _known(c, n.get("a"))
 			return roundf(o.pos.distance_to(me.pos)) if o != null else -1.0
 		"g_hp_of":
-			var o := _ent(c, n.get("a"))
+			var o := _known(c, n.get("a"))
 			return snappedf(o.hp, 1.0) if o != null else 0.0
+		"g_hp_pct_of":
+			var o := _known(c, n.get("a"))
+			return roundf(o.hp / maxf(1.0, o.hp_max) * 100.0) if o != null else 0.0
 		"g_lvl_of":
-			var o := _ent(c, n.get("a"))
+			var o := _known(c, n.get("a"))
 			return float(o.level) if o != null else 0.0
 		"g_in_town": return w.in_town(me.pos)
 		"g_fighting": return w.time - me.fight_t < 3.0
@@ -758,4 +855,8 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_has_pet": return w.ents.has(me.pet)
 		"g_pet_keeps": return bool(ch.get("fam_garde", false))
 		"g_has_buff": return me.buffs.has(str(n.get("bf", "")))
+		"g_has_buff_id":
+			var o := _known(c, n.get("a"))
+			var bf := str(n.get("bf", ""))
+			return o != null and o.buffs.has(bf) and not (bf == "vitesse" and RpgWorld.bad_state(o, bf))   # ralenti : pas l'effet vitesse
 	return null

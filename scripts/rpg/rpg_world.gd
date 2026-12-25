@@ -125,6 +125,7 @@ class Ent:
 	var dead := false
 	var dead_t := 0.0
 	var dmg_by: Dictionary = {}
+	var hit_by := {}                # joueur ou transport : qui l'a frappe -> quand (meme esquive)
 	var fight_t := -99.0
 	var say := ""
 	var say_t := 0.0
@@ -1278,6 +1279,10 @@ func _hit_do(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	t.fight_t = time
 	if t.kind == "pc":
 		attacked_at[t.cid] = time   # même esquivé ou bloqué : pas de parchemin de retour tout de suite
+	if t.kind != "mob" and not is_duel(a, t):
+		if t.hit_by.size() > 20:
+			t.hit_by.clear()
+		t.hit_by[a.id] = time
 	var dodge_rate := dodge_chance(float(sd["esquive"]), float(sd.get("parade", 0.0)), float(sa.get("taux_attaque", 1.0)))
 	var dodge_roll := rng.randf()
 	if dodge_roll < dodge_rate:
@@ -3224,6 +3229,19 @@ func _trade_view(cid: String) -> Dictionary:
 ## Un adversaire de duel, ou un ennemi de métier en tenue : on ne lui donne ni buff ni soin.
 func is_enemy(a: Ent, b: Ent) -> bool:
 	return is_duel(a, b) or (a != b and suited(a) and suited(b) and jobs_enemies(job_of(a.cid), job_of(b.cid)))
+
+
+## Ceux qui frappent t, ou son transport, depuis moins de 3 secondes (les duels ne comptent pas).
+func attackers_of(t: Ent) -> Array[Ent]:
+	var out: Array[Ent] = []
+	for v: Ent in [t, ents.get(t.cart)] if t.kind == "pc" else [t]:
+		if v == null:
+			continue
+		for id in v.hit_by:
+			var a: Ent = ents.get(id)
+			if a != null and not a.dead and time - float(v.hit_by[id]) < 3.0 and not out.has(a):
+				out.append(a)
+	return out
 
 
 func is_duel(a: Ent, b: Ent) -> bool:
