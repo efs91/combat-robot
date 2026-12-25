@@ -125,6 +125,7 @@ class Ent:
 	var dead := false
 	var dead_t := 0.0
 	var dmg_by: Dictionary = {}
+	var buff_de := {}               # stat -> [competence, qui me l'a donnee] (icones de l'ecran)
 	var hit_by := {}                # joueur ou transport : qui l'a frappe -> quand (meme esquive)
 	var fight_t := -99.0
 	var say := ""
@@ -3624,8 +3625,10 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 			if str(d["stat"]) == "impregnation":
 				# une seule a la fois ; puissance : maitrise de la magie et rang, comme les sorts
 				e.buffs["impregnation"] = [float(d["bonus"]) * mast * rank_power(rank), time + float(d["duree"]), e.id, str(d["arbre"])]
+				e.buff_de["impregnation"] = [sid, ""]
 			else:
 				t.buffs[str(d["stat"])] = [skill_bonus(d, rank), time + float(d["duree"])]
+				t.buff_de[str(d["stat"])] = [sid, e.name if t != e else ""]
 			if t == e:
 				tell(e, Langue.m("jeu.pendant_s", [str(d["label"]), str(d.get("desc", "")), int(d["duree"])]), "ok")
 			else:
@@ -3657,6 +3660,15 @@ func _cooldowns(e: Ent) -> Dictionary:
 			out[sid] = snappedf(left, 0.1)
 	if e.potion_cd > 0.0:
 		out["potion"] = snappedf(e.potion_cd, 0.1)   # toutes les potions attendent ensemble
+	return out
+
+
+## Les bons effets d'un joueur, pour les icones de l'ecran : [competence, secondes restantes, qui l'a donnee ("" : lui)].
+func _buff_list(o: Ent) -> Array:
+	var out: Array = []
+	for k in o.buffs:
+		if o.buff_de.has(k) and float(o.buffs[k][0]) > 0.0:   # negatif : un ralentissement a pris la place
+			out.append([o.buff_de[k][0], ceili(float(o.buffs[k][1]) - time), o.buff_de[k][1]])
 	return out
 
 
@@ -4645,7 +4657,7 @@ func view(cid: String, since := 0) -> Dictionary:
 					fins[k] = snappedf(float(o.buffs[k][1]) - time, 0.1)
 			rows.back().append(fins)
 		if o.kind == "pc":
-			rows.back().append_array([o.corps_h, RpgGuildes.nom(self, o.cid)])
+			rows.back().append_array([o.corps_h, RpgGuildes.nom(self, o.cid), _buff_list(o)])
 			if with_bodies and o.corps_h != 0 and not bodies.has(o.corps_h):
 				bodies[o.corps_h] = chars.get(o.cid, {}).get("corps", {})
 	var fxs: Array = []

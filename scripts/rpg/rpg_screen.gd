@@ -85,6 +85,9 @@ var horse_lbl: Label
 var target_bar: ProgressBar
 var my_states: RichTextLabel       # mes etats (gel, brulure...) et leur temps restant
 var target_states: RichTextLabel   # ceux de ma cible
+var my_buffs: HFlowContainer       # mes buffs : une icone chacun, et son temps restant
+var target_buffs: HFlowContainer   # ceux du joueur choisi
+var target_menu: Control           # joueur choisi : comment ouvrir son menu, et la croix
 var console: RichTextLabel
 var quick: HBoxContainer
 var revive_btn: Button
@@ -164,6 +167,7 @@ var _sk_cat := "armes"              # fenetre competences : onglet Armes / Magie
 var _sk_tree := ""                  # maitrise affichee
 var _drag_off := Vector2.ZERO
 var _menu_pc := 0
+var _sel_pc := 0                   # joueur dont je regarde la vie et les effets, en haut au centre
 var inv_grid: GridContainer
 var poche_grid: GridContainer       # sacoche d'alchimie : elements et poudre (cases reservees)
 var eq_grid: GridContainer
@@ -891,6 +895,8 @@ func _build_game() -> void:
 	horse_bar = hr[0]
 	horse_lbl = hr[1]
 	horse_bar.get_parent().visible = false
+	my_buffs = _buffs_box()
+	bars.add_child(my_buffs)
 	# --- haut milieu : cible
 	target_box = UiTheme.panel(Color(UiTheme.PANEL, 0.9), 6)
 	target_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -909,6 +915,21 @@ func _build_game() -> void:
 	target_states = _states_label()
 	target_states.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(target_states)
+	target_buffs = _buffs_box()
+	target_buffs.alignment = FlowContainer.ALIGNMENT_CENTER
+	tv.add_child(target_buffs)
+	target_menu = UiTheme.hbox(6)
+	tv.add_child(target_menu)
+	var aide := UiTheme.label(Langue.m("ecran.clique_encore_pour_le_menu"), 12, UiTheme.TEXT_DIM)
+	aide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target_menu.add_child(aide)
+	var tx := UiTheme.button("✕", func() -> void:
+		_sel_pc = 0
+		_update_hud(), UiTheme.PANEL_LIGHT)
+	tx.add_theme_font_size_override("font_size", 11)
+	tx.focus_mode = Control.FOCUS_NONE
+	target_menu.add_child(tx)
 	# --- haut droite : mini-carte et boutons
 	var tr := UiTheme.vbox(6)
 	tr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -1100,9 +1121,54 @@ func _states_label() -> RichTextLabel:
 	return l
 
 
-# la derniere case d'une ligne de personnage, monstre ou familier : etat -> secondes restantes
+# le dernier dictionnaire d'une ligne de personnage, monstre ou familier : etat -> secondes restantes
+static func _fins(r: Array) -> Dictionary:
+	for i in range(r.size() - 1, 14, -1):
+		if r[i] is Dictionary:
+			return r[i]
+	return {}
+
+
+func _buffs_box() -> HFlowContainer:
+	var b := HFlowContainer.new()
+	b.add_theme_constant_override("h_separation", 4)
+	b.add_theme_constant_override("v_separation", 4)
+	b.custom_minimum_size.y = 32   # garde sa place : rien ne bouge quand un buff arrive ou finit
+	b.visible = false
+	return b
+
+
+## Une icone par buff d'un joueur, son temps restant dessus ; ce qu'il fait et qui l'a donne quand on la survole.
+func _show_buffs(box: HFlowContainer, r: Array) -> void:
+	var list: Array = r[28] if r.size() > 28 else []
+	var sig := str(list.map(func(b: Array) -> Array: return [b[0], b[2]]))
+	if str(box.get_meta("sig", "[]")) != sig:
+		box.set_meta("sig", sig)
+		for n in box.get_children():
+			box.remove_child(n)
+			n.queue_free()
+		for b: Array in list:
+			var d := RpgData.skill(str(b[0]))
+			var ic := _skill_icon(str(b[0]), 32, true, true, false)
+			ic.tooltip_text = Langue.lire("%s\n%s" % [d["label"], d.get("desc", "")] + (("\n" + Langue.m("ecran.donne_par", [b[2]])) if str(b[2]) != "" else ""))
+			var l := UiTheme.label("", 12, Color.WHITE)
+			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			l.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			l.add_theme_color_override("font_outline_color", Color.BLACK)
+			l.add_theme_constant_override("outline_size", 5)
+			ic.add_child(l)
+			box.add_child(ic)
+	for i in list.size():
+		var l := box.get_child(i).get_child(-1) as Label
+		l.text = str(int(list[i][1]))
+		l.modulate = Color("ff8a65") if int(list[i][1]) <= 5 else Color.WHITE   # bientot fini
+	box.visible = not list.is_empty()
+
+
 func _show_states(l: RichTextLabel, r: Array) -> void:
-	var fins: Dictionary = r.back() if not r.is_empty() and r.back() is Dictionary else {}
+	var fins := _fins(r)
 	var parts: PackedStringArray = []
 	for k in STATE_NAMES:
 		if fins.has(k):
@@ -1959,6 +2025,8 @@ func _update_hud() -> void:
 	mp_bar.value = float(m["mana"])
 	mp_lbl.text = Langue.m("ecran.mana", [int(m["mana"]), int(m["mana_max"])])
 	_show_states(my_states, view.row(view.me_id))
+	_show_buffs(my_buffs, view.row(view.me_id))
+	my_buffs.visible = my_buffs.visible or not (m.get("groupe", []) as Array).is_empty()   # en groupe, le panneau ne change pas de taille
 	xp_bar.max_value = float(m["xp_need"])
 	xp_bar.value = float(m["xp"])
 	xp_lbl.text = Langue.m("ecran.xp", [int(m["xp"]), int(m["xp_need"]), int(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 100.0)])
@@ -1978,15 +2046,21 @@ func _update_hud() -> void:
 		tid = _sel_target           # le monstre selectionne passe avant
 	else:
 		_sel_target = 0
+	if _sel_pc != 0 and view.row(_sel_pc).is_empty():
+		_sel_pc = 0                # parti trop loin
+	if _sel_pc != 0:
+		tid = _sel_pc              # je le regarde ; mes attaques gardent leur cible
 	view.target_id = tid
 	var tr := view.row(tid)
 	target_box.visible = not tr.is_empty() and (str(tr[1]) == "mob" or (str(tr[1]) == "pet" and float(tr[6]) > 1.0) \
-		or (str(tr[1]) == "pc" and tr.size() > 22 and str(tr[22]) != ""))
+		or (str(tr[1]) == "pc" and (tid == _sel_pc or tid == _sel_target or (tr.size() > 22 and str(tr[22]) != ""))))
 	if target_box.visible:
 		target_lbl.text = Langue.m("ecran.niveau_2", [tr[11], int(tr[7])])
 		target_bar.max_value = float(tr[6])
 		target_bar.value = float(tr[5])
 		_show_states(target_states, tr)
+		_show_buffs(target_buffs, tr)
+		target_menu.visible = tid == _sel_pc
 	_update_quick()
 	_update_party()
 	_update_job()
@@ -2242,7 +2316,7 @@ func _update_party() -> void:
 				var mid := int(m[0])
 				p.gui_input.connect(func(ev: InputEvent) -> void:
 					if ev is InputEventMouseButton and ev.pressed:
-						_open_pc_menu(mid))
+						_pick_pc(mid))
 			if bool(_me.get("chef", false)):
 				var mb := UiTheme.button(Langue.m("ecran.passer_en_normal") if full else Langue.m("ecran.passer_en_full_share"), func() -> void:
 					_send({"k": "party_mode", "mode": "normal" if full else "full"}), UiTheme.ACCENT.darkened(0.3))
@@ -2275,6 +2349,16 @@ func _update_party() -> void:
 
 func _travel_price(a: String, b: String) -> int:
 	return RpgWorld.travel_price(a, b, int(_me.get("niveau", 1)))
+
+
+## Un joueur, comme un monstre : le premier clic le choisit (sa vie et ses effets en haut), le deuxieme ouvre son menu.
+func _pick_pc(id: int) -> void:
+	if _sel_pc == id or view.row(id).is_empty():
+		_open_pc_menu(id)
+		return
+	_sel_pc = id
+	_play("ui_snap", -12.0)
+	_update_hud()
 
 
 func _open_pc_menu(id: int) -> void:
@@ -2721,7 +2805,7 @@ func _ups_in(magic: bool, tree: String) -> int:
 
 ## Icone de competence (ou de maitrise si id commence par "arbre:") : image assets/rpg/competences/<id>.png
 ## (ou assets/rpg/arbres/<id>.png), sinon carre de la couleur de l'arbre avec les initiales.
-func _skill_icon(id: String, px: int, lit: bool, learned: bool) -> Button:
+func _skill_icon(id: String, px: int, lit: bool, learned: bool, rang := true) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(px, px)
 	b.focus_mode = Control.FOCUS_NONE
@@ -2761,7 +2845,7 @@ func _skill_icon(id: String, px: int, lit: bool, learned: bool) -> Button:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
-	if not is_tree:
+	if not is_tree and rang:
 		var rk := RpgWorld.rank_of(_me, key)
 		var badge := UiTheme.label(("%d/%d" % [rk, int(d.get("rangs", 1))]) if learned else ("M%d" % int(d.get("maitrise", 1))), 11,
 			Color("ffd740") if learned else UiTheme.TEXT_DIM)
@@ -3984,7 +4068,8 @@ func _on_click_ent(id: int, kind: String) -> void:
 		"mob":
 			# 1er clic : selectionner (pour choisir un sort) ; 2e clic sur le meme : attaquer
 			var r := view.row(id)
-			if _sel_target != id:
+			if _sel_target != id or _sel_pc != 0:
+				_sel_pc = 0
 				_sel_target = id
 				_play("ui_snap", -12.0)
 				_update_hud()
@@ -3996,10 +4081,11 @@ func _on_click_ent(id: int, kind: String) -> void:
 			var enemy := pr.size() > 22 and bool(_me.get("tenue", false)) \
 				and RpgWorld.jobs_enemies(str(_me.get("metier", "")), str(pr[22]))
 			if id == int(_me.get("duel", 0)) or enemy:
+				_sel_pc = 0
 				_sel_target = id
 				_order({"k": "attack", "t": id})
 			else:
-				_open_pc_menu(id)
+				_pick_pc(id)
 		"pet":
 			# transport d'un autre joueur : on l'attaque (le serveur dit si c'est permis)
 			# le mien : on monte dessus (pour descendre : le bouton, sinon un clic a cote de soi ferait descendre)
@@ -4010,6 +4096,7 @@ func _on_click_ent(id: int, kind: String) -> void:
 				if not bool((_me.get("transport", {}) as Dictionary).get("monte", false)):
 					_toggle_ride()
 			elif not cr.is_empty() and float(cr[6]) > 1.0 and id != int((_me.get("transport", {}) as Dictionary).get("id", 0)):
+				_sel_pc = 0
 				_sel_target = id
 				_order({"k": "attack", "t": id})
 		"npc": _order({"k": "talk", "t": id})
