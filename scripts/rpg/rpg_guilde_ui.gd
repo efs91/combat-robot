@@ -1,5 +1,5 @@
 extends RefCounted
-## Fenêtre du maître de guilde (RpgScreen._fill_npc) : créer sa guilde, donner des SP, membres, coffre partagé, quitter.
+## Fenêtre du maître de guilde (RpgScreen._fill_npc) : créer sa guilde, donner des SP, membres, coffre partagé (objets et or), quitter.
 ## Fichier commun à Robot Combat et Rare Earth Road Online : le garder identique.
 
 const RpgGuildes := preload("res://scripts/rpg/rpg_guildes.gd")
@@ -24,7 +24,9 @@ static func remplir(s: RpgScreen) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		barre.add_child(b)
 	match s._guilde_onglet:
-		"coffre": s._fill_coffre()
+		"coffre":
+			_or(s, g)
+			s._fill_coffre()
 		"membres": _membres(s, g)
 		_: _guilde(s, g)
 
@@ -109,6 +111,29 @@ static func _guilde(s: RpgScreen, g: Dictionary) -> void:
 		_texte(s, Langue.m("ecran.guilde_mes_sp", [int(s._me.get("sp", 0))]), 13, UiTheme.TEXT_DIM)
 	_texte(s, Langue.m("ecran.guilde_inviter_aide"), 13, UiTheme.TEXT_DIM)
 	s.npc_box.add_child(UiTheme.button(Langue.m("ecran.guilde_quitter"), func() -> void: _demander_quitter(s, str(g["nom"])), UiTheme.BAD.darkened(0.4)))
+
+
+## L'or du coffre : un nombre, puis Déposer ou Prendre.
+static func _or(s: RpgScreen, g: Dictionary) -> void:
+	_texte(s, Langue.m("ecran.guilde_or", [int(g.get("or", 0))]), 16, UiTheme.WARN)
+	var h := UiTheme.hbox(6)
+	s.npc_box.add_child(h)
+	var champ := _champ(s, "or", Langue.m("ecran.guilde_or_combien"))
+	champ.max_length = 12
+	h.add_child(champ)
+	var go := func(k: String) -> void:
+		var t := champ.text.replace(" ", "")
+		if not t.is_valid_int() or int(t) < 1:
+			s._print(Langue.m("ecran.tape_un_nombre_de_pieces_d_or"), "warn")
+			return
+		if s._send({"k": k, "n": int(t)}) == "":
+			s._guilde_ecrit.erase("or")
+			champ.text = ""
+			s._play("deposit", -6.0)
+	champ.text_submitted.connect(func(_t: String) -> void: go.call("guild_or_put"))
+	h.add_child(UiTheme.button(Langue.m("ecran.guilde_or_mettre"), func() -> void: go.call("guild_or_put"), UiTheme.GOOD.darkened(0.2)))
+	h.add_child(UiTheme.button(Langue.m("ecran.guilde_or_prendre"), func() -> void: go.call("guild_or_take"), UiTheme.ACCENT))
+	_texte(s, Langue.m("ecran.j_ai_or", [int(s._me.get("or", 0))]), 13, UiTheme.TEXT_DIM)
 
 
 static func _membres(s: RpgScreen, g: Dictionary) -> void:

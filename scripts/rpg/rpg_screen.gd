@@ -1531,9 +1531,37 @@ func _draw_big_map() -> void:
 				if a > 0.0 and a < 1.0:
 					big_dot.draw_arc(cp, lerpf(22.0, 4.0, a), 0.0, TAU, 32, Color(0.49, 1.0, 0.61, 1.0 - a), 2.5, true)
 			big_dot.draw_circle(cp, 3.0, Color(0.49, 1.0, 0.61, 1.0 - age / 0.8))
+	_draw_party(big_dot, cell / float(view.tile), 15, 5.0)
 	var me := view.me_pos() / float(view.tile) * cell
 	big_dot.draw_circle(me, 7.0, Color.BLACK)
 	big_dot.draw_circle(me, 5.0, Color("69f0ae"))
+
+
+## Les membres de mon groupe et leur nom, où qu'ils soient : mini-carte, carte du monde et plans des villes.
+## px : pixels d'écran pour un pixel du monde ; fs : taille du nom ; r : rayon du point.
+func _draw_party(c: Control, px: Vector2, fs: int, r: float) -> void:
+	var font := ThemeDB.fallback_font
+	var col := Color("40c4ff")
+	var pris: Array[Rect2] = [Rect2(view.me_pos() * px - Vector2(r, r) * 1.4, Vector2(r, r) * 2.8)]
+	var amis: Array = _me.get("groupe", [])
+	for m: Array in amis:
+		var p := Vector2(float(m[6]), float(m[7])) * px
+		c.draw_circle(p, r + 1.5, Color.BLACK)
+		c.draw_circle(p, r, col)
+		pris.append(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0))
+	for m: Array in amis:
+		var p := Vector2(float(m[6]), float(m[7])) * px
+		var taille := Vector2(font.get_string_size(str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, fs + 2.0)
+		var x := clampf(p.x - taille.x * 0.5, 0.0, maxf(0.0, c.size.x - taille.x))
+		var box := Rect2()
+		for i in 12:   # au-dessus du point, sinon en dessous, puis plus loin : les noms ne se chevauchent pas
+			var y := p.y - r - 3.0 - taille.y * (1 + i / 2) if i % 2 == 0 else p.y + r + 3.0 + taille.y * (i / 2)
+			box = Rect2(Vector2(x, y), taille)
+			if y >= 0.0 and y + taille.y <= c.size.y and not pris.any(func(q: Rect2) -> bool: return q.intersects(box)):
+				break
+		pris.append(box)
+		c.draw_string_outline(font, box.position + Vector2(0, fs), str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color.BLACK)
+		c.draw_string(font, box.position + Vector2(0, fs), str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col.lightened(0.35))
 
 
 ## Plan d'une ville : boutiques (rectangles de couleur), personnages (point de couleur, nom et métier).
@@ -2450,7 +2478,7 @@ func _guilde_sig(points: bool) -> Array:
 	var g: Dictionary = _me.get("guilde", {})
 	if points:
 		return [g, _me.get("guilde_attente"), _guilde_onglet]
-	return [g.get("nom"), g.get("niveau"), g.get("stock"), g.get("coffre"), _guilde_onglet]
+	return [g.get("nom"), g.get("niveau"), g.get("stock"), g.get("coffre"), g.get("or"), _guilde_onglet]
 
 
 ## Refait une fenetre ouverte si main a change. later (moins important) attend que la souris ne soit plus dessus,
@@ -4019,6 +4047,7 @@ func _draw_mini() -> void:
 		var t: Dictionary = _map_towns()[tid]
 		var p := Vector2((float(t["x"]) + 0.5) * view.tile, (float(t["y"]) + 0.5) * view.tile) * s
 		mini_dot.draw_string(ThemeDB.fallback_font, p + Vector2(-20, -10), Langue.lire(str(t["label"])), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+	_draw_party(mini_dot, s, 11, 2.5)
 
 
 func _on_mini_input(ev: InputEvent) -> void:

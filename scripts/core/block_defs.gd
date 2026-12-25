@@ -377,6 +377,7 @@ const REPORTERS := {
 	"g_cargo": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.caisses_dans_mon_transport⟧", "k": {}},
 	"g_cargo_free": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.places_libres_dans_mon⟧", "k": {}},
 	"g_cart_hp": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.vie_de_mon_transport⟧", "k": {}},
+	"g_cart_dist": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.distance_de_mon_transport⟧", "k": {}},
 	"g_job_lvl": {"cat": "g_metier", "shape": "value", "text": "⟦bloc.mon_niveau_de_metier⟧", "k": {}},
 	"g_has_cart": {"cat": "g_metier", "shape": "bool", "text": "⟦bloc.mon_transport_est_dehors⟧", "k": {}},
 	"g_riding": {"cat": "g_metier", "shape": "bool", "text": "⟦bloc.je_suis_sur_mon_transport⟧", "k": {}},
@@ -695,7 +696,7 @@ const PALETTE := {
 	"g_groupe": [["g_follow", {}], ["g_follow_leader", {}], ["g_group_list", {}], ["g_group_count", {}],
 		["g_group_name", {"a": "1"}], ["g_leader_name", {}], ["g_my_name", {}]],
 	"g_metier": [["g_suit_on", {}], ["g_suit_off", {}], ["g_cart_out", {}], ["g_cart_in", {}], ["g_ride", {}], ["g_unride", {}], ["g_goods_buy", {}], ["g_goods_sell", {}], ["g_attack_cart", {}], ["g_attack_job", {}],
-		["g_cargo", {}], ["g_cargo_free", {}], ["g_cart_hp", {}], ["g_job_lvl", {}], ["g_has_cart", {}], ["g_riding", {}], ["g_suited", {}]],
+		["g_cargo", {}], ["g_cargo_free", {}], ["g_cart_hp", {}], ["g_cart_dist", {}], ["g_job_lvl", {}], ["g_has_cart", {}], ["g_riding", {}], ["g_suited", {}]],
 }
 
 const MAX_BLOCKS := 400

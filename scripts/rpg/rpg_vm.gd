@@ -722,6 +722,11 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_cart_hp":
 			var p: RpgWorld.Ent = w.ents.get(me.cart)
 			return roundf(p.hp / maxf(1.0, p.hp_max) * 100.0) if p != null else 0.0
+		"g_cart_dist":
+			var p: RpgWorld.Ent = w.ents.get(me.cart)
+			if p == null:
+				return -1.0
+			return 0.0 if w.is_riding(me) else roundf(p.pos.distance_to(me.pos))
 		"g_job_lvl": return float(w.job_level(c.owner))
 		"g_has_cart": return w.ents.has(me.cart)
 		"g_riding": return w.is_riding(me)

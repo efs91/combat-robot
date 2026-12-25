@@ -2192,8 +2192,6 @@ func command(cid: String, cmd: Dictionary) -> String:
 		if control == "programmes":
 			return _err(e, Langue.m("jeu.dans_ce_monde_mon_gloupon_n"))
 		vm.pause_for_manual(cid)   # le programme attend la fin de l'action manuelle
-	if k in ["attack", "skill"]:
-		e.riding = false   # on descend du transport pour se battre (à cheval, on se bat en selle)
 	match k:
 		"move":
 			var p := Vector2(float(cmd.get("x", 0)), float(cmd.get("y", 0)))
@@ -2211,6 +2209,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 				return _err(e, Langue.m("jeu.il_n_y_a_pas_de_monstre"))
 			if in_town(e.pos) and in_town(t.pos) and t.kind == "mob":
 				return _err(e, Langue.m("jeu.on_ne_se_bat_pas_en_ville"))
+			e.riding = false   # on descend du transport pour attaquer, et seulement pour ça (à cheval, on se bat en selle)
 			e.task = {"k": "attack", "t": t.id, "src": src}
 			e.path = []
 		"follow":
@@ -2267,6 +2266,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return RpgGuildes.quitter(self, e)
 		"guild_sp":
 			return RpgGuildes.donner_sp(self, e, int(cmd.get("n", 0)))
+		"guild_or_put", "guild_or_take":
+			return RpgGuildes.bouger_or(self, e, int(cmd.get("n", 0)), str(cmd["k"]) == "guild_or_take")
 		"trade_put", "trade_take", "trade_gold":
 			return _trade_change(e, str(cmd["k"]), cmd)
 		"trade_ok":
@@ -3488,10 +3489,13 @@ func _skill(e: Ent, sid: String, tid: int, src: String) -> String:
 		if in_town(e.pos) and in_town(t.pos):
 			return _err(e, Langue.m("jeu.on_ne_se_bat_pas_en_ville"))
 		e.target = t.id
+		e.riding = false
 		e.task = {"k": "skill", "s": sid, "t": t.id, "src": src}
 		e.path = []
 		return ""
-	if t != null and (t.kind != "pc" or t.dead):
+	if not str(d["type"]) in ["buff", "soin"]:
+		e.riding = false   # une attaque autour de soi ; les buffs et les soins se lancent depuis le transport
+	if t != null and (t.kind != "pc" or t.dead or float(d.get("portee", 0)) <= 0.0):   # sans portée (buff, soin de zone) : autour de moi, même si un allié est choisi
 		t = null
 	if t != null and t.pos.distance_to(e.pos) > maxf(float(d.get("portee", 0)), 60.0) + 20.0:
 		return _err(e, Langue.m("jeu.mon_allie_est_trop_loin"))
@@ -3522,7 +3526,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 		action = Action.HEAL
 	elif not bool(d.get("magique", false)) and str(d["type"]) in ["attaque", "elan", "multi", "zone", "debuff"]:
 		action = Action.ATTACK
-	_start_action(e, action, t.pos, fx_id)
+	_start_action(e, action, e.pos if is_riding(e) else t.pos, fx_id)   # sur le transport, il ne se tourne pas : la bête tournerait avec lui
 	var mast := 1.0 + 0.02 * int(c.get("maitrises", {}).get(str(d["arbre"]), 0))
 	var mult := float(d.get("mult", 1.0)) * mast * rank_power(rank)
 	var magic: bool = d.get("magique", false)

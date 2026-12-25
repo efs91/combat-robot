@@ -155,6 +155,19 @@ func _ready() -> void:
 	placer("p", false)
 	check(cmd("p", "stock_put", {"i": 0, "g": true}) != "", "loin du maître, le coffre est fermé")
 
+	print("or du coffre")
+	placer("p")
+	placer("q")
+	w.chars["p"]["or"] = 1000
+	w.chars["q"]["or"] = 50
+	check(cmd("p", "guild_or_put", {"n": 1001}) != "" and cmd("p", "guild_or_put", {"n": 0}) != "" and cmd("p", "guild_or_put", {"n": -20}) != "" and cmd("p", "guild_or_take", {"n": -20}) != "" and int(w.chars["p"]["or"]) == 1000 and int(g["or"]) == 0, "plus d'or que j'en ai, 0 ou moins : non")
+	check(cmd("p", "guild_or_put", {"n": 700}) == "" and int(w.chars["p"]["or"]) == 300 and int(w.view("q")["c"]["guilde"]["or"]) == 700, "700 or déposés, l'autre membre les voit")
+	check(cmd("q", "guild_or_take", {"n": 701}) != "" and cmd("q", "guild_or_take", {"n": 200}) == "" and int(w.chars["q"]["or"]) == 250 and int(g["or"]) == 500, "il en prend 200, pas plus qu'il n'y en a")
+	w.chars["r"]["or"] = 100
+	check(cmd("r", "guild_or_take", {"n": 1}) != "" and cmd("r", "guild_or_put", {"n": 1}) != "" and int(w.chars["r"]["or"]) == 100, "un étranger n'y touche pas")
+	placer("p", false)
+	check(cmd("p", "guild_or_take", {"n": 1}) != "" and int(g["or"]) == 500, "loin du maître : non")
+
 	print("fenêtre")
 	placer("p")
 	s._on_event({"k": "npc", "npc": "guilde_1", "id": maitre.id})
@@ -163,6 +176,15 @@ func _ready() -> void:
 	boutons("Coffre")[0].pressed.emit()
 	await vue()
 	check(boutons("Page ").size() == 2 and s._coffre_ouvert(), "le coffre et ses 2 pages")
+	var champ: LineEdit = s.npc_box.find_children("*", "LineEdit", true, false)[0]
+	champ.text = "100"
+	boutons("Déposer")[0].pressed.emit()
+	await vue()
+	check(int(g["or"]) == 600 and int(w.chars["p"]["or"]) == 200 and s.npc_box.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Langue.lire(l.text).contains("600")), "déposer 100 or avec la fenêtre")
+	(s.npc_box.find_children("*", "LineEdit", true, false)[0] as LineEdit).text = "50"
+	boutons("Prendre")[0].pressed.emit()
+	await vue()
+	check(int(g["or"]) == 550 and int(w.chars["p"]["or"]) == 250, "en reprendre 50")
 	boutons("Membres")[0].pressed.emit()
 	await vue()
 	check(s.npc_box.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Langue.lire(l.text).contains(q.name)), "les membres")
@@ -185,8 +207,11 @@ func _ready() -> void:
 	w2.store = RpgStore.new(DIR)
 	var g2 := G.de(w2, "q")
 	check(not g2.is_empty() and g2["nom"] == "Les Loups" and int(g2["niveau"]) == 20 and JSON.stringify(g2["coffre"]) == JSON.stringify(JSON.parse_string(JSON.stringify(g["coffre"]))), "relue du disque, coffre compris")
+	check(int(g2["or"]) == 550, "l'or du coffre aussi")
 	for p: Array in g["coffre"]:
 		p.clear()
+	check(cmd("q", "guild_leave") != "", "il reste de l'or : le dernier ne part pas")
+	check(cmd("q", "guild_or_take", {"n": 550}) == "" and int(g["or"]) == 0, "il le prend")
 	check(cmd("q", "guild_leave") == "" and w.guildes.is_empty(), "coffre vide : le dernier part, la guilde disparaît")
 	w.save_all()
 	check(RpgStore.new(DIR).guildes().is_empty(), "et son fichier aussi")

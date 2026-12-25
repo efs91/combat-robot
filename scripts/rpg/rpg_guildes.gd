@@ -1,7 +1,7 @@
 extends RefCounted
 ## Guildes, côté serveur : création, invitation, niveau, dons de SP, coffre partagé. Les chiffres sont dans regles.json (« guilde »).
 ## Une guilde : {id, nom, chef, niveau, points (vers le niveau suivant), cree, uid, membres: {cid: {nom, niveau, points, sp, depuis}},
-## coffre: [pages]}. Elle est gardée dans <monde>/guildes/<id>.json ; c'est elle qui sait qui en est membre.
+## coffre: [pages], or}. Elle est gardée dans <monde>/guildes/<id>.json ; c'est elle qui sait qui en est membre.
 ## Chargé par RpgWorld (RpgWorld.RpgGuildes). Tous les textes sont des codes de langue. Fichier commun à Robot Combat et Rare Earth Road Online : le garder identique.
 
 
@@ -110,7 +110,7 @@ static func creer(w: RpgWorld, e: RpgWorld.Ent, demande: String) -> String:
 	w._gold(e.cid, -prix, "guilde")
 	var id := w.store.new_guilde_id() if w.store != null else "g%d" % (w.guildes.size() + 1)
 	var g := {"id": id, "nom": nom, "chef": e.cid, "niveau": 1, "points": 0.0, "cree": Time.get_unix_time_from_system(), "uid": 1,
-		"membres": {}, "coffre": [[]]}
+		"membres": {}, "coffre": [[]], "or": 0}
 	w.guildes[id] = g
 	_entrer(w, e, g)
 	if w.store != null:
@@ -189,7 +189,8 @@ static func quitter(w: RpgWorld, e: RpgWorld.Ent) -> String:
 	var g := de(w, e.cid)
 	if g.is_empty():
 		return w._err(e, Langue.m("jeu.guilde_aucune"))
-	if (g["membres"] as Dictionary).size() == 1 and (g["coffre"] as Array).any(func(p: Array) -> bool: return not p.is_empty()):
+	var reste := int(g.get("or", 0)) > 0 or (g["coffre"] as Array).any(func(p: Array) -> bool: return not p.is_empty())
+	if reste and (g["membres"] as Dictionary).size() == 1:
 		return w._err(e, Langue.m("jeu.guilde_coffre_a_vider"))   # le dernier parti, plus personne n'y aurait accès
 	oublier(w, e.cid)
 	w.chars[e.cid]["guilde_quittee"] = Time.get_unix_time_from_system()
@@ -298,6 +299,25 @@ static func page(w: RpgWorld, cid: String, p: int) -> Array:
 	return l[clampi(p, 0, l.size() - 1)]
 
 
+## Mettre de l'or dans le coffre de ma guilde, ou en prendre.
+static func bouger_or(w: RpgWorld, e: RpgWorld.Ent, n: int, prendre: bool) -> String:
+	var non := coffre_non(w, e)
+	if non != "":
+		return w._err(e, non)
+	var g := de(w, e.cid)
+	var dispo := int(g.get("or", 0)) if prendre else int(w.chars[e.cid]["or"])
+	if n < 1:
+		return w._err(e, Langue.m("ecran.tape_un_nombre_de_pieces_d_or"))
+	if n > dispo:
+		return w._err(e, Langue.m("jeu.guilde_or_que" if prendre else "jeu.je_n_ai_que_pieces_d_or", [dispo]))
+	g["or"] = int(g.get("or", 0)) + (-n if prendre else n)
+	w._gold(e.cid, n if prendre else -n, "guilde %s or" % g["id"])
+	w._dirty[e.cid] = true   # la guilde et le personnage sont sauvegardés ensemble
+	noter(w, g)
+	w.tell(e, Langue.m("jeu.guilde_or_pris" if prendre else "jeu.guilde_or_mis", [n]), "ok")
+	return ""
+
+
 ## Ce que je vois de ma guilde ; pres : le maître de guilde est à côté, avec la liste des membres et le coffre.
 static func vue(w: RpgWorld, e: RpgWorld.Ent, pres: bool) -> Dictionary:
 	var g := de(w, e.cid)
@@ -313,6 +333,7 @@ static func vue(w: RpgWorld, e: RpgWorld.Ent, pres: bool) -> Dictionary:
 		membres.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
 		v["membres"] = membres
 		var nb := nb_pages(w, e.cid)
+		v["or"] = int(g.get("or", 0))
 		v["stock"] = page(w, e.cid, e.gcoffre)
 		v["coffre"] = [clampi(e.gcoffre, 0, nb - 1), range(nb).map(func(p: int) -> int: return page(w, e.cid, p).size())]
 	return v
