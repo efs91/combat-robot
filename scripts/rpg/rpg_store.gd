@@ -3,6 +3,7 @@ extends RefCounted
 ## Persistance d'un monde du mode Jeu de role.
 ##   <dir>/monde.json        index : compte -> personnages, compteur d'identifiants
 ##   <dir>/persos/<id>.json  un fichier par personnage (ecriture atomique : fichier temporaire puis renommage)
+##   <dir>/guildes/<id>.json  un fichier par guilde (membres, niveau, coffre partage)
 ##   <dir>/journal.log       une ligne par mouvement d'or ou d'objet (audit, anti-duplication)
 
 var dir := "user://rpg/solo"
@@ -84,6 +85,39 @@ func load_char(cid: String) -> Dictionary:
 	while inv.size() < places:
 		inv.append(null)
 	return d
+
+
+func existe(cid: String) -> bool:
+	return FileAccess.file_exists(dir + "/persos/%s.json" % cid.validate_filename())
+
+
+## Guildes : un fichier par guilde, <dir>/guildes/<id>.json
+func guildes() -> Array:
+	var out: Array = []
+	for nom in DirAccess.get_files_at(dir + "/guildes") if DirAccess.dir_exists_absolute(dir + "/guildes") else PackedStringArray():
+		if nom.ends_with(".json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(dir + "/guildes/" + nom))
+			if d is Dictionary and d.has("id") and d.has("membres"):
+				out.append(d)
+	return out
+
+
+func new_guilde_id() -> String:
+	var n := int(index.get("next_guilde", 1))
+	index["next_guilde"] = n + 1
+	_save_index()
+	return "g%d" % n
+
+
+func save_guilde(g: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(dir + "/guildes")
+	_write(dir + "/guildes/%s.json" % str(g["id"]).validate_filename(), JSON.stringify(g))
+
+
+func delete_guilde(id: String) -> void:
+	var p := dir + "/guildes/%s.json" % id.validate_filename()
+	if FileAccess.file_exists(p):
+		DirAccess.rename_absolute(p, p + ".supprime")
 
 
 func save_char(c: Dictionary) -> void:

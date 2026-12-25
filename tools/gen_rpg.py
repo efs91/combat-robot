@@ -758,7 +758,8 @@ for tid, (base, goods) in MARCHANDISES.items():
     for j, (gid, lab) in enumerate(goods):
         OBJ["m_" + gid] = {"label": lab, "type": "marchandise", "ville": tid, "prix": int(base * [0.8, 1.0, 1.25][j]), "pile": 1,
                            "desc": "Marchandise de %s : à transporter et revendre dans une autre ville." % R["villes"][tid]["label"]}
-# chevaux (montures, Ben-TPS) : achetes au vendeur de transports, ranges dans le sac ; on se bat en selle,
+# chevaux (montures, Ben-TPS) : achetes au vendeur de transports, autant qu'on veut ; chacun sert une fois,
+# comme une carte : il quitte le sac quand on monte. On se bat en selle,
 # le cheval prend les coups (vie = vie max du cavalier x "vie") ; descendre ou etre mis K.-O. le fait perdre
 CHEVAUX = {
     "cheval_1": ("Cheval de selle", 10, 1.3, 1000, "Un cheval blanc au harnais doré. Je vais 1,3 fois plus vite qu'à pied.", 1.0),
@@ -768,15 +769,15 @@ CHEVAUX = {
     "cheval_5": ("Destrier céleste", 75, 2.0, 120000, "Un destrier blanc à la corne de cristal, à l'armure d'étoiles qui brille. Je vais 2 fois plus vite qu'à pied.", 3.0),
 }
 for hid, (lab, niv, vit, prix, desc, vie) in CHEVAUX.items():
-    OBJ[hid] = {"label": lab, "type": "monture", "monture": hid, "niveau": niv, "prix": prix, "pile": 1,
-                "desc": desc + " Clic : monter. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."}
+    OBJ[hid] = {"label": lab, "type": "monture", "monture": hid, "niveau": niv, "prix": prix, "pile": 10,
+                "desc": desc + " Clic : monter ; il quitte alors mon sac. Je me bats en selle et il prend les coups à ma place ; si je descends, il s'en va."}
 # bandits : apparaissent autour des transports charges, au niveau du marchand ou du chasseur le plus fort du convoi
 for i in range(1, 21):
     lv = i * 5
     R["monstres"]["bandit_%d" % i] = dict(mob("Bandit", lv, "agressif", "#6d4c41", "golem", 1.3, 1.1, vitesse=95, detection=320,
         butin=[["potion_vie_%d" % min(5, lv // 12 + 1), 0.06]], desc="Un bandit attiré par les marchandises."), bandit=True, reapparition=5.0)
 NOMS_METIERS = {
-    "ville_1": ("Maître Guilde", "Troc-Troc", "Attelage"), "ville_2": ("Grenouille-Sage", "Panier-Vert", "Limaçon"),
+    "ville_1": ("Maître Tablier", "Troc-Troc", "Attelage"), "ville_2": ("Grenouille-Sage", "Panier-Vert", "Limaçon"),
     "ville_3": ("Vieux Nomade", "Bazar", "Caravanier"), "ville_4": ("Ours-Doyen", "Comptoir-Givre", "Traîneau"),
     "ville_5": ("Grand Maître", "Balance", "Roue-Libre"), "ville_6": ("Forgemaître", "Lingotier", "Charrette"),
     "ville_7": ("Astrolabe", "Constellation", "Navette"),
@@ -789,10 +790,27 @@ for n, tid in enumerate(MARCHANDISES, 1):
     # le même PNJ des voleurs dans chaque ville (grande carte : place exacte dans monde_routes.gd, PASSEURS)
     R["pnj"]["passeur_%d" % n] = {"label": "Le Murmure", "role": "Passeur des voleurs", "ville": tid, "dx": -2, "dy": 6, "passeur": True,
                                   "sprite": "receleur", "vend": ["parchemin_repaire"]}
+    # le même maître de guilde dans chaque ville (grande carte : place exacte dans monde_routes.gd, GUILDES)
+    R["pnj"]["guilde_%d" % n] = {"label": "Maître Blason", "role": "Maître de guilde", "ville": tid, "dx": -5, "dy": 6, "guilde": True,
+                                 "sprite": "maitre_de_guilde"}
 # repaire des voleurs : hors des villes (pas de zone sure). Grande carte : place exacte dans monde_routes.gd (REPAIRE)
 R["pnj"]["receleur"] = {"label": "Œil-de-Pie", "role": "Receleur (repaire des voleurs)", "ville": "ville_5", "dx": -22, "dy": -27,
                         "receleur": True, "repaire": True, "sprite": "forgeron",
                         "vend": ["parchemin_repaire", "parchemin_retour"]}
+
+# guildes (scripts/rpg/rpg_guildes.gd). 10 joueurs qui passent du niveau 1 au niveau 10 font monter leur guilde au niveau 3 ;
+# niveau 100 = 134 millions de points, soit une dizaine de joueurs de niveau 100 qui donnent un quart de leurs SP.
+R["guilde"] = {
+    "prix": 10000,             # créer sa guilde
+    "nom_min": 3, "nom_max": 20,
+    "membres_max": 50,
+    "niveau_max": 100,
+    "part_xp": 0.02,           # 2 % de l'expérience gagnée va aussi à la guilde (le joueur garde tout)
+    "points_par_sp": 1,        # SP donné : environ 8 fois plus de points que l'expérience du même combat
+    "points_base": 3400, "points_exp": 1.5,   # points pour passer du niveau n au suivant : base x n^exp
+    "niveaux_par_page": 20, "pages_max": 5,   # coffre : 1 page, puis une de plus aux niveaux 20, 40, 60 et 80
+    "attente": 86400,          # une journée avant de rejoindre une autre guilde
+}
 
 R["chevaux"] = {hid: {"label": lab, "niveau": niv, "vitesse": vit, "prix": prix, "desc": desc, "vie": vie}
                 for hid, (lab, niv, vit, prix, desc, vie) in CHEVAUX.items()}

@@ -28,6 +28,7 @@ const LOOK := 20                   # equipement visible (personnages)
 const ACTION_SKILL := 21
 const MOUNT := 23                  # transport chevauche (0 : a pied)
 const RIDE_HEIGHT := 24.0          # hauteur du cavalier au-dessus du sol
+const GUILDE := 27                 # nom de sa guilde ("" : aucune)
 const HORSE := 24                  # niveau du cheval monte (0 : a pied)
 const HORSE_SIZE := 112.0          # cote d'une case de la planche du cheval (tools/chevaux_2d.py)
 const HORSE_FRAMES := 9            # colonnes : a l'arret, puis 8 images de galop ; lignes : profil, face, dos
@@ -1348,6 +1349,8 @@ func _draw_drop(r: Array) -> void:
 	var mine := int(r[8]) & 8 != 0
 	var a := 1.0 if mine else 0.5
 	var bob := sin(_t * 3.0 + float(r[0])) * 2.0
+	if int(r[14]) > 0:
+		_draw_seal_beacon(sp, int(r[14]))
 	if int(r[0]) == hover_id:
 		_ring(sp, 14.0 * zoom, Color(1, 1, 1, 0.7))
 	elif RpgQuetes.est_objet_de_quete(id):   # à trouver pour une quête : un cercle doré qui bat
@@ -1381,6 +1384,35 @@ func _draw_drop(r: Array) -> void:
 		_:
 			draw_circle(sp + Vector2(0, bob), 7 * zoom, Color("8d6e63", a))
 			draw_circle(sp + Vector2(-2, -2 + bob), 2.5 * zoom, Color("d7ccc8", a))
+
+
+## Un objet « Seal of » au sol : halo, rayons qui tournent, onde et colonne de lumiere de la couleur du seal.
+func _draw_seal_beacon(c: Vector2, rar: int) -> void:
+	var col := Color.html(str(RpgData.rarity(rar).get("couleur", "#ffffff")))
+	var vide := Color(col, 0.0)
+	var rx := (46.0 + 9.0 * rar) * zoom * (1.0 + 0.05 * sin(_t * 3.0))
+	var ry := rx * 0.45
+	for i in 24:   # halo
+		var a := TAU * i / 24.0
+		var b := TAU * (i + 1) / 24.0
+		draw_primitive(PackedVector2Array([c, c + Vector2(cos(a) * rx, sin(a) * ry), c + Vector2(cos(b) * rx, sin(b) * ry)]),
+			PackedColorArray([Color(col, 0.85), vide, vide]), PackedVector2Array())
+	for i in 8:   # rayons
+		var a := TAU * i / 8.0 + _t * 0.6
+		draw_primitive(PackedVector2Array([c, c + Vector2(cos(a - 0.09) * rx, sin(a - 0.09) * ry) * 1.25, c + Vector2(cos(a + 0.09) * rx, sin(a + 0.09) * ry) * 1.25]),
+			PackedColorArray([Color(col.lightened(0.3), 0.75), vide, vide]), PackedVector2Array())
+	var onde := fposmod(_t * 0.6, 1.0)
+	_ring(c, rx * onde * 1.2, Color(col.lightened(0.2), 1.0 - onde))
+	var haut := Vector2(0, -(120.0 + 30.0 * rar) * zoom)
+	for l: Array in [[17.0, 0.4, col], [5.0, 0.85, col.lightened(0.55)]]:   # colonne : large, puis son coeur
+		var dx := Vector2(float(l[0]) * zoom, 0)
+		var plein := Color(l[2] as Color, float(l[1]))
+		var rien := Color(l[2] as Color, 0.0)
+		draw_primitive(PackedVector2Array([c - dx, c, c + haut, c - dx + haut]), PackedColorArray([rien, plein, rien, rien]), PackedVector2Array())
+		draw_primitive(PackedVector2Array([c, c + dx, c + dx + haut, c + haut]), PackedColorArray([plein, rien, rien, rien]), PackedVector2Array())
+	for i in 6:   # etincelles qui montent
+		var p := fposmod(_t * 0.45 + i / 6.0, 1.0)
+		draw_circle(c + Vector2(sin(i * 2.4 + _t) * 13.0 * zoom, haut.y * 0.6 * p), 2.0 * zoom, Color(col.lightened(0.4), 1.0 - p))
 
 
 func _ring(c: Vector2, r: float, col: Color) -> void:
@@ -1452,11 +1484,12 @@ func _draw_overhead(r: Array) -> void:
 	if k == "pc" and _seat(r) > 0.0:
 		top.y -= _seat(r) * zoom
 	if k == "drop":
-		if int(r[0]) == hover_id or RpgWorld.is_goods(str(r[2])) or RpgQuetes.est_objet_de_quete(str(r[2])):
-			_text_center(sp + Vector2(0, -16), str(r[11]), 13, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))
+		if int(r[0]) == hover_id or int(r[14]) > 0 or RpgWorld.is_goods(str(r[2])) or RpgQuetes.est_objet_de_quete(str(r[2])):
+			_text_center(sp + Vector2(0, -16 if int(r[14]) == 0 else -30), str(r[11]), 13 if int(r[14]) == 0 else 17, Color.html(str(RpgData.rarity(int(r[14])).get("couleur", "#ffffff"))))
 		return
 	var dead := int(r[8]) & 1 != 0
 	var name_col := Color.WHITE
+	var haut := 0.0   # place prise au-dessus du nom : la guilde, puis le métier
 	if k == "mob":
 		var lvl := int(r[7])
 		name_col = Color("ffccbc") if str(r[13]) == "normal" else Color("ffd740")
@@ -1481,14 +1514,18 @@ func _draw_overhead(r: Array) -> void:
 			_text_center(sp + Vector2(0, -32 * zoom), str(r[11]), 12, Color("ffe0b2"))
 	else:
 		_text_center(top, str(r[11]), 14, Color("b9f6ca") if int(r[0]) == me_id else Color.WHITE)
+		if r.size() > GUILDE and str(r[GUILDE]) != "":
+			haut += 16.0
+			_text_center(top - Vector2(0, haut), "[%s]" % str(r[GUILDE]), 13, Color("e9c25d"))
 		if r.size() > 22 and str(r[22]) != "":
+			haut += 16.0
 			var jd: Dictionary = (RpgData.section("commerce").get("metiers", {}) as Dictionary).get(str(r[22]), {})
-			_text_center(top - Vector2(0, 16), "[%s]" % str(jd.get("label", r[22])), 12, Color.html(str(jd.get("couleur", "#ffd54f"))))
+			_text_center(top - Vector2(0, haut), "[%s]" % str(jd.get("label", r[22])), 12, Color.html(str(jd.get("couleur", "#ffd54f"))))
 		if not dead:
 			_bar(top + Vector2(0, 6), 40.0, float(r[5]) / maxf(1.0, float(r[6])), Color("43a047"))
 	var say := Langue.lire(str(r[10]))
 	if say != "":
-		_bubble(top + Vector2(0, -20), say)
+		_bubble(top + Vector2(0, -20 - haut), say)
 
 
 func _bar(c: Vector2, wpx: float, f: float, col: Color) -> void:

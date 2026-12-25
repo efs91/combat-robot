@@ -38,6 +38,9 @@ var _music_key := ""                # musique du lieu ou je suis
 var _music_at := 0
 var _shop_tab := ""                 # onglet ouvert chez le marchand (type d'arme, d'armure...)
 var _shop_npc := ""
+const GuildeUi := preload("res://scripts/rpg/rpg_guilde_ui.gd")
+var _guilde_onglet := "guilde"      # chez le maitre de guilde : guilde, coffre ou membres
+var _guilde_ecrit := {}             # ce qu'on y tape (nom, SP), garde quand la fenetre se refait
 var _npc := ""                      # PNJ dont la fenetre est ouverte
 var _npc_id := 0
 var _pending_cmd: Dictionary = {}
@@ -817,6 +820,7 @@ func _build_game() -> void:
 	pc_menu.add_item(Langue.m("ecran.le_relever_parchemin_de"), 3)
 	pc_menu.add_item(Langue.m("ecran.le_suivre"), 4)
 	pc_menu.add_item(Langue.m("ecran.echanger_vendre"), 5)
+	pc_menu.add_item(Langue.m("ecran.guilde_inviter"), 6)
 	pc_menu.id_pressed.connect(_on_pc_menu)
 	game_root.add_child(pc_menu)
 	name_lbl = UiTheme.label("", 16, UiTheme.WARN)
@@ -1354,7 +1358,7 @@ static func npc_kind(n: Dictionary) -> Array:
 			["bijou", Langue.m("ecran.bijoux"), "ce93d8"], ["quête", Langue.m("ecran.quetes"), "ffd54f"], ["forgeron", Langue.m("ecran.reparations"), "ff8a65"],
 			["coffre", Langue.m("ecran.coffre"), "a1887f"], ["maître d'armes", Langue.m("ecran.competences"), "4dd0e1"], ["alchimiste", Langue.m("ecran.alchimie"), "26a69a"],
 			["téléport", Langue.m("ecran.teleporteur"), "f06292"], ["métier", Langue.m("ecran.metiers"), "ffb74d"], ["comptoir", Langue.m("ecran.marchandises"), "ffd740"],
-			["transport", Langue.m("ecran.transports_et_chevaux"), "bcaaa4"], ["passeur", Langue.m("ecran.voleurs"), "e57373"], ["receleur", Langue.m("ecran.receleur"), "9e9e9e"]]:
+			["transport", Langue.m("ecran.transports_et_chevaux"), "bcaaa4"], ["guilde", Langue.m("ecran.guilde"), "9575cd"], ["passeur", Langue.m("ecran.voleurs"), "e57373"], ["receleur", Langue.m("ecran.receleur"), "9e9e9e"]]:
 		if role.contains(str(row[0])):
 			return [row[1], Color(str(row[2]))]
 	return [str(n.get("role_nom", "")), Color("e0e0e0")]
@@ -2197,6 +2201,7 @@ func _update_party() -> void:
 	var inv := str(_me.get("invite", ""))
 	var duel := str(_me.get("duel_demande", ""))
 	var trade := str(_me.get("echange_demande", ""))
+	var guilde: Array = _me.get("guilde_demande", ["", ""])
 	if trade != "" and not ask_box.visible:
 		ask_kind = "trade"
 		ask_lbl.text = Langue.m("ecran.te_propose_un_echange_chacun", [trade])
@@ -2209,7 +2214,11 @@ func _update_party() -> void:
 		ask_kind = "duel"
 		ask_lbl.text = Langue.m("ecran.te_propose_un_duel_amical_le", [duel])
 		ask_box.visible = true
-	elif inv == "" and duel == "" and trade == "":
+	elif str(guilde[0]) != "" and not ask_box.visible:
+		ask_kind = "guild"
+		ask_lbl.text = Langue.m("ecran.guilde_invite", [guilde[0], guilde[1]])
+		ask_box.visible = true
+	elif inv == "" and duel == "" and trade == "" and str(guilde[0]) == "":
 		ask_box.visible = false
 
 
@@ -2225,6 +2234,7 @@ func _open_pc_menu(id: int) -> void:
 	pc_menu.set_item_disabled(1, dead)
 	pc_menu.set_item_disabled(4, dead)
 	pc_menu.set_item_disabled(5, dead)
+	pc_menu.set_item_disabled(6, (_me.get("guilde", {}) as Dictionary).is_empty())
 	pc_menu.position = Vector2i(get_viewport().get_mouse_position())
 	pc_menu.popup()
 
@@ -2242,6 +2252,7 @@ func _on_pc_menu(i: int) -> void:
 		3: _send({"k": "revive", "t": _menu_pc})
 		4: _order({"k": "follow", "t": _menu_pc})
 		5: _send({"k": "trade_ask", "t": _menu_pc})
+		6: _send({"k": "guild_ask", "t": _menu_pc})
 
 
 func _use_skill(sid: String) -> void:
@@ -2398,7 +2409,7 @@ func _update_windows() -> void:
 	if progs_dlg != null and progs_dlg.visible:
 		_fill_progs()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("st"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
-		_me.get("quetes"), _me.get("stock"), _me.get("coffre"), _me.get("fam"), win_pet.visible, _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
+		_me.get("quetes"), _me.get("stock"), _me.get("coffre"), _guilde_sig(true), _me.get("fam"), win_pet.visible, _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible,
 		_me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		(_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type")])
@@ -2422,14 +2433,24 @@ func _update_windows() -> void:
 	_refill(win_quests, [_me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), bag, _suivi_sig(), _ordre], [], _fill_quests)
 	_refill(win_recit, [_recit, _me.get("quetes"), _ordre], [], _fill_recit)
 	_fill_tracker()
-	_refill(win_npc, [_npc, _npc_mots, _ordre, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("coffre"), _me.get("or"),
+	_refill(win_npc, [_npc, _npc_mots, _ordre, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("coffre"), _guilde_sig(false), _me.get("or"),
 		_me.get("sp"), _me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		_me.get("metier_niv"), (_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type"),
-		(_me.get("cheval", {}) as Dictionary).get("id"), win_alc.visible], [_me.get("reparation")], _fill_npc)
+		(_me.get("cheval", {}) as Dictionary).get("id"), win_alc.visible], [_me.get("reparation"), _guilde_sig(true)], _fill_npc)
 	_refill(win_skills, [_me.get("maitrises"), _me.get("competences"), _me.get("niveau")], [_me.get("sp")], _fill_skills)
 	_refill(win_alc, [_alc_eq, _alc_tool, inv[_alc_eq] if _alc_eq >= 0 and _alc_eq < inv.size() else null,
 		inv[_alc_tool] if _alc_tool >= 0 and _alc_tool < inv.size() else null,
 		RpgWorld.POCHE.map(func(id: String) -> int: return RpgWorld.count_in(inv, id))], [], _fill_alc)
+
+
+## Ce que la fenetre du maitre de guilde montre. points : avec ceux de la guilde, qui montent a chaque combat d'un membre.
+func _guilde_sig(points: bool) -> Array:
+	if not win_npc.visible or not RpgData.npc(_npc).get("guilde", false):
+		return []
+	var g: Dictionary = _me.get("guilde", {})
+	if points:
+		return [g, _me.get("guilde_attente"), _guilde_onglet]
+	return [g.get("nom"), g.get("niveau"), g.get("stock"), g.get("coffre"), _guilde_onglet]
 
 
 ## Refait une fenetre ouverte si main a change. later (moins important) attend que la souris ne soit plus dessus,
@@ -2854,7 +2875,7 @@ func _fill_pet() -> void:
 func _fill_bag() -> void:
 	var inv: Array = m_inv()
 	var shop := win_npc.visible and RpgData.npc(_npc).has("vend")
-	var stock: bool = win_npc.visible and RpgData.npc(_npc).get("stockage", false)
+	var stock := _coffre_ouvert()
 	for i in inv.size():
 		var it = inv[i]
 		var pk := i - RpgWorld.bag_places()   # case de la sacoche d'alchimie (0 ou plus)
@@ -2899,7 +2920,7 @@ func _fill_bag() -> void:
 			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("eq") or data.has("stock") or data.has("fam")),
 			func(_p: Vector2, data: Variant) -> void:
 				if data.has("stock"):
-					_send({"k": "stock_take", "i": int(data["stock"]), "p": _coffre_page()})
+					_coffre_send({"k": "stock_take", "i": int(data["stock"])}, data)
 				elif data.has("fam"):
 					_send({"k": "pet_take", "i": int(data["fam"]), "to": idx})
 				elif data.has("eq"):
@@ -2916,9 +2937,6 @@ func _fill_bag() -> void:
 						return
 					if ev.ctrl_pressed:
 						_ask_split(idx)
-					elif str(m_inv()[idx]["id"]) == str((_me.get("cheval", {}) as Dictionary).get("id", "")) \
-							and bool((_me.get("cheval", {}) as Dictionary).get("monte", false)):
-						_ask_dismount()   # le cheval sur lequel je suis : descendre, c'est le perdre
 					elif _send({"k": "use", "i": idx}) == "":
 						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
@@ -2926,8 +2944,8 @@ func _fill_bag() -> void:
 						_send({"k": "trade_put", "i": idx})
 					elif win_npc.visible and RpgData.npc(_npc).has("vend"):
 						_ask_sell(idx)
-					elif win_npc.visible and RpgData.npc(_npc).get("stockage", false):
-						_send({"k": "stock_put", "i": idx, "p": _coffre_page()})
+					elif _coffre_ouvert():
+						_coffre_send({"k": "stock_put", "i": idx})
 					elif win_pet.visible:
 						if _send({"k": "pet_put", "i": idx}) == "":
 							_play("ui_snap", -8.0)
@@ -3348,6 +3366,11 @@ func _fill_trade_npc(d: Dictionary) -> void:
 					_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3))
 			b.disabled = low
 			h.add_child(b)
+			var b10 := UiTheme.button("×10", func() -> void:
+				if _send({"k": "horse_buy", "h": hh, "n": 10}) == "":
+					_play("deposit", -6.0), UiTheme.GOOD.darkened(0.4))
+			b10.disabled = low
+			h.add_child(b10)
 	if d.get("comptoir", false):
 		var here := str(d.get("ville", ""))
 		npc_box.add_child(UiTheme.label(Langue.m("ecran.marchandises_de_pour_les", [str(RpgData.town(here).get("label", ""))]), 13, UiTheme.TEXT_DIM))
@@ -3486,38 +3509,9 @@ func _fill_npc() -> void:
 				if _send({"k": "repair"}) == "":
 					_play("hammer", -6.0), UiTheme.GOOD.darkened(0.2)))
 	if d.get("stockage", false):
-		npc_box.add_child(UiTheme.label(Langue.m("ecran.glisse_un_objet_de_ton_sac_ici_2"), 13, UiTheme.TEXT_DIM))
-		var pages := UiTheme.hbox(4)
-		npc_box.add_child(pages)
-		var combien: Array = _me.get("coffre", [0, []])[1] if not (_me.get("coffre", []) as Array).is_empty() else []
-		for p in combien.size():
-			pages.add_child(_coffre_tab(p, int(combien[p])))
-		var page := _coffre_page()
-		var g := GridContainer.new()
-		g.columns = 6
-		npc_box.add_child(g)
-		var st: Array = _me.get("stock", [])
-		for i in st.size():
-			var b := _slot_button(st[i], 50)
-			b.tooltip_text = RpgItemIcon.tooltip(st[i])
-			var idx := i
-			b.pressed.connect(func() -> void: _send({"k": "stock_take", "i": idx, "p": page}))
-			b.set_meta("own_drag", true)
-			b.set_drag_forwarding(
-				func(_p: Vector2) -> Variant:
-					b.set_drag_preview(_drag_preview({"t": "item", "id": str(st[idx]["id"])}))
-					return {"stock": idx},
-				func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("stock")),
-				func(_p: Vector2, data: Variant) -> void:
-					if data.has("stock"):
-						_send({"k": "stock_move", "a": int(data["stock"]), "b": idx, "p": page})
-					else:
-						_send({"k": "stock_put", "i": int(data["inv"]), "p": page})
-					_play("ui_snap", -10.0))
-			b.tooltip_text += Langue.m("ecran.clic_reprendre_glisser_sur_un")
-			g.add_child(b)
-		if st.is_empty():
-			npc_box.add_child(UiTheme.label(Langue.m("ecran.le_coffre_est_vide"), 13, UiTheme.TEXT_DIM))
+		_fill_coffre()
+	if d.get("guilde", false):
+		GuildeUi.remplir(self)
 	if d.get("teleport", false):
 		npc_box.add_child(UiTheme.label(Langue.m("ecran.ou_veux_tu_aller_pouf_tu_y"), 14))
 		var here := ""
@@ -3546,13 +3540,75 @@ func _fill_npc() -> void:
 		npc_box.add_child(UiTheme.button(Langue.m("ecran.ouvrir_mes_competences_k"), func() -> void:
 			win_skills.visible = true
 			_inv_sig = "", UiTheme.ACCENT))
-	if d.has("vend") or d.get("stockage", false):
+	if d.has("vend") or _coffre_ouvert():
 		_sell_drop_on(win_npc)
+
+
+## Le contenu du coffre ouvert : le mien (son gardien) ou celui de ma guilde (le maitre de guilde).
+func _fill_coffre() -> void:
+	npc_box.add_child(UiTheme.label(Langue.m("ecran.glisse_un_objet_de_ton_sac_ici_2"), 13, UiTheme.TEXT_DIM))
+	var pages := UiTheme.hbox(4)
+	npc_box.add_child(pages)
+	var vue := _coffre_vue()
+	var combien: Array = vue[1] if not vue.is_empty() else []
+	for p in combien.size():
+		pages.add_child(_coffre_tab(p, int(combien[p])))
+	var g := GridContainer.new()
+	g.columns = 6
+	npc_box.add_child(g)
+	var st: Array = (_me.get("guilde", {}) as Dictionary).get("stock", []) if _coffre_de_guilde() else _me.get("stock", [])
+	for i in st.size():
+		var b := _slot_button(st[i], 50)
+		b.tooltip_text = RpgItemIcon.tooltip(st[i])
+		var idx := i
+		var cle := _cell_key(st[i])
+		b.pressed.connect(func() -> void: _coffre_send({"k": "stock_take", "i": idx}, {"cle": cle}))
+		b.set_meta("own_drag", true)
+		b.set_drag_forwarding(
+			func(_p: Vector2) -> Variant:
+				b.set_drag_preview(_drag_preview({"t": "item", "id": str(st[idx]["id"])}))
+				return {"stock": idx, "cle": cle},
+			func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("stock")),
+			func(_p: Vector2, data: Variant) -> void:
+				if data.has("stock"):
+					_coffre_send({"k": "stock_move", "a": int(data["stock"]), "b": idx}, data)
+				else:
+					_coffre_send({"k": "stock_put", "i": int(data["inv"])})
+				_play("ui_snap", -10.0))
+		b.tooltip_text += Langue.m("ecran.clic_reprendre_glisser_sur_un")
+		g.add_child(b)
+	if st.is_empty():
+		npc_box.add_child(UiTheme.label(Langue.m("ecran.le_coffre_est_vide"), 13, UiTheme.TEXT_DIM))
+
+
+func _coffre_de_guilde() -> bool:
+	return RpgData.npc(_npc).get("guilde", false)
+
+
+## Un coffre est-il ouvert devant moi ?
+func _coffre_ouvert() -> bool:
+	return win_npc.visible and (RpgData.npc(_npc).get("stockage", false) \
+		or _coffre_de_guilde() and _guilde_onglet == "coffre" and not (_me.get("guilde", {}) as Dictionary).is_empty())
+
+
+## [page affichee, [objets sur chaque page]]
+func _coffre_vue() -> Array:
+	return (_me.get("guilde", {}) as Dictionary).get("coffre", []) if _coffre_de_guilde() else _me.get("coffre", [])
+
+
+## Ordre pour le coffre ouvert ; vu : l'objet pris (sa cle, pour qu'un coffre partage ne donne jamais l'objet d'a cote).
+func _coffre_send(cmd: Dictionary, vu := {}) -> String:
+	if not cmd.has("p"):
+		cmd["p"] = _coffre_page()
+	if _coffre_de_guilde():
+		cmd["g"] = true
+		cmd["cle"] = str(vu.get("cle", ""))
+	return _send(cmd)
 
 
 ## Page du coffre affichee.
 func _coffre_page() -> int:
-	var v: Array = _me.get("coffre", [])
+	var v := _coffre_vue()
 	return int(v[0]) if not v.is_empty() else 0
 
 
@@ -3560,7 +3616,7 @@ func _coffre_page() -> int:
 func _coffre_tab(p: int, n: int) -> Button:
 	var places := int(RpgData.section("inventaire").get("stockage", 200))
 	var b := UiTheme.button(Langue.m("ecran.coffre_page", [p + 1]), func() -> void:
-		_send({"k": "stock_page", "p": p}), UiTheme.ACCENT if p == _coffre_page() else UiTheme.PANEL_LIGHT)
+		_coffre_send({"k": "stock_page", "p": p}), UiTheme.ACCENT if p == _coffre_page() else UiTheme.PANEL_LIGHT)
 	b.tooltip_text = Langue.m("ecran.coffre_page_aide", [n, places])
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3569,9 +3625,9 @@ func _coffre_tab(p: int, n: int) -> Button:
 		func(_p: Vector2, data: Variant) -> bool: return data is Dictionary and (data.has("inv") or data.has("stock")),
 		func(_p: Vector2, data: Variant) -> void:
 			if data.has("stock"):
-				_send({"k": "stock_vers", "a": int(data["stock"]), "p": _coffre_page(), "vers": p})
+				_coffre_send({"k": "stock_vers", "a": int(data["stock"]), "vers": p}, data)
 			else:
-				_send({"k": "stock_put", "i": int(data["inv"]), "p": p})
+				_coffre_send({"k": "stock_put", "i": int(data["inv"]), "p": p})
 			_play("ui_snap", -10.0))
 	return b
 
@@ -3581,13 +3637,13 @@ func _sell_drop_on(c: Control) -> void:
 	if not c.has_meta("own_drag"):
 		c.set_drag_forwarding(Callable(),
 			func(_p: Vector2, data: Variant) -> bool:
-				return win_npc.visible and (RpgData.npc(_npc).has("vend") or RpgData.npc(_npc).get("stockage", false)) \
+				return win_npc.visible and (RpgData.npc(_npc).has("vend") or _coffre_ouvert()) \
 					and data is Dictionary and data.has("inv"),
 			func(_p: Vector2, data: Variant) -> void:
 				if RpgData.npc(_npc).has("vend"):
 					_ask_sell(int(data["inv"]))
 				else:
-					_send({"k": "stock_put", "i": int(data["inv"]), "p": _coffre_page()}))
+					_coffre_send({"k": "stock_put", "i": int(data["inv"])}))
 	for ch in c.get_children():
 		if ch is Control:
 			_sell_drop_on(ch)
@@ -3837,6 +3893,8 @@ func _on_event(ev: Dictionary) -> void:
 		return
 	if str(ev.get("k", "")) == "npc":
 		_npc = str(ev["npc"])
+		_guilde_onglet = "guilde"
+		_guilde_ecrit = {}
 		_npc_id = int(ev.get("id", 0))
 		_npc_mots = ev.get("mots", [])
 		view.play_greeting(_npc_id)

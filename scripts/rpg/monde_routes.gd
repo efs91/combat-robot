@@ -32,6 +32,8 @@ const VIEUX_CAMP := Vector2i(-56, -48)
 ## Le PNJ des voleurs, dans une ruelle de chaque ville (cases depuis le centre).
 const PASSEURS := [Vector2i(29, 13), Vector2i(-32, -26), Vector2i(33, 34), Vector2i(-35, -32), Vector2i(-17, 38),
 	Vector2i(-14, 41), Vector2i(-27, -35)]
+## Le maître de guilde, sur la place de chaque ville, à l'écart des autres (cases depuis le centre).
+const GUILDES := [Vector2i(-12, -1), Vector2i(4, 12), Vector2i(-15, 2), Vector2i(11, -17), Vector2i(11, 6), Vector2i(-4, 1), Vector2i(0, 1)]
 const BRIDGES := [Vector2i(300, 200), Vector2i(520, 360), Vector2i(720, 360)]
 
 # Points de passage des convois. Les deux voies du marais rejoignent la même ville.
@@ -114,6 +116,7 @@ static func map_rules(source: Dictionary, interiors := true, varied_towns := tru
 			npc.dy = position.y - int(town.y)
 		for i in PASSEURS.size():
 			rules.pnj["passeur_%d" % (i + 1)].merge({"dx": PASSEURS[i].x, "dy": PASSEURS[i].y}, true)
+			rules.pnj["guilde_%d" % (i + 1)].merge({"dx": GUILDES[i].x, "dy": GUILDES[i].y}, true)
 	var den := _cell(REPAIRE) - _cell(C)
 	rules.pnj.receleur.merge({"ville": "ville_5", "dx": den.x, "dy": den.y}, true)
 	# PNJ des quêtes et lieux, hors des villes : « carte » = position sur le plan (blocs de 4 cases)

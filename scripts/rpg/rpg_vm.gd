@@ -590,6 +590,8 @@ func _pet_items(c: Ctx, me: RpgWorld.Ent, b: Dictionary, p: Dictionary) -> void:
 			continue
 		if not (_item_ok(bag[i], str(p.get("fs", "tout"))) if all else str(bag[i]["id"]) == ob):
 			continue
+		if put and all and RpgWorld.is_pet_item(str(bag[i]["id"])):   # refusé : on passe aux objets suivants
+			continue
 		seen = true
 		var q := mini(left, int(bag[i]["q"]))
 		if w.command(c.owner, {"k": "pet_put" if put else "pet_take", "i": i, "n": q, "src": "prog"}) != "":

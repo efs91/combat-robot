@@ -11,6 +11,7 @@ const POCHE := ["elem_feu", "elem_eau", "elem_pierre", "elem_vent", "poudre_chan
 const ACTION_TIME := 0.45
 const IMPACT_TIME := 0.30
 enum Action { ATTACK, SPELL, GATHER, HEAL }
+const RpgGuildes := preload("res://scripts/rpg/rpg_guildes.gd")
 const T_GRASS := 0
 const T_FOREST := 1
 const T_WATER := 2
@@ -71,6 +72,11 @@ var _party_n := 0
 const FOLLOW_LOST := 1500.0
 var unreachable := {}              # cid -> {id d'entite: heure de fin} : cibles impossibles a atteindre (eau...)
 var trade_asks := {}               # cid sollicite -> cid qui propose un echange
+var guildes := {}                  # id -> guilde (RpgGuildes)
+var guilde_de := {}                # cid -> id de sa guilde
+var guilde_asks := {}              # cid invite -> cid qui l'invite dans sa guilde
+var guildes_lues := false
+var guildes_sales := {}            # guildes a sauvegarder : id -> tout de suite ?
 var trades := {}                   # cid -> {with, init, items: [uid], or, ok} (une entree par joueur)
 const TRADE_MAX := 5
 const TRADE_RANGE := 300.0
@@ -133,6 +139,7 @@ class Ent:
 	var depart_alerte := 0         # déjà annoncé : 1 = bandits, 2 = dernière minute, 3 = dix secondes
 	var retour := 0.0              # parchemin de retour : heure du départ (0 : aucun)
 	var coffre := 0                # page du coffre affichée
+	var gcoffre := 0               # page du coffre de guilde affichée
 	var wander_t := 0.0
 	var repath_t := 0.0
 	var sector := -1
@@ -608,6 +615,7 @@ func join(c: Dictionary) -> int:
 	e.color = str(c.get("couleur", "#4fc3f7"))
 	e.corps_h = corps_hash(c.get("corps", {}))
 	pc_of[cid] = e.id
+	e.horse = int(c.get("a_cheval", {}).get("n", 0))   # parti en selle, il revient en selle
 	_derive(e)
 	e.hp = e.hp_max if float(c.get("vie", -1.0)) <= 0.0 else minf(e.hp_max, float(c["vie"]))
 	e.mp = e.mp_max if float(c.get("mana", -1.0)) < 0.0 else minf(e.mp_max, float(c["mana"]))
@@ -615,6 +623,7 @@ func join(c: Dictionary) -> int:
 	if not logs.has(cid):
 		logs[cid] = []
 	log_to(cid, Langue.m("jeu.bienvenue", [e.name]), "ok")
+	_pet_free(cid)
 	if str(c.get("familier", "")) != "":
 		_spawn_pet(e, str(c["familier"]))
 	if c.get("transport", null) is Dictionary:
@@ -646,7 +655,9 @@ func leave(cid: String) -> void:
 	invites.erase(cid)
 	duel_asks.erase(cid)
 	trade_asks.erase(cid)
+	guilde_asks.erase(cid)
 	unreachable.erase(cid)
+	pet_plein.erase(cid)
 	_trade_end(cid, Langue.m("jeu.l_autre_joueur_est_parti"))
 	if store != null and chars.has(cid):
 		store.save_char(chars[cid])
@@ -683,6 +694,7 @@ func save_all() -> void:
 			_sync_char(e)
 		if store != null:
 			store.save_char(chars[cid])
+	RpgGuildes.garder(self, true)
 
 
 # ============================================================ caracteristiques
@@ -1045,6 +1057,8 @@ func step() -> void:
 					_sync_char(pe)
 				store.save_char(chars[cid])
 		_dirty = {}
+	if not guildes_sales.is_empty():
+		RpgGuildes.garder(self)
 	_save_t -= DT
 	if _save_t <= 0.0:
 		_save_t = AUTOSAVE
@@ -1468,6 +1482,7 @@ func gain_xp(e: Ent, xp: int, sp: int) -> void:
 	var c: Dictionary = chars[e.cid]
 	c["sp"] = int(c["sp"]) + sp
 	c["xp"] = int(c["xp"]) + xp
+	RpgGuildes.xp_gagnee(self, e, xp)
 	var maxl := int(RpgData.num("progression", "niveau_max", 100))
 	while int(c["niveau"]) < maxl and int(c["xp"]) >= RpgData.xp_need(int(c["niveau"])):
 		c["xp"] = int(c["xp"]) - RpgData.xp_need(int(c["niveau"]))
@@ -2016,11 +2031,17 @@ func _pickup(e: Ent, d: Ent, pet := false) -> String:
 		_fx(e.pos + Vector2(0, -24), Langue.m("jeu.or", [int(d.item["q"])]), "gold")
 		_remove(d)
 		return ""
-	var garde := pet and bool(chars[e.cid].get("fam_garde", false))
-	var left := _pet_add(e.cid, d.item) if garde else _add_item(e.cid, d.item)
+	var garde := pet and bool(chars[e.cid].get("fam_garde", false)) and not is_pet_item(str(d.item["id"]))
+	var left := int(d.item.get("q", 1))
+	if garde:
+		left = _pet_add(e.cid, d.item)
+		if left > 0:
+			d.item["q"] = left
+	if left > 0:   # le sac du familier est plein (ou il ne garde pas le butin) : dans le mien
+		left = _add_item(e.cid, d.item)
 	if left > 0:
 		d.item["q"] = left
-		return Langue.m("jeu.son_sac_est_plein") if garde else Langue.m("jeu.mon_inventaire_est_plein")
+		return Langue.m("jeu.mon_inventaire_est_plein")
 	_fx(e.pos + Vector2(0, -24), RpgData.item_name(d.item), "item")
 	_remove(d)
 	return ""
@@ -2234,6 +2255,18 @@ func command(cid: String, cmd: Dictionary) -> String:
 			trade_asks.erase(cid)
 			if pc(from) != null:
 				tell(pc(from), Langue.m("jeu.ne_veut_pas_echanger", [e.name]), "warn")
+		"guild_create":
+			return RpgGuildes.creer(self, e, str(cmd.get("nom", "")))
+		"guild_ask":
+			return RpgGuildes.inviter(self, e, ents.get(int(cmd.get("t", 0))))
+		"guild_accept":
+			return RpgGuildes.accepter(self, e)
+		"guild_refuse":
+			return RpgGuildes.refuser(self, e)
+		"guild_leave":
+			return RpgGuildes.quitter(self, e)
+		"guild_sp":
+			return RpgGuildes.donner_sp(self, e, int(cmd.get("n", 0)))
 		"trade_put", "trade_take", "trade_gold":
 			return _trade_change(e, str(cmd["k"]), cmd)
 		"trade_ok":
@@ -2300,7 +2333,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 		"cart_buy":
 			return _cart_buy(e, str(cmd.get("t", "")))
 		"horse_buy":
-			return _horse_buy(e, str(cmd.get("h", "")))
+			return _horse_buy(e, str(cmd.get("h", "")), clampi(int(cmd.get("n", 1)), 1, 100))
 		"horse_ride":
 			return _horse_ride(e, bool(cmd.get("on", true)))
 		"corps":
@@ -2340,17 +2373,20 @@ func command(cid: String, cmd: Dictionary) -> String:
 		"repair":
 			return _repair(e)
 		"stock_put":
-			return _stock_put(e, int(cmd.get("i", -1)), int(cmd.get("p", e.coffre)))
+			return _stock_put(e, int(cmd.get("i", -1)), int(cmd.get("p", e.gcoffre if cmd.get("g", false) else e.coffre)), bool(cmd.get("g", false)))
 		"throw":
 			return _throw(e, int(cmd.get("i", -1)))
 		"stock_take":
-			return _stock_take(e, int(cmd.get("i", -1)), int(cmd.get("p", e.coffre)))
+			return _stock_take(e, int(cmd.get("i", -1)), int(cmd.get("p", e.gcoffre if cmd.get("g", false) else e.coffre)), bool(cmd.get("g", false)), str(cmd.get("cle", "")))
 		"stock_move":
-			return _stock_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)), int(cmd.get("p", e.coffre)))
+			return _stock_move(e, int(cmd.get("a", -1)), int(cmd.get("b", -1)), int(cmd.get("p", e.gcoffre if cmd.get("g", false) else e.coffre)), bool(cmd.get("g", false)), str(cmd.get("cle", "")))
 		"stock_vers":
-			return _stock_vers(e, int(cmd.get("a", -1)), int(cmd.get("p", e.coffre)), int(cmd.get("vers", -1)))
+			return _stock_vers(e, int(cmd.get("a", -1)), int(cmd.get("p", e.gcoffre if cmd.get("g", false) else e.coffre)), int(cmd.get("vers", -1)), bool(cmd.get("g", false)), str(cmd.get("cle", "")))
 		"stock_page":
-			e.coffre = clampi(int(cmd.get("p", 0)), 0, stock_pages() - 1)
+			if bool(cmd.get("g", false)):
+				e.gcoffre = clampi(int(cmd.get("p", 0)), 0, maxi(0, RpgGuildes.nb_pages(self, cid) - 1))
+			else:
+				e.coffre = clampi(int(cmd.get("p", 0)), 0, stock_pages() - 1)
 		"retour_stop":
 			if e.retour > 0.0:
 				_home_cancel(e, Langue.m("jeu.j_arrete_le_parchemin_de_retour"))
@@ -2633,6 +2669,27 @@ func _spawn_pet(e: Ent, kind: String) -> void:
 	e.pet = p.id
 
 
+var pet_plein := {}                # cid -> prochaine fois que le familier peut dire que tout est plein
+
+
+## Le familier peut-il ramasser cet objet ? L'or, toujours ; le reste, s'il y a de la place dans son sac (quand il garde le
+## butin) ou dans le mien. Dans un groupe qui partage tout, la place d'un compagnon compte aussi.
+func _pet_can_take(o: Ent, it: Dictionary) -> bool:
+	var id := str(it["id"])
+	if id == "or" or _has_room(o.cid, id):
+		return true
+	if is_full_share(o.cid) and party_near(o, FULL_RANGE).any(func(m: Ent) -> bool: return _has_room(m.cid, id)):
+		return true
+	return bool(chars[o.cid].get("fam_garde", false)) and not is_pet_item(id) and pet_bag(o.cid).any(func(s: Variant) -> bool:
+		return s == null or str(s["id"]) == id and int(s.get("plus", 0)) == int(it.get("plus", 0)) and int(s["q"]) < RpgData.stack_max(id))
+
+
+## Reste-t-il de la place dans mon sac pour au moins un de ces objets ?
+func _has_room(cid: String, id: String) -> bool:
+	return _free_slot_for(cid, id) >= 0 or _inv(cid).any(func(s: Variant) -> bool:
+		return s != null and str(s["id"]) == id and int(s["q"]) < RpgData.stack_max(id))
+
+
 func _tick_pet(p: Ent) -> void:
 	var o: Ent = ents.get(p.owner)
 	if o == null:
@@ -2650,10 +2707,17 @@ func _tick_pet(p: Ent) -> void:
 		if t == null or t.kind != "drop":
 			t = null
 			var best := reach
+			var plein := false
 			for x: Ent in near_ents(o.pos, 1):
 				if x.kind == "drop" and x.cid == "" and not is_goods(str(x.item["id"])) and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
+					if not _pet_can_take(o, x.item):
+						plein = true
+						continue
 					best = x.pos.distance_to(o.pos)
 					t = x
+			if plein and time >= float(pet_plein.get(o.cid, -1.0)):   # une fois par minute, pas à chaque butin
+				pet_plein[o.cid] = time + 60.0
+				tell(o, Langue.m("jeu.mon", [p.name, Langue.m("jeu.familier_tout_plein" if bool(chars[o.cid].get("fam_garde", false)) else "jeu.familier_mon_sac_plein")]), "warn")
 			p.task = {"t": t.id} if t != null else {}
 		if t != null:
 			if _walk(p, t.pos, PICK_DIST - 10.0):
@@ -2661,8 +2725,9 @@ func _tick_pet(p: Ent) -> void:
 				var err := _pickup(o, t, true)
 				p.task = {}
 				if err != "":
-					tell(o, Langue.m("jeu.mon", [p.name, err]), "warn")
-					p.task = {"pause": time + 10.0}
+					if _pet_can_take(o, t.item):   # refusé pour une autre raison qu'un sac plein
+						tell(o, Langue.m("jeu.mon", [p.name, err]), "warn")
+						p.task = {"pause": time + 10.0}
 				else:
 					_start_action(p, Action.GATHER, pos)
 			return
@@ -2684,6 +2749,20 @@ func _tick_pet(p: Ent) -> void:
 
 static func pet_places() -> int:
 	return int(RpgData.section("inventaire").get("familier", 30))
+
+
+## Le sifflet d'un familier : il ne va jamais dans le sac d'un familier (le familier parti, on ne pourrait plus le reprendre).
+static func is_pet_item(id: String) -> bool:
+	return str(RpgData.item(id).get("type", "")) == "familier"
+
+
+## Les sifflets rangés là avant cette règle reviennent dans mon sac.
+func _pet_free(cid: String) -> void:
+	var bag := pet_bag(cid)
+	var inv := _inv(cid)
+	for i in bag.size():
+		if bag[i] != null and is_pet_item(str(bag[i]["id"])):
+			_transfer(chars[cid], bag, i, inv, range(mini(bag_places(), inv.size())), int(bag[i]["q"]))
 
 
 func pet_bag(cid: String) -> Array:
@@ -2770,6 +2849,8 @@ func _pet_exchange(e: Ent, put: bool, i: int, to: int, n: int) -> String:
 	var id := str(it["id"])
 	if RpgQuetes.est_objet_de_quete(id):
 		return _err(e, Langue.m("jeu.objet_de_quete"))
+	if put and is_pet_item(id):
+		return _err(e, Langue.m("jeu.pas_de_familier_dans_son_sac"))
 	var q := int(it["q"]) if n <= 0 else mini(n, int(it["q"]))
 	var ou: Array = range(bag.size()) if put else range(mini(bag_places(), inv.size()))
 	if not put and POCHE.has(id) and bag_places() + POCHE.find(id) < inv.size():
@@ -2781,6 +2862,8 @@ func _pet_exchange(e: Ent, put: bool, i: int, to: int, n: int) -> String:
 		if y != null and not (str(y["id"]) == id and int(y.get("plus", 0)) == int(it.get("plus", 0)) and int(y["q"]) < RpgData.stack_max(id)):
 			if q < int(it["q"]) or RpgQuetes.est_objet_de_quete(str(y["id"])) or (put and not slot_accepts(i, str(y["id"]))):
 				return _err(e, Langue.m("jeu.cette_case_est_prise"))
+			if not put and is_pet_item(str(y["id"])):   # l'échange mettrait mon sifflet dans son sac
+				return _err(e, Langue.m("jeu.pas_de_familier_dans_son_sac"))
 			vers[to] = it
 			de[i] = y
 			return ""
@@ -3904,7 +3987,7 @@ func _use(e: Ent, i: int, src: String) -> String:
 			else:
 				return _err(e, Langue.m("jeu.ce_parchemin_sert_a_ressusciter"))
 		"monture":
-			return _horse_toggle(e, str(d.get("monture", it["id"])))
+			return _horse_mount(e, str(d.get("monture", it["id"])))
 		"transport":
 			return _cart_out(e, i)
 		"pilule":
@@ -4154,18 +4237,52 @@ func _stock_add(st: Array, it: Dictionary) -> bool:
 	return true
 
 
-func _stock_put(e: Ent, i: int, p: int) -> String:
-	if near_npc(e, "stockage") == null:
-		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
+## Le coffre de ma guilde (gu) marche comme le mien, mais près du maître de guilde. Pourquoi c'est non ("" : c'est bon).
+func _coffre_non(e: Ent, gu: bool) -> String:
+	if gu:
+		return RpgGuildes.coffre_non(self, e)
+	return Langue.m("jeu.il_faut_etre_a_cote_du_gardien") if near_npc(e, "stockage") == null else ""
+
+
+func _coffre_page(e: Ent, p: int, gu: bool) -> Array:
+	return RpgGuildes.page(self, e.cid, p) if gu else stock_page(e.cid, p)
+
+
+## Coffre partagé : un autre membre a pu bouger les objets depuis mon image ; cle = l'objet que j'ai cru prendre.
+func _coffre_bouge(it: Variant, gu: bool, cle: String) -> bool:
+	return gu and it != null and cle != "" and cle != "%s/%d" % [it["id"], int(it.get("uid", 0))]
+
+
+## Un objet a bougé dans le coffre de la guilde : elle et le personnage sont sauvegardés ensemble, et c'est noté dans le journal.
+func _coffre_note(e: Ent, gu: bool, quoi: String, id: String, q: int) -> void:
+	if not gu:
+		return
+	_dirty[e.cid] = true
+	RpgGuildes.noter(self, RpgGuildes.de(self, e.cid))
+	if store != null and quoi != "":
+		store.journal(e.cid, quoi, {"id": id, "q": q, "guilde": guilde_de[e.cid]})
+
+
+func _stock_put(e: Ent, i: int, p: int, gu := false) -> String:
+	var non := _coffre_non(e, gu)
+	if non != "":
+		return _err(e, non)
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
 		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
 	if RpgQuetes.est_objet_de_quete(str(inv[i]["id"])):
 		return _err(e, Langue.m("jeu.objet_de_quete"))
-	if not _stock_add(stock_page(e.cid, p), inv[i]):
-		return _err(e, Langue.m("jeu.le_coffre_est_plein"))
-	inv[i] = null
-	return ""
+	var id := str(inv[i]["id"])
+	var q := int(inv[i].get("q", 1))
+	var plein := not _stock_add(_coffre_page(e, p, gu), inv[i])
+	_coffre_note(e, gu, "guilde +objet", id, q - (int(inv[i].get("q", 1)) if plein else 0))
+	if not plein:
+		if gu:   # numéro propre à ce coffre : ceux des personnages se ressemblent
+			var g := RpgGuildes.de(self, e.cid)
+			inv[i]["uid"] = int(g["uid"])
+			g["uid"] = int(g["uid"]) + 1
+		inv[i] = null
+	return _err(e, Langue.m("jeu.le_coffre_est_plein")) if plein else ""
 
 
 ## Jeter un objet du sac par terre : il tombe a mes pieds (tout le monde peut le ramasser) et disparait comme un butin.
@@ -4186,12 +4303,16 @@ func _throw(e: Ent, i: int) -> String:
 
 
 ## Ranger le coffre : la case a va sur la case b (echange, ou regroupe une pile du meme objet).
-func _stock_move(e: Ent, a: int, b: int, p: int) -> String:
-	if near_npc(e, "stockage") == null:
-		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
-	var st := stock_page(e.cid, p)
+func _stock_move(e: Ent, a: int, b: int, p: int, gu := false, cle := "") -> String:
+	var non := _coffre_non(e, gu)
+	if non != "":
+		return _err(e, non)
+	var st := _coffre_page(e, p, gu)
 	if a < 0 or b < 0 or a >= st.size() or b >= st.size() or a == b or st[a] == null or st[b] == null:
 		return ""
+	if _coffre_bouge(st[a], gu, cle):
+		return _err(e, Langue.m("jeu.guilde_coffre_bouge"))
+	_coffre_note(e, gu, "", "", 0)
 	var x: Dictionary = st[a]
 	var y: Dictionary = st[b]
 	var mx := RpgData.stack_max(str(x["id"]))
@@ -4208,15 +4329,19 @@ func _stock_move(e: Ent, a: int, b: int, p: int) -> String:
 
 
 ## Changer un objet de page : la case a de la page p va dans la page vers.
-func _stock_vers(e: Ent, a: int, p: int, vers: int) -> String:
-	if near_npc(e, "stockage") == null:
-		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
-	if mini(p, vers) < 0 or maxi(p, vers) >= stock_pages() or p == vers:
+func _stock_vers(e: Ent, a: int, p: int, vers: int, gu := false, cle := "") -> String:
+	var non := _coffre_non(e, gu)
+	if non != "":
+		return _err(e, non)
+	if mini(p, vers) < 0 or maxi(p, vers) >= (RpgGuildes.nb_pages(self, e.cid) if gu else stock_pages()) or p == vers:
 		return ""
-	var st := stock_page(e.cid, p)
+	var st := _coffre_page(e, p, gu)
 	if a < 0 or a >= st.size() or st[a] == null:
 		return ""
-	if not _stock_add(stock_page(e.cid, vers), st[a]):
+	if _coffre_bouge(st[a], gu, cle):
+		return _err(e, Langue.m("jeu.guilde_coffre_bouge"))
+	_coffre_note(e, gu, "", "", 0)
+	if not _stock_add(_coffre_page(e, vers, gu), st[a]):
 		return _err(e, Langue.m("jeu.le_coffre_est_plein"))
 	st.remove_at(a)
 	return ""
@@ -4251,25 +4376,34 @@ func _split(e: Ent, inv: Array, places: int, i: int, n: int) -> String:
 	return ""
 
 
-func _stock_take(e: Ent, i: int, p: int) -> String:
-	if near_npc(e, "stockage") == null:
-		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_gardien"))
-	var st := stock_page(e.cid, p)
+func _stock_take(e: Ent, i: int, p: int, gu := false, cle := "") -> String:
+	var non := _coffre_non(e, gu)
+	if non != "":
+		return _err(e, non)
+	var st := _coffre_page(e, p, gu)
 	if i < 0 or i >= st.size() or st[i] == null:
 		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet_2"))
+	if _coffre_bouge(st[i], gu, cle):
+		return _err(e, Langue.m("jeu.guilde_coffre_bouge"))
 	var inv := _inv(e.cid)
 	var sid := str(st[i]["id"])
+	var combien := int(st[i].get("q", 1))
 	var mx := RpgData.stack_max(sid)
 	if mx > 1:   # complete d'abord une pile du sac (la sacoche par exemple)
 		for s in inv:
 			if s != null and str(s["id"]) == sid and int(s.get("plus", 0)) == int(st[i].get("plus", 0)) and int(s["q"]) + int(st[i]["q"]) <= mx:
 				s["q"] = int(s["q"]) + int(st[i]["q"])
 				st.remove_at(i)
+				_coffre_note(e, gu, "guilde -objet", sid, combien)
 				return ""
 	var k := _free_slot_for(e.cid, sid)
 	if k >= 0:
 		inv[k] = st[i]
 		st.remove_at(i)
+		if gu:
+			inv[k]["uid"] = int(chars[e.cid]["uid"])
+			chars[e.cid]["uid"] = int(chars[e.cid]["uid"]) + 1
+		_coffre_note(e, gu, "guilde -objet", sid, combien)
 		return ""
 	return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
 
@@ -4423,10 +4557,13 @@ func view(cid: String, since := 0) -> Dictionary:
 	var rows: Array = []
 	var bodies := {}                           # empreinte -> morphologie 3D, jointe toutes les 2 s
 	var with_bodies := fmod(time, 2.0) < 0.25
+	var guildes_ici := false                   # le maitre de guilde est a cote : les membres et le coffre de la guilde
 	var gardien := false                       # le coffre ne part que pres de son gardien, et seulement la page affichee
 	for o: Ent in near_ents(e.pos, 1):
 		if o.kind == "npc" and not gardien and o.pos.distance_to(e.pos) < NEAR_NPC * 2.0:
 			gardien = RpgData.npc(o.type).get("stockage", false)
+		if o.kind == "npc" and not guildes_ici and o.pos.distance_to(e.pos) < NEAR_NPC * 2.0:
+			guildes_ici = RpgData.npc(o.type).get("guilde", false)
 		if o.kind == "drop" and o.cid != "" and o.cid != cid:
 			continue   # chose de la quete d'un autre
 		var fl := RpgQuetes.COMPAGNON if o.kind == "npc" and o.owner != 0 else 0
@@ -4473,7 +4610,7 @@ func view(cid: String, since := 0) -> Dictionary:
 					fins[k] = snappedf(float(o.buffs[k][1]) - time, 0.1)
 			rows.back().append(fins)
 		if o.kind == "pc":
-			rows.back().append(o.corps_h)
+			rows.back().append_array([o.corps_h, RpgGuildes.nom(self, o.cid)])
 			if with_bodies and o.corps_h != 0 and not bodies.has(o.corps_h):
 				bodies[o.corps_h] = chars.get(o.cid, {}).get("corps", {})
 	var fxs: Array = []
@@ -4494,6 +4631,8 @@ func view(cid: String, since := 0) -> Dictionary:
 			"invite": str(chars.get(str(invites.get(cid, "")), {}).get("nom", "")), "duel_demande": str(chars.get(str(duel_asks.get(cid, "")), {}).get("nom", "")),
 			"duel": int(pc_of.get(str(duels.get(cid, "")), 0)),
 			"echange": _trade_view(cid), "echange_demande": str(chars.get(str(trade_asks.get(cid, "")), {}).get("nom", "")),
+			"guilde": RpgGuildes.vue(self, e, guildes_ici), "guilde_attente": ceili(RpgGuildes.attente(self, cid) / 60.0),
+			"guilde_demande": [str(chars.get(str(guilde_asks.get(cid, "")), {}).get("nom", "")), str(RpgGuildes.de(self, str(guilde_asks.get(cid, ""))).get("nom", ""))],
 			"inv": c["inv"], "eq": c["eq"], "stock": stock_page(cid, e.coffre) if gardien else [],
 			"coffre": [e.coffre, range(stock_pages()).map(func(p: int) -> int: return stock_page(cid, p).size())] if gardien else [], "fam": _pet_view(e), "quetes": RpgQuetes.vues(c["quetes"]), "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
@@ -4665,8 +4804,8 @@ func _cart_near(e: Ent) -> String:
 
 # ============================================================ chevaux (montures pour tout le monde)
 
-## Acheter un cheval chez le vendeur de transports : il va dans le sac.
-func _horse_buy(e: Ent, h: String) -> String:
+## Acheter des chevaux chez le vendeur de transports : autant que je veux, ils vont dans le sac. Chacun sert une fois.
+func _horse_buy(e: Ent, h: String, n := 1) -> String:
 	if near_npc(e, "transports") == null:
 		return _err(e, Langue.m("jeu.il_faut_etre_a_cote_du_vendeur"))
 	var d: Dictionary = RpgData.section("chevaux").get(h, {})
@@ -4675,85 +4814,80 @@ func _horse_buy(e: Ent, h: String) -> String:
 	var c: Dictionary = chars[e.cid]
 	if int(c["niveau"]) < int(d["niveau"]):
 		return _err(e, Langue.m("jeu.il_faut_etre_niveau_pour_monter", [int(d["niveau"])]))
-	if find_item(e.cid, h) >= 0:
-		return _err(e, Langue.m("jeu.j_ai_deja_ce_cheval_dans_mon"))
-	if int(c["or"]) < int(d["prix"]):
-		return _err(e, Langue.m("jeu.il_me_manque_pieces_d_or", [(int(d["prix"]) - int(c["or"]))]))
-	if _add_item(e.cid, {"id": h, "q": 1, "plus": 0, "rar": 0}) > 0:
+	if int(c["or"]) < int(d["prix"]) * n:
+		return _err(e, Langue.m("jeu.il_me_manque_pieces_d_or", [(int(d["prix"]) * n - int(c["or"]))]))
+	n -= _add_item(e.cid, {"id": h, "q": n, "plus": 0, "rar": 0})   # sac presque plein : je ne paie que ceux qui y entrent
+	if n <= 0:
 		return _err(e, Langue.m("jeu.mon_inventaire_est_plein"))
-	_gold(e.cid, -int(d["prix"]), "cheval")
+	_gold(e.cid, -int(d["prix"]) * n, "cheval")
 	_dirty[e.cid] = true
-	tell(e, Langue.m("jeu.j_ai_un_nouveau_cheval_je", [str(d["label"])]), "ok")
+	tell(e, Langue.m("jeu.j_ai_un_nouveau_cheval_je", [str(d["label"]), n]), "ok")
 	return ""
 
 
-## Monter sur ce cheval (objet du sac), ou en descendre.
-func _horse_toggle(e: Ent, h: String) -> String:
+## Monter sur ce cheval : il quitte le sac, comme une carte. À cheval, un autre cheval du sac ne sert à rien (il y reste).
+func _horse_mount(e: Ent, h: String) -> String:
 	var d: Dictionary = RpgData.section("chevaux").get(h, {})
 	if d.is_empty():
 		return _err(e, Langue.m("jeu.ce_cheval_n_existe_pas"))
 	var c: Dictionary = chars[e.cid]
 	var n := int(h.trim_prefix("cheval_"))
-	if e.horse == n:
-		_horse_lose(e, false)   # descendre de cheval, c'est le perdre
-		return ""
 	if e.horse > 0:
 		return _err(e, Langue.m("jeu.je_suis_deja_a_cheval"))
 	if int(c["niveau"]) < int(d["niveau"]):
 		return _err(e, Langue.m("jeu.il_faut_etre_niveau_pour_monter", [int(d["niveau"])]))
 	if is_riding(e):
 		return _err(e, Langue.m("jeu.je_suis_deja_sur_mon_transport"))
+	var i := find_item(e.cid, h)
+	if i < 0:
+		return _err(e, Langue.m("jeu.je_n_ai_pas_de_cheval_dans"))
+	_take(e.cid, i, 1)
 	c["cheval"] = h
+	c["a_cheval"] = {"n": n, "vie": -1.0}   # gardé avec le personnage : on le retrouve en selle s'il se reconnecte
 	e.horse = n
+	_dirty[e.cid] = true
 	tell(e, Langue.m("jeu.je_monte_sur_mon", [Langue.petit(str(d["label"]))]), "ok")
 	return ""
 
 
-## Pour le panneau vie / mana : {} sans cheval dans le sac ; sinon lequel, monté ou non, sa vie.
+## Pour le panneau vie / mana : celui que je monte et sa vie, sinon celui du sac que le bouton prendrait ; {} : aucun.
 func _horse_view(e: Ent) -> Dictionary:
-	var h := "cheval_%d" % e.horse if e.horse > 0 else str(chars[e.cid].get("cheval", ""))
-	if h == "" or find_item(e.cid, h) < 0:
-		h = ""
-		for k in range(5, 0, -1):
-			if find_item(e.cid, "cheval_%d" % k) >= 0:
-				h = "cheval_%d" % k
-				break
-	if h == "":
-		return {}
-	var n := int(h.trim_prefix("cheval_"))
-	var mx := horse_hp_max(e, n)
-	var v := float(_inv(e.cid)[find_item(e.cid, h)].get("vie", -1.0))
-	return {"id": h, "monte": e.horse == n, "vie": mx if v < 0.0 else minf(v, mx), "vie_max": mx}
+	if e.horse > 0:
+		return {"id": "cheval_%d" % e.horse, "monte": true, "vie": horse_hp(e), "vie_max": horse_hp_max(e, e.horse)}
+	var h := _horse_next(e)
+	return {"id": h, "monte": false} if h != "" else {}
 
 
-## Le bouton sous la vie et le mana : descendre, ou remonter sur mon dernier cheval (sinon le meilleur du sac).
-func _horse_ride(e: Ent, on: bool) -> String:
+## Le cheval du sac que je monterais : le même que la dernière fois, sinon le meilleur pour mon niveau ("" : aucun).
+func _horse_next(e: Ent) -> String:
 	var c: Dictionary = chars[e.cid]
+	var h := str(c.get("cheval", ""))
+	if h != "" and find_item(e.cid, h) >= 0:
+		return h
+	for k in range(5, 0, -1):
+		var hk := "cheval_%d" % k
+		if find_item(e.cid, hk) >= 0 and int(c["niveau"]) >= int(RpgData.section("chevaux").get(hk, {}).get("niveau", 999)):
+			return hk
+	return ""
+
+
+## Le bouton sous la vie et le mana : descendre, ou monter sur un cheval du sac.
+func _horse_ride(e: Ent, on: bool) -> String:
 	if not on:
 		if e.horse > 0:
 			_horse_lose(e, false)
 		return ""
 	if e.horse > 0:
 		return ""
-	var h := str(c.get("cheval", ""))
-	if h == "" or find_item(e.cid, h) < 0:
-		h = ""
-		for k in range(5, 0, -1):
-			var hk := "cheval_%d" % k
-			if find_item(e.cid, hk) >= 0 and int(c["niveau"]) >= int(RpgData.section("chevaux").get(hk, {}).get("niveau", 999)):
-				h = hk
-				break
+	var h := _horse_next(e)
 	if h == "":
 		return _err(e, Langue.m("jeu.je_n_ai_pas_de_cheval_dans"))
-	return _horse_toggle(e, h)
+	return _horse_mount(e, h)
 
 
-## Le cheval sur lequel je suis (l'objet du sac : sa vie y est gardée), ou {}.
+## Le cheval sur lequel je suis ({n, vie}, gardé avec le personnage), ou {}.
 func _horse_item(e: Ent) -> Dictionary:
-	if e.horse <= 0:
-		return {}
-	var i := find_item(e.cid, "cheval_%d" % e.horse)
-	return _inv(e.cid)[i] if i >= 0 else {}
+	return chars[e.cid].get("a_cheval", {}) if e.horse > 0 else {}
 
 
 ## Vie maximale d'un cheval : celle de son cavalier fois le multiplicateur du cheval (regles.json, chevaux.*.vie).
@@ -4761,7 +4895,7 @@ func horse_hp_max(e: Ent, n: int) -> float:
 	return maxf(50.0, e.hp_max * float(RpgData.section("chevaux").get("cheval_%d" % n, {}).get("vie", 1.0)))
 
 
-## Vie actuelle de mon cheval (-1 dans l'objet : pleine).
+## Vie actuelle de mon cheval (-1 : pleine).
 func horse_hp(e: Ent) -> float:
 	var it := _horse_item(e)
 	if it.is_empty():
@@ -4771,7 +4905,7 @@ func horse_hp(e: Ent) -> float:
 	return mx if v < 0.0 else minf(v, mx)
 
 
-## À cheval, c'est le cheval qui prend les coups ; à 0, il meurt : il quitte le sac et je finis à pied.
+## À cheval, c'est le cheval qui prend les coups ; à 0, il meurt et je finis à pied.
 func _horse_hurt(e: Ent, dmg: float) -> void:
 	var it := _horse_item(e)
 	if it.is_empty():
@@ -4785,18 +4919,14 @@ func _horse_hurt(e: Ent, dmg: float) -> void:
 	_horse_lose(e, true)
 
 
-## Le cheval est perdu : mort sous les coups (killed) ou parce que je suis descendu. Il quitte le sac.
+## Le cheval est perdu : mort sous les coups (killed) ou parce que je suis descendu. Les autres restent dans le sac.
 func _horse_lose(e: Ent, killed: bool) -> void:
 	if e.horse <= 0:
 		return
 	var h := "cheval_%d" % e.horse
 	var lab := Langue.petit(str(RpgData.section("chevaux").get(h, {}).get("label", "cheval")))
-	var i := find_item(e.cid, h)
-	if i >= 0:
-		_take(e.cid, i, 1)
 	e.horse = 0
-	if str(chars[e.cid].get("cheval", "")) == h:
-		chars[e.cid]["cheval"] = ""
+	chars[e.cid].erase("a_cheval")
 	_dirty[e.cid] = true
 	if killed:
 		_fx(e.pos + Vector2(0, -30), Langue.m("jeu.cheval_perdu"), "hurt")

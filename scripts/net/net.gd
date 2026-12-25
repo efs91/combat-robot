@@ -2093,7 +2093,8 @@ const RPG_CMDS := ["move", "attack", "pickup", "follow", "talk", "stop", "use", 
 	"mastery_up", "learn", "skill", "enhance", "imbue", "break", "party_invite", "party_accept", "party_refuse", "party_leave", "ping",
 	"job_set", "job_suit", "cart_buy", "cart_dismiss", "cart_ride", "horse_buy", "horse_ride", "corps", "goods_buy", "goods_sell",
 	"duel_ask", "duel_accept", "duel_refuse", "revive", "travel", "button", "hotbar",
-	"inv_move", "party_mode", "trade_ask", "trade_accept", "trade_refuse", "trade_put", "trade_take", "trade_gold", "trade_ok", "trade_cancel"]
+	"inv_move", "party_mode", "trade_ask", "trade_accept", "trade_refuse", "trade_put", "trade_take", "trade_gold", "trade_ok", "trade_cancel",
+	"guild_create", "guild_ask", "guild_accept", "guild_refuse", "guild_leave", "guild_sp"]
 const RPG_MAX_CHARS := 5
 
 
@@ -2197,6 +2198,8 @@ func c_rpg_delete(kind: String, cid: String) -> void:
 	var owner := _rpg_owner(peer)
 	if (w.store.index["comptes"].get(owner, []) as Array).has(cid) and not w.pc_of.has(cid):
 		w.store.delete_char(owner, cid)
+		RpgWorld.RpgGuildes.oublier(w, cid)
+		RpgWorld.RpgGuildes.garder(w)
 	_rpg_send_list(peer, kind)
 
 
