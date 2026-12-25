@@ -717,6 +717,9 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 			return float(o.level) if o != null else 0.0
 		"g_in_town": return w.in_town(me.pos)
 		"g_fighting": return w.time - me.fight_t < 3.0
+		"g_following": return str(me.task.get("k", "")) == "follow"
+		"g_attacking": return str(me.task.get("k", "")) in ["attack", "skill"]   # aussi pendant que je m'approche de ma cible
+		"g_attacked": return w.time - float(w.attacked_at.get(c.owner, -99.0)) < 3.0   # un coup reçu, même esquivé
 		"g_drops":
 			var k := 0
 			for o: RpgWorld.Ent in w.near_ents(me.pos, 1):
