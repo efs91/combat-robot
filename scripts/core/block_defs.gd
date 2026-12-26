@@ -257,6 +257,7 @@ const DEFS := {
 	"g_use": {"cat": "g_sac", "text": "⟦bloc.utiliser⟧", "p": {"ob": "potion_vie_1"}},
 	"g_throw": {"cat": "g_sac", "text": "⟦bloc.jeter_par_terre⟧", "p": {"ob": "potion_vie_1"}},
 	"g_break_loot": {"cat": "g_sac", "text": "⟦bloc.casser_tout_le_butin_de⟧", "p": {}},
+	"g_break_tri": {"cat": "g_sac", "text": "⟦bloc.casser_de_mon_sac⟧", "p": {"fs": "arme", "qs": "sans"}},
 	"g_skill": {"cat": "g_comp", "text": "⟦bloc.utiliser_la_competence⟧", "p": {"sk": "coup_puissant"}},
 	"g_follow": {"cat": "g_groupe", "text": "⟦bloc.suivre_ma_cible⟧", "p": {}},
 	"g_follow_leader": {"cat": "g_groupe", "text": "⟦bloc.suivre_le_chef_du_groupe⟧", "p": {}},
@@ -271,9 +272,10 @@ const DEFS := {
 	"g_buff_ally": {"cat": "g_comp", "text": "⟦bloc.donner_a_un_allie_qui_ne_l_a_pas⟧", "p": {"sk": "force"}},
 	"g_skill_id": {"cat": "g_comp", "text": "⟦bloc.lancer_sur_le_n⟧", "p": {"sk": "force", "id": "1"}},
 	"g_revive_ally": {"cat": "g_comp", "text": "⟦bloc.relever_un_allie_k_o_pres_de⟧", "p": {}},
-	"g_pickup": {"cat": "g_sac", "text": "⟦bloc.ramasser⟧", "p": {"fi": "tout"}},
+	"g_pickup": {"cat": "g_sac", "text": "⟦bloc.ramasser⟧", "p": {"fi": "tout", "qs": "tout"}},
 	"g_buy": {"cat": "g_sac", "text": "⟦bloc.acheter⟧", "p": {"n": "5", "ob": "potion_vie_1"}},
 	"g_sell_loot": {"cat": "g_sac", "text": "⟦bloc.vendre_tout_mon_butin⟧", "p": {}},
+	"g_sell_tri": {"cat": "g_sac", "text": "⟦bloc.vendre_de_mon_sac⟧", "p": {"fs": "arme", "qs": "sans"}},
 	"g_repair": {"cat": "g_sac", "text": "⟦bloc.reparer_mon_equipement⟧", "p": {}},
 	"g_stat": {"cat": "g_moi", "text": "⟦bloc.ajouter_point_s_en⟧", "p": {"n": "1", "ca": "str"}},
 	"g_pet_call": {"cat": "g_familier", "text": "⟦bloc.appeler_mon_familier⟧", "p": {"fa": "fouineur"}},
@@ -281,8 +283,10 @@ const DEFS := {
 	"g_pet_garde": {"cat": "g_familier", "text": "⟦bloc.mon_familier_met_le_butin⟧", "p": {"ds": "sien"}},
 	"g_pet_put": {"cat": "g_familier", "text": "⟦bloc.donner_a_mon_familier⟧", "p": {"n": "10", "ob": "potion_vie_1"}},
 	"g_pet_take": {"cat": "g_familier", "text": "⟦bloc.reprendre_a_mon_familier⟧", "p": {"n": "10", "ob": "potion_vie_1"}},
-	"g_pet_put_all": {"cat": "g_familier", "text": "⟦bloc.tout_donner_a_mon_familier⟧", "p": {"fs": "butin"}},
-	"g_pet_take_all": {"cat": "g_familier", "text": "⟦bloc.tout_reprendre_a_mon_familier⟧", "p": {"fs": "tout"}},
+	"g_pet_put_all": {"cat": "g_familier", "text": "⟦bloc.tout_donner_a_mon_familier⟧", "p": {"fs": "butin", "qs": "tout"}},
+	"g_pet_take_all": {"cat": "g_familier", "text": "⟦bloc.tout_reprendre_a_mon_familier⟧", "p": {"fs": "tout", "qs": "tout"}},
+	"g_pet_tri": {"cat": "g_familier", "text": "⟦bloc.mon_familier_ne_ramasse_que⟧", "p": {"fi": "arc", "qs": "tout"}},
+	"g_pet_tri_add": {"cat": "g_familier", "text": "⟦bloc.mon_familier_ramasse_aussi⟧", "p": {"fi": "equipement", "qs": "avec"}},
 	"g_quest_accept": {"cat": "g_quetes", "text": "⟦bloc.accepter_les_quetes_proposees⟧", "p": {}},
 	"g_quest_done": {"cat": "g_quetes", "text": "⟦bloc.rendre_les_quetes_terminees⟧", "p": {}},
 }
@@ -395,6 +399,7 @@ const REPORTERS := {
 	"g_lvl_of": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.niveau_du_n⟧", "k": {"a": "num"}},
 	"g_hp_pct_of": {"cat": "g_combat", "shape": "value", "text": "⟦bloc.de_vie_du_n⟧", "k": {"a": "num"}},
 	"g_count": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.nombre_de_dans_mon_sac⟧", "k": {"ob": "ch"}},
+	"g_count_tri": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.nombre_dans_mon_sac_tri⟧", "k": {"fs": "ch", "qs": "ch"}},
 	"g_free": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.places_libres_dans_mon_sac⟧", "k": {}},
 	"g_drops": {"cat": "g_sac", "shape": "value", "text": "⟦bloc.objets_au_sol_pres_de_moi⟧", "k": {}},
 	"g_worn": {"cat": "g_sac", "shape": "bool", "text": "⟦bloc.mon_equipement_est_abime⟧", "k": {}},
@@ -532,14 +537,32 @@ static func _make_choices() -> Dictionary:
 		fa.append([id, str(RpgData.section("familiers")[id]["label"])])
 	c["fa"] = fa
 	c["ds"] = [["sien", Langue.m("bloc.dans_son_sac")], ["mien", Langue.m("bloc.dans_mon_sac")]]
-	c["fs"] = [["tout", Langue.m("bloc.tout")], ["butin", Langue.m("bloc.le_butin_a_revendre")], ["equipement", Langue.m("bloc.les_equipements")],
-		["rare", Langue.m("bloc.les_objets_rares")], ["soins", Langue.m("bloc.les_potions_et_les_pilules")], ["alchimie", Langue.m("bloc.les_objets_d_alchimie")]]
+	# trier les objets : quelle sorte (« arc », « pas_arc » : les armes sauf les arcs), puis quel sceau (voir RpgWorld.tri_ok)
+	var tri: Array = [["equipement", Langue.m("bloc.les_equipements")], ["arme", Langue.m("bloc.les_armes")]]
+	var sauf: Array = []
+	for id in RpgData.section("armes"):
+		var les := Langue.m("bloc.les_" + str(id))
+		tri.append([id, les])
+		sauf.append(["pas_" + str(id), Langue.m("bloc.les_armes_sauf", [les])])
+	tri += sauf + [["armure", Langue.m("bloc.les_armures")]]
+	sauf = []
+	for id in RpgData.section("armures"):
+		tri.append([id, Langue.m("bloc.les_armures_" + str(id))])
+		sauf.append(["pas_" + str(id), Langue.m("bloc.les_armures_sauf_" + str(id))])
+	tri += sauf + [["bouclier", Langue.m("bloc.les_boucliers")], ["bijou", Langue.m("bloc.les_bijoux")], ["rare", Langue.m("bloc.les_objets_rares")]]
+	c["fs"] = [["tout", Langue.m("bloc.tout")], ["butin", Langue.m("bloc.le_butin_a_revendre")]] + tri + [
+		["soins", Langue.m("bloc.les_potions_et_les_pilules")], ["alchimie", Langue.m("bloc.les_objets_d_alchimie")]]
+	c["qs"] = [["tout", Langue.m("bloc.seal_of_ou_pas")], ["avec", Langue.m("bloc.avec_seal_of")], ["sans", Langue.m("bloc.sans_seal_of")],
+		["simple", Langue.m("bloc.ni_seal_of_ni_plus")], ["star", str(RpgData.rarity(1)["label"])],
+		["moon", str(RpgData.rarity(2)["label"])], ["sun", str(RpgData.rarity(3)["label"])],
+		["des_moon", Langue.m("bloc.seal_of_moon_ou_mieux")], ["sous_moon", Langue.m("bloc.en_dessous_de_seal_of_moon")],
+		["sous_sun", Langue.m("bloc.en_dessous_de_seal_of_sun")]]
 	# qui cibler : « bandit » = celui que le commerce fait apparaitre, « voleur » = un vrai joueur
 	c["cq"] = [["monstre", Langue.m("bloc.le_monstre")], ["bandit", Langue.m("bloc.le_bandit_convoi")], ["voleur", Langue.m("bloc.le_voleur_joueur")],
 		["marchand", Langue.m("bloc.le_marchand_joueur")], ["chasseur", Langue.m("bloc.le_chasseur_joueur")], ["pvp", Langue.m("bloc.le_joueur_ennemi_pvp")],
 		["transport", Langue.m("bloc.le_transport_ennemi")], ["ennemi", Langue.m("bloc.l_ennemi_tous")]]
-	c["fi"] = [["tout", Langue.m("bloc.tout")], ["or", Langue.m("bloc.l_or")], ["potions", Langue.m("bloc.les_potions")], ["equipement", Langue.m("bloc.les_equipements")],
-		["rare", Langue.m("bloc.les_objets_rares")], ["butin", Langue.m("bloc.le_butin_a_revendre")],
+	c["fi"] = [["tout", Langue.m("bloc.tout")], ["or", Langue.m("bloc.l_or")], ["butin", Langue.m("bloc.le_butin_a_revendre")]] + tri + [
+		["potions", Langue.m("bloc.les_potions")], ["alchimie", Langue.m("bloc.les_objets_d_alchimie")],
 		["marchandises", Langue.m("bloc.les_caisses_de_marchandises")]]
 	return c
 
@@ -703,9 +726,9 @@ const PALETTE := {
 	"g_moi": [["g_button_add", {}], ["g_button_del", {}], ["g_stat", {"ca": "str"}], ["g_stat", {"ca": "int"}], ["g_hp_pct", {}], ["g_hp", {}], ["g_mp_pct", {}], ["g_mp", {}],
 		["g_level", {}], ["g_xp_pct", {}], ["g_sp", {}], ["g_points", {}], ["g_gold", {}], ["g_x", {}], ["g_y", {}],
 		["g_in_town", {}], ["g_fighting", {}], ["g_dead", {}], ["g_bad_state", {}]],
-	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_break_loot", {}], ["g_throw", {}], ["g_repair", {}],
-		["g_count", {"ob": "potion_vie_1"}], ["g_free", {}], ["g_drops", {}], ["g_worn", {}]],
-	"g_familier": [["g_pet_garde", {}], ["g_pet_put_all", {}], ["g_pet_take_all", {}], ["g_pet_put", {}], ["g_pet_take", {}], ["g_pet_call", {}], ["g_pet_home", {}],
+	"g_sac": [["g_use", {}], ["g_use", {"ob": "potion_mana_1"}], ["g_pickup", {}], ["g_buy", {}], ["g_sell_loot", {}], ["g_sell_tri", {}], ["g_break_loot", {}], ["g_break_tri", {}], ["g_throw", {}], ["g_repair", {}],
+		["g_count", {"ob": "potion_vie_1"}], ["g_count_tri", {"fs": "arme", "qs": "sans"}], ["g_free", {}], ["g_drops", {}], ["g_worn", {}]],
+	"g_familier": [["g_pet_garde", {}], ["g_pet_tri", {}], ["g_pet_tri_add", {}], ["g_pet_put_all", {}], ["g_pet_take_all", {}], ["g_pet_put", {}], ["g_pet_take", {}], ["g_pet_call", {}], ["g_pet_home", {}],
 		["g_pet_free", {}], ["g_pet_count", {"ob": "potion_vie_1"}], ["g_has_pet", {}], ["g_pet_keeps", {}]],
 	"g_quetes": [["g_quest_accept", {}], ["g_quest_done", {}], ["g_quest_ready", {}]],
 	"g_comp": [["g_skill", {}], ["g_skill", {"sk": "boule_feu"}], ["g_skill_ready", {"sk": "coup_puissant"}], ["g_knows", {"sk": "coup_puissant"}],
@@ -912,6 +935,12 @@ static func choice_ok(type: String, key: String, value: String) -> bool:
 		return str(RpgData.skill(value).get("type", "")) == "buff" and float(RpgData.skill(value).get("portee", 0)) > 0.0
 	if type == "g_skill_id" and key == "sk":   # les buffs et les soins qui vont sur un autre joueur
 		return str(RpgData.skill(value).get("type", "")) in ["buff", "soin"] and float(RpgData.skill(value).get("portee", 0)) > 0.0
+	if type == "g_break_tri" and key == "fs":   # ce qui se casse
+		return not value in ["soins", "alchimie"]
+	if type == "g_sell_tri" and key == "fs":   # « tout » vendrait aussi mes potions et mes sifflets
+		return value != "tout"
+	if type in ["g_pet_tri", "g_pet_tri_add"] and key == "fi":   # il ne touche pas aux caisses
+		return value != "marchandises"
 	return key != "sk" or type in ["g_learn", "g_knows"] or str(RpgData.skill(value).get("type", "")) != "passif"
 
 

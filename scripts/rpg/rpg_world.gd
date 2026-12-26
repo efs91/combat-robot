@@ -2914,6 +2914,66 @@ func _spawn_pet(e: Ent, kind: String) -> void:
 
 
 var pet_plein := {}                # cid -> prochaine fois que le familier peut dire que tout est plein
+var pet_tri := {}                  # cid -> [[sorte, sceau]...] : ce que le programme laisse ramasser au familier (vide : tout)
+
+
+## L'objet est-il de cette sorte et de ce sceau ? (menus « fs », « fi » et « qs » des blocs)
+static func tri_ok(it: Dictionary, sorte: String, sceau := "tout") -> bool:
+	return _tri_sorte(it, sorte) and _tri_sceau(it, sceau)
+
+
+static func _tri_sorte(it: Dictionary, sorte: String) -> bool:
+	var id := str(it["id"])
+	var d := RpgData.item(id)
+	var t := str(d.get("type", ""))
+	var bouclier := str(d.get("slot", "")) == "secondaire"
+	match sorte:
+		"tout": return true
+		"or": return id == "or"
+		"marchandises": return is_goods(id)
+		"potions": return t == "potion"
+		"soins": return t in ["potion", "pilule"]
+		"alchimie": return t in ["element", "poudre", "elixir", "tablette"]
+		"rare": return int(it.get("rar", 0)) >= 1
+		"equipement": return t in ["arme", "armure", "bijou"]
+		"armure": return t == "armure" and not bouclier
+		"bouclier": return t == "armure" and bouclier
+		"arme", "bijou", "butin": return t == sorte
+	var non := sorte.begins_with("pas_")   # « pas_arc » : une arme, mais pas un arc
+	var k := sorte.trim_prefix("pas_")
+	if RpgData.section("armes").has(k):
+		return t == "arme" and (str(d.get("arme", "")) == k) != non
+	if RpgData.section("armures").has(k):
+		return t == "armure" and not bouclier and (str(d.get("armure", "")) == k) != non
+	return false
+
+
+static func _tri_sceau(it: Dictionary, sceau: String) -> bool:
+	var r := int(it.get("rar", 0))   # 0 : aucun, 1 Star, 2 Moon, 3 et plus Sun
+	match sceau:
+		"avec": return r >= 1
+		"sans": return r == 0
+		"simple": return r == 0 and int(it.get("plus", 0)) == 0
+		"star": return r == 1
+		"moon": return r == 2
+		"sun": return r >= 3
+		"des_moon": return r >= 2
+		"sous_moon": return r < 2
+		"sous_sun": return r < 3
+	return true
+
+
+## Cet objet se casse-t-il en elements ? (voir _break)
+static func se_casse(id: String) -> bool:
+	var d := RpgData.item(id)
+	var t := str(d.get("type", ""))
+	return t in ["arme", "armure", "bijou"] or t == "butin" and not d.get("tresor", false)
+
+
+## Mon programme laisse-t-il le familier ramasser cet objet ? L'or, toujours.
+func _pet_veut(cid: String, it: Dictionary) -> bool:
+	var tri: Array = pet_tri.get(cid, [])
+	return tri.is_empty() or str(it["id"]) == "or" or tri.any(func(r: Array) -> bool: return tri_ok(it, str(r[0]), str(r[1])))
 
 
 ## Le familier peut-il ramasser cet objet ? L'or, toujours ; le reste, s'il y a de la place dans son sac (quand il garde le
@@ -2957,6 +3017,8 @@ func _tick_pet(p: Ent) -> void:
 				if time < x.ne + pose:
 					continue
 				if x.kind == "drop" and x.cid == "" and not is_goods(str(x.item["id"])) and (x.prio == "" or x.prio == o.cid or time >= x.prio_t) and x.pos.distance_to(o.pos) < best:
+					if not _pet_veut(o.cid, x.item):
+						continue
 					if not _pet_can_take(o, x.item):
 						plein = true
 						continue

@@ -1890,8 +1890,7 @@ func _toggle_prog() -> void:
 		_flush_program()
 		win_prog.visible = false
 		return
-	var prog: Array = _prog_cache
-	editor.set_program(prog.duplicate(true) if not prog.is_empty() else BlockDefs.sanitize([]))
+	editor.set_program(BlockDefs.sanitize(_prog_cache))   # une copie, avec les cases ajoutees depuis aux blocs
 	win_prog.visible = true
 	_update_prog_state()
 

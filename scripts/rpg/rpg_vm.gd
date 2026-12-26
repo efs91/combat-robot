@@ -45,6 +45,7 @@ func load_program(cid: String) -> void:
 	var e := w.pc(cid)
 	if e == null:
 		return
+	w.pet_tri.erase(cid)
 	var ch: Dictionary = w.chars[cid]
 	var progs: Dictionary = ch.get("programmes", {})
 	var prog: Array = progs.get(str(ch.get("prog_actif", "principal")), [])
@@ -70,6 +71,7 @@ func on_join(e: RpgWorld.Ent) -> void:
 
 func on_leave(e: RpgWorld.Ent) -> void:
 	buttons.erase(e.cid)
+	world().pet_tri.erase(e.cid)
 	ctxs.erase(e.cid)   # deconnexion : le programme s'arrete (pas de jeu hors connexion)
 
 
@@ -83,6 +85,7 @@ func set_running(cid: String, on: bool) -> void:
 	else:
 		ctxs.erase(cid)
 		buttons.erase(cid)
+		w.pet_tri.erase(cid)   # programme arrete : le familier ramasse tout, comme avant
 		var e := w.pc(cid)
 		if e != null and not e.dead:
 			w.command(cid, {"k": "stop"})
@@ -305,7 +308,7 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 		"g_attack_id":
 			return _do(c, t, {"k": "attack", "t": int(_num(c, p.get("id")))}, true)
 		"g_pickup":
-			var d := _find_drop(c, me, str(p.get("fi", "tout")))
+			var d := _find_drop(c, me, str(p.get("fi", "tout")), str(p.get("qs", "tout")))
 			if d == null:
 				return ""
 			return _do(c, t, {"k": "pickup", "t": d.id}, true)
@@ -385,6 +388,23 @@ func _game_exec(c: Ctx, t: Dictionary, b: Dictionary, p: Dictionary) -> String:
 				if inv[i] != null and str(RpgData.item(str(inv[i]["id"])).get("type", "")) == "butin":
 					if w.command(c.owner, {"k": "sell", "i": i, "src": "prog"}) != "":
 						break
+		"g_break_tri", "g_sell_tri":
+			var casser := str(b["t"]) == "g_break_tri"
+			var inv: Array = w.chars[c.owner]["inv"]
+			for i in inv.size():
+				if inv[i] == null or not RpgWorld.tri_ok(inv[i], str(p.get("fs", "")), str(p.get("qs", "tout"))):
+					continue
+				if casser and not RpgWorld.se_casse(str(inv[i]["id"])):
+					continue
+				if w.command(c.owner, {"k": "break" if casser else "sell", "i": i, "src": "prog"}) != "":
+					break   # sac plein, ou pas de marchand : on s'arrete
+		"g_pet_tri":
+			w.pet_tri[c.owner] = [[str(p.get("fi", "tout")), str(p.get("qs", "tout"))]]
+		"g_pet_tri_add":   # sans « ne ramasse que » avant, il ramasse deja tout
+			var tri: Array = w.pet_tri.get(c.owner, [])
+			var r := [str(p.get("fi", "tout")), str(p.get("qs", "tout"))]
+			if not tri.is_empty() and tri.size() < 20 and not tri.has(r):
+				tri.append(r)
 		"g_pet_call", "g_pet_home":
 			var here: RpgWorld.Ent = w.ents.get(me.pet)
 			var kind := str(p.get("fa", "")) if str(b["t"]) == "g_pet_call" else (here.type if here != null else "")
@@ -607,7 +627,7 @@ func _pet_items(c: Ctx, me: RpgWorld.Ent, b: Dictionary, p: Dictionary) -> void:
 			return
 		if bag[i] == null or RpgQuetes.est_objet_de_quete(str(bag[i]["id"])):
 			continue
-		if not (_item_ok(bag[i], str(p.get("fs", "tout"))) if all else str(bag[i]["id"]) == ob):
+		if not (RpgWorld.tri_ok(bag[i], str(p.get("fs", "tout")), str(p.get("qs", "tout"))) if all else str(bag[i]["id"]) == ob):
 			continue
 		if put and all and RpgWorld.is_pet_item(str(bag[i]["id"])):   # refusé : on passe aux objets suivants
 			continue
@@ -620,31 +640,11 @@ func _pet_items(c: Ctx, me: RpgWorld.Ent, b: Dictionary, p: Dictionary) -> void:
 		w.tell(me, Langue.m("prog.je_n_ai_pas_de" if put else "prog.mon_familier_n_a_pas_de", [RpgData.label(ob)]), "warn")
 
 
-func _drop_ok(d: RpgWorld.Ent, filter: String) -> bool:
-	return _item_ok(d.item, filter)
-
-
-func _item_ok(item: Dictionary, filter: String) -> bool:
-	var id := str(item["id"])
-	var it := RpgData.item(id)
-	if filter == "marchandises":
-		return RpgWorld.is_goods(id)
-	match filter:
-		"or": return id == "or"
-		"potions": return str(it.get("type", "")) == "potion"
-		"equipement": return str(it.get("type", "")) in ["arme", "armure", "bijou"]
-		"soins": return str(it.get("type", "")) in ["potion", "pilule"]
-		"alchimie": return str(it.get("type", "")) in ["element", "poudre", "elixir", "tablette"]
-		"rare": return int(item.get("rar", 0)) >= 1
-		"butin": return str(it.get("type", "")) == "butin"
-	return true
-
-
-func _find_drop(c: Ctx, me: RpgWorld.Ent, filter: String) -> RpgWorld.Ent:
+func _find_drop(c: Ctx, me: RpgWorld.Ent, sorte: String, sceau: String) -> RpgWorld.Ent:
 	var best: RpgWorld.Ent = null
 	var bd := 320.0
 	for o: RpgWorld.Ent in world().near_ents(me.pos, 1):
-		if o.kind != "drop" or (o.cid != "" and o.cid != c.owner) or not _drop_ok(o, filter) or world().is_unreachable(c.owner, o.id):
+		if o.kind != "drop" or (o.cid != "" and o.cid != c.owner) or not RpgWorld.tri_ok(o.item, sorte, sceau) or world().is_unreachable(c.owner, o.id):
 			continue
 		if RpgWorld.is_goods(str(o.item["id"])) and not world().can_load(me):
 			continue   # pas de transport (ou plein) : on ne s'acharne pas sur des caisses impossibles a prendre
@@ -850,6 +850,12 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_knows": return ch.get("competences", {}).has(str(n.get("sk", "")))
 		"g_mastery": return float(ch.get("maitrises", {}).get(str(n.get("ar", "")), 0))
 		"g_bad_state": return RpgWorld.bad_state(me, str(n.get("ms", "tous")))
+		"g_count_tri":
+			var nb := 0
+			for s in ch["inv"]:
+				if s != null and RpgWorld.tri_ok(s, str(n.get("fs", "tout")), str(n.get("qs", "tout"))):
+					nb += int(s.get("q", 1))
+			return float(nb)
 		"g_pet_count": return float(RpgWorld.count_in(w.pet_bag(c.owner), str(n.get("ob", ""))))
 		"g_pet_free": return float(w.pet_bag(c.owner).count(null))
 		"g_has_pet": return w.ents.has(me.pet)
