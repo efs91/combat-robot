@@ -60,6 +60,11 @@ func _game_exec(_c: Ctx, _t: Dictionary, _b: Dictionary, _p: Dictionary) -> Stri
 	return "?"
 
 
+## Boucle propre au jeu (cadre « game » pose par _game_exec) : prepare le tour suivant, ou renvoie faux quand c'est fini.
+func _game_next(_c: Ctx, _t: Dictionary, _f: Dictionary) -> bool:
+	return false
+
+
 ## Valeur d'un bloc rond / hexagonal propre au jeu. Renvoie null si inconnu.
 func _game_rep(_c: Ctx, _n: Dictionary) -> Variant:
 	return null
@@ -243,6 +248,12 @@ func _run_thread(c: Ctx, t: Dictionary, ops: int) -> int:
 						f["i"] = 0
 						return used + 1
 					stack.pop_back()
+				"game":
+					used += 1
+					if _game_next(c, t, f):
+						f["i"] = 0
+					else:
+						stack.pop_back()
 				_:
 					stack.pop_back()
 			continue

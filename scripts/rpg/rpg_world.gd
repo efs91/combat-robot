@@ -1646,6 +1646,7 @@ func _die(t: Ent, killer: Ent) -> void:
 	elif t.kind == "pc":
 		var c: Dictionary = chars[t.cid]
 		c["stats"]["morts"] = int(c["stats"].get("morts", 0)) + 1
+		noter(t.cid, "ko")
 		if killer != null and killer.kind == "pc":
 			# K.O. de metier : pas de perte d'XP, et quelques minutes de protection
 			_prot[t.cid] = time + RpgData.num("commerce", "protection", 120.0)
@@ -1693,6 +1694,8 @@ func _reward(m: Ent, killer: Ent) -> void:
 			mult = 1.5   # monstre bien plus fort : bonus plafonne
 		var xp := int(round(base * share * mult * float(rules_mult["xp"])))
 		c["stats"]["monstres"] = int(c["stats"].get("monstres", 0)) + 1
+		noter(e.cid, "monstres")
+		noter(e.cid, "mo:" + m.type)
 		var mates := party_near(e, FULL_RANGE if is_full_share(e.cid) else PARTY_RANGE)
 		if mates.size() > 1:
 			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
@@ -1719,11 +1722,14 @@ func gain_xp(e: Ent, xp: int, sp: int) -> void:
 	var c: Dictionary = chars[e.cid]
 	c["sp"] = int(c["sp"]) + sp
 	c["xp"] = int(c["xp"]) + xp
+	noter(e.cid, "xp", xp)
+	noter(e.cid, "sp", sp)
 	RpgGuildes.xp_gagnee(self, e, xp)
 	var maxl := int(RpgData.num("progression", "niveau_max", 100))
 	while int(c["niveau"]) < maxl and int(c["xp"]) >= RpgData.xp_need(int(c["niveau"])):
 		c["xp"] = int(c["xp"]) - RpgData.xp_need(int(c["niveau"]))
 		c["niveau"] = int(c["niveau"]) + 1
+		noter(e.cid, "niveaux")
 		c["points"] = int(c["points"]) + int(RpgData.num("progression", "points_par_niveau", 3))
 		_dirty[e.cid] = true
 		_derive(e)
@@ -2252,6 +2258,10 @@ func _take(cid: String, i: int, n: int) -> void:
 func _gold(cid: String, delta: int, why: String) -> void:
 	var c: Dictionary = chars[cid]
 	c["or"] = int(c["or"]) + delta
+	if delta > 0 and why in ["ramasse", "partage", "vente", "quete", "commerce", "escorte"]:
+		noter(cid, "or", delta)
+	elif delta < 0 and not why.ends_with(" or"):   # l'or mis dans le coffre de la guilde n'est pas une depense
+		noter(cid, "depense", -delta)
 	if store != null:
 		store.journal(cid, why, {"or": delta})
 
@@ -2273,12 +2283,14 @@ func _pickup(e: Ent, d: Ent, pet := false) -> String:
 		return ""
 	var garde := pet and bool(chars[e.cid].get("fam_garde", false)) and not is_pet_item(str(d.item["id"]))
 	var left := int(d.item.get("q", 1))
+	var avant := left
 	if garde:
 		left = _pet_add(e.cid, d.item)
 		if left > 0:
 			d.item["q"] = left
 	if left > 0:   # le sac du familier est plein (ou il ne garde pas le butin) : dans le mien
 		left = _add_item(e.cid, d.item)
+	_noter_objet(e.cid, d.item, avant - left)
 	if left > 0:
 		d.item["q"] = left
 		return Langue.m("jeu.mon_inventaire_est_plein")
@@ -2913,13 +2925,101 @@ func _spawn_pet(e: Ent, kind: String) -> void:
 	e.pet = p.id
 
 
+# ============================================================ bilan du programme
+
+var bilans := {}                   # cid -> {t0, xp, or... (BlockDefs.BILAN), « mo:<monstre> », « ob:<objet> »} depuis le lancement du programme
+
+
+func noter(cid: String, k: String, n := 1) -> void:
+	if bilans.has(cid) and n > 0:
+		bilans[cid][k] = int(bilans[cid].get(k, 0)) + n
+
+
+func _noter_objet(cid: String, it: Dictionary, n: int) -> void:
+	noter(cid, "objets", n)
+	noter(cid, "ob:" + str(it["id"]), n)
+	if int(it.get("rar", 0)) >= 1:
+		noter(cid, "sceaux", n)
+
+
+func bilan_temps(cid: String) -> float:
+	return maxf(0.0, time - float(bilans[cid]["t0"])) if bilans.has(cid) else 0.0
+
+
+func bilan(cid: String, k: String) -> float:
+	return floorf(bilan_temps(cid) / 60.0) if k == "minutes" else float((bilans.get(cid, {}) as Dictionary).get(k, 0))
+
+
+## Le bilan dans le journal du joueur.
+func ecrire_bilan(cid: String) -> void:
+	var h := maxf(1.0 / 60.0, bilan_temps(cid) / 3600.0)
+	var v := func(k: String) -> int: return int(bilan(cid, k))
+	log_to(cid, Langue.m("prog.bilan_1", [v.call("minutes"), v.call("monstres"), v.call("ko")]), "ok")
+	log_to(cid, Langue.m("prog.bilan_2", [v.call("xp"), roundi(v.call("xp") / h), v.call("niveaux"), v.call("sp")]), "ok")
+	log_to(cid, Langue.m("prog.bilan_3", [v.call("or"), roundi(v.call("or") / h), v.call("depense")]), "ok")
+	log_to(cid, Langue.m("prog.bilan_4", [v.call("objets"), v.call("sceaux")]), "ok")
+
+
 var pet_plein := {}                # cid -> prochaine fois que le familier peut dire que tout est plein
-var pet_tri := {}                  # cid -> [[sorte, sceau]...] : ce que le programme laisse ramasser au familier (vide : tout)
+var pet_tri := {}                  # cid -> [[sorte, sceau, niveau]...] : ce que le programme laisse ramasser au familier (vide : tout)
 
 
-## L'objet est-il de cette sorte et de ce sceau ? (menus « fs », « fi » et « qs » des blocs)
-static func tri_ok(it: Dictionary, sorte: String, sceau := "tout") -> bool:
-	return _tri_sorte(it, sorte) and _tri_sceau(it, sceau)
+## L'objet est-il de cette sorte, de ce sceau et de ce niveau ? (menus « fs », « fi », « qs » et « nv » des blocs)
+static func tri_ok(it: Dictionary, sorte: String, sceau := "tout", niv := "tout", mon_niveau := 0) -> bool:
+	return _tri_sorte(it, sorte) and _tri_sceau(it, sceau) and _tri_niveau(it, niv, mon_niveau)
+
+
+## Le niveau d'un objet : celui qu'il faut pour le porter ; un elixir, celui des equipements de son degre ; 0 : il n'en a pas.
+static func niveau_de(it: Dictionary) -> int:
+	var d := RpgData.item(str(it["id"]))
+	return 10 * int(d["degre"]) - 9 if str(d.get("type", "")) == "elixir" else int(d.get("niveau", 0))
+
+
+static func _tri_niveau(it: Dictionary, niv: String, mon_niveau: int) -> bool:
+	if niv == "tout":
+		return true
+	var n := niveau_de(it)
+	if niv == "porte":
+		return n <= mon_niveau and str(RpgData.item(str(it["id"])).get("type", "")) in ["arme", "armure", "bijou"]
+	if niv.begins_with("max"):
+		return n > 0 and n <= int(niv.trim_prefix("max"))
+	if niv.begins_with("min"):
+		return n >= int(niv.trim_prefix("min"))
+	return n == int(niv.trim_prefix("n"))
+
+
+## Lequel est le meilleur (degats ou defense, sans les bonus en bleu) ? Au-dessus de 0 : a ; 0 : pareils ; en dessous : b.
+static func comparer(a: Dictionary, b: Dictionary) -> float:
+	var sa := item_stats(a)
+	var sb := item_stats(b)
+	var t := 0.0
+	for k in sa:
+		if float(sa[k]) > 0.0 and float(sb.get(k, 0.0)) > 0.0:
+			t += log(float(sa[k]) / float(sb[k]))
+	return t
+
+
+## La ou irait cet objet. Un anneau : la place libre, sinon a la place du moins bon des deux.
+func place_de(e: Ent, it: Dictionary) -> String:
+	var eq: Dictionary = chars[e.cid]["eq"]
+	var s := _slot_for(e, RpgData.item(str(it["id"])))
+	return "anneau2" if s == "anneau1" and eq.has("anneau1") and eq.has("anneau2") and comparer(eq["anneau2"], eq["anneau1"]) < 0.0 else s
+
+
+## Cet objet est-il mieux que celui que je porte ? Je dois pouvoir le porter, et on ne compare que la meme sorte
+## (un arc avec un arc, du lourd avec du lourd).
+func mieux(e: Ent, it: Dictionary) -> bool:
+	var d := RpgData.item(str(it["id"]))
+	if not str(d.get("type", "")) in ["arme", "armure", "bijou"] or int(d.get("niveau", 1)) > int(chars[e.cid]["niveau"]):
+		return false
+	var eq: Dictionary = chars[e.cid]["eq"]
+	var s := place_de(e, it)
+	if s == "secondaire" and eq.has("arme") and RpgData.weapon_kind(str(RpgData.item(str(eq["arme"]["id"])).get("arme", ""))).get("deux_mains", false):
+		return false
+	if not eq.has(s):
+		return true
+	var p := RpgData.item(str(eq[s]["id"]))
+	return str(p.get("arme", "")) == str(d.get("arme", "")) and str(p.get("armure", "")) == str(d.get("armure", "")) and comparer(it, eq[s]) > 0.001
 
 
 static func _tri_sorte(it: Dictionary, sorte: String) -> bool:
@@ -2934,11 +3034,16 @@ static func _tri_sorte(it: Dictionary, sorte: String) -> bool:
 		"potions": return t == "potion"
 		"soins": return t in ["potion", "pilule"]
 		"alchimie": return t in ["element", "poudre", "elixir", "tablette"]
+		"tablettes", "elements", "elixirs", "pilules": return t == sorte.trim_suffix("s")
+		"poudre": return t == sorte
+		"pot_vie", "pot_mana": return t == "potion" and str(d.get("effet", "")) == sorte.trim_prefix("pot_")
 		"rare": return int(it.get("rar", 0)) >= 1
 		"equipement": return t in ["arme", "armure", "bijou"]
 		"armure": return t == "armure" and not bouclier
 		"bouclier": return t == "armure" and bouclier
 		"arme", "bijou", "butin": return t == sorte
+	if sorte.begins_with("s_"):   # « s_casque » : par emplacement
+		return str(d.get("slot", "")) == sorte.trim_prefix("s_")
 	var non := sorte.begins_with("pas_")   # « pas_arc » : une arme, mais pas un arc
 	var k := sorte.trim_prefix("pas_")
 	if RpgData.section("armes").has(k):
@@ -2973,7 +3078,7 @@ static func se_casse(id: String) -> bool:
 ## Mon programme laisse-t-il le familier ramasser cet objet ? L'or, toujours.
 func _pet_veut(cid: String, it: Dictionary) -> bool:
 	var tri: Array = pet_tri.get(cid, [])
-	return tri.is_empty() or str(it["id"]) == "or" or tri.any(func(r: Array) -> bool: return tri_ok(it, str(r[0]), str(r[1])))
+	return tri.is_empty() or str(it["id"]) == "or" or tri.any(func(r: Array) -> bool: return tri_ok(it, str(r[0]), str(r[1]), str(r[2]), int(chars[cid]["niveau"])))
 
 
 ## Le familier peut-il ramasser cet objet ? L'or, toujours ; le reste, s'il y a de la place dans son sac (quand il garde le
@@ -3314,6 +3419,7 @@ func _share_pickup(e: Ent, d: Ent) -> bool:
 		var left := _add_item(o.cid, it)
 		if left >= before:
 			continue   # sac plein : au suivant
+		_noter_objet(o.cid, it, before - left)
 		var what := RpgData.item_name(it) + (" ×%d" % (before - left) if before > 1 else "")
 		for m: Ent in mates:
 			log_to(m.cid, (Langue.m("jeu.je_recois_partage", [what])) if m == o else (Langue.m("jeu.recoit_partage", [o.name, what])), "info")
