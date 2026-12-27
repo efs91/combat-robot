@@ -12,7 +12,6 @@
   "mort_perte_xp": 0.02,
   "maitrise_totale": 300,
   "sp_maitrise_base": 40,
-  "sp_mob_base": 4,
   "maitrise_arme": 0.004,
   "maitrise_competence": 0.002,
   "rang_puissance": 0.08,
@@ -13919,7 +13918,7 @@
    },
    "recompense": {
     "xp": 1600,
-    "sp": 242,
+    "sp": 484,
     "or": 80
    }
   },
@@ -13937,7 +13936,7 @@
    },
    "recompense": {
     "xp": 2800,
-    "sp": 167,
+    "sp": 946,
     "or": 100
    },
    "fin": "Cinq monstres, et tu n'as touché à rien ! De mon temps, on faisait ça à la main, et on se plaignait. Regarde ton programme : tu as de nouvelles briques. L'une surveille ta vie, l'autre boit à ta place. Reviens me voir au niveau 3, j'ai justement une histoire de potion."
@@ -13957,7 +13956,7 @@
    },
    "recompense": {
     "xp": 4700,
-    "sp": 189,
+    "sp": 1100,
     "or": 169,
     "objets": [
      [
@@ -13981,7 +13980,7 @@
    },
    "recompense": {
     "xp": 4200,
-    "sp": 120,
+    "sp": 1200,
     "or": 150
    },
    "fin": "Il a bu tout seul, et au bon moment ! Je connais des convoyeurs qui n'y arrivent pas en trente ans. Voilà d'autres briques : celles des compétences. Reviens au niveau 4, on va s'en servir."
@@ -14000,7 +13999,7 @@
    },
    "recompense": {
     "xp": 2400,
-    "sp": 100,
+    "sp": 567,
     "or": 60,
     "objets": [
      [
@@ -14024,7 +14023,7 @@
    },
    "recompense": {
     "xp": 5500,
-    "sp": 104,
+    "sp": 1700,
     "or": 150
    },
    "fin": "Dix coups, et pas un de travers ! Maintenant, tu as débloqué tout ce que ton programme peut faire : tu as toutes les briques. Trier ton sac, soigner tes amis, faire du commerce… Passe la souris sur une brique pour savoir à quoi elle sert. Moi, je n'ai plus rien à t'apprendre."
@@ -14083,7 +14082,7 @@
    },
    "recompense": {
     "xp": 360000,
-    "sp": 685,
+    "sp": 57000,
     "or": 360
    }
   },
@@ -14102,7 +14101,7 @@
    },
    "recompense": {
     "xp": 410000,
-    "sp": 698,
+    "sp": 65000,
     "or": 390
    }
   },
@@ -14145,7 +14144,7 @@
    },
    "recompense": {
     "xp": 590000,
-    "sp": 806,
+    "sp": 94000,
     "or": 503
    }
   },
@@ -14164,7 +14163,7 @@
    },
    "recompense": {
     "xp": 730000,
-    "sp": 830,
+    "sp": 120000,
     "or": 570
    }
   },
@@ -14207,7 +14206,7 @@
    },
    "recompense": {
     "xp": 880000,
-    "sp": 852,
+    "sp": 140000,
     "or": 637
    }
   },
@@ -14226,7 +14225,7 @@
    },
    "recompense": {
     "xp": 1200000,
-    "sp": 1000,
+    "sp": 200000,
     "or": 833
    }
   },
@@ -14269,7 +14268,7 @@
    },
    "recompense": {
     "xp": 2100000,
-    "sp": 1700,
+    "sp": 400000,
     "or": 1560
    }
   },
@@ -14304,7 +14303,7 @@
    },
    "recompense": {
     "xp": 1800000,
-    "sp": 1100,
+    "sp": 290000,
     "or": 1031
    }
   },
@@ -14323,7 +14322,7 @@
    },
    "recompense": {
     "xp": 2000000,
-    "sp": 1100,
+    "sp": 330000,
     "or": 1111
    }
   },
@@ -14366,7 +14365,7 @@
    },
    "recompense": {
     "xp": 2700000,
-    "sp": 1300,
+    "sp": 440000,
     "or": 1423
    }
   },
@@ -14385,7 +14384,7 @@
    },
    "recompense": {
     "xp": 3100000,
-    "sp": 1400,
+    "sp": 490000,
     "or": 1517
    }
   },
@@ -14428,7 +14427,7 @@
    },
    "recompense": {
     "xp": 3400000,
-    "sp": 1400,
+    "sp": 550000,
     "or": 1612
    }
   },
@@ -14447,7 +14446,7 @@
    },
    "recompense": {
     "xp": 3800000,
-    "sp": 1400,
+    "sp": 600000,
     "or": 1707
    }
   },
@@ -14490,7 +14489,7 @@
    },
    "recompense": {
     "xp": 4900000,
-    "sp": 1800,
+    "sp": 920000,
     "or": 2520
    }
   },
@@ -14525,7 +14524,7 @@
    },
    "recompense": {
     "xp": 5200000,
-    "sp": 1600,
+    "sp": 830000,
     "or": 2130
    }
   },
@@ -14544,7 +14543,7 @@
    },
    "recompense": {
     "xp": 5600000,
-    "sp": 1600,
+    "sp": 900000,
     "or": 2234
    }
   },
@@ -14587,7 +14586,7 @@
    },
    "recompense": {
     "xp": 6100000,
-    "sp": 1600,
+    "sp": 970000,
     "or": 2338
    }
   },
@@ -14606,7 +14605,7 @@
    },
    "recompense": {
     "xp": 8800000,
-    "sp": 2100,
+    "sp": 1400000,
     "or": 3219
    }
   },
@@ -14649,7 +14648,7 @@
    },
    "recompense": {
     "xp": 9700000,
-    "sp": 2100,
+    "sp": 1600000,
     "or": 3421
    }
   },
@@ -14668,7 +14667,7 @@
    },
    "recompense": {
     "xp": 11000000,
-    "sp": 2200,
+    "sp": 1700000,
     "or": 3622
    }
   },
@@ -14711,7 +14710,7 @@
    },
    "recompense": {
     "xp": 9700000,
-    "sp": 2000,
+    "sp": 1800000,
     "or": 3720
    }
   },
@@ -14746,7 +14745,7 @@
    },
    "recompense": {
     "xp": 23000000,
-    "sp": 3600,
+    "sp": 3600000,
     "or": 6788
    }
   },
@@ -14765,7 +14764,7 @@
    },
    "recompense": {
     "xp": 27000000,
-    "sp": 3600,
+    "sp": 4300000,
     "or": 7424
    }
   },
@@ -14808,7 +14807,7 @@
    },
    "recompense": {
     "xp": 30000000,
-    "sp": 3700,
+    "sp": 4800000,
     "or": 7954
    }
   },
@@ -14827,7 +14826,7 @@
    },
    "recompense": {
     "xp": 34000000,
-    "sp": 3700,
+    "sp": 5400000,
     "or": 8485
    }
   },
@@ -14870,7 +14869,7 @@
    },
    "recompense": {
     "xp": 43000000,
-    "sp": 4500,
+    "sp": 6900000,
     "or": 10541
    }
   },
@@ -14889,7 +14888,7 @@
    },
    "recompense": {
     "xp": 47000000,
-    "sp": 4500,
+    "sp": 7500000,
     "or": 11043
    }
   },
@@ -14932,7 +14931,7 @@
    },
    "recompense": {
     "xp": 19000000,
-    "sp": 2100,
+    "sp": 3500000,
     "or": 5400
    }
   },
@@ -14967,7 +14966,7 @@
    },
    "recompense": {
     "xp": 49000000,
-    "sp": 4600,
+    "sp": 7800000,
     "or": 11294
    }
   },
@@ -14986,7 +14985,7 @@
    },
    "recompense": {
     "xp": 60000000,
-    "sp": 5500,
+    "sp": 9700000,
     "or": 13800
    }
   },
@@ -15029,7 +15028,7 @@
    },
    "recompense": {
     "xp": 64000000,
-    "sp": 5500,
+    "sp": 10000000,
     "or": 14250
    }
   },
@@ -15048,7 +15047,7 @@
    },
    "recompense": {
     "xp": 67000000,
-    "sp": 5600,
+    "sp": 11000000,
     "or": 14700
    }
   },
@@ -15091,7 +15090,7 @@
    },
    "recompense": {
     "xp": 20000000,
-    "sp": 2100,
+    "sp": 3700000,
     "or": 5640
    }
   },
@@ -15110,7 +15109,7 @@
    },
    "recompense": {
     "xp": 22000000,
-    "sp": 2100,
+    "sp": 4200000,
     "or": 6000
    }
   },
@@ -15129,7 +15128,7 @@
    },
    "recompense": {
     "xp": 21000,
-    "sp": 588,
+    "sp": 3300,
     "or": 63
    }
   },
@@ -15172,7 +15171,7 @@
    },
    "recompense": {
     "xp": 35000,
-    "sp": 542,
+    "sp": 5600,
     "or": 84
    }
   },
@@ -15215,7 +15214,7 @@
    },
    "recompense": {
     "xp": 89000,
-    "sp": 637,
+    "sp": 14000,
     "or": 155
    }
   },
@@ -15258,7 +15257,7 @@
    },
    "recompense": {
     "xp": 150000,
-    "sp": 641,
+    "sp": 24000,
     "or": 207
    }
   },
@@ -15301,7 +15300,7 @@
    },
    "recompense": {
     "xp": 250000,
-    "sp": 751,
+    "sp": 41000,
     "or": 300
    }
   },
@@ -15344,7 +15343,7 @@
    },
    "recompense": {
     "xp": 550000,
-    "sp": 1600,
+    "sp": 100000,
     "or": 720
    }
   },
@@ -15362,7 +15361,7 @@
    },
    "recompense": {
     "xp": 34000,
-    "sp": 87,
+    "sp": 5500,
     "or": 400
    }
   },
@@ -15400,7 +15399,7 @@
    "fin": "De la cérine… Je n'avais pas prononcé ce mot depuis trente ans. Ça y est, tu viens de mettre le pied sur la Route des terres rares. Essaie de ne pas le retirer trop vite.",
    "recompense": {
     "xp": 1100,
-    "sp": 32,
+    "sp": 180,
     "or": 100,
     "objets": [
      [
@@ -15425,7 +15424,7 @@
    "fin": "Il a dit merci ? D'habitude il grogne. Il doit être malade.",
    "recompense": {
     "xp": 685,
-    "sp": 11,
+    "sp": 114,
     "or": 18,
     "objets": [
      [
@@ -15477,7 +15476,7 @@
    "fin": "C'est lui ! Je le reconnaîtrais entre mille. Les autres aussi, d'ailleurs. Tiens, pour ta peine : c'est de la laine de Germain. Ou d'un Germain.",
    "recompense": {
     "xp": 3800,
-    "sp": 37,
+    "sp": 599,
     "or": 200,
     "objets": [
      [
@@ -15502,7 +15501,7 @@
    "fin": "Le caramel ? Ah non, c'est ma blouse qui brûle.",
    "recompense": {
     "xp": 2300,
-    "sp": 24,
+    "sp": 377,
     "or": 70,
     "objets": [
      [
@@ -15528,7 +15527,7 @@
    "fin": "Parfait ! Et ça vibre un peu quand il va pleuvoir. Je le vendrai plus cher.",
    "recompense": {
     "xp": 2300,
-    "sp": 24,
+    "sp": 377,
     "or": 70,
     "objets": [
      [
@@ -15554,7 +15553,7 @@
    "fin": "Ravissant. Elle a mis le feu à son bouquet, mais avec élégance.",
    "recompense": {
     "xp": 4200,
-    "sp": 30,
+    "sp": 677,
     "or": 88,
     "objets": [
      [
@@ -15579,7 +15578,7 @@
    "fin": "Mieux ! Tu tombes toujours, mais dans le bon sens.",
    "recompense": {
     "xp": 4200,
-    "sp": 30,
+    "sp": 677,
     "or": 88,
     "objets": [
      [
@@ -15631,7 +15630,7 @@
    "fin": "Le pont tient ? Pour dix ans, dit Tessel. Ou jusqu'à jeudi, je le connais. Quand même, celui qui a dessiné cette Route voyait grand. Enfin… celle.",
    "recompense": {
     "xp": 12000,
-    "sp": 62,
+    "sp": 1800,
     "or": 300,
     "objets": [
      [
@@ -15660,7 +15659,7 @@
    "fin": "La voilà ! Le coffre trente et un est ouvert… Il contient une clé.",
    "recompense": {
     "xp": 7100,
-    "sp": 39,
+    "sp": 1100,
     "or": 100,
     "objets": [
      [
@@ -15705,7 +15704,7 @@
    "fin": "Il est rentré ? Avec neuf dessins d'arbres ? Demain il repart, mais cette fois il a un plan : te suivre de loin. Je crois que tu t'es fait un ami.",
    "recompense": {
     "xp": 18000,
-    "sp": 75,
+    "sp": 2800,
     "or": 350,
     "objets": [
      [
@@ -15735,7 +15734,7 @@
    "fin": "C'est passé. C'était immonde. Bon voyage, et à l'endroit cette fois.",
    "recompense": {
     "xp": 11000,
-    "sp": 48,
+    "sp": 1800,
     "or": 120,
     "objets": [
      [
@@ -15778,7 +15777,7 @@
    "fin": "Trente ans que je n'en avais pas vu d'aussi belle ! Bien séparée, elle polit le verre et elle allume les lampes. À l'autre bout de la Route, ils en mettent partout. Le plus drôle ? Il y en a sous tout le village. Ce qui est rare, c'est quelqu'un qui sait la trier.",
    "recompense": {
     "xp": 52000,
-    "sp": 184,
+    "sp": 8300,
     "or": 400,
     "objets": [
      [
@@ -15830,7 +15829,7 @@
    "fin": "Il est parti sans signature, mais il reviendra. Tu as vu son cachet ? Une petite étoile. Je n'aime pas les gens qui signent avec un dessin.",
    "recompense": {
     "xp": 72000,
-    "sp": 213,
+    "sp": 11000,
     "or": 450,
     "objets": [
      [
@@ -15856,7 +15855,7 @@
    "fin": "Une porte, une fenêtre… Il ne manque plus que la mine. Merci bien.",
    "recompense": {
     "xp": 21000,
-    "sp": 64,
+    "sp": 3500,
     "or": 160,
     "objets": [
      [
@@ -15881,7 +15880,7 @@
    "fin": "Quarante ! Et toi, pendant ce temps ? Ah, tu regardais. C'est normal, au début, on n'ose pas partir.",
    "recompense": {
     "xp": 21000,
-    "sp": 64,
+    "sp": 3500,
     "or": 160,
     "objets": [
      [
@@ -15924,7 +15923,7 @@
    "fin": "Sept pages, sept villes… Elle les aura laissées à des gens de confiance. Moi ? Je vends des potions, mon chou, je ne sais rien du tout. Commence par le marais : Tante Grenouille parle beaucoup, il suffit de rester assis assez longtemps. Et prends une écharpe.",
    "recompense": {
     "xp": 97000,
-    "sp": 238,
+    "sp": 15000,
     "or": 500,
     "objets": [
      [
@@ -15953,7 +15952,7 @@
    "fin": "Il t'a regardé sans parler ? C'est qu'il t'aime bien.",
    "recompense": {
     "xp": 19000,
-    "sp": 48,
+    "sp": 3000,
     "or": 60,
     "objets": [
      [
@@ -15980,7 +15979,7 @@
    "fin": "Tu en as mangé en route, je le vois. Ce n'est rien : on compte toujours une caisse pour le convoyeur.",
    "recompense": {
     "xp": 29000,
-    "sp": 74,
+    "sp": 4700,
     "or": 180,
     "objets": [
      [
@@ -16005,7 +16004,7 @@
    "fin": "Elle bombe le torse ! Enfin, je crois que c'est le torse.",
    "recompense": {
     "xp": 29000,
-    "sp": 74,
+    "sp": 4700,
     "or": 180,
     "objets": [
      [
@@ -16060,7 +16059,7 @@
    "fin": "Tu viens de comprendre la Route mieux que la moitié de la halle. L'autre moitié l'a comprise aussi, mais elle préfère ne pas en parler.",
    "recompense": {
     "xp": 330000,
-    "sp": 635,
+    "sp": 53000,
     "or": 1200,
     "objets": [
      [
@@ -16114,7 +16113,7 @@
    "fin": "Deux terres qui refusent d'être séparées. C'est beau. C'est aussi un métier épouvantable, demande à Bulle-Verte : elle y passe ses nuits.",
    "recompense": {
     "xp": 410000,
-    "sp": 698,
+    "sp": 65000,
     "or": 1300,
     "objets": [
      [
@@ -16140,7 +16139,7 @@
    "fin": "Ceux-ci se décollent. J'ai prévenu le client : il réfléchit.",
    "recompense": {
     "xp": 120000,
-    "sp": 202,
+    "sp": 19000,
     "or": 460,
     "objets": [
      [
@@ -16193,7 +16192,7 @@
    "fin": "Tout le monde est au sec ! J'ai failli descendre pour t'embrasser. J'ai bien dit failli.",
    "recompense": {
     "xp": 250000,
-    "sp": 381,
+    "sp": 40000,
     "or": 1400,
     "objets": [
      [
@@ -16225,7 +16224,7 @@
    "fin": "Plus un bruit ! Tu peux me gratter le nez, tant que tu es là ?",
    "recompense": {
     "xp": 150000,
-    "sp": 226,
+    "sp": 24000,
     "or": 490,
     "objets": [
      [
@@ -16252,7 +16251,7 @@
    "fin": "Vendue ! Balance s'en est mis partout. Elle est ravissante, paraît-il, sous la croûte.",
    "recompense": {
     "xp": 180000,
-    "sp": 246,
+    "sp": 29000,
     "or": 520,
     "objets": [
      [
@@ -16278,7 +16277,7 @@
    "fin": "Des aiguilles parfaites. La première m'a piqué, elle a gardé ses habitudes.",
    "recompense": {
     "xp": 180000,
-    "sp": 246,
+    "sp": 29000,
     "or": 520,
     "objets": [
      [
@@ -16303,7 +16302,7 @@
    "fin": "… Il a dit « Non » ? Bien. S'il avait dit « Oui », tu courrais encore.",
    "recompense": {
     "xp": 120000,
-    "sp": 168,
+    "sp": 20000,
     "or": 180,
     "objets": [
      [
@@ -16364,7 +16363,7 @@
    "fin": "Un tas pareil, d'un seul acheteur… Quelqu'un vide le marais à la petite cuillère. Et cette étoile sur les sacs, je la connais. Je préférerais m'être trompé.",
    "recompense": {
     "xp": 720000,
-    "sp": 894,
+    "sp": 110000,
     "or": 1600,
     "objets": [
      [
@@ -16434,7 +16433,7 @@
    "fin": "Le pont est à sa place, la chaise aussi. Pour toi, le passage est gratuit. À vie. Bon, sauf les jours fériés.",
    "recompense": {
     "xp": 370000,
-    "sp": 453,
+    "sp": 58000,
     "or": 1600,
     "objets": [
      [
@@ -16464,7 +16463,7 @@
    "fin": "Donc oui, ça abîme les pointes, le manche et le moral. Je note.",
    "recompense": {
     "xp": 210000,
-    "sp": 262,
+    "sp": 34000,
     "or": 560,
     "objets": [
      [
@@ -16488,7 +16487,7 @@
    "fin": "Il dormait dans l'arrivée ? Ouf. Je l'avais envoyé en vitesse lente.",
    "recompense": {
     "xp": 170000,
-    "sp": 199,
+    "sp": 28000,
     "or": 200,
     "objets": [
      [
@@ -16513,7 +16512,7 @@
    "fin": "Le coffre a tenu une nuit. Au matin, ils étaient mariés. Je n'ai rien fait, ce sont les colliers.",
    "recompense": {
     "xp": 200000,
-    "sp": 216,
+    "sp": 33000,
     "or": 220,
     "objets": [
      [
@@ -16579,7 +16578,7 @@
    "fin": "Il est redevenu rose ! Il dit que les clous lui manquent un peu. Je vais lui en laisser un.",
    "recompense": {
     "xp": 570000,
-    "sp": 556,
+    "sp": 92000,
     "or": 1900,
     "objets": [
      [
@@ -16608,7 +16607,7 @@
    "fin": "Tu as gardé les yeux fermés tout ce temps ? Très bien. Tu marches dans la fontaine, au fait.",
    "recompense": {
     "xp": 400000,
-    "sp": 359,
+    "sp": 64000,
     "or": 700,
     "objets": [
      [
@@ -16634,7 +16633,7 @@
    "fin": "Séparées ! Pendant deux secondes. C'est un record, je l'encadre.",
    "recompense": {
     "xp": 400000,
-    "sp": 359,
+    "sp": 64000,
     "or": 700,
     "objets": [
      [
@@ -16679,7 +16678,7 @@
    "fin": "Il prétend que le marais bouge. Je le dis depuis quarante ans, mais personne ne m'avait jamais dessiné. Il t'a laissé une copie de sa carte : elle est fausse, mais elle est belle.",
    "recompense": {
     "xp": 760000,
-    "sp": 633,
+    "sp": 120000,
     "or": 2100,
     "objets": [
      [
@@ -16749,7 +16748,7 @@
    "fin": "Donc quelqu'un, à l'autre bout de la Route, crie si fort que même nos marais répètent. Je n'aurais pas dû regarder. Maintenant, je clignote aussi.",
    "recompense": {
     "xp": 2000000,
-    "sp": 1400,
+    "sp": 320000,
     "or": 2300,
     "objets": [
      [
@@ -16779,7 +16778,7 @@
    "fin": "Quel calme ! Écoute… Ah non, c'est mon oreille qui siffle.",
    "recompense": {
     "xp": 600000,
-    "sp": 436,
+    "sp": 96000,
     "or": 800,
     "objets": [
      [
@@ -16824,7 +16823,7 @@
    "fin": "Regarde la lumière. Si elle baisse, achète de la terre. On dirait une recette, non ? Ou un ordre. Mais un ordre pour qui ? Sérica et moi, on a fait la première caravane ensemble : sept filles, sept mules. Va au désert, demande Oasis. Et couvre-toi, tu n'as pas bonne mine.",
    "recompense": {
     "xp": 2200000,
-    "sp": 1500,
+    "sp": 350000,
     "or": 2400,
     "objets": [
      [
@@ -16890,7 +16889,7 @@
    "fin": "Tu as refusé le raccourci ? Khôl le propose à tout le monde, c'est son test. Ceux qui acceptent, on les retrouve au printemps.",
    "recompense": {
     "xp": 2500000,
-    "sp": 1600,
+    "sp": 410000,
     "or": 2500,
     "objets": [
      [
@@ -16920,7 +16919,7 @@
    "fin": "Tu as l'air de quelqu'un qui dit la vérité. Bois quand même.",
    "recompense": {
     "xp": 740000,
-    "sp": 473,
+    "sp": 120000,
     "or": 880,
     "objets": [
      [
@@ -16946,7 +16945,7 @@
    "fin": "Le chemin est revenu à sa place. Presque. Attention à la marche, elle est nouvelle.",
    "recompense": {
     "xp": 740000,
-    "sp": 473,
+    "sp": 120000,
     "or": 880,
     "objets": [
      [
@@ -16971,7 +16970,7 @@
    "fin": "Elle a pleuré ? Et elle a tout remis au coffre ? Quelle femme.",
    "recompense": {
     "xp": 490000,
-    "sp": 311,
+    "sp": 78000,
     "or": 300,
     "objets": [
      [
@@ -16996,7 +16995,7 @@
    "fin": "Lui aussi, du sable ? Alors ce n'est pas du vol, c'est de la météo.",
    "recompense": {
     "xp": 620000,
-    "sp": 356,
+    "sp": 100000,
     "or": 320,
     "objets": [
      [
@@ -17022,7 +17021,7 @@
    "fin": "Vingt pinces, et tu as encore dix doigts. Je n'ai plus rien à t'apprendre.",
    "recompense": {
     "xp": 930000,
-    "sp": 527,
+    "sp": 150000,
     "or": 940,
     "objets": [
      [
@@ -17083,7 +17082,7 @@
    "fin": "Des lunettes rondes, des potions, une fiole… Non, vraiment, cela ne me dit rien. Toi non plus ? Tant pis. C'est quand même la meilleure histoire que j'ai.",
    "recompense": {
     "xp": 3500000,
-    "sp": 1900,
+    "sp": 560000,
     "or": 2800,
     "objets": [
      [
@@ -17113,7 +17112,7 @@
    "fin": "Tu les as mis où ? Dans ton sac ? Avec tes potions ? Recule doucement.",
    "recompense": {
     "xp": 1000000,
-    "sp": 550,
+    "sp": 160000,
     "or": 980,
     "objets": [
      [
@@ -17139,7 +17138,7 @@
    "fin": "Mmm. Boue, regret, aventure. C'est tout à fait ça.",
    "recompense": {
     "xp": 1000000,
-    "sp": 550,
+    "sp": 160000,
     "or": 980,
     "objets": [
      [
@@ -17165,7 +17164,7 @@
    "fin": "Plus un grain ! Enfin, si, un. C'est monsieur Dupont, il voyage léger.",
    "recompense": {
     "xp": 1100000,
-    "sp": 560,
+    "sp": 170000,
     "or": 1000,
     "objets": [
      [
@@ -17218,7 +17217,7 @@
    "fin": "L'heure exacte, le chemin exact… Seul mon bon de transport disait tout cela. Et je ne l'ai donné qu'à l'acheteur. Garde ce papier, il ne sent pas bon.",
    "recompense": {
     "xp": 2100000,
-    "sp": 1000,
+    "sp": 330000,
     "or": 3000,
     "objets": [
      [
@@ -17248,7 +17247,7 @@
    "fin": "La cape est prête. Tiens-la bien. Non, TIENS-LA BIEN !",
    "recompense": {
     "xp": 1200000,
-    "sp": 590,
+    "sp": 190000,
     "or": 1000,
     "objets": [
      [
@@ -17273,7 +17272,7 @@
    "fin": "Dix caisses, pas une égratignure. Tu as des mains de pianiste. Rends-moi ma montre.",
    "recompense": {
     "xp": 1200000,
-    "sp": 590,
+    "sp": 190000,
     "or": 1000,
     "objets": [
      [
@@ -17299,7 +17298,7 @@
    "fin": "Il l'a regardée une heure et il a dit : « Pas mal. » C'est la première fois en trente ans. Je vais m'asseoir.",
    "recompense": {
     "xp": 1200000,
-    "sp": 590,
+    "sp": 190000,
     "or": 1000,
     "objets": [
      [
@@ -17326,7 +17325,7 @@
    "fin": "Elle a dit que ça manquait de goût. Cette femme est un volcan.",
    "recompense": {
     "xp": 1500000,
-    "sp": 642,
+    "sp": 230000,
     "or": 1100,
     "objets": [
      [
@@ -17351,7 +17350,7 @@
    "fin": "Elle tient. Elle ne partira d'ailleurs plus jamais. Joli bleu, non ?",
    "recompense": {
     "xp": 1500000,
-    "sp": 642,
+    "sp": 230000,
     "or": 1100,
     "objets": [
      [
@@ -17377,7 +17376,7 @@
    "fin": "Trois blessés à table ! Ils en ont repris. Je suis un artiste.",
    "recompense": {
     "xp": 1500000,
-    "sp": 642,
+    "sp": 230000,
     "or": 1100,
     "objets": [
      [
@@ -17402,7 +17401,7 @@
    "fin": "Dix ordres, dix étoiles, la même écriture… Une écriture très régulière. Trop. Personne n'écrit deux fois le même « a ».",
    "recompense": {
     "xp": 1600000,
-    "sp": 665,
+    "sp": 250000,
     "or": 1200,
     "objets": [
      [
@@ -17468,7 +17467,7 @@
    "fin": "La ville qui brille, puis la ville éteinte… C'est vieux de mille ans, et c'est déjà arrivé une fois. Bon. N'en parlons pas aux enfants.",
    "recompense": {
     "xp": 2900000,
-    "sp": 1200,
+    "sp": 470000,
     "or": 3400,
     "objets": [
      [
@@ -17497,7 +17496,7 @@
    "fin": "Jeudi ? Ici aussi ! Alors tout va bien. Oublie ce que j'ai dit au monsieur d'hier. Il arrive demain.",
    "recompense": {
     "xp": 1200000,
-    "sp": 458,
+    "sp": 180000,
     "or": 410,
     "objets": [
      [
@@ -17547,7 +17546,7 @@
    "fin": "J'ai ajouté une carte moi-même, pour tout le monde : « Fête de famille à Crossbourg, date à préciser. » J'espère qu'ils liront les cartes postales.",
    "recompense": {
     "xp": 3100000,
-    "sp": 1200,
+    "sp": 490000,
     "or": 3500,
     "objets": [
      [
@@ -17576,7 +17575,7 @@
    "fin": "Voilà une personne sage. Tu as pensé à lui dire quand s'arrêter ? Oui ? Tout le monde n'y pense pas.",
    "recompense": {
     "xp": 1800000,
-    "sp": 706,
+    "sp": 290000,
     "or": 1200,
     "objets": [
      [
@@ -17625,7 +17624,7 @@
    "fin": "Posée sur la page de Bourg-Moussu, ta lentille fait apparaître une encre invisible : une petite étoile. La même que sur les bons de Monsieur Carat. J'ai beaucoup vécu, et je n'aime pas quand deux mystères se connaissent.",
    "recompense": {
     "xp": 6800000,
-    "sp": 2500,
+    "sp": 1100000,
     "or": 3600,
     "objets": [
      [
@@ -17688,7 +17687,7 @@
    "fin": "Il a fermé les bassins lui-même, sans un mot. Je crois que cet homme n'avait jamais vu d'où venait sa marchandise. Cela change parfois quelqu'un. Parfois non.",
    "recompense": {
     "xp": 8000000,
-    "sp": 2700,
+    "sp": 1300000,
     "or": 3800,
     "objets": [
      [
@@ -17718,7 +17717,7 @@
    "fin": "L'un d'eux t'a proposé un vœu ? Et tu as demandé quoi ? … Des bocaux. Tu es quelqu'un de bien.",
    "recompense": {
     "xp": 2400000,
-    "sp": 834,
+    "sp": 390000,
     "or": 1300,
     "objets": [
      [
@@ -17744,7 +17743,7 @@
    "fin": "Quatre cent douze… onze… dix ! Les seaux reviennent !",
    "recompense": {
     "xp": 2400000,
-    "sp": 834,
+    "sp": 390000,
     "or": 1300,
     "objets": [
      [
@@ -17793,7 +17792,7 @@
    "fin": "Pim a mis des flèches partout. C'est la première carte qui dit où le désert sera demain. Au moins jusqu'à midi.",
    "recompense": {
     "xp": 4300000,
-    "sp": 1400,
+    "sp": 690000,
     "or": 3900,
     "objets": [
      [
@@ -17868,7 +17867,7 @@
    "fin": "Tu commences à comprendre, je le vois à ton front. Ce n'est pas un journal de voyage. Ce sont des instructions. La suite est dans la neige, chez Flocon. Elle est froide au début, puis non.",
    "recompense": {
     "xp": 9200000,
-    "sp": 2900,
+    "sp": 1500000,
     "or": 4000,
     "objets": [
      [
@@ -17898,7 +17897,7 @@
    "fin": "Elle s'est arrêtée au bord du marché. On va mettre un banc dessus.",
    "recompense": {
     "xp": 2800000,
-    "sp": 893,
+    "sp": 450000,
     "or": 1400,
     "objets": [
      [
@@ -17924,7 +17923,7 @@
    "fin": "C'est ancien, c'est solide, et ça ne se plaint plus. Le tissu idéal.",
    "recompense": {
     "xp": 2800000,
-    "sp": 893,
+    "sp": 450000,
     "or": 1400,
     "objets": [
      [
@@ -17986,7 +17985,7 @@
    "fin": "Neuf partis, neuf arrivés. Voilà un nombre que j'aime. Mais des balises qu'on vide de leur poudre… Ici, voler une lumière, c'est voler une vie.",
    "recompense": {
     "xp": 9800000,
-    "sp": 3000,
+    "sp": 1600000,
     "or": 4100,
     "objets": [
      [
@@ -18061,7 +18060,7 @@
    "fin": "Tu pleures ! TU PLEURES ! Ah, voilà. Ça, c'est ma recette. Tiens, emporte un bocal, ça débouche aussi les tuyaux.",
    "recompense": {
     "xp": 5300000,
-    "sp": 1600,
+    "sp": 860000,
     "or": 4200,
     "objets": [
      [
@@ -18086,7 +18085,7 @@
    "fin": "Elle l'a mise dans la soupe. Bon. Le coffre est ouvert à tout le monde, maintenant. Comme à la maison.",
    "recompense": {
     "xp": 2100000,
-    "sp": 630,
+    "sp": 340000,
     "or": 500,
     "objets": [
      [
@@ -18142,7 +18141,7 @@
    "fin": "Tu sais, si on l'attrapait, je ne saurais plus quoi faire de mes journées. Il est reparti ? Bien. À demain, mon vieux.",
    "recompense": {
     "xp": 5600000,
-    "sp": 1600,
+    "sp": 880000,
     "or": 4300,
     "objets": [
      [
@@ -18172,7 +18171,7 @@
    "fin": "… Bien. … C'est le plus long discours de ma vie. … Ne le dis pas à Marteau.",
    "recompense": {
     "xp": 3700000,
-    "sp": 989,
+    "sp": 580000,
     "or": 1500,
     "objets": [
      [
@@ -18223,7 +18222,7 @@
    "fin": "Onze malades debout ! Sœur Édredon m'écrit qu'ils réclament déjà du dessert. Quant à cet acheteur, elle l'attend au refuge. Elle a une soupe pour lui, et deux mots.",
    "recompense": {
     "xp": 13000000,
-    "sp": 3500,
+    "sp": 2100000,
     "or": 4500,
     "objets": [
      [
@@ -18253,7 +18252,7 @@
    "fin": "Je ne t'ai pas entendu rentrer. … Tu fais encore du bruit en souriant, il faudra travailler ça.",
    "recompense": {
     "xp": 3900000,
-    "sp": 1000,
+    "sp": 620000,
     "or": 1600,
     "objets": [
      [
@@ -18280,7 +18279,7 @@
    "fin": "Ils en redemandent, « mais un peu plus saignant ». Je ne sais pas comment leur dire.",
    "recompense": {
     "xp": 4100000,
-    "sp": 1100,
+    "sp": 660000,
     "or": 1600,
     "objets": [
      [
@@ -18305,7 +18304,7 @@
    "fin": "Très jolies. Celle-ci ressemble à un canard. C'est bon signe.",
    "recompense": {
     "xp": 4100000,
-    "sp": 1100,
+    "sp": 660000,
     "or": 1600,
     "objets": [
      [
@@ -18334,7 +18333,7 @@
    "fin": "Dix fois au bon moment. Une machine bien réglée, c'est quelqu'un qui a pensé à toi avant.",
    "recompense": {
     "xp": 4300000,
-    "sp": 1100,
+    "sp": 680000,
     "or": 1600,
     "objets": [
      [
@@ -18359,7 +18358,7 @@
    "fin": "Décollés ! Elle a dit oui. Elle avait déjà dit oui, mais on n'entendait rien.",
    "recompense": {
     "xp": 2900000,
-    "sp": 709,
+    "sp": 470000,
     "or": 580,
     "objets": [
      [
@@ -18385,7 +18384,7 @@
    "fin": "Tu as un courant d'air dans ta poche, maintenant. C'est ce que je disais.",
    "recompense": {
     "xp": 4500000,
-    "sp": 1100,
+    "sp": 730000,
     "or": 1700,
     "objets": [
      [
@@ -18412,7 +18411,7 @@
    "fin": "Elles se sont toutes arrêtées à la même heure ? Alors elles sont à l'heure ensemble. C'est l'essentiel.",
    "recompense": {
     "xp": 4500000,
-    "sp": 1100,
+    "sp": 730000,
     "or": 1700,
     "objets": [
      [
@@ -18467,7 +18466,7 @@
    "fin": "Il m'a montré ses cartes, mises bout à bout. Tous les chemins vont au même endroit : les terres montent vers Astréa, et rien ne redescend. Drôle de route, qui ne va que dans un sens.",
    "recompense": {
     "xp": 8500000,
-    "sp": 1900,
+    "sp": 1400000,
     "or": 5000,
     "objets": [
      [
@@ -18497,7 +18496,7 @@
    "fin": "Trois ! Et tu n'as pas pris les mesures ? … Non, bien sûr. Tu courais aussi.",
    "recompense": {
     "xp": 5200000,
-    "sp": 1200,
+    "sp": 830000,
     "or": 1800,
     "objets": [
      [
@@ -18527,7 +18526,7 @@
    "fin": "Doux, chaud, et il grogne quand on le range. Du beau travail.",
    "recompense": {
     "xp": 5400000,
-    "sp": 1200,
+    "sp": 860000,
     "or": 1800,
     "objets": [
      [
@@ -18594,7 +18593,7 @@
    "fin": "Trois cents caisses, à trois jours de la mer. La montagne est généreuse, à sa façon. Le Capitaine demande si on peut aussi lui rendre la mer.",
    "recompense": {
     "xp": 19000000,
-    "sp": 4000,
+    "sp": 3000000,
     "or": 5200,
     "objets": [
      [
@@ -18623,7 +18622,7 @@
    "fin": "Le dernier avait un bulletin de paie. Signé d'une étoile. Même les voleurs ont un patron, maintenant.",
    "recompense": {
     "xp": 5800000,
-    "sp": 1200,
+    "sp": 920000,
     "or": 1800,
     "objets": [
      [
@@ -18648,7 +18647,7 @@
    "fin": "Il s'est arrêté tout seul ? Bravo. J'en connais, à l'autre bout, qui n'ont jamais su faire ça.",
    "recompense": {
     "xp": 6700000,
-    "sp": 1300,
+    "sp": 1100000,
     "or": 1900,
     "objets": [
      [
@@ -18717,7 +18716,7 @@
    "fin": "Le vieux Phoque ? Par la face nord ? En PANTOUFLES ? Je remets le sien le plus haut. Il l'a mérité.",
    "recompense": {
     "xp": 12000000,
-    "sp": 2300,
+    "sp": 2000000,
     "or": 5700,
     "objets": [
      [
@@ -18747,7 +18746,7 @@
    "fin": "Enfin le silence. … Tu as entendu ? Non, rien. Le silence.",
    "recompense": {
     "xp": 7400000,
-    "sp": 1400,
+    "sp": 1200000,
     "or": 2000,
     "objets": [
      [
@@ -18799,7 +18798,7 @@
    "fin": "Les bandits… C'était écrit là, depuis trente ans. Quelqu'un suit ce carnet à la lettre. Ou quelque chose. Elle riait tout le temps, Sérica. Le jour où elle m'a confié cette page, elle ne riait plus. Va voir Pétillette, à Crossbourg. Et finis ta soupe.",
    "recompense": {
     "xp": 29000000,
-    "sp": 4900,
+    "sp": 4500000,
     "or": 6000,
     "objets": [
      [
@@ -18829,7 +18828,7 @@
    "fin": "Vingt cœurs froids sur mon étagère. Le tien me paraît tout à fait tiède, heureusement.",
    "recompense": {
     "xp": 8500000,
-    "sp": 1500,
+    "sp": 1400000,
     "or": 2100,
     "objets": [
      [
@@ -18855,7 +18854,7 @@
    "fin": "La voie est libre ! Je la garde pour moi, elle est horrible.",
    "recompense": {
     "xp": 8500000,
-    "sp": 1500,
+    "sp": 1400000,
     "or": 2100,
     "objets": [
      [
@@ -18916,7 +18915,7 @@
    "fin": "« Ne dis à personne pour qui tu achètes. » Il achète, il paie plus, il envoie des bandits, il se tait… Ce n'est pas un marchand. C'est quelqu'un qui obéit.",
    "recompense": {
     "xp": 29000000,
-    "sp": 4800,
+    "sp": 4600000,
     "or": 6100,
     "objets": [
      [
@@ -18994,7 +18993,7 @@
    "fin": "Des voleurs qui rendent et un marchand qui prend tout. Il va falloir que je redessine mes panneaux.",
    "recompense": {
     "xp": 31000000,
-    "sp": 5100,
+    "sp": 5000000,
     "or": 6200,
     "objets": [
      [
@@ -19025,7 +19024,7 @@
    "fin": "Vingt-cinq lampes, douze mineurs. On va pouvoir en laisser une allumée pour la galerie quatre.",
    "recompense": {
     "xp": 10000000,
-    "sp": 1600,
+    "sp": 1600000,
     "or": 2200,
     "objets": [
      [
@@ -19082,7 +19081,7 @@
    "fin": "Douze sur douze ! Gravière a recompté trois fois. La galerie quatre est fermée. Et si la commande sonne, eh bien, on la laissera sonner.",
    "recompense": {
     "xp": 36000000,
-    "sp": 5400,
+    "sp": 5700000,
     "or": 6500,
     "objets": [
      [
@@ -19148,7 +19147,7 @@
    "fin": "Avant, je dessinais des routes. Maintenant, je dessine aussi des gens. Ça prend beaucoup plus de place. Rendez-vous à Astréa !",
    "recompense": {
     "xp": 18000000,
-    "sp": 2800,
+    "sp": 3000000,
     "or": 6600,
     "objets": [
      [
@@ -19177,7 +19176,7 @@
    "fin": "Il a fondu pendant le voyage ? … C'est l'intention qui compte. L'eau est très bien aussi.",
    "recompense": {
     "xp": 7400000,
-    "sp": 1100,
+    "sp": 1200000,
     "or": 790,
     "objets": [
      [
@@ -19202,7 +19201,7 @@
    "fin": "Il l'a déjà répété ? Marteau m'a écrit AVANT ton retour. Cette famille va plus vite que les téléporteurs.",
    "recompense": {
     "xp": 8100000,
-    "sp": 1200,
+    "sp": 1300000,
     "or": 820,
     "objets": [
      [
@@ -19229,7 +19228,7 @@
    "fin": "Sœur Édredon chauffe tout le refuge avec une seule caisse ! Les dix-neuf autres, elle les a tricotées, je crois.",
    "recompense": {
     "xp": 13000000,
-    "sp": 1800,
+    "sp": 2100000,
     "or": 2400,
     "objets": [
      [
@@ -19255,7 +19254,7 @@
    "fin": "Élégant, sombre, un peu sale. Tout Braisefort en un collier.",
    "recompense": {
     "xp": 14000000,
-    "sp": 1800,
+    "sp": 2200000,
     "or": 2500,
     "objets": [
      [
@@ -19312,7 +19311,7 @@
    "fin": "Dix minutes ? Vraiment ? … Je ne sais plus quoi en faire. Je vais m'asseoir. Oh. OH. Et regarde-les : toute la forge, assise. On entend les oiseaux. Il y a des OISEAUX, ici ?",
    "recompense": {
     "xp": 26000000,
-    "sp": 3200,
+    "sp": 4100000,
     "or": 7400,
     "objets": [
      [
@@ -19342,7 +19341,7 @@
    "fin": "Merci. Chut. Officiellement, c'est de la camomille.",
    "recompense": {
     "xp": 16000000,
-    "sp": 2000,
+    "sp": 2600000,
     "or": 2600,
     "objets": [
      [
@@ -19409,7 +19408,7 @@
    "fin": "Et si chaque ville apprenait à séparer sa propre terre ? … Je dis cela tout bas. Ce sont des choses qu'on dit tout bas, ici.",
    "recompense": {
     "xp": 55000000,
-    "sp": 6600,
+    "sp": 8700000,
     "or": 7600,
     "objets": [
      [
@@ -19438,7 +19437,7 @@
    "fin": "L'un d'eux m'a demandé si on embauchait. Je lui ai dit oui. Il commence lundi, avec une pause.",
    "recompense": {
     "xp": 18000000,
-    "sp": 2100,
+    "sp": 2900000,
     "or": 2700,
     "objets": [
      [
@@ -19464,7 +19463,7 @@
    "fin": "Ça casse au manche ? C'est toujours le manche. Les gens ne regardent que la lame.",
    "recompense": {
     "xp": 18000000,
-    "sp": 2100,
+    "sp": 2900000,
     "or": 2700,
     "objets": [
      [
@@ -19530,7 +19529,7 @@
    "fin": "Il s'est arrêté ? Et il avait l'air soulagé ? Suie dit qu'une machine n'est jamais méchante : elle fait ce qu'on lui a demandé, et c'est bien ça qui fait peur. Dis… celle qui commande à toute la Route, elle est peut-être comme lui.",
    "recompense": {
     "xp": 64000000,
-    "sp": 7100,
+    "sp": 10000000,
     "or": 8000,
     "objets": [
      [
@@ -19559,7 +19558,7 @@
    "fin": "Le silence d'une machine qui a fini. Je ne connais rien de plus beau.",
    "recompense": {
     "xp": 19000000,
-    "sp": 2200,
+    "sp": 3100000,
     "or": 2800,
     "objets": [
      [
@@ -19584,7 +19583,7 @@
    "fin": "Tu en as cassé ? Mets-le là, avec les miens. Ce mur s'appelle « expérience ».",
    "recompense": {
     "xp": 20000000,
-    "sp": 2200,
+    "sp": 3300000,
     "or": 2900,
     "objets": [
      [
@@ -19642,7 +19641,7 @@
    "fin": "Écoute… il ronronne ! Il dit merci. Il dit aussi qu'il aimerait qu'on arrête de creuser de ce côté-là, mais ça, il le dit depuis mille ans.",
    "recompense": {
     "xp": 36000000,
-    "sp": 3800,
+    "sp": 5800000,
     "or": 8400,
     "objets": [
      [
@@ -19672,7 +19671,7 @@
    "fin": "Regarde : je le mets dans le four… et il ressort propre ! J'ai inventé la lessive.",
    "recompense": {
     "xp": 22000000,
-    "sp": 2300,
+    "sp": 3600000,
     "or": 2900,
     "objets": [
      [
@@ -19716,7 +19715,7 @@
    "fin": "Au centre ? C'est le Cœur céleste. Il éclaire la ville, fait tourner les moulins, ouvre les portes. On ne sait plus bien comment il marche, on sait seulement qu'il a faim. J'ai dit « faim » ? J'ai voulu dire « des besoins ». Regarde plutôt comme la place est jolie.",
    "recompense": {
     "xp": 84000000,
-    "sp": 8000,
+    "sp": 13000000,
     "or": 8900,
     "objets": [
      [
@@ -19790,7 +19789,7 @@
    "fin": "Six pages, et la septième à Astréa. Sérica ne fuyait pas quelqu'un. Elle fuyait une phrase qu'elle avait oublié d'écrire.",
    "recompense": {
     "xp": 52000000,
-    "sp": 4900,
+    "sp": 8400000,
     "or": 9000,
     "objets": [
      [
@@ -19820,7 +19819,7 @@
    "fin": "Magnifique. Personne ne sait ce que ça soigne. Ils en ont pris trois chacun.",
    "recompense": {
     "xp": 27000000,
-    "sp": 2500,
+    "sp": 4300000,
     "or": 3200,
     "objets": [
      [
@@ -19845,7 +19844,7 @@
    "fin": "Il a dit la même chose de moi ? … Bon. Je prends mon manteau. Ils ont encore de la place, à cette fête ?",
    "recompense": {
     "xp": 17000000,
-    "sp": 1600,
+    "sp": 2700000,
     "or": 1100,
     "objets": [
      [
@@ -19897,7 +19896,7 @@
    "fin": "Donc, si je garde la mienne un an de plus, quelqu'un creuse un trou de moins ? C'est tout ? Personne ne nous l'avait dit !",
    "recompense": {
     "xp": 46000000,
-    "sp": 4200,
+    "sp": 7300000,
     "or": 9100,
     "objets": [
      [
@@ -19926,7 +19925,7 @@
    "fin": "Il m'a vu DEMAIN ? Alors je devrais y aller. Ou en revenir.",
    "recompense": {
     "xp": 18000000,
-    "sp": 1700,
+    "sp": 3000000,
     "or": 1100,
     "objets": [
      [
@@ -19952,7 +19951,7 @@
    "fin": "Un trou dans la manche, une éraflure, un pompon coincé… Voilà une arme heureuse.",
    "recompense": {
     "xp": 27000000,
-    "sp": 2500,
+    "sp": 4300000,
     "or": 3200,
     "objets": [
      [
@@ -20016,7 +20015,7 @@
    "fin": "Personne ? Trente ans de terres, de bandits et de mines effondrées… et il n'y a personne ? J'aurais presque préféré un méchant. Un méchant, au moins, ça se fatigue.",
    "recompense": {
     "xp": 57000000,
-    "sp": 5100,
+    "sp": 9100000,
     "or": 9300,
     "objets": [
      [
@@ -20047,7 +20046,7 @@
    "fin": "Mamie Fiole a mis les siennes ? Et elle a dit : « Ah, tiens, vous avez une moustache » ? À qui ?",
    "recompense": {
     "xp": 30000000,
-    "sp": 2600,
+    "sp": 4800000,
     "or": 3300,
     "objets": [
      [
@@ -20102,7 +20101,7 @@
    "fin": "Toute la ville est sortie. Personne ne parle. Il y a un enfant qui les compte. … J'en avais bien inventé deux. Mais il y en a une que j'avais oubliée.",
    "recompense": {
     "xp": 51000000,
-    "sp": 4300,
+    "sp": 8000000,
     "or": 9500,
     "objets": [
      [
@@ -20132,7 +20131,7 @@
    "fin": "Attends… « et elle ouvrit enfin la porte ». Ah ! Trente ans que je voulais savoir.",
    "recompense": {
     "xp": 30000000,
-    "sp": 2600,
+    "sp": 4800000,
     "or": 3300,
     "objets": [
      [
@@ -20191,7 +20190,7 @@
    "fin": "Il m'a demandé la route de Givreport. Il paraît qu'on l'attend dans un refuge, pour une soupe et deux mots.",
    "recompense": {
     "xp": 62000000,
-    "sp": 5300,
+    "sp": 9900000,
     "or": 9600,
     "objets": [
      [
@@ -20220,7 +20219,7 @@
    "fin": "Certains ont demandé un certificat de travail. J'ai écrit « ponctuels ». C'est vrai, après tout.",
    "recompense": {
     "xp": 32000000,
-    "sp": 2700,
+    "sp": 5100000,
     "or": 3400,
     "objets": [
      [
@@ -20246,7 +20245,7 @@
    "fin": "Discret. Presque timide. C'est la plus belle chose que j'aie faite, et on la voit à peine.",
    "recompense": {
     "xp": 32000000,
-    "sp": 2600,
+    "sp": 5100000,
     "or": 3400,
     "objets": [
      [
@@ -20317,7 +20316,7 @@
    "fin": "La plume s'est posée. Écoute : la ville est toujours éclairée, mais plus doucement. C'est la première nuit où l'on entend quelqu'un dormir à Astréa.",
    "recompense": {
     "xp": 67000000,
-    "sp": 5400,
+    "sp": 11000000,
     "or": 9900,
     "objets": [
      [
@@ -20350,7 +20349,7 @@
    "fin": "Il a regardé jusqu'au bout. Et ce soir, pour la première fois, il a éteint une lampe dont personne ne se servait.",
    "recompense": {
     "xp": 35000000,
-    "sp": 2800,
+    "sp": 5600000,
     "or": 3500,
     "objets": [
      [
@@ -20402,7 +20401,7 @@
    "fin": "Qu'as-tu écrit, à la fin ? … Oui. C'est bien. C'est mieux que ce que j'aurais trouvé. Allez, prends donc une potion. C'est la maison qui offre.",
    "recompense": {
     "xp": 70000000,
-    "sp": 5600,
+    "sp": 11000000,
     "or": 10000,
     "objets": [
      [
@@ -20476,7 +20475,7 @@
    "fin": "Regarde, un nouveau vient d'arriver, là, près de la fontaine. Il tient son arme comme une baguette de pain. Tu veux bien aller lui dire bonjour ? Dis-lui de passer voir Mamie Fiole.",
    "recompense": {
     "xp": 70000000,
-    "sp": 5600,
+    "sp": 11000000,
     "or": 10000,
     "objets": [
      [
@@ -20649,7 +20648,7 @@
   "membres_max": 50,
   "niveau_max": 100,
   "part_xp": 0.04,
-  "points_par_sp": 100,
+  "points_par_sp": 1,
   "points_base": 20000,
   "points_exp": 1.5,
   "niveaux_par_page": 20,

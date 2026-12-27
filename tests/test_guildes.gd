@@ -129,7 +129,8 @@ func _ready() -> void:
 	w.chars["p"]["sp"] = 5000
 	check(cmd("p", "guild_sp", {"n": 5001}) != "" and cmd("p", "guild_sp", {"n": 0}) != "" and cmd("p", "guild_sp", {"n": -5}) != "" and int(w.chars["p"]["sp"]) == 5000, "plus de SP que j'en ai, 0 ou moins : non")
 	var faut := ceili((float(G.besoin(1)) - float(g["points"])) / float(G.regle("points_par_sp", 1)))
-	check(cmd("p", "guild_sp", {"n": faut}) == "" and int(w.chars["p"]["sp"]) == 5000 - faut and int(g["niveau"]) == 2, "%d SP donnés : niveau 2" % faut)
+	w.chars["p"]["sp"] = faut + 7
+	check(cmd("p", "guild_sp", {"n": faut}) == "" and int(w.chars["p"]["sp"]) == 7 and int(g["niveau"]) == 2, "%d SP donnés : niveau 2" % faut)
 	w.chars["p"]["sp"] = 1000000000
 	placer("p", false)
 	check(cmd("p", "guild_sp", {"n": 10}) != "", "loin du maître : non")

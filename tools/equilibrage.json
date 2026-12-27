@@ -17,7 +17,6 @@
  "elixir.plaine": true,
  "guilde.part_xp": 0.04,
  "guilde.points_base": 20000,
- "guilde.points_par_sp": 100,
  "maitrise_arme": 0.004,
  "maitrise_competence": 0.002,
  "mob_vie": 3.5,
@@ -26,7 +25,6 @@
  "or_par_niveau": 10,
  "poison_unique": 0.02,
  "poison_x": 0.4,
- "quetes.sp": 0.5,
  "rang_puissance": 0.08,
  "recul_a_partir_de": 3,
  "sceau.moon.max": 60,
@@ -37,7 +35,6 @@
  "sceau.sun.max": 80,
  "sceau.sun.min": 65,
  "sceau.tout": true,
- "sp_mob_base": 4,
  "tablette_reussite": 0.3,
  "xp_base": 645,
  "xp_exp": 2.78
