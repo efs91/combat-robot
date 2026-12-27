@@ -1,0 +1,112 @@
+extends SceneTree
+## Les chiffres reglables (appli Rare-Earth-Road-Online-Balancing) : rien ne change sans eux, et chacun agit quand il est ecrit.
+## godot --headless --path . -s res://tests/test_equilibrage.gd
+
+var fails := 0
+var w: RpgWorld
+
+
+func check(ok: bool, what: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + what)
+	if not ok:
+		fails += 1
+
+
+func hero(cid: String, lvl: int) -> RpgWorld.Ent:
+	var c := RpgWorld.new_character(cid, "a", cid, "#ff0000", {})
+	c["niveau"] = lvl
+	c["xp"] = -100000000
+	return w.ents[w.join(c)]
+
+
+func mob(lvl: int, pos: Vector2) -> RpgWorld.Ent:
+	var m := w._new_ent("mob", "gloubi", pos)
+	m.level = lvl
+	m.hp_max = 1000.0
+	m.hp = 1000.0
+	return m
+
+
+func gain(e: RpgWorld.Ent, m: RpgWorld.Ent, qui: RpgWorld.Ent = null) -> Array:
+	var c: Dictionary = w.chars[(qui if qui != null else e).cid]
+	var x := int(c["xp"])
+	var s := int(c["sp"])
+	m.dmg_by = {e.id: 10.0}
+	w._reward(m, e)
+	return [int(c["xp"]) - x, int(c["sp"]) - s]
+
+
+func moyenne(a: RpgWorld.Ent, t: RpgWorld.Ent) -> float:
+	var s := 0.0
+	for i in 800:
+		t.hp = 1e9
+		s += w._hit_do(a, t, 1000.0, 0.0)
+		w.fx.clear()
+	return s / 800.0
+
+
+func _init() -> void:
+	RpgData.rules()
+	RpgData._r = RpgData._r.duplicate(true)
+	w = RpgWorld.new()
+	w.vm = RpgVM.new(w)
+	w.setup()
+	w.rng.seed = 11
+	var p: Dictionary = RpgData._r["progression"]
+	var st: Dictionary = RpgData._r["stats"]
+	var bt: Dictionary = RpgData._r["butin"]
+	for k in ["fort_x", "fort_seuil", "fort_malus", "sp_mob_base", "sp_mob_exp", "maitrise_arme", "maitrise_competence", "rang_puissance", "rang_effet"]:
+		p.erase(k)
+	for k in ["critique_x", "defense_a", "defense_b", "ecart_degats", "ecart_degats_libre", "ecart_degats_min", "poison_x", "poison_unique"]:
+		st.erase(k)
+	for k in ["sceau_tirage", "sceau_tout", "sceau_anciens"]:
+		bt.erase(k)
+	print("Sans reglage")
+	check(is_equal_approx(RpgWorld.rank_power(3), 1.4) and is_equal_approx(RpgWorld.rank_effect(3), 1.2), "rangs : +20 % et +10 %")
+	check(RpgWorld.ecart_degats(1, 100) == 1.0 and RpgWorld.trop_fort(1, 100) == 1.0, "aucune limite sur les monstres trop forts")
+	var petit := hero("petit", 1)
+	var grand := hero("grand", 90)
+	var m := mob(90, petit.pos)
+	var x90 := RpgData.xp_mob(90)
+	var g := gain(petit, m)
+	check(g[0] == int(round(x90 * 1.5)) and g[1] == int(round(g[0] / float(p["sp_div"]))), "niveau 1 contre 90 : xp x 1,5, sp = xp / %s" % str(p["sp_div"]))
+	var avant := moyenne(petit, m)
+	print("Avec reglages")
+	p.merge({"fort_x": 1.0, "fort_seuil": 10, "fort_malus": 0.1, "sp_mob_base": 5.0}, true)
+	g = gain(petit, m)
+	check(g[0] == int(round(x90 * 0.05)), "niveau 1 contre 90 : il reste 5 %% de l'xp (%d)" % g[0])
+	g = gain(grand, m)
+	check(g == [x90, 5], "niveau 90 contre 90 : toute l'xp et 5 sp %s" % str(g))
+	w.parties["g"] = {"chef": "grand", "membres": ["grand", "petit"]}
+	w.party_of = {"grand": "g", "petit": "g"}
+	g = gain(grand, m, petit)
+	check(g[0] <= x90 * 0.05, "en groupe, le niveau 1 qui suit un niveau 90 ne touche que sa part (%d)" % g[0])
+	w.party_of.clear()
+	st.merge({"ecart_degats": 0.05, "ecart_degats_libre": 5, "ecart_degats_min": 0.1}, true)
+	var apres := moyenne(petit, m)
+	check(absf(apres / avant - 0.1) < 0.02, "degats sur un monstre trop fort : %.0f au lieu de %.0f" % [apres, avant])
+	check(RpgWorld.ecart_degats(61, 94) == 0.1 and is_equal_approx(RpgWorld.ecart_degats(90, 97), 0.9) and RpgWorld.ecart_degats(94, 61) == 1.0, "la limite grandit avec l'ecart")
+	st.merge({"poison_x": 0.5, "poison_unique": 0.02}, true)
+	check(is_equal_approx(w._poison_x(m, [0.1, 1.0, grand.id]), 0.5), "poison sur un monstre")
+	m.variant = "unique"
+	check(is_equal_approx(w._poison_x(m, [0.1, 1.0, grand.id]), 0.02), "poison sur un unique")
+	check(w._poison_x(grand, [0.1, 1.0, m.id]) == 1.0, "poison sur un joueur : inchange")
+	print("Sceaux")
+	bt["sceau_tirage"] = [[-5, 20], [25, 40], [45, 60], [65, 80], [90, 100]]
+	bt["sceau_tout"] = true
+	var d := RpgData.item("arc_5")
+	var bon := true
+	for i in 300:
+		var bs := RpgWorld.roll_base(d, 2, w.rng)
+		bon = bon and bs.size() == RpgWorld.base_keys(d).size() and bs.values().all(func(v: int) -> bool: return v >= 45 and v <= 60)
+	check(bon, "un Seal of Moon : toutes ses stats entre +45 et +60 %")
+	var vieux := {"id": "collier_5", "q": 1, "plus": 2, "rar": 1, "bs": {"abs_phys": 100}, "dur": 0.0}
+	var c := RpgWorld.new_character("v", "a", "v", "#ff0000", {})
+	c["inv"][0] = vieux
+	RpgWorld.fix_tirage(c)
+	check(vieux["bs"] == {"abs_phys": 100}, "un ancien objet ne bouge pas tant que ce n'est pas demande")
+	bt["sceau_anciens"] = true
+	RpgWorld.fix_tirage(c)
+	check(vieux["bs"] == {"abs_phys": 40, "abs_mag": 25}, "demande : il revient dans ses limites %s" % str(vieux["bs"]))
+	print("TESTS EQUILIBRAGE: " + ("OK" if fails == 0 else "%d ECHEC(S)" % fails))
+	quit(1 if fails > 0 else 0)

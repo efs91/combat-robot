@@ -30,7 +30,8 @@ func _init() -> void:
 	e = w.pc("p")
 	c = w.chars["p"]
 	c["or"] = 0
-	var toutes: Array = RpgData.section("quetes").keys().filter(func(q: String) -> bool: return RpgData.quest(q).has("fin"))
+	var toutes: Array = RpgData.section("quetes").keys().filter(func(q: String) -> bool:
+		return RpgData.quest(q).has("fin") and not BlockDefs.BRIQUES.any(func(b: Array) -> bool: return b[0] == q))   # celles-la : test_briques.gd
 	check(toutes.size() == 130, "130 quêtes de l'histoire (%d)" % toutes.size())
 	if part == 1:
 		_regles()
@@ -77,6 +78,7 @@ func _attendre(pas := 6) -> void:
 	for i in pas:
 		e.hp = 1.0e9   # invulnérable : on teste les quêtes, pas les combats
 		w.step()
+		e.dead = false
 
 
 func _tuer(m: RpgWorld.Ent) -> void:
@@ -329,6 +331,7 @@ func _refus() -> void:
 	c["quetes"]["e1_5"]["n"] = 1
 	_attendre()
 	check(int(c["quetes"]["e1_5"]["n"]) == 0 and float(c["quetes"]["e1_5"]["reste"]) > 500.0, "trop tard : l'étape recommence")
+	_attendre()   # l'étape vient de recommencer : ses choses se reposent
 	# les choses au sol ne sont vues que par leur joueur
 	w.join(RpgWorld.new_character("z", "b", "Z", "#00ff00", {}))
 	var z: RpgWorld.Ent = w.pc("z")

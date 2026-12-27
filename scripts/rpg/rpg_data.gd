@@ -95,6 +95,15 @@ static func xp_mob(m: int) -> int:
 	return int(round(float(p["xp_mob_base"]) * pow(float(maxi(1, m)), float(p["xp_mob_exp"]))))
 
 
+## SP donnes avec cette XP par un monstre de ce niveau : une part de l'XP, ou sa propre courbe (« sp_mob_base » dans les regles).
+static func sp_de(xp: int, mob: int) -> float:
+	var p := section("progression")
+	var base := float(p.get("sp_mob_base", 0.0))
+	if base <= 0.0:
+		return xp / float(p.get("sp_div", 6))
+	return base * pow(float(maxi(1, mob)), float(p.get("sp_mob_exp", 0.0))) * xp / maxf(1.0, xp_mob(mob))
+
+
 ## Cout en SP pour monter une maitrise du niveau n au niveau n + 1.
 static func sp_mastery(n: int) -> int:
 	return int(num("progression", "sp_maitrise_base", 40) * (n + 1))

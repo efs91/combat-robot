@@ -585,7 +585,7 @@ static func new_character(cid: String, account: String, cname: String, color: St
 		"niveau": 1, "xp": 0, "sp": 0, "str": int(st.get("str_depart", 10)), "int": int(st.get("int_depart", 10)), "points": 0,
 		"maitrises": {}, "competences": {}, "eq": {}, "inv": inv, "stock": [], "or": 50,
 		"quetes": {}, "programmes": {}, "pos": [], "ville_retour": str(RpgData.section("monde").get("ville_depart", "ville_1")),
-		"stats": {"monstres": 0, "morts": 0}, "version": 0, "uid": 1, "vie": -1.0, "mana": -1.0}
+		"stats": {"monstres": 0, "morts": 0}, "briques": false, "version": 0, "uid": 1, "vie": -1.0, "mana": -1.0}
 	_give_new(c, "epee_1", 1)
 	_give_new(c, "potion_vie_1", 5)
 	return c
@@ -610,7 +610,10 @@ func join(c: Dictionary) -> int:
 	chars[cid] = c
 	fix_bag(c)
 	fix_items(c)
+	fix_tirage(c)
 	rendre_rangs(c)
+	if not c.has("briques"):   # personnage d'avant les briques a debloquer : des le niveau 5, il garde toutes les siennes
+		c["briques"] = int(c["niveau"]) >= 5
 	var pos := Vector2.ZERO
 	var pa: Array = c.get("pos", [])
 	if pa.size() >= 2:
@@ -789,7 +792,7 @@ func _derive(e: Ent) -> void:
 		var d := RpgData.item(str(o["id"]))
 		var v := item_stats(o)
 		var own: Dictionary = o.get("opt", {})
-		for k in ["taux_attaque", "parade"]:   # ces options (en %) renforcent la piece qui les porte
+		for k in ["taux_attaque", "parade", "renf_phys", "renf_mag"]:   # ces options (en %) renforcent la piece qui les porte
 			if v.has(k):
 				v[k] = float(v[k]) * (1.0 + float(own.get(k, 0.0)) / 100.0)
 		if str(d.get("type", "")) == "arme":
@@ -815,7 +818,7 @@ func _derive(e: Ent) -> void:
 	var rate := float(st.get("taux_base", 10)) + lvl
 	# comme Silkroad : la valeur de l'objet + ma force (ou mon intelligence) x son renfort
 	e.st = {"arme": w_id, "str": s, "int": it,
-		"phys": (float(tot["degats"]) + s * float(tot["renf_phys"]) / 100.0) * (1.0 + 0.01 * int(mast.get(wtree, 0))),
+		"phys": (float(tot["degats"]) + s * float(tot["renf_phys"]) / 100.0) * (1.0 + RpgData.num("progression", "maitrise_arme", 0.01) * int(mast.get(wtree, 0))),
 		"mag": float(tot.get("magie", 0.0)) + it * float(tot.get("renf_mag", 0.0)) / 100.0,
 		"coup_magique": bool(wd.get("coup_magique", false)),
 		"def_phys": float(tot.get("def_phys", 0.0)) + s * float(arm["renf_phys"]) / 100.0,
@@ -823,7 +826,7 @@ func _derive(e: Ent) -> void:
 		"abs_phys": minf(float(tot.get("abs_phys", 0.0)), ABS_MAX), "abs_mag": minf(float(tot.get("abs_mag", 0.0)), ABS_MAX),
 		"portee": float(wd.get("portee", 40)), "cadence": float(wd.get("cadence", 1.2)),
 		"taux_attaque": rate + float(tot.get("taux_attaque", 0.0)), "parade": rate + float(tot.get("parade", 0.0)),
-		"critique": float(st.get("critique", 0.01)) + float(tot.get("critique", 4.0)) / 100.0,
+		"critique": float(st.get("critique", 0.01)) + (float(tot.get("critique", 4.0)) + float(opt.get("critique", 0.0))) / 100.0,   # arme + options bleues
 		"esquive": float(st.get("esquive", 0.06)), "blocage": float(tot.get("taux_blocage", 0.0)) / 100.0,
 		"crit_parade": minf(float(opt.get("crit_parade", 0.0)), float(st.get("crit_parade_max", 80)))}
 	for k in RESISTANCES.values():
@@ -978,6 +981,15 @@ static func attack_pace(e: Ent) -> float:
 	return clampf(1.0 + float(e.buffs["vitesse"][0]), 0.4, 1.0)
 
 
+## Le poison retire une part de la vie : moins sur un monstre unique ou bien plus fort que celui qui l'a donne (regles).
+func _poison_x(e: Ent, b: Array) -> float:
+	if e.kind != "mob":
+		return 1.0
+	var src: Ent = ents.get(int(b[2])) if b.size() > 2 else null
+	return RpgData.num("stats", "poison_unique" if e.variant == "unique" else "poison_x", 1.0) \
+		* (ecart_degats(src.level, e.level) if src != null and src.kind == "pc" else 1.0)
+
+
 ## Effets temporaires : fin, poison, regeneration.
 func _tick_buffs(e: Ent) -> void:
 	for k in e.buffs.keys():
@@ -987,7 +999,7 @@ func _tick_buffs(e: Ent) -> void:
 				tell(e, Langue.m("jeu.effet_termine", [BUFF_LABELS.get(k, k)]), "info")
 			continue
 		if (k == "poison" or k == "brulure") and _tick_n % 10 == 0:
-			var dmg := maxf(1.0, round(e.hp_max * float(e.buffs[k][0]) if k == "poison" else float(e.buffs[k][0])))
+			var dmg := maxf(1.0, round(e.hp_max * float(e.buffs[k][0]) * _poison_x(e, e.buffs[k]) if k == "poison" else float(e.buffs[k][0])))
 			if e.kind == "pc":
 				dmg = minf(dmg, maxf(0.0, e.hp - 1.0))   # le poison d'un duel ne met pas K.O.
 			e.hp -= dmg
@@ -1485,6 +1497,12 @@ func _affaiblir(e: Ent, t: Ent, d: Dictionary, rank: int) -> void:
 
 
 ## Un coup de a sur t. Renvoie les degats infliges.
+## Ce qui reste des degats d'un joueur sur un monstre de bien plus haut niveau que lui (1 : tout).
+static func ecart_degats(lvl: int, mob: int) -> float:
+	var trop := mob - lvl - int(RpgData.num("stats", "ecart_degats_libre", 5))
+	return 1.0 if trop <= 0 else clampf(1.0 - RpgData.num("stats", "ecart_degats", 0.0) * trop, RpgData.num("stats", "ecart_degats_min", 0.1), 1.0)
+
+
 func _hit(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var n := fx.size()
 	var dmg := _hit_do(a, t, phys, mag)
@@ -1523,8 +1541,9 @@ func _hit_do(a: Ent, t: Ent, phys: float, mag: float) -> float:
 		_fx(t.pos, Langue.m("jeu.bloque"), "miss")
 		return 0.0
 	var lvl_a := float(a.level)
-	var red_p := float(sd["def_phys"]) / (float(sd["def_phys"]) + 40.0 + lvl_a * 8.0)
-	var red_m := float(sd["def_mag"]) / (float(sd["def_mag"]) + 40.0 + lvl_a * 8.0)
+	var tenue := RpgData.num("stats", "defense_a", 40.0) + lvl_a * RpgData.num("stats", "defense_b", 8.0)
+	var red_p := float(sd["def_phys"]) / (float(sd["def_phys"]) + tenue)
+	var red_m := float(sd["def_mag"]) / (float(sd["def_mag"]) + tenue)
 	# absorption des bijoux (en %), puis protection des armures
 	var abs_p := float(sd.get("abs_phys", 0.0)) / 100.0
 	var abs_m := float(sd.get("abs_mag", 0.0)) / 100.0
@@ -1532,6 +1551,8 @@ func _hit_do(a: Ent, t: Ent, phys: float, mag: float) -> float:
 		# impregnation : chaque coup d'arme ajoute des degats magiques de l'element
 		mag += float(a.buffs["impregnation"][0]) * (float(sa["mag"]) + float(sa.get("int", 0.0)) * 0.8 + a.level * 3.0)
 	var dmg := (phys * (1.0 - red_p) * (1.0 - abs_p) + mag * (1.0 - red_m) * (1.0 - abs_m)) * rng.randf_range(0.9, 1.1)
+	if a.kind == "pc" and t.kind == "mob":
+		dmg *= ecart_degats(a.level, t.level)
 	if a.kind == "pc" and job_of(a.cid) == "chasseur" and suited(a) and (t.bandit_of != 0 or (t.kind == "pc" and job_of(t.cid) == "voleur")):
 		dmg *= 1.0 + job_bonus(a.cid)   # le chasseur frappe plus fort les voleurs et les bandits
 	var crit_keep := 1.0 - float(sd.get("crit_parade", 0.0)) / 100.0   # bouclier : resistance aux coups critiques
@@ -1539,7 +1560,7 @@ func _hit_do(a: Ent, t: Ent, phys: float, mag: float) -> float:
 	var roll := rng.randf()
 	var crit := roll < critical_rate
 	if crit:
-		dmg *= 2.0
+		dmg *= RpgData.num("stats", "critique_x", 2.0)
 		_passive_combat_fx(a, "oeil_aigle", "critique", roll, critical_rate, crit_keep)
 	dmg = maxf(1.0, round(dmg))
 	t.hit_at = time
@@ -1672,6 +1693,12 @@ func _drop_aggro(id: int) -> void:
 
 
 ## XP et SP : partages entre les personnages qui ont frappe, selon les degats et l'ecart de niveau.
+## Part de l'XP qu'on touche sur un monstre beaucoup trop fort pour soi (1 : tout) : personne ne monte en suivant plus grand que lui.
+static func trop_fort(lvl: int, mob: int) -> float:
+	var trop := mob - lvl - int(RpgData.num("progression", "fort_seuil", 10))
+	return 1.0 if trop <= 0 else clampf(1.0 - RpgData.num("progression", "fort_malus", 0.0) * trop, 0.05, 1.0)
+
+
 func _reward(m: Ent, killer: Ent) -> void:
 	var d := RpgData.monster(m.type)
 	var v: Dictionary = RpgData.section("variantes").get(m.variant, {})
@@ -1691,8 +1718,9 @@ func _reward(m: Ent, killer: Ent) -> void:
 		if gap > int(p.get("ecart_libre", 3)):
 			mult = clampf(1.0 - float(p.get("ecart_malus", 0.1)) * (gap - int(p.get("ecart_libre", 3))), 0.1, 1.0)
 		elif gap < -int(p.get("ecart_libre", 3)):
-			mult = 1.5   # monstre bien plus fort : bonus plafonne
-		var xp := int(round(base * share * mult * float(rules_mult["xp"])))
+			mult = float(p.get("fort_x", 1.5))   # monstre bien plus fort : bonus plafonne
+		var brut := base * share * mult * float(rules_mult["xp"])
+		var xp := int(round(brut))
 		c["stats"]["monstres"] = int(c["stats"].get("monstres", 0)) + 1
 		noter(e.cid, "monstres")
 		noter(e.cid, "mo:" + m.type)
@@ -1701,13 +1729,15 @@ func _reward(m: Ent, killer: Ent) -> void:
 			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
 			var each := int(round(xp * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()))
 			for o: Ent in mates:
-				_fx(o.pos + Vector2(0, -64), Langue.m("jeu.xp", [each]), "xp")
-				log_to(o.cid, Langue.m("jeu.xp_en_groupe", [each, RpgData.label(m.type)]), "ok")
-				gain_xp(o, each, int(round(each / float(p.get("sp_div", 6)) * float(rules_mult["sp"]))))
+				var part := int(round(each * trop_fort(o.level, m.level)))   # chacun selon son niveau
+				_fx(o.pos + Vector2(0, -64), Langue.m("jeu.xp", [part]), "xp")
+				log_to(o.cid, Langue.m("jeu.xp_en_groupe", [part, RpgData.label(m.type)]), "ok")
+				gain_xp(o, part, int(round(RpgData.sp_de(part, m.level) * float(rules_mult["sp"]))))
 				if o != e:
 					_quest_kill(o, m, false)
 		else:
-			var sp := int(round(xp / float(p.get("sp_div", 6)) * float(rules_mult["sp"])))
+			xp = int(round(brut * trop_fort(e.level, m.level)))
+			var sp := int(round(RpgData.sp_de(xp, m.level) * float(rules_mult["sp"])))
 			_fx(e.pos + Vector2(0, -64), Langue.m("jeu.xp", [xp]), "xp")
 			log_to(e.cid, Langue.m("jeu.xp_2", [xp, RpgData.label(m.type)]), "ok")
 			gain_xp(e, xp, sp)
@@ -2096,11 +2126,11 @@ static func fix_bag(c: Dictionary) -> void:
 
 ## Objets d'avant les stats facon Silkroad : meme puissance, options retirees remplacees. Une seule fois.
 const OLD_OPTIONS := {
-	"arme": {"degats": "taux_attaque", "critique": "chance"},
+	"arme": {"degats": "taux_attaque"},
 	"armure": {"esquive": "parade", "protection": "durabilite"},
 	"bouclier": {"vie": "crit_parade", "mana": "chance", "esquive": "stable", "protection": "durabilite"},
-	"bijou": {"vie": "res_feu", "mana": "res_glace", "critique": "res_foudre", "esquive": "res_poison"}}
-const OLD_TABLETS := {"tablette_degats": "tablette_taux_attaque", "tablette_critique": "tablette_chance",
+	"bijou": {"vie": "res_feu", "mana": "res_glace", "esquive": "res_poison"}}
+const OLD_TABLETS := {"tablette_degats": "tablette_taux_attaque",
 	"tablette_esquive": "tablette_parade", "tablette_protection": "tablette_durabilite"}
 const OLD_BASE := {"degats": "renf_phys", "magie": "renf_mag", "def_phys": "renf_phys", "def_mag": "renf_mag"}
 
@@ -2112,6 +2142,30 @@ static func fix_items(c: Dictionary) -> void:
 	for it in (c.get("inv", []) as Array) + (c.get("stock", []) as Array) + (c.get("eq", {}) as Dictionary).values():
 		if it is Dictionary:
 			_fix_item(it)
+
+
+## « sceau_anciens » dans les regles : les objets deja trouves reviennent dans les limites actuelles de leur sceau.
+static func fix_tirage(c: Dictionary) -> void:
+	var bt := RpgData.section("butin")
+	if not bt.get("sceau_anciens", false) or not bt.has("sceau_tirage"):
+		return
+	var tout: Array = (c.get("inv", []) as Array) + (c.get("stock", []) as Array) + (c.get("eq", {}) as Dictionary).values()
+	if c.get("fam_sac") is Array:
+		tout += c["fam_sac"]
+	for p in c.get("stock_pages", []) if c.get("stock_pages") is Array else []:
+		tout += p
+	for it in tout:
+		if not (it is Dictionary and it.has("bs")):
+			continue
+		var rar := clampi(int(it.get("rar", 0)), 0, 4)
+		var lim: Array = bt["sceau_tirage"][rar]
+		var bs: Dictionary = it["bs"]
+		if rar > 0 and bt.get("sceau_tout", false):
+			for k: String in base_keys(RpgData.item(str(it["id"]))):
+				if not bs.has(k):
+					bs[k] = int(lim[0])
+		for k in bs:
+			bs[k] = clampi(int(bs[k]), int(lim[0]), int(lim[1]))
 
 
 static func _fix_item(it: Dictionary) -> void:
@@ -3787,13 +3841,13 @@ static func rank_sp(d: Dictionary, r: int) -> int:
 	return int(round(float(d["sp"]) * (1.0 + 0.5 * (r - 1))))
 
 
-## Puissance du rang r (degats, soins) : +20 % par rang. Effets (bonus, poison) : +10 % par rang.
+## Puissance du rang r (degats, soins) : +20 % par rang. Effets (bonus, poison) : +10 % par rang. (Reglable : regles.json.)
 static func rank_power(r: int) -> float:
-	return 1.0 + 0.2 * maxf(0.0, r - 1)
+	return 1.0 + RpgData.num("progression", "rang_puissance", 0.2) * maxf(0.0, r - 1)
 
 
 static func rank_effect(r: int) -> float:
-	return 1.0 + 0.1 * maxf(0.0, r - 1)
+	return 1.0 + RpgData.num("progression", "rang_effet", 0.1) * maxf(0.0, r - 1)
 
 
 ## Bonus d'une competence au rang r : sa propre liste (vitesse), sinon +10 % par rang.
@@ -3967,7 +4021,7 @@ func _cast(e: Ent, sid: String, t: Ent) -> String:
 	elif not bool(d.get("magique", false)) and str(d["type"]) in ["attaque", "elan", "multi", "zone", "debuff"]:
 		action = Action.ATTACK
 	_start_action(e, action, e.pos if is_riding(e) else t.pos, fx_id)   # sur le transport, il ne se tourne pas : la bête tournerait avec lui
-	var mast := 1.0 + 0.02 * int(c.get("maitrises", {}).get(str(d["arbre"]), 0))
+	var mast := 1.0 + RpgData.num("progression", "maitrise_competence", 0.02) * int(c.get("maitrises", {}).get(str(d["arbre"]), 0))
 	var mult := float(d.get("mult", 1.0)) * mast * rank_power(rank)
 	var magic: bool = d.get("magique", false)
 	var phys := 0.0 if magic else float(e.st["phys"]) * mult
@@ -4564,16 +4618,19 @@ static func base_keys(d: Dictionary) -> Array:
 ## Drop de monstre : la moitie de ses stats de base au moins, changees au hasard (les deux absorptions d'un bijou).
 ## Normal : -5 a +40 % · Etoile : +30 a +100 % · Lune : +50 a +100 % · Soleil : +75 a +100 %.
 ## La premiere stat changee est toujours une stat de combat (jamais la seule solidite).
+## Reglable dans regles.json, « butin » : "sceau_tirage" [[min, max] par sceau] et "sceau_tout" (un objet Seal of a toutes ses stats changees).
 static func roll_base(d: Dictionary, rar: int, r: RandomNumberGenerator) -> Dictionary:
 	var pool := base_keys(d)
 	var out := {}
-	for i in r.randi_range(ceili(pool.size() / 2.0), pool.size() - 1) if pool.size() > 2 else pool.size():
+	var bt := RpgData.section("butin")
+	var bornes: Array = bt.get("sceau_tirage", [[-5, 40], [30, 100], [50, 100], [75, 100], [90, 100]])[clampi(rar, 0, 4)]
+	for i in r.randi_range(ceili(pool.size() / 2.0), pool.size() - 1) if pool.size() > 2 and not (rar > 0 and bt.get("sceau_tout", false)) else pool.size():
 		var choices: Array = pool if i > 0 else pool.filter(func(x: String) -> bool: return x != "dur")
 		if choices.is_empty():
 			choices = pool
 		var k: String = choices[r.randi_range(0, choices.size() - 1)]
 		pool.erase(k)
-		var v := r.randi_range(-5, 40) if rar <= 0 else r.randi_range([30, 50, 75, 90][mini(rar, 4) - 1], 100)
+		var v := r.randi_range(int(bornes[0]), int(bornes[1]))
 		out[k] = v if v != 0 else 5
 	return out
 
@@ -5083,7 +5140,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			"guilde": RpgGuildes.vue(self, e, guildes_ici), "guilde_attente": ceili(RpgGuildes.attente(self, cid) / 60.0),
 			"guilde_demande": [str(chars.get(str(guilde_asks.get(cid, "")), {}).get("nom", "")), str(RpgGuildes.de(self, str(guilde_asks.get(cid, ""))).get("nom", ""))],
 			"inv": c["inv"], "eq": c["eq"], "stock": stock_page(cid, e.coffre) if gardien else [],
-			"coffre": [e.coffre, range(stock_pages()).map(func(p: int) -> int: return stock_page(cid, p).size())] if gardien else [], "fam": _pet_view(e), "quetes": RpgQuetes.vues(c["quetes"]), "st": e.st, "dead": e.dead,
+			"coffre": [e.coffre, range(stock_pages()).map(func(p: int) -> int: return stock_page(cid, p).size())] if gardien else [], "fam": _pet_view(e), "quetes": RpgQuetes.vues(c["quetes"]), "briques": BlockDefs.BRIQUES.size() if c.get("briques", false) else BlockDefs.palier(c["quetes"]), "st": e.st, "dead": e.dead,
 			"ville": town_at(e.pos), "task": str(e.task.get("k", "idle")), "target": int(e.task.get("t", 0)),
 			"reparation": repair_cost(cid), "dispo": quests_available(cid), "pretes": quests_ready(cid), "suivi": RpgQuetes.suivi(self, e),
 			"progs_saves": store.progs(str(c.get("compte", ""))).keys() if store != null else [],

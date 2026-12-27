@@ -1,7 +1,33 @@
 # Genere rpg/regles.json : toutes les valeurs d'equilibrage du mode Jeu de role.
 #   python tools/gen_rpg.py
 # Modifier ce fichier (pas le JSON) puis relancer.
+# Les chiffres passes par eq("cle", valeur) se reglent aussi dans l'appli Rare-Earth-Road-Online-Balancing : elle garde ce qui a
+# ete change dans tools/equilibrage.json {cle: valeur}. Une cle absente de ce fichier garde la valeur ecrite ici.
 import json, os
+
+APERCU = "EQUILIBRAGE" in globals()   # l'appli demande les regles d'un essai, sans rien ecrire
+if APERCU:
+    E = EQUILIBRAGE
+else:
+    _f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "equilibrage.json")
+    E = {}
+    if os.path.exists(_f):
+        with open(_f, encoding="utf8") as f:
+            E = json.load(f)
+DEFAUTS = {}
+
+
+def eq(cle, valeur):
+    DEFAUTS[cle] = valeur
+    v = E.get(cle, valeur)
+    return valeur if v == valeur else v
+
+
+def regle(section, nom, cle, valeur):
+    """Un chiffre que le jeu connait deja (valeur par defaut dans son code) : ecrit dans les regles seulement s'il a change."""
+    v = eq(cle, valeur)
+    if v != valeur:
+        R[section][nom] = v
 
 
 def tresor_prix(lvl):
@@ -13,17 +39,17 @@ R = {}
 # ---------------------------------------------------------------- progression
 R["progression"] = {
     "niveau_max": 100,
-    "xp_base": 80, "xp_exp": 2.55,           # xp pour passer de n a n+1 = base * n^exp
-    "xp_mob_base": 24, "xp_mob_exp": 1.5,    # xp d'un monstre de niveau m
-    "sp_div": 6,                             # sp = xp / sp_div
-    "points_par_niveau": 3,
-    "ecart_malus": 0.1, "ecart_libre": 3,    # -10 % par niveau au-dela de 3 niveaux d'ecart
-    "mort_perte_xp": 0.02,
-    "maitrise_totale": 300,
-    "sp_maitrise_base": 40,                  # sp pour monter une maitrise du niveau n a n+1 = base * (n+1)
+    "xp_base": eq("xp_base", 80), "xp_exp": eq("xp_exp", 2.55),           # xp pour passer de n a n+1 = base * n^exp
+    "xp_mob_base": eq("xp_mob_base", 24), "xp_mob_exp": eq("xp_mob_exp", 1.5),    # xp d'un monstre de niveau m
+    "sp_div": eq("sp_div", 6),               # sp = xp / sp_div (sauf si "sp_mob_base" est regle)
+    "points_par_niveau": eq("points_par_niveau", 3),
+    "ecart_malus": eq("ecart_malus", 0.1), "ecart_libre": eq("ecart_libre", 3),    # -10 % par niveau au-dela de 3 niveaux d'ecart
+    "mort_perte_xp": eq("mort_perte_xp", 0.02),
+    "maitrise_totale": eq("maitrise_totale", 300),
+    "sp_maitrise_base": eq("sp_maitrise_base", 40),                  # sp pour monter une maitrise du niveau n a n+1 = base * (n+1)
 }
 R["stats"] = {
-    "vie_base": 60, "vie_niveau": 12, "vie_str": 10,
+    "vie_base": eq("vie_base", 60), "vie_niveau": eq("vie_niveau", 12), "vie_str": eq("vie_str", 10),
     "mana_base": 40, "mana_niveau": 8, "mana_int": 10,
     "str_depart": 10, "int_depart": 10,
     "critique": 0.01,                        # + le critique de l'arme
@@ -37,6 +63,30 @@ R["stats"] = {
     "delai_hors_combat": 5.0,
     "vitesse": 110.0,                        # pixels / seconde a pied
 }
+# un monstre plus fort que le joueur : xp x "fort_x" au-dela de "ecart_libre" niveaux, puis -"fort_malus" par niveau au-dela de
+# "fort_seuil" (chaque membre d'un groupe a son propre ecart)
+regle("progression", "fort_x", "fort_x", 1.5)
+regle("progression", "fort_seuil", "fort_seuil", 10)
+regle("progression", "fort_malus", "fort_malus", 0)
+# sp d'un monstre = sp_mob_base x niveau^sp_mob_exp (0 : xp / sp_div)
+regle("progression", "sp_mob_base", "sp_mob_base", 0)
+regle("progression", "sp_mob_exp", "sp_mob_exp", 0)
+# degats : + par niveau de maitrise (arme, puis competence), + par rang de competence
+regle("progression", "maitrise_arme", "maitrise_arme", 0.01)
+regle("progression", "maitrise_competence", "maitrise_competence", 0.02)
+regle("progression", "rang_puissance", "rang_puissance", 0.2)
+regle("progression", "rang_effet", "rang_effet", 0.1)
+regle("stats", "critique_x", "critique_x", 2)
+# part arretee par la protection = protection / (protection + a + b x niveau de l'attaquant)
+regle("stats", "defense_a", "defense_a", 40)
+regle("stats", "defense_b", "defense_b", 8)
+# degats d'un joueur sur un monstre plus fort : -"ecart_degats" par niveau au-dela de "ecart_degats_libre", au moins "ecart_degats_min"
+regle("stats", "ecart_degats", "ecart_degats", 0)
+regle("stats", "ecart_degats_libre", "ecart_degats_libre", 5)
+regle("stats", "ecart_degats_min", "ecart_degats_min", 0.1)
+# poison (une part de la vie par seconde) : x sur un monstre, x sur un unique
+regle("stats", "poison_x", "poison_x", 1)
+regle("stats", "poison_unique", "poison_unique", 1)
 R["variantes"] = {
     "normal":   {"label": "",          "vie": 1.0, "degats": 1.0, "xp": 1.0, "butin": 1.0, "taille": 1.0},
     "champion": {"label": "Champion",  "vie": 2.5, "degats": 1.4, "xp": 3.0, "butin": 2.0, "taille": 1.5},
@@ -44,13 +94,16 @@ R["variantes"] = {
     "unique":   {"label": "Unique",    "vie": 30.0, "degats": 2.5, "xp": 40.0, "butin": 10.0, "taille": 1.9},
     "groupe":   {"label": "de groupe", "vie": 5.0, "degats": 2.0, "xp": 5.0, "butin": 3.0, "taille": 1.4},
 }
-R["variante_chance"] = {"champion": 0.006, "geant": 0.0015}   # x "variantes_x" pour certaines especes
+for _v in ("champion", "geant", "unique"):
+    for _k in ("vie", "degats", "xp", "butin"):
+        R["variantes"][_v][_k] = eq("variante.%s.%s" % (_v, _k), R["variantes"][_v][_k])
+R["variante_chance"] = {"champion": eq("champion_chance", 0.006), "geant": eq("geant_chance", 0.0015)}   # x "variantes_x" pour certaines especes
 R["raretes"] = [
     # comme Silkroad : objet normal, puis les sceaux de l'Etoile, de la Lune et du Soleil (le plus rare)
     {"id": "commun",    "label": "Normal",              "couleur": "#e0e0e0", "bonus": 0.0},
-    {"id": "petillant", "label": "Seal of Star",   "couleur": "#2196f3", "bonus": 0.15},
-    {"id": "etoile",    "label": "Seal of Moon",    "couleur": "#ffeb3b", "bonus": 0.3},
-    {"id": "lunaire",   "label": "Seal of Sun",     "couleur": "#ff9800", "bonus": 0.5},
+    {"id": "petillant", "label": "Seal of Star",   "couleur": "#2196f3", "bonus": eq("sceau.star.bonus", 0.15)},
+    {"id": "etoile",    "label": "Seal of Moon",    "couleur": "#ffeb3b", "bonus": eq("sceau.moon.bonus", 0.3)},
+    {"id": "lunaire",   "label": "Seal of Sun",     "couleur": "#ff9800", "bonus": eq("sceau.sun.bonus", 0.5)},
     {"id": "solaire",   "label": "Seal of Sun ✦",   "couleur": "#ff6d00", "bonus": 0.8},
 ]
 # options magiques (en bleu, comme Silkroad) : un objet peut porter toutes celles de sa categorie.
@@ -71,6 +124,10 @@ R["options"] = {
     "vie":          opt("Vie maximum", 5, 20, ["armure"], "pierre", True),
     "mana":         opt("Mana maximum", 5, 20, ["armure"], "eau", True),
     "taux_attaque": opt("Taux d'attaque", 5, 100, ["arme"], "vent", desc="Touche plus souvent."),
+    # renforts et critique : un bonus en % en plus du tirage de l'objet, qui ne change jamais
+    "renf_phys":    opt("Renfort physique", 3, eq("bleu.renfort", 15), ["arme", "armure", "bouclier"], "feu", desc="Ma Force compte plus sur cet objet."),
+    "renf_mag":     opt("Renfort magique", 3, eq("bleu.renfort", 15), ["arme", "armure", "bouclier"], "eau", desc="Mon Intelligence compte plus sur cet objet."),
+    "critique":     opt("Coup critique", 1, eq("bleu.critique", 4), ["arme", "bijou"], "vent", desc="Plus de coups critiques."),
     "parade":       opt("Parade", 5, 100, ["armure"], "vent", desc="Esquive plus souvent."),
     "crit_parade":  opt("Résistance aux coups critiques", 5, 60, ["bouclier"], "pierre", desc="Moins de coups critiques reçus."),
     "durabilite":   opt("Solidité", 10, 200, ["arme", "armure", "bouclier"], "pierre", desc="Solidité maximum en plus."),
@@ -84,28 +141,36 @@ R["options"] = {
     "res_poison":   opt("Résistance au poison", 5, 45, ["bijou"], "eau", desc="Poison plus faible."),
     "res_terre":    opt("Résistance à la terre", 5, 45, ["bijou"], "pierre", desc="Moins d'étourdissements."),
 }
-R["alchimie"] = {"reussite": [1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1],
-                 "recul_a_partir_de": 4, "bonus_par_niveau": 0.08,
-                 "tablette_chance": 0.02, "tablette_chance_boss": 0.6, "poudre_bonus": 0.15,
+R["alchimie"] = {"reussite": [eq("reussite.%d" % (i + 1), v) for i, v in enumerate([1.0, 0.9, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2, 0.15, 0.1])],
+                 "recul_a_partir_de": eq("recul_a_partir_de", 4), "bonus_par_niveau": eq("bonus_par_niveau", 0.08),
+                 "tablette_chance": eq("butin.tablette", 0.02), "tablette_chance_boss": eq("butin.tablette_unique", 0.6), "poudre_bonus": 0.15,
                  # tablettes (magic stones de Silkroad) : une chance sur deux, puis la qualite de l'option au hasard.
                  # [qualite en %, chance]. L'ancienne valeur est remplacee, meme si elle etait meilleure.
-                 "tablette_reussite": 0.5, "elements_par_tablette": 5, "qualite_belle": 61,
+                 "tablette_reussite": eq("tablette_reussite", 0.5), "elements_par_tablette": eq("elements_par_tablette", 5), "qualite_belle": 61,
                  "qualites": [[0, 0.2], [22, 0.5], [42, 0.19], [61, 0.08], [81, 0.025], [100, 0.005]],
                  # charges (Lucky, Steady)
                  "charges_max": 6, "chance_bonus": 0.05,
                  # elixir rate a partir de +5 : une fois sur deux, la solidite maximum baisse (points de %)
                  "abime_a_partir_de": 5, "abime_chance": 0.5, "abime_perte": 10, "abime_max": 70}
 R["elements"] = {"feu": "Élément de feu", "pierre": "Élément de pierre", "eau": "Élément d'eau", "vent": "Élément de vent"}
-R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": 3,
+R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": eq("or_par_niveau", 3),
     # ESSAI (22/12/2026) : chances de butin ET de sceaux multipliees par ce nombre (pas l'or). 10 au debut, 3 depuis le 24/12/2026.
-    "essai_x": 3,
+    "essai_x": eq("butin.x", 3),
     # equipement tombe : chance d'un sceau (Etoile, Lune, Soleil), x selon le monstre
-    "sceau_chance": {"etoile": 1.0 / 60, "lune": 1.0 / 300, "soleil": 1.0 / 1200},
+    "sceau_chance": {"etoile": 1.0 / eq("sceau.star.sur", 60), "lune": 1.0 / eq("sceau.moon.sur", 300), "soleil": 1.0 / eq("sceau.sun.sur", 1200)},
     "sceau_x": {"normal": 1.0, "champion": 2.0, "groupe": 3.0, "geant": 4.0, "unique": 5.0},
     # equipement tombe deja ameliore : chance de +1, +2, +3, +4 (+1 de plus pour un geant ou un unique)
-    "plus_chance": [0.2, 0.06, 0.02, 0.005],
+    "plus_chance": [eq("plus.%d" % (i + 1), v) for i, v in enumerate([0.2, 0.06, 0.02, 0.005])],
     # chance d'une option en plus (Normal : 1 ou 2, Etoile : 2 ou 3, Lune : 3 ou 4, Soleil : 4 ou 5)
     "option_en_plus": 0.5}
+# stats de base d'un equipement tombe : + entre "min" et "max" (%), selon le sceau. "sceau_tout" : toutes ses stats, pas la moitie.
+_tirage = [[eq("sceau.%s.min" % s, a), eq("sceau.%s.max" % s, b)] for s, a, b in
+           (("normal", -5, 40), ("star", 30, 100), ("moon", 50, 100), ("sun", 75, 100))]
+if _tirage != [[-5, 40], [30, 100], [50, 100], [75, 100]]:
+    R["butin"]["sceau_tirage"] = _tirage + [[max(90, _tirage[3][0]), max(100, _tirage[3][1])]]
+regle("butin", "sceau_tout", "sceau.tout", False)
+# les objets deja trouves reviennent dans ces limites quand leur joueur se connecte
+regle("butin", "sceau_anciens", "sceau.anciens", False)
 R["inventaire"] = {"places": 30, "stockage": 200, "pages": 3, "familier": 30}   # coffre : 3 pages de 200
 
 # ---------------------------------------------------------------- armes et armures
@@ -121,6 +186,9 @@ ARMES = {
     "baton":     {"label": "Bâton magique", "portee": 200, "cadence": 1.4, "degats": 0.3,  "magie": 1.2, "taux": 1.0, "critique": 4, "coup_magique": True, "arbre": "feu", "deux_mains": True},
     "sceptre":   {"label": "Sceptre",       "portee": 180, "cadence": 1.1, "degats": 0.3,  "magie": 0.9, "taux": 1.0, "critique": 4, "coup_magique": True, "arbre": "soins"},
 }
+for _a, _w in ARMES.items():
+    for _k in ("degats", "magie", "cadence", "critique"):
+        _w[_k] = eq("arme.%s.%s" % (_a, _k), _w[_k])
 R["armes"] = ARMES
 R["armures"] = {
     "lourde":        {"label": "Lourde",        "phys": 1.4, "mag": 0.6, "parade": 0.8, "vitesse": 0.92},
@@ -143,6 +211,9 @@ ARMURE_ACCORDS = {"lourde": ("lourd", "lourds", "lourdes"), "intermediaire": ("i
 def accord(slot, k):
     return ARMURE_ACCORDS[k][0 if slot in ("casque", "torse") else 1 if slot == "gants" else 2]
 OBJ = {}
+# attaque d'une arme de degre d = base x d^exp ; renfort = base x d^exp ; protection d'une armure complete = base x d^exp
+AB, AE, AR = eq("arme_base", 8), eq("arme_exp", 1.35), eq("renfort_base", 16)
+DB, DE = eq("armure_base", 30), eq("armure_exp", 1.3)
 for d in range(1, 11):
     nv = (d - 1) * 10 + 1
     prix = int(40 * d ** 2.2)
@@ -151,16 +222,16 @@ for d in range(1, 11):
     renf = 10 + 3 * d                        # renfort (%) d'une armure complete
     for a, w in ARMES.items():
         OBJ["%s_%d" % (a, d)] = {"label": "%s %s" % (w["label"], DEGRE_NOMS[d - 1]), "type": "arme", "arme": a,
-            "degre": d, "niveau": nv, "degats": round(8 * d ** 1.35 * w["degats"], 1),
-            "magie": round(8 * d ** 1.35 * w["magie"], 1),
-            "renf_phys": round(16 * d ** 1.35 * w["degats"], 1), "renf_mag": round(16 * d ** 1.35 * w["magie"], 1),
+            "degre": d, "niveau": nv, "degats": round(AB * d ** AE * w["degats"], 1),
+            "magie": round(AB * d ** AE * w["magie"], 1),
+            "renf_phys": round(AR * d ** AE * w["degats"], 1), "renf_mag": round(AR * d ** AE * w["magie"], 1),
             "taux_attaque": round(taux * w["taux"], 1), "critique": w["critique"], "prix": prix, "durabilite": 60 + 10 * d}
     for k, ak in R["armures"].items():
         for slot, (nom, part) in ARMURE_PIECES.items():
             OBJ["%s_%s_%d" % (slot, k, d)] = {"label": "%s %s %s" % (nom, accord(slot, k), DEGRE_NOMS[d - 1]),
                 "type": "armure", "slot": slot, "armure": k, "degre": d, "niveau": nv,
-                "def_phys": round(30 * d ** 1.3 * part * ak["phys"], 1),
-                "def_mag": round(30 * d ** 1.3 * part * ak["mag"], 1),
+                "def_phys": round(DB * d ** DE * part * ak["phys"], 1),
+                "def_mag": round(DB * d ** DE * part * ak["mag"], 1),
                 "renf_phys": round(renf * part * ak["phys"], 1), "renf_mag": round(renf * part * ak["mag"], 1),
                 "parade": round(taux * part * ak["parade"], 1), "prix": int(prix * part * 1.5),
                 "durabilite": 60 + 10 * d}
@@ -372,6 +443,8 @@ R["competences"].update({
 # rangs (comme Silkroad) : un rang de plus tous les 10 niveaux de maitrise, 10 rangs au plus
 R["progression"]["palier_rang"] = 10
 for _sid, _d in R["competences"].items():
+    for _k in ("mult", "recharge", "mana"):
+        _d[_k] = eq("comp.%s.%s" % (_sid, _k), _d[_k])
     _d["rangs"] = max(1, min(10, (100 - _d["maitrise"]) // 10 + 1))
     if "bonus_rangs" in _d:   # vitesse : les chiffres de Grass Walk (Flow puis Speed) dans Silkroad, au meme niveau de maitrise
         _d["rangs"] = len(_d["bonus_rangs"])
@@ -380,12 +453,15 @@ for _sid, _d in R["competences"].items():
         _d.pop("fx", None)
 
 # ---------------------------------------------------------------- monstres (region 1 pour commencer)
+MV0, MV, MVE = eq("mob_vie_base", 40), eq("mob_vie", 28), eq("mob_vie_exp", 1.25)
+MD0, MD, MDE = eq("mob_degats_base", 4), eq("mob_degats", 3.2), eq("mob_degats_exp", 1.15)
+MDEF, MCAD, MREAP = eq("mob_defense", 1.4), eq("mob_cadence", 1.6), eq("mob_reapparition", 20.0)
 def mob(label, niveau, comp, couleur, forme, vie_mult=1.0, deg_mult=1.0, portee=40, vitesse=70, detection=0,
         butin=None, magie=False, desc=""):
     return {"label": label, "niveau": niveau, "comportement": comp, "couleur": couleur, "forme": forme,
-            "vie": round((40 + 28 * niveau ** 1.25) * vie_mult), "degats": round((4 + 3.2 * niveau ** 1.15) * deg_mult, 1),
-            "magie": magie, "defense": round(1 + niveau * 1.4, 1), "portee": portee, "vitesse": vitesse,
-            "detection": detection, "cadence": 1.6, "butin": butin or [], "reapparition": 20.0, "desc": desc}
+            "vie": round((MV0 + MV * niveau ** MVE) * vie_mult), "degats": round((MD0 + MD * niveau ** MDE) * deg_mult, 1),
+            "magie": magie, "defense": round(1 + niveau * MDEF, 1), "portee": portee, "vitesse": vitesse,
+            "detection": detection, "cadence": MCAD, "butin": butin or [], "reapparition": MREAP, "desc": desc}
 
 R["monstres"] = {
     "gloubi": mob("Gloubi", 1, "passif", "#81c784", "goutte", 0.8, 0.7, vitesse=55,
@@ -487,8 +563,8 @@ R["quetes"] = {
     "q_competence": {"label": "Ma première compétence", "type": "principale", "pnj": "entraineur", "niveau": 2,
         "apres": "q_gloubis", "texte": "Monte une maîtrise (fenêtre Compétences, touche K) et apprends une compétence.",
         "objectif": {"k": "apprendre", "n": 1}, "recompense": {"xp": 250, "sp": 60, "or": 60, "objets": [["potion_mana_1", 10]]}},
-    "q_combo": {"label": "Le combo programmé", "type": "programmation", "pnj": "entraineur", "niveau": 3,
-        "apres": "q_competence", "texte": "Programme ton Gloupon pour utiliser une compétence tout seul 10 fois.",
+    "q_combo": {"label": "Le combo programmé", "type": "programmation", "pnj": "maitre_quetes", "niveau": 4,
+        "apres": "q_potion_auto", "texte": "Programme ton Gloupon pour utiliser une compétence tout seul 10 fois.",
         "objectif": {"k": "competence_programme", "n": 10}, "recompense": {"xp": 500, "sp": 150, "or": 150}},
     "q_alchimie": {"label": "L'apprenti alchimiste", "type": "secondaire", "pnj": "maitre_quetes", "niveau": 3,
         "apres": "q_gloubis", "texte": "Améliore un équipement avec un élixir (clic droit sur l'élixir, puis sur l'objet).",
@@ -805,9 +881,9 @@ R["guilde"] = {
     "nom_min": 3, "nom_max": 20,
     "membres_max": 50,
     "niveau_max": 100,
-    "part_xp": 0.02,           # 2 % de l'expérience gagnée va aussi à la guilde (le joueur garde tout)
-    "points_par_sp": 1,        # SP donné : environ 8 fois plus de points que l'expérience du même combat
-    "points_base": 3400, "points_exp": 1.5,   # points pour passer du niveau n au suivant : base x n^exp
+    "part_xp": eq("guilde.part_xp", 0.02),           # 2 % de l'expérience gagnée va aussi à la guilde (le joueur garde tout)
+    "points_par_sp": eq("guilde.points_par_sp", 1),        # SP donné : environ 8 fois plus de points que l'expérience du même combat
+    "points_base": eq("guilde.points_base", 3400), "points_exp": eq("guilde.points_exp", 1.5),   # points pour passer du niveau n au suivant : base x n^exp
     "niveaux_par_page": 20, "pages_max": 5,   # coffre : 1 page, puis une de plus aux niveaux 20, 40, 60 et 80
     "attente": 86400,          # une journée avant de rejoindre une autre guilde
 }
@@ -840,6 +916,8 @@ for section in ("objets", "pnj", "lieux", "quetes"):
 for q, t in HISTOIRE["textes"].items():   # les 73 quêtes d'avant, racontées comme les autres
     R["quetes"][q].update(label=t["label"], texte=t["texte"])
     R["quetes"][q]["objectif"]["texte"] = t["objectif"]
+    if t.get("fin"):
+        R["quetes"][q]["fin"] = t["fin"]
 OK_K = {"tuer", "objet", "parler", "porter", "sol", "lieu", "choix", "escorte", "vagues", "vendre", "voler", "bandits",
         "tuer_programme", "competence_programme", "potion_programme", "apprendre", "alchimie"}
 for q, d in HISTOIRE["quetes"].items():
@@ -849,6 +927,49 @@ for q, d in HISTOIRE["quetes"].items():
         for champ, sections in (("pnj", ["pnj"]), ("de", ["pnj"]), ("objet", ["objets"]), ("monstre", ["monstres"]), ("marchandise", ["objets"]),
                                 ("ville", ["villes"]), ("lieu", ["pnj", "villes", "lieux"]), ("depart", ["pnj"]), ("vers", ["pnj", "villes", "lieux"])):
             assert champ not in o or any(o[champ] in R[s] for s in sections), (q, champ, o[champ])
+
+# ---------------------------------------------------------------- derniers reglages de l'appli : butin par sorte, monstres un par un, quetes
+_BX = {t: eq("butin." + t, 1) for t in ("equipement", "potion", "pilule", "trophee")}
+_EL = {"arme": eq("elixir.arme", 0.02), "armure": eq("elixir.armure", 0), "bijou": eq("elixir.bijou", 0)}
+_EL_PLAINE = eq("elixir.plaine", False)   # les monstres de la plaine en donnent aussi
+for _mid, _m in R["monstres"].items():
+    if _m.get("bandit"):
+        continue
+    _m["vie"] = round(_m["vie"] * eq("mob.%s.vie" % _mid, 1))
+    _m["degats"] = round(_m["degats"] * eq("mob.%s.degats" % _mid, 1), 1)
+    _deg = min(10, _m["niveau"] // 10 + 1)
+    _rows = []
+    for _id, _c in _m["butin"]:
+        _t = OBJ[_id]["type"]
+        if _t == "elixir":
+            _c = _c if _m.get("unique") else _EL["arme"]
+        elif not _m.get("unique"):
+            _x = _BX.get("equipement" if _t in ("arme", "armure", "bijou") else "trophee" if _t == "butin" else _t, 1)
+            _c = _c if _x == 1 else round(_c * _x, 5)
+        if _c > 0:
+            _rows.append([_id, _c])
+    _plaine = _reg_of.get(_mid, "plaine") == "plaine"
+    for _k in ("arme", "armure", "bijou"):
+        _c = 0 if _EL[_k] <= 0 or _plaine and not _EL_PLAINE else 0.5 if _m.get("unique") else _EL[_k]
+        if _c > 0 and not any(_id.startswith("elixir_%s_" % _k) for _id, _ in _rows):
+            _rows.append(["elixir_%s_%d" % (_k, _deg), _c])
+    _m["butin"] = _rows
+# les quetes gardent la meme importance quand la courbe d'xp change : leur xp suit l'xp demandee a leur niveau
+_QX, _QS, _QO = eq("quetes.xp", 1), eq("quetes.sp", 1), eq("quetes.or", 1)
+_PG = R["progression"]
+def _joli(v):
+    """3 chiffres qui comptent : 48 273 -> 48 300."""
+    return int(round(v, 2 - len(str(int(v))))) if v >= 1000 else int(round(v))
+for _q in R["quetes"].values():
+    _n, _r = max(1, int(_q["niveau"])), _q["recompense"]
+    _suit = _PG["xp_base"] * _n ** _PG["xp_exp"] / (80 * _n ** 2.55)
+    _spb = _PG.get("sp_mob_base", 0)   # leurs sp suivent ceux que les monstres donnent pendant ce niveau
+    _suit_sp = _suit * (6 * _spb * _n ** _PG.get("sp_mob_exp", 0) / (_PG["xp_mob_base"] * _n ** _PG["xp_mob_exp"]) if _spb > 0 else 6 / _PG["sp_div"])
+    for _k, _x in (("xp", _suit * _QX), ("sp", _suit_sp * _QS), ("or", _QO)):
+        if _k in _r and _x != 1:
+            _r[_k] = _joli(_r[_k] * _x)
+if APERCU:
+    raise SystemExit
 
 out = os.path.join(os.path.dirname(__file__), "..", "rpg", "regles.json")
 

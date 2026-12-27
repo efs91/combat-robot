@@ -138,6 +138,8 @@ Personnage (§5) :
 
 ## 9. Catalogue des blocs de programmation
 
+**Briques données petit à petit** : `BRIQUES` dans `scripts/core/block_defs.gd`. 6 au début, puis celles de chaque quête quand la précédente est rendue (« Mon premier programme » niveau 2, « La potion magique » niveau 3, « Le combo programmé » niveau 4, toutes chez Sage Plouf), et toutes après la troisième. Seule la palette est limitée : un programme déjà fait continue de marcher. Les personnages d'avant, dès le niveau 5, gardent tout. L'aide de chaque brique : textes `aide.<brique>` de `langues/*.json`, repris par le wiki. Essai : `tests/test_briques.gd`.
+
 Tous les blocs sont disponibles dès le départ (§28). Un bloc dont le prérequis manque renvoie une phrase claire dans la bulle et la console.
 
 | Catégorie | Blocs (premiers à réaliser en gras) |
@@ -521,6 +523,7 @@ Les 40 planches ci-dessous sont dans `assets/rpg/effets/<id>.png`, au format 512
 - **Esquive** : `6 % × (parade / taux d'attaque)²`, au plus 50 %.
 - **Options magiques (en bleu)** : section `options`, sans limite de nombre. Le bouclier est une catégorie à part (`RpgWorld.opt_kind`).
 - **Tablettes** : pas de niveau. Une fois sur deux ça prend, et la qualité est tirée au hasard (`alchimie.qualites`, de 0 à 100 %) : valeur = min + (max − min) × qualité. Un nouveau tirage remplace l'ancien, même s'il est moins bon. Poudre de chance : deux tirages, le meilleur compte. Les objets de monstres suivent le même tirage.
+- **Critique, renfort physique et renfort magique en bleu** : un bonus en % en plus du tirage de l'objet (la stat blanche ne change jamais, un bon drop garde sa valeur). Le renfort multiplie celui de l'objet qui le porte, le critique s'ajoute à celui de l'arme.
 - **Chance** et **Stabilité** : des charges (6 au plus). Chance : +5 % sur un élixir. Stabilité : évite une perte de solidité maximum.
 - **Élixir raté à partir de +5** : une fois sur deux, la solidité maximum baisse de 10 points de % (`abime`, 70 au plus).
 - **Résistances** : moins d'états, et poison, gel et ralentissement plus faibles.

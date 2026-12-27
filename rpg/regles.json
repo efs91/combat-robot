@@ -1,8 +1,8 @@
 {
  "progression": {
   "niveau_max": 100,
-  "xp_base": 80,
-  "xp_exp": 2.55,
+  "xp_base": 645,
+  "xp_exp": 2.78,
   "xp_mob_base": 24,
   "xp_mob_exp": 1.5,
   "sp_div": 6,
@@ -12,6 +12,10 @@
   "mort_perte_xp": 0.02,
   "maitrise_totale": 300,
   "sp_maitrise_base": 40,
+  "sp_mob_base": 4,
+  "maitrise_arme": 0.004,
+  "maitrise_competence": 0.002,
+  "rang_puissance": 0.08,
   "palier_rang": 10
  },
  "stats": {
@@ -36,7 +40,11 @@
   "regen_vie": 0.0,
   "regen_mana": 0.0,
   "delai_hors_combat": 5.0,
-  "vitesse": 110.0
+  "vitesse": 110.0,
+  "ecart_degats": 0.05,
+  "ecart_degats_min": 0.05,
+  "poison_x": 0.4,
+  "poison_unique": 0.02
  },
  "variantes": {
   "normal": {
@@ -176,6 +184,47 @@
    "element": "vent",
    "pct": true,
    "desc": "Touche plus souvent."
+  },
+  "renf_phys": {
+   "label": "Renfort physique",
+   "min": 3,
+   "max": 30,
+   "par_degre": false,
+   "pour": [
+    "arme",
+    "armure",
+    "bouclier"
+   ],
+   "element": "feu",
+   "pct": true,
+   "desc": "Ma Force compte plus sur cet objet."
+  },
+  "renf_mag": {
+   "label": "Renfort magique",
+   "min": 3,
+   "max": 30,
+   "par_degre": false,
+   "pour": [
+    "arme",
+    "armure",
+    "bouclier"
+   ],
+   "element": "eau",
+   "pct": true,
+   "desc": "Mon Intelligence compte plus sur cet objet."
+  },
+  "critique": {
+   "label": "Coup critique",
+   "min": 1,
+   "max": 10,
+   "par_degre": false,
+   "pour": [
+    "arme",
+    "bijou"
+   ],
+   "element": "vent",
+   "pct": true,
+   "desc": "Plus de coups critiques."
   },
   "parade": {
    "label": "Parade",
@@ -318,12 +367,12 @@
    0.15,
    0.1
   ],
-  "recul_a_partir_de": 4,
+  "recul_a_partir_de": 3,
   "bonus_par_niveau": 0.08,
   "tablette_chance": 0.02,
   "tablette_chance_boss": 0.6,
   "poudre_bonus": 0.15,
-  "tablette_reussite": 0.5,
+  "tablette_reussite": 0.3,
   "elements_par_tablette": 5,
   "qualite_belle": 61,
   "qualites": [
@@ -368,8 +417,8 @@
  "butin": {
   "duree_sol": 90.0,
   "priorite": 15.0,
-  "or_par_niveau": 3,
-  "essai_x": 3,
+  "or_par_niveau": 10,
+  "essai_x": 1,
   "sceau_chance": {
    "etoile": 0.016666666666666666,
    "lune": 0.0033333333333333335,
@@ -388,7 +437,30 @@
    0.02,
    0.005
   ],
-  "option_en_plus": 0.5
+  "option_en_plus": 0.5,
+  "sceau_tirage": [
+   [
+    -5,
+    20
+   ],
+   [
+    25,
+    40
+   ],
+   [
+    45,
+    60
+   ],
+   [
+    65,
+    80
+   ],
+   [
+    90,
+    100
+   ]
+  ],
+  "sceau_tout": true
  },
  "inventaire": {
   "places": 30,
@@ -401,7 +473,7 @@
    "label": "Épée",
    "portee": 48,
    "cadence": 1.1,
-   "degats": 1.0,
+   "degats": 1.04,
    "magie": 0.4,
    "taux": 1.0,
    "critique": 5,
@@ -422,7 +494,7 @@
    "label": "Lance",
    "portee": 70,
    "cadence": 1.3,
-   "degats": 1.25,
+   "degats": 1.02,
    "magie": 0.55,
    "taux": 1.0,
    "critique": 4,
@@ -433,7 +505,7 @@
    "label": "Hallebarde",
    "portee": 75,
    "cadence": 1.5,
-   "degats": 1.45,
+   "degats": 1.16,
    "magie": 0.55,
    "taux": 0.9,
    "critique": 3,
@@ -444,7 +516,7 @@
    "label": "Arc",
    "portee": 260,
    "cadence": 1.2,
-   "degats": 0.9,
+   "degats": 1.08,
    "magie": 0.3,
    "taux": 1.1,
    "critique": 7,
@@ -455,7 +527,7 @@
    "label": "Dagues",
    "portee": 40,
    "cadence": 0.6,
-   "degats": 0.55,
+   "degats": 0.56,
    "magie": 0.25,
    "taux": 1.15,
    "critique": 10,
@@ -467,7 +539,7 @@
    "portee": 200,
    "cadence": 1.4,
    "degats": 0.3,
-   "magie": 1.2,
+   "magie": 0.96,
    "taux": 1.0,
    "critique": 4,
    "coup_magique": true,
@@ -479,7 +551,7 @@
    "portee": 180,
    "cadence": 1.1,
    "degats": 0.3,
-   "magie": 0.9,
+   "magie": 0.72,
    "taux": 1.0,
    "critique": 4,
    "coup_magique": true,
@@ -563,9 +635,9 @@
    "arme": "epee",
    "degre": 1,
    "niveau": 1,
-   "degats": 8.0,
+   "degats": 8.3,
    "magie": 3.2,
-   "renf_phys": 16.0,
+   "renf_phys": 16.6,
    "renf_mag": 6.4,
    "taux_attaque": 14.0,
    "critique": 5,
@@ -593,9 +665,9 @@
    "arme": "lance",
    "degre": 1,
    "niveau": 1,
-   "degats": 10.0,
+   "degats": 8.2,
    "magie": 4.4,
-   "renf_phys": 20.0,
+   "renf_phys": 16.3,
    "renf_mag": 8.8,
    "taux_attaque": 14.0,
    "critique": 4,
@@ -608,9 +680,9 @@
    "arme": "hallebarde",
    "degre": 1,
    "niveau": 1,
-   "degats": 11.6,
+   "degats": 9.3,
    "magie": 4.4,
-   "renf_phys": 23.2,
+   "renf_phys": 18.6,
    "renf_mag": 8.8,
    "taux_attaque": 12.6,
    "critique": 3,
@@ -623,9 +695,9 @@
    "arme": "arc",
    "degre": 1,
    "niveau": 1,
-   "degats": 7.2,
+   "degats": 8.6,
    "magie": 2.4,
-   "renf_phys": 14.4,
+   "renf_phys": 17.3,
    "renf_mag": 4.8,
    "taux_attaque": 15.4,
    "critique": 7,
@@ -638,9 +710,9 @@
    "arme": "dagues",
    "degre": 1,
    "niveau": 1,
-   "degats": 4.4,
+   "degats": 4.5,
    "magie": 2.0,
-   "renf_phys": 8.8,
+   "renf_phys": 9.0,
    "renf_mag": 4.0,
    "taux_attaque": 16.1,
    "critique": 10,
@@ -654,9 +726,9 @@
    "degre": 1,
    "niveau": 1,
    "degats": 2.4,
-   "magie": 9.6,
+   "magie": 7.7,
    "renf_phys": 4.8,
-   "renf_mag": 19.2,
+   "renf_mag": 15.4,
    "taux_attaque": 14.0,
    "critique": 4,
    "prix": 40,
@@ -669,9 +741,9 @@
    "degre": 1,
    "niveau": 1,
    "degats": 2.4,
-   "magie": 7.2,
+   "magie": 5.8,
    "renf_phys": 4.8,
-   "renf_mag": 14.4,
+   "renf_mag": 11.5,
    "taux_attaque": 14.0,
    "critique": 4,
    "prix": 40,
@@ -1022,10 +1094,10 @@
    "arme": "epee",
    "degre": 2,
    "niveau": 11,
-   "degats": 20.4,
-   "magie": 8.2,
-   "renf_phys": 40.8,
-   "renf_mag": 16.3,
+   "degats": 19.1,
+   "magie": 7.4,
+   "renf_phys": 38.2,
+   "renf_mag": 14.7,
    "taux_attaque": 23.5,
    "critique": 5,
    "prix": 183,
@@ -1037,10 +1109,10 @@
    "arme": "lame",
    "degre": 2,
    "niveau": 11,
-   "degats": 22.4,
-   "magie": 8.2,
-   "renf_phys": 44.9,
-   "renf_mag": 16.3,
+   "degats": 20.2,
+   "magie": 7.4,
+   "renf_phys": 40.4,
+   "renf_mag": 14.7,
    "taux_attaque": 23.5,
    "critique": 6,
    "prix": 183,
@@ -1052,10 +1124,10 @@
    "arme": "lance",
    "degre": 2,
    "niveau": 11,
-   "degats": 25.5,
-   "magie": 11.2,
-   "renf_phys": 51.0,
-   "renf_mag": 22.4,
+   "degats": 18.7,
+   "magie": 10.1,
+   "renf_phys": 37.5,
+   "renf_mag": 20.2,
    "taux_attaque": 23.5,
    "critique": 4,
    "prix": 183,
@@ -1067,10 +1139,10 @@
    "arme": "hallebarde",
    "degre": 2,
    "niveau": 11,
-   "degats": 29.6,
-   "magie": 11.2,
-   "renf_phys": 59.1,
-   "renf_mag": 22.4,
+   "degats": 21.3,
+   "magie": 10.1,
+   "renf_phys": 42.6,
+   "renf_mag": 20.2,
    "taux_attaque": 21.2,
    "critique": 3,
    "prix": 183,
@@ -1082,10 +1154,10 @@
    "arme": "arc",
    "degre": 2,
    "niveau": 11,
-   "degats": 18.4,
-   "magie": 6.1,
-   "renf_phys": 36.7,
-   "renf_mag": 12.2,
+   "degats": 19.8,
+   "magie": 5.5,
+   "renf_phys": 39.7,
+   "renf_mag": 11.0,
    "taux_attaque": 25.9,
    "critique": 7,
    "prix": 183,
@@ -1097,10 +1169,10 @@
    "arme": "dagues",
    "degre": 2,
    "niveau": 11,
-   "degats": 11.2,
-   "magie": 5.1,
-   "renf_phys": 22.4,
-   "renf_mag": 10.2,
+   "degats": 10.3,
+   "magie": 4.6,
+   "renf_phys": 20.6,
+   "renf_mag": 9.2,
    "taux_attaque": 27.0,
    "critique": 10,
    "prix": 183,
@@ -1112,10 +1184,10 @@
    "arme": "baton",
    "degre": 2,
    "niveau": 11,
-   "degats": 6.1,
-   "magie": 24.5,
-   "renf_phys": 12.2,
-   "renf_mag": 48.9,
+   "degats": 5.5,
+   "magie": 17.6,
+   "renf_phys": 11.0,
+   "renf_mag": 35.3,
    "taux_attaque": 23.5,
    "critique": 4,
    "prix": 183,
@@ -1127,10 +1199,10 @@
    "arme": "sceptre",
    "degre": 2,
    "niveau": 11,
-   "degats": 6.1,
-   "magie": 18.4,
-   "renf_phys": 12.2,
-   "renf_mag": 36.7,
+   "degats": 5.5,
+   "magie": 13.2,
+   "renf_phys": 11.0,
+   "renf_mag": 26.5,
    "taux_attaque": 23.5,
    "critique": 4,
    "prix": 183,
@@ -1481,10 +1553,10 @@
    "arme": "epee",
    "degre": 3,
    "niveau": 21,
-   "degats": 35.3,
-   "magie": 14.1,
-   "renf_phys": 70.5,
-   "renf_mag": 28.2,
+   "degats": 31.1,
+   "magie": 12.0,
+   "renf_phys": 62.2,
+   "renf_mag": 23.9,
    "taux_attaque": 33.0,
    "critique": 5,
    "prix": 448,
@@ -1496,10 +1568,10 @@
    "arme": "lame",
    "degre": 3,
    "niveau": 21,
-   "degats": 38.8,
-   "magie": 14.1,
-   "renf_phys": 77.6,
-   "renf_mag": 28.2,
+   "degats": 32.9,
+   "magie": 12.0,
+   "renf_phys": 65.8,
+   "renf_mag": 23.9,
    "taux_attaque": 33.0,
    "critique": 6,
    "prix": 448,
@@ -1511,10 +1583,10 @@
    "arme": "lance",
    "degre": 3,
    "niveau": 21,
-   "degats": 44.1,
-   "magie": 19.4,
-   "renf_phys": 88.1,
-   "renf_mag": 38.8,
+   "degats": 30.5,
+   "magie": 16.4,
+   "renf_phys": 61.0,
+   "renf_mag": 32.9,
    "taux_attaque": 33.0,
    "critique": 4,
    "prix": 448,
@@ -1526,10 +1598,10 @@
    "arme": "hallebarde",
    "degre": 3,
    "niveau": 21,
-   "degats": 51.1,
-   "magie": 19.4,
-   "renf_phys": 102.2,
-   "renf_mag": 38.8,
+   "degats": 34.7,
+   "magie": 16.4,
+   "renf_phys": 69.4,
+   "renf_mag": 32.9,
    "taux_attaque": 29.7,
    "critique": 3,
    "prix": 448,
@@ -1541,10 +1613,10 @@
    "arme": "arc",
    "degre": 3,
    "niveau": 21,
-   "degats": 31.7,
-   "magie": 10.6,
-   "renf_phys": 63.5,
-   "renf_mag": 21.2,
+   "degats": 32.3,
+   "magie": 9.0,
+   "renf_phys": 64.6,
+   "renf_mag": 17.9,
    "taux_attaque": 36.3,
    "critique": 7,
    "prix": 448,
@@ -1556,10 +1628,10 @@
    "arme": "dagues",
    "degre": 3,
    "niveau": 21,
-   "degats": 19.4,
-   "magie": 8.8,
-   "renf_phys": 38.8,
-   "renf_mag": 17.6,
+   "degats": 16.7,
+   "magie": 7.5,
+   "renf_phys": 33.5,
+   "renf_mag": 14.9,
    "taux_attaque": 37.9,
    "critique": 10,
    "prix": 448,
@@ -1571,10 +1643,10 @@
    "arme": "baton",
    "degre": 3,
    "niveau": 21,
-   "degats": 10.6,
-   "magie": 42.3,
-   "renf_phys": 21.2,
-   "renf_mag": 84.6,
+   "degats": 9.0,
+   "magie": 28.7,
+   "renf_phys": 17.9,
+   "renf_mag": 57.4,
    "taux_attaque": 33.0,
    "critique": 4,
    "prix": 448,
@@ -1586,10 +1658,10 @@
    "arme": "sceptre",
    "degre": 3,
    "niveau": 21,
-   "degats": 10.6,
-   "magie": 31.7,
-   "renf_phys": 21.2,
-   "renf_mag": 63.5,
+   "degats": 9.0,
+   "magie": 21.5,
+   "renf_phys": 17.9,
+   "renf_mag": 43.1,
    "taux_attaque": 33.0,
    "critique": 4,
    "prix": 448,
@@ -1940,10 +2012,10 @@
    "arme": "epee",
    "degre": 4,
    "niveau": 31,
-   "degats": 52.0,
-   "magie": 20.8,
-   "renf_phys": 104.0,
-   "renf_mag": 41.6,
+   "degats": 43.9,
+   "magie": 16.9,
+   "renf_phys": 87.8,
+   "renf_mag": 33.8,
    "taux_attaque": 42.5,
    "critique": 5,
    "prix": 844,
@@ -1955,10 +2027,10 @@
    "arme": "lame",
    "degre": 4,
    "niveau": 31,
-   "degats": 57.2,
-   "magie": 20.8,
-   "renf_phys": 114.4,
-   "renf_mag": 41.6,
+   "degats": 46.4,
+   "magie": 16.9,
+   "renf_phys": 92.9,
+   "renf_mag": 33.8,
    "taux_attaque": 42.5,
    "critique": 6,
    "prix": 844,
@@ -1970,10 +2042,10 @@
    "arme": "lance",
    "degre": 4,
    "niveau": 31,
-   "degats": 65.0,
-   "magie": 28.6,
-   "renf_phys": 130.0,
-   "renf_mag": 57.2,
+   "degats": 43.1,
+   "magie": 23.2,
+   "renf_phys": 86.1,
+   "renf_mag": 46.4,
    "taux_attaque": 42.5,
    "critique": 4,
    "prix": 844,
@@ -1985,10 +2057,10 @@
    "arme": "hallebarde",
    "degre": 4,
    "niveau": 31,
-   "degats": 75.4,
-   "magie": 28.6,
-   "renf_phys": 150.8,
-   "renf_mag": 57.2,
+   "degats": 49.0,
+   "magie": 23.2,
+   "renf_phys": 98.0,
+   "renf_mag": 46.4,
    "taux_attaque": 38.2,
    "critique": 3,
    "prix": 844,
@@ -2000,10 +2072,10 @@
    "arme": "arc",
    "degre": 4,
    "niveau": 31,
-   "degats": 46.8,
-   "magie": 15.6,
-   "renf_phys": 93.6,
-   "renf_mag": 31.2,
+   "degats": 45.6,
+   "magie": 12.7,
+   "renf_phys": 91.2,
+   "renf_mag": 25.3,
    "taux_attaque": 46.8,
    "critique": 7,
    "prix": 844,
@@ -2015,10 +2087,10 @@
    "arme": "dagues",
    "degre": 4,
    "niveau": 31,
-   "degats": 28.6,
-   "magie": 13.0,
-   "renf_phys": 57.2,
-   "renf_mag": 26.0,
+   "degats": 23.6,
+   "magie": 10.6,
+   "renf_phys": 47.3,
+   "renf_mag": 21.1,
    "taux_attaque": 48.9,
    "critique": 10,
    "prix": 844,
@@ -2030,10 +2102,10 @@
    "arme": "baton",
    "degre": 4,
    "niveau": 31,
-   "degats": 15.6,
-   "magie": 62.4,
-   "renf_phys": 31.2,
-   "renf_mag": 124.8,
+   "degats": 12.7,
+   "magie": 40.5,
+   "renf_phys": 25.3,
+   "renf_mag": 81.1,
    "taux_attaque": 42.5,
    "critique": 4,
    "prix": 844,
@@ -2045,10 +2117,10 @@
    "arme": "sceptre",
    "degre": 4,
    "niveau": 31,
-   "degats": 15.6,
-   "magie": 46.8,
-   "renf_phys": 31.2,
-   "renf_mag": 93.6,
+   "degats": 12.7,
+   "magie": 30.4,
+   "renf_phys": 25.3,
+   "renf_mag": 60.8,
    "taux_attaque": 42.5,
    "critique": 4,
    "prix": 844,
@@ -2399,10 +2471,10 @@
    "arme": "epee",
    "degre": 5,
    "niveau": 41,
-   "degats": 70.3,
-   "magie": 28.1,
-   "renf_phys": 140.5,
-   "renf_mag": 56.2,
+   "degats": 57.4,
+   "magie": 22.1,
+   "renf_phys": 114.8,
+   "renf_mag": 44.2,
    "taux_attaque": 52.0,
    "critique": 5,
    "prix": 1379,
@@ -2414,10 +2486,10 @@
    "arme": "lame",
    "degre": 5,
    "niveau": 41,
-   "degats": 77.3,
-   "magie": 28.1,
-   "renf_phys": 154.6,
-   "renf_mag": 56.2,
+   "degats": 60.7,
+   "magie": 22.1,
+   "renf_phys": 121.4,
+   "renf_mag": 44.2,
    "taux_attaque": 52.0,
    "critique": 6,
    "prix": 1379,
@@ -2429,10 +2501,10 @@
    "arme": "lance",
    "degre": 5,
    "niveau": 41,
-   "degats": 87.8,
-   "magie": 38.6,
-   "renf_phys": 175.6,
-   "renf_mag": 77.3,
+   "degats": 56.3,
+   "magie": 30.4,
+   "renf_phys": 112.6,
+   "renf_mag": 60.7,
    "taux_attaque": 52.0,
    "critique": 4,
    "prix": 1379,
@@ -2444,10 +2516,10 @@
    "arme": "hallebarde",
    "degre": 5,
    "niveau": 41,
-   "degats": 101.9,
-   "magie": 38.6,
-   "renf_phys": 203.7,
-   "renf_mag": 77.3,
+   "degats": 64.0,
+   "magie": 30.4,
+   "renf_phys": 128.0,
+   "renf_mag": 60.7,
    "taux_attaque": 46.8,
    "critique": 3,
    "prix": 1379,
@@ -2459,10 +2531,10 @@
    "arme": "arc",
    "degre": 5,
    "niveau": 41,
-   "degats": 63.2,
-   "magie": 21.1,
-   "renf_phys": 126.5,
-   "renf_mag": 42.2,
+   "degats": 59.6,
+   "magie": 16.6,
+   "renf_phys": 119.2,
+   "renf_mag": 33.1,
    "taux_attaque": 57.2,
    "critique": 7,
    "prix": 1379,
@@ -2474,10 +2546,10 @@
    "arme": "dagues",
    "degre": 5,
    "niveau": 41,
-   "degats": 38.6,
-   "magie": 17.6,
-   "renf_phys": 77.3,
-   "renf_mag": 35.1,
+   "degats": 30.9,
+   "magie": 13.8,
+   "renf_phys": 61.8,
+   "renf_mag": 27.6,
    "taux_attaque": 59.8,
    "critique": 10,
    "prix": 1379,
@@ -2489,10 +2561,10 @@
    "arme": "baton",
    "degre": 5,
    "niveau": 41,
-   "degats": 21.1,
-   "magie": 84.3,
-   "renf_phys": 42.2,
-   "renf_mag": 168.6,
+   "degats": 16.6,
+   "magie": 53.0,
+   "renf_phys": 33.1,
+   "renf_mag": 106.0,
    "taux_attaque": 52.0,
    "critique": 4,
    "prix": 1379,
@@ -2504,10 +2576,10 @@
    "arme": "sceptre",
    "degre": 5,
    "niveau": 41,
-   "degats": 21.1,
-   "magie": 63.2,
-   "renf_phys": 42.2,
-   "renf_mag": 126.5,
+   "degats": 16.6,
+   "magie": 39.7,
+   "renf_phys": 33.1,
+   "renf_mag": 79.5,
    "taux_attaque": 52.0,
    "critique": 4,
    "prix": 1379,
@@ -2858,10 +2930,10 @@
    "arme": "epee",
    "degre": 6,
    "niveau": 51,
-   "degats": 89.9,
-   "magie": 35.9,
-   "renf_phys": 179.7,
-   "renf_mag": 71.9,
+   "degats": 71.4,
+   "magie": 27.5,
+   "renf_phys": 142.9,
+   "renf_mag": 54.9,
    "taux_attaque": 61.5,
    "critique": 5,
    "prix": 2060,
@@ -2873,10 +2945,10 @@
    "arme": "lame",
    "degre": 6,
    "niveau": 51,
-   "degats": 98.9,
-   "magie": 35.9,
-   "renf_phys": 197.7,
-   "renf_mag": 71.9,
+   "degats": 75.6,
+   "magie": 27.5,
+   "renf_phys": 151.1,
+   "renf_mag": 54.9,
    "taux_attaque": 61.5,
    "critique": 6,
    "prix": 2060,
@@ -2888,10 +2960,10 @@
    "arme": "lance",
    "degre": 6,
    "niveau": 51,
-   "degats": 112.3,
-   "magie": 49.4,
-   "renf_phys": 224.7,
-   "renf_mag": 98.9,
+   "degats": 70.1,
+   "magie": 37.8,
+   "renf_phys": 140.1,
+   "renf_mag": 75.6,
    "taux_attaque": 61.5,
    "critique": 4,
    "prix": 2060,
@@ -2903,10 +2975,10 @@
    "arme": "hallebarde",
    "degre": 6,
    "niveau": 51,
-   "degats": 130.3,
-   "magie": 49.4,
-   "renf_phys": 260.6,
-   "renf_mag": 98.9,
+   "degats": 79.7,
+   "magie": 37.8,
+   "renf_phys": 159.4,
+   "renf_mag": 75.6,
    "taux_attaque": 55.4,
    "critique": 3,
    "prix": 2060,
@@ -2918,10 +2990,10 @@
    "arme": "arc",
    "degre": 6,
    "niveau": 51,
-   "degats": 80.9,
-   "magie": 27.0,
-   "renf_phys": 161.8,
-   "renf_mag": 53.9,
+   "degats": 74.2,
+   "magie": 20.6,
+   "renf_phys": 148.4,
+   "renf_mag": 41.2,
    "taux_attaque": 67.7,
    "critique": 7,
    "prix": 2060,
@@ -2933,10 +3005,10 @@
    "arme": "dagues",
    "degre": 6,
    "niveau": 51,
-   "degats": 49.4,
-   "magie": 22.5,
-   "renf_phys": 98.9,
-   "renf_mag": 44.9,
+   "degats": 38.5,
+   "magie": 17.2,
+   "renf_phys": 76.9,
+   "renf_mag": 34.3,
    "taux_attaque": 70.7,
    "critique": 10,
    "prix": 2060,
@@ -2948,10 +3020,10 @@
    "arme": "baton",
    "degre": 6,
    "niveau": 51,
-   "degats": 27.0,
-   "magie": 107.8,
-   "renf_phys": 53.9,
-   "renf_mag": 215.7,
+   "degats": 20.6,
+   "magie": 65.9,
+   "renf_phys": 41.2,
+   "renf_mag": 131.9,
    "taux_attaque": 61.5,
    "critique": 4,
    "prix": 2060,
@@ -2963,10 +3035,10 @@
    "arme": "sceptre",
    "degre": 6,
    "niveau": 51,
-   "degats": 27.0,
-   "magie": 80.9,
-   "renf_phys": 53.9,
-   "renf_mag": 161.8,
+   "degats": 20.6,
+   "magie": 49.5,
+   "renf_phys": 41.2,
+   "renf_mag": 98.9,
    "taux_attaque": 61.5,
    "critique": 4,
    "prix": 2060,
@@ -3317,10 +3389,10 @@
    "arme": "epee",
    "degre": 7,
    "niveau": 61,
-   "degats": 110.7,
-   "magie": 44.3,
-   "renf_phys": 221.3,
-   "renf_mag": 88.5,
+   "degats": 85.9,
+   "magie": 33.1,
+   "renf_phys": 171.9,
+   "renf_mag": 66.1,
    "taux_attaque": 71.0,
    "critique": 5,
    "prix": 2892,
@@ -3332,10 +3404,10 @@
    "arme": "lame",
    "degre": 7,
    "niveau": 61,
-   "degats": 121.7,
-   "magie": 44.3,
-   "renf_phys": 243.4,
-   "renf_mag": 88.5,
+   "degats": 90.9,
+   "magie": 33.1,
+   "renf_phys": 181.8,
+   "renf_mag": 66.1,
    "taux_attaque": 71.0,
    "critique": 6,
    "prix": 2892,
@@ -3347,10 +3419,10 @@
    "arme": "lance",
    "degre": 7,
    "niveau": 61,
-   "degats": 138.3,
-   "magie": 60.9,
-   "renf_phys": 276.6,
-   "renf_mag": 121.7,
+   "degats": 84.3,
+   "magie": 45.5,
+   "renf_phys": 168.6,
+   "renf_mag": 90.9,
    "taux_attaque": 71.0,
    "critique": 4,
    "prix": 2892,
@@ -3362,10 +3434,10 @@
    "arme": "hallebarde",
    "degre": 7,
    "niveau": 61,
-   "degats": 160.5,
-   "magie": 60.9,
-   "renf_phys": 320.9,
-   "renf_mag": 121.7,
+   "degats": 95.9,
+   "magie": 45.5,
+   "renf_phys": 191.7,
+   "renf_mag": 90.9,
    "taux_attaque": 63.9,
    "critique": 3,
    "prix": 2892,
@@ -3377,10 +3449,10 @@
    "arme": "arc",
    "degre": 7,
    "niveau": 61,
-   "degats": 99.6,
-   "magie": 33.2,
-   "renf_phys": 199.2,
-   "renf_mag": 66.4,
+   "degats": 89.3,
+   "magie": 24.8,
+   "renf_phys": 178.5,
+   "renf_mag": 49.6,
    "taux_attaque": 78.1,
    "critique": 7,
    "prix": 2892,
@@ -3392,10 +3464,10 @@
    "arme": "dagues",
    "degre": 7,
    "niveau": 61,
-   "degats": 60.9,
-   "magie": 27.7,
-   "renf_phys": 121.7,
-   "renf_mag": 55.3,
+   "degats": 46.3,
+   "magie": 20.7,
+   "renf_phys": 92.6,
+   "renf_mag": 41.3,
    "taux_attaque": 81.6,
    "critique": 10,
    "prix": 2892,
@@ -3407,10 +3479,10 @@
    "arme": "baton",
    "degre": 7,
    "niveau": 61,
-   "degats": 33.2,
-   "magie": 132.8,
-   "renf_phys": 66.4,
-   "renf_mag": 265.6,
+   "degats": 24.8,
+   "magie": 79.3,
+   "renf_phys": 49.6,
+   "renf_mag": 158.7,
    "taux_attaque": 71.0,
    "critique": 4,
    "prix": 2892,
@@ -3422,10 +3494,10 @@
    "arme": "sceptre",
    "degre": 7,
    "niveau": 61,
-   "degats": 33.2,
-   "magie": 99.6,
-   "renf_phys": 66.4,
-   "renf_mag": 199.2,
+   "degats": 24.8,
+   "magie": 59.5,
+   "renf_phys": 49.6,
+   "renf_mag": 119.0,
    "taux_attaque": 71.0,
    "critique": 4,
    "prix": 2892,
@@ -3776,10 +3848,10 @@
    "arme": "epee",
    "degre": 8,
    "niveau": 71,
-   "degats": 132.5,
-   "magie": 53.0,
-   "renf_phys": 265.0,
-   "renf_mag": 106.0,
+   "degats": 100.9,
+   "magie": 38.8,
+   "renf_phys": 201.8,
+   "renf_mag": 77.6,
    "taux_attaque": 80.5,
    "critique": 5,
    "prix": 3880,
@@ -3791,10 +3863,10 @@
    "arme": "lame",
    "degre": 8,
    "niveau": 71,
-   "degats": 145.8,
-   "magie": 53.0,
-   "renf_phys": 291.5,
-   "renf_mag": 106.0,
+   "degats": 106.7,
+   "magie": 38.8,
+   "renf_phys": 213.4,
+   "renf_mag": 77.6,
    "taux_attaque": 80.5,
    "critique": 6,
    "prix": 3880,
@@ -3806,10 +3878,10 @@
    "arme": "lance",
    "degre": 8,
    "niveau": 71,
-   "degats": 165.6,
-   "magie": 72.9,
-   "renf_phys": 331.3,
-   "renf_mag": 145.8,
+   "degats": 98.9,
+   "magie": 53.4,
+   "renf_phys": 197.9,
+   "renf_mag": 106.7,
    "taux_attaque": 80.5,
    "critique": 4,
    "prix": 3880,
@@ -3821,10 +3893,10 @@
    "arme": "hallebarde",
    "degre": 8,
    "niveau": 71,
-   "degats": 192.1,
-   "magie": 72.9,
-   "renf_phys": 384.3,
-   "renf_mag": 145.8,
+   "degats": 112.5,
+   "magie": 53.4,
+   "renf_phys": 225.1,
+   "renf_mag": 106.7,
    "taux_attaque": 72.5,
    "critique": 3,
    "prix": 3880,
@@ -3836,10 +3908,10 @@
    "arme": "arc",
    "degre": 8,
    "niveau": 71,
-   "degats": 119.3,
-   "magie": 39.8,
-   "renf_phys": 238.5,
-   "renf_mag": 79.5,
+   "degats": 104.8,
+   "magie": 29.1,
+   "renf_phys": 209.5,
+   "renf_mag": 58.2,
    "taux_attaque": 88.6,
    "critique": 7,
    "prix": 3880,
@@ -3851,10 +3923,10 @@
    "arme": "dagues",
    "degre": 8,
    "niveau": 71,
-   "degats": 72.9,
-   "magie": 33.1,
-   "renf_phys": 145.8,
-   "renf_mag": 66.3,
+   "degats": 54.3,
+   "magie": 24.3,
+   "renf_phys": 108.6,
+   "renf_mag": 48.5,
    "taux_attaque": 92.6,
    "critique": 10,
    "prix": 3880,
@@ -3866,10 +3938,10 @@
    "arme": "baton",
    "degre": 8,
    "niveau": 71,
-   "degats": 39.8,
-   "magie": 159.0,
-   "renf_phys": 79.5,
-   "renf_mag": 318.0,
+   "degats": 29.1,
+   "magie": 93.1,
+   "renf_phys": 58.2,
+   "renf_mag": 186.3,
    "taux_attaque": 80.5,
    "critique": 4,
    "prix": 3880,
@@ -3881,10 +3953,10 @@
    "arme": "sceptre",
    "degre": 8,
    "niveau": 71,
-   "degats": 39.8,
-   "magie": 119.3,
-   "renf_phys": 79.5,
-   "renf_mag": 238.5,
+   "degats": 29.1,
+   "magie": 69.8,
+   "renf_phys": 58.2,
+   "renf_mag": 139.7,
    "taux_attaque": 80.5,
    "critique": 4,
    "prix": 3880,
@@ -4235,10 +4307,10 @@
    "arme": "epee",
    "degre": 9,
    "niveau": 81,
-   "degats": 155.4,
-   "magie": 62.1,
-   "renf_phys": 310.7,
-   "renf_mag": 124.3,
+   "degats": 116.2,
+   "magie": 44.7,
+   "renf_phys": 232.4,
+   "renf_mag": 89.4,
    "taux_attaque": 90.0,
    "critique": 5,
    "prix": 5027,
@@ -4250,10 +4322,10 @@
    "arme": "lame",
    "degre": 9,
    "niveau": 81,
-   "degats": 170.9,
-   "magie": 62.1,
-   "renf_phys": 341.8,
-   "renf_mag": 124.3,
+   "degats": 122.9,
+   "magie": 44.7,
+   "renf_phys": 245.8,
+   "renf_mag": 89.4,
    "taux_attaque": 90.0,
    "critique": 6,
    "prix": 5027,
@@ -4265,10 +4337,10 @@
    "arme": "lance",
    "degre": 9,
    "niveau": 81,
-   "degats": 194.2,
-   "magie": 85.4,
-   "renf_phys": 388.4,
-   "renf_mag": 170.9,
+   "degats": 114.0,
+   "magie": 61.5,
+   "renf_phys": 227.9,
+   "renf_mag": 122.9,
    "taux_attaque": 90.0,
    "critique": 4,
    "prix": 5027,
@@ -4280,10 +4352,10 @@
    "arme": "hallebarde",
    "degre": 9,
    "niveau": 81,
-   "degats": 225.3,
-   "magie": 85.4,
-   "renf_phys": 450.5,
-   "renf_mag": 170.9,
+   "degats": 129.6,
+   "magie": 61.5,
+   "renf_phys": 259.2,
+   "renf_mag": 122.9,
    "taux_attaque": 81.0,
    "critique": 3,
    "prix": 5027,
@@ -4295,10 +4367,10 @@
    "arme": "arc",
    "degre": 9,
    "niveau": 81,
-   "degats": 139.8,
-   "magie": 46.6,
-   "renf_phys": 279.6,
-   "renf_mag": 93.2,
+   "degats": 120.7,
+   "magie": 33.5,
+   "renf_phys": 241.3,
+   "renf_mag": 67.0,
    "taux_attaque": 99.0,
    "critique": 7,
    "prix": 5027,
@@ -4310,10 +4382,10 @@
    "arme": "dagues",
    "degre": 9,
    "niveau": 81,
-   "degats": 85.4,
-   "magie": 38.8,
-   "renf_phys": 170.9,
-   "renf_mag": 77.7,
+   "degats": 62.6,
+   "magie": 27.9,
+   "renf_phys": 125.1,
+   "renf_mag": 55.9,
    "taux_attaque": 103.5,
    "critique": 10,
    "prix": 5027,
@@ -4325,10 +4397,10 @@
    "arme": "baton",
    "degre": 9,
    "niveau": 81,
-   "degats": 46.6,
-   "magie": 186.4,
-   "renf_phys": 93.2,
-   "renf_mag": 372.8,
+   "degats": 33.5,
+   "magie": 107.3,
+   "renf_phys": 67.0,
+   "renf_mag": 214.5,
    "taux_attaque": 90.0,
    "critique": 4,
    "prix": 5027,
@@ -4340,10 +4412,10 @@
    "arme": "sceptre",
    "degre": 9,
    "niveau": 81,
-   "degats": 46.6,
-   "magie": 139.8,
-   "renf_phys": 93.2,
-   "renf_mag": 279.6,
+   "degats": 33.5,
+   "magie": 80.4,
+   "renf_phys": 67.0,
+   "renf_mag": 160.9,
    "taux_attaque": 90.0,
    "critique": 4,
    "prix": 5027,
@@ -4694,10 +4766,10 @@
    "arme": "epee",
    "degre": 10,
    "niveau": 91,
-   "degats": 179.1,
-   "magie": 71.6,
-   "renf_phys": 358.2,
-   "renf_mag": 143.3,
+   "degats": 131.9,
+   "magie": 50.7,
+   "renf_phys": 263.7,
+   "renf_mag": 101.4,
    "taux_attaque": 99.5,
    "critique": 5,
    "prix": 6339,
@@ -4709,10 +4781,10 @@
    "arme": "lame",
    "degre": 10,
    "niveau": 91,
-   "degats": 197.0,
-   "magie": 71.6,
-   "renf_phys": 394.0,
-   "renf_mag": 143.3,
+   "degats": 139.5,
+   "magie": 50.7,
+   "renf_phys": 278.9,
+   "renf_mag": 101.4,
    "taux_attaque": 99.5,
    "critique": 6,
    "prix": 6339,
@@ -4724,10 +4796,10 @@
    "arme": "lance",
    "degre": 10,
    "niveau": 91,
-   "degats": 223.9,
-   "magie": 98.5,
-   "renf_phys": 447.7,
-   "renf_mag": 197.0,
+   "degats": 129.3,
+   "magie": 69.7,
+   "renf_phys": 258.7,
+   "renf_mag": 139.5,
    "taux_attaque": 99.5,
    "critique": 4,
    "prix": 6339,
@@ -4739,10 +4811,10 @@
    "arme": "hallebarde",
    "degre": 10,
    "niveau": 91,
-   "degats": 259.7,
-   "magie": 98.5,
-   "renf_phys": 519.4,
-   "renf_mag": 197.0,
+   "degats": 147.1,
+   "magie": 69.7,
+   "renf_phys": 294.2,
+   "renf_mag": 139.5,
    "taux_attaque": 89.5,
    "critique": 3,
    "prix": 6339,
@@ -4754,10 +4826,10 @@
    "arme": "arc",
    "degre": 10,
    "niveau": 91,
-   "degats": 161.2,
-   "magie": 53.7,
-   "renf_phys": 322.4,
-   "renf_mag": 107.5,
+   "degats": 136.9,
+   "magie": 38.0,
+   "renf_phys": 273.9,
+   "renf_mag": 76.1,
    "taux_attaque": 109.5,
    "critique": 7,
    "prix": 6339,
@@ -4769,10 +4841,10 @@
    "arme": "dagues",
    "degre": 10,
    "niveau": 91,
-   "degats": 98.5,
-   "magie": 44.8,
-   "renf_phys": 197.0,
-   "renf_mag": 89.5,
+   "degats": 71.0,
+   "magie": 31.7,
+   "renf_phys": 142.0,
+   "renf_mag": 63.4,
    "taux_attaque": 114.4,
    "critique": 10,
    "prix": 6339,
@@ -4784,10 +4856,10 @@
    "arme": "baton",
    "degre": 10,
    "niveau": 91,
-   "degats": 53.7,
-   "magie": 214.9,
-   "renf_phys": 107.5,
-   "renf_mag": 429.8,
+   "degats": 38.0,
+   "magie": 121.7,
+   "renf_phys": 76.1,
+   "renf_mag": 243.4,
    "taux_attaque": 99.5,
    "critique": 4,
    "prix": 6339,
@@ -4799,10 +4871,10 @@
    "arme": "sceptre",
    "degre": 10,
    "niveau": 91,
-   "degats": 53.7,
-   "magie": 161.2,
-   "renf_phys": 107.5,
-   "renf_mag": 322.4,
+   "degats": 38.0,
+   "magie": 91.3,
+   "renf_phys": 76.1,
+   "renf_mag": 182.6,
    "taux_attaque": 99.5,
    "critique": 4,
    "prix": 6339,
@@ -5455,6 +5527,30 @@
    "prix": 200,
    "pile": 50,
    "desc": "Avec des éléments de vent, ajoute « taux d'attaque » sur une arme. Touche plus souvent."
+  },
+  "tablette_renf_phys": {
+   "label": "Tablette : renfort physique",
+   "type": "tablette",
+   "option": "renf_phys",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de feu, ajoute « renfort physique » sur une arme, une armure ou un bouclier. Ma Force compte plus sur cet objet."
+  },
+  "tablette_renf_mag": {
+   "label": "Tablette : renfort magique",
+   "type": "tablette",
+   "option": "renf_mag",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments d'eau, ajoute « renfort magique » sur une arme, une armure ou un bouclier. Mon Intelligence compte plus sur cet objet."
+  },
+  "tablette_critique": {
+   "label": "Tablette : coup critique",
+   "type": "tablette",
+   "option": "critique",
+   "prix": 200,
+   "pile": 50,
+   "desc": "Avec des éléments de vent, ajoute « coup critique » sur une arme ou un bijou. Plus de coups critiques."
   },
   "tablette_parade": {
    "label": "Tablette : parade",
@@ -7715,7 +7811,7 @@
    "comportement": "passif",
    "couleur": "#81c784",
    "forme": "goutte",
-   "vie": 54,
+   "vie": 39,
    "degats": 5.0,
    "magie": false,
    "defense": 2.4,
@@ -7735,6 +7831,18 @@
     [
      "pilule_1",
      0.04
+    ],
+    [
+     "elixir_arme_1",
+     0.02
+    ],
+    [
+     "elixir_armure_1",
+     0.02
+    ],
+    [
+     "elixir_bijou_1",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -7747,7 +7855,7 @@
    "comportement": "agressif",
    "couleur": "#a1887f",
    "forme": "boule_piquante",
-   "vie": 107,
+   "vie": 61,
    "degats": 11.1,
    "magie": false,
    "defense": 3.8,
@@ -7771,6 +7879,18 @@
     [
      "pilule_1",
      0.04
+    ],
+    [
+     "elixir_arme_1",
+     0.02
+    ],
+    [
+     "elixir_armure_1",
+     0.02
+    ],
+    [
+     "elixir_bijou_1",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -7783,7 +7903,7 @@
    "comportement": "passif",
    "couleur": "#e57373",
    "forme": "champignon",
-   "vie": 181,
+   "vie": 99,
    "degats": 13.8,
    "magie": false,
    "defense": 5.2,
@@ -7807,6 +7927,18 @@
     [
      "pilule_1",
      0.04
+    ],
+    [
+     "elixir_arme_1",
+     0.02
+    ],
+    [
+     "elixir_armure_1",
+     0.02
+    ],
+    [
+     "elixir_bijou_1",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -7819,7 +7951,7 @@
    "comportement": "agressif",
    "couleur": "#ffd54f",
    "forme": "insecte",
-   "vie": 179,
+   "vie": 103,
    "degats": 21.7,
    "magie": false,
    "defense": 6.6,
@@ -7843,6 +7975,18 @@
     [
      "pilule_1",
      0.04
+    ],
+    [
+     "elixir_arme_1",
+     0.02
+    ],
+    [
+     "elixir_armure_1",
+     0.02
+    ],
+    [
+     "elixir_bijou_1",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -7855,7 +7999,7 @@
    "comportement": "collectif",
    "couleur": "#90a4ae",
    "forme": "loup",
-   "vie": 333,
+   "vie": 231,
    "degats": 32.0,
    "magie": false,
    "defense": 9.4,
@@ -7879,6 +8023,18 @@
     [
      "pilule_1",
      0.04
+    ],
+    [
+     "elixir_arme_1",
+     0.02
+    ],
+    [
+     "elixir_armure_1",
+     0.02
+    ],
+    [
+     "elixir_bijou_1",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -7891,7 +8047,7 @@
    "comportement": "defensif",
    "couleur": "#4db6ac",
    "forme": "crapaud",
-   "vie": 583,
+   "vie": 491,
    "degats": 39.0,
    "magie": true,
    "defense": 12.2,
@@ -7915,6 +8071,18 @@
     [
      "pilule_1",
      0.04
+    ],
+    [
+     "elixir_arme_1",
+     0.02
+    ],
+    [
+     "elixir_armure_1",
+     0.02
+    ],
+    [
+     "elixir_bijou_1",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -7927,7 +8095,7 @@
    "comportement": "defensif",
    "couleur": "#8d6e63",
    "forme": "souche",
-   "vie": 1076,
+   "vie": 1079,
    "degats": 59.0,
    "magie": false,
    "defense": 15.0,
@@ -7951,6 +8119,18 @@
     [
      "pilule_1",
      0.04
+    ],
+    [
+     "elixir_arme_2",
+     0.02
+    ],
+    [
+     "elixir_armure_2",
+     0.02
+    ],
+    [
+     "elixir_bijou_2",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -7963,7 +8143,7 @@
    "comportement": "agressif",
    "couleur": "#66bb6a",
    "forme": "goutte",
-   "vie": 665,
+   "vie": 777,
    "degats": 59.7,
    "magie": false,
    "defense": 17.8,
@@ -7991,6 +8171,18 @@
     [
      "pilule_2",
      0.5
+    ],
+    [
+     "elixir_arme_2",
+     0.5
+    ],
+    [
+     "elixir_armure_2",
+     0.5
+    ],
+    [
+     "elixir_bijou_2",
+     0.5
     ]
    ],
    "reapparition": 600.0,
@@ -8004,7 +8196,7 @@
    "comportement": "passif",
    "couleur": "#7cb342",
    "forme": "crapaud",
-   "vie": 665,
+   "vie": 777,
    "degats": 53.8,
    "magie": false,
    "defense": 17.8,
@@ -8040,6 +8232,14 @@
     [
      "pilule_2",
      0.04
+    ],
+    [
+     "elixir_armure_2",
+     0.02
+    ],
+    [
+     "elixir_bijou_2",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8052,7 +8252,7 @@
    "comportement": "agressif",
    "couleur": "#bcaaa4",
    "forme": "insecte",
-   "vie": 512,
+   "vie": 640,
    "degats": 78.1,
    "magie": false,
    "defense": 19.2,
@@ -8088,6 +8288,14 @@
     [
      "pilule_2",
      0.04
+    ],
+    [
+     "elixir_armure_2",
+     0.02
+    ],
+    [
+     "elixir_bijou_2",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8100,7 +8308,7 @@
    "comportement": "defensif",
    "couleur": "#6d4c41",
    "forme": "goutte",
-   "vie": 1386,
+   "vie": 1963,
    "degats": 76.1,
    "magie": false,
    "defense": 22.0,
@@ -8136,6 +8344,14 @@
     [
      "pilule_2",
      0.04
+    ],
+    [
+     "elixir_armure_2",
+     0.02
+    ],
+    [
+     "elixir_bijou_2",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8148,7 +8364,7 @@
    "comportement": "agressif",
    "couleur": "#9ccc65",
    "forme": "serpent",
-   "vie": 1007,
+   "vie": 1592,
    "degats": 104.6,
    "magie": false,
    "defense": 24.8,
@@ -8184,6 +8400,14 @@
     [
      "pilule_2",
      0.04
+    ],
+    [
+     "elixir_armure_2",
+     0.02
+    ],
+    [
+     "elixir_bijou_2",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8196,7 +8420,7 @@
    "comportement": "collectif",
    "couleur": "#8e7cc3",
    "forme": "champignon",
-   "vie": 1266,
+   "vie": 2211,
    "degats": 98.6,
    "magie": true,
    "defense": 27.6,
@@ -8232,6 +8456,14 @@
     [
      "pilule_2",
      0.04
+    ],
+    [
+     "elixir_armure_2",
+     0.02
+    ],
+    [
+     "elixir_bijou_2",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8244,7 +8476,7 @@
    "comportement": "collectif",
    "couleur": "#b0bec5",
    "forme": "loup",
-   "vie": 1558,
+   "vie": 2978,
    "degats": 132.1,
    "magie": false,
    "defense": 30.4,
@@ -8280,6 +8512,14 @@
     [
      "pilule_2",
      0.04
+    ],
+    [
+     "elixir_armure_3",
+     0.02
+    ],
+    [
+     "elixir_bijou_3",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8293,7 +8533,7 @@
    "comportement": "agressif",
    "couleur": "#80deea",
    "forme": "fantome",
-   "vie": 1160,
+   "vie": 2407,
    "degats": 170.5,
    "magie": true,
    "defense": 33.2,
@@ -8329,6 +8569,14 @@
     [
      "pilule_2",
      0.04
+    ],
+    [
+     "elixir_armure_3",
+     0.02
+    ],
+    [
+     "elixir_bijou_3",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8341,7 +8589,7 @@
    "comportement": "defensif",
    "couleur": "#5d4037",
    "forme": "souche",
-   "vie": 3853,
+   "vie": 8616,
    "degats": 160.4,
    "magie": false,
    "defense": 36.0,
@@ -8377,6 +8625,14 @@
     [
      "pilule_3",
      0.04
+    ],
+    [
+     "elixir_armure_3",
+     0.02
+    ],
+    [
+     "elixir_bijou_3",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8390,7 +8646,7 @@
    "comportement": "agressif",
    "couleur": "#558b2f",
    "forme": "crapaud",
-   "vie": 1684,
+   "vie": 3902,
    "degats": 139.6,
    "magie": false,
    "defense": 37.4,
@@ -8422,6 +8678,14 @@
     [
      "pilule_3",
      0.5
+    ],
+    [
+     "elixir_armure_3",
+     0.5
+    ],
+    [
+     "elixir_bijou_3",
+     0.5
     ]
    ],
    "reapparition": 900.0,
@@ -8435,7 +8699,7 @@
    "comportement": "agressif",
    "couleur": "#ffb74d",
    "forme": "scorpion",
-   "vie": 1684,
+   "vie": 3902,
    "degats": 153.6,
    "magie": false,
    "defense": 37.4,
@@ -8471,6 +8735,14 @@
     [
      "pilule_3",
      0.04
+    ],
+    [
+     "elixir_armure_3",
+     0.02
+    ],
+    [
+     "elixir_bijou_3",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8483,7 +8755,7 @@
    "comportement": "defensif",
    "couleur": "#66bb6a",
    "forme": "cactus",
-   "vie": 2950,
+   "vie": 7309,
    "degats": 151.7,
    "magie": false,
    "defense": 40.2,
@@ -8519,6 +8791,14 @@
     [
      "pilule_3",
      0.04
+    ],
+    [
+     "elixir_armure_3",
+     0.02
+    ],
+    [
+     "elixir_bijou_3",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8531,7 +8811,7 @@
    "comportement": "agressif",
    "couleur": "#a1887f",
    "forme": "oiseau",
-   "vie": 1805,
+   "vie": 4762,
    "degats": 196.7,
    "magie": false,
    "defense": 43.0,
@@ -8567,6 +8847,14 @@
     [
      "pilule_3",
      0.04
+    ],
+    [
+     "elixir_armure_4",
+     0.02
+    ],
+    [
+     "elixir_bijou_4",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8579,7 +8867,7 @@
    "comportement": "agressif",
    "couleur": "#e6c15a",
    "forme": "serpent",
-   "vie": 2388,
+   "vie": 6680,
    "degats": 229.1,
    "magie": false,
    "defense": 45.8,
@@ -8615,6 +8903,14 @@
     [
      "pilule_3",
      0.04
+    ],
+    [
+     "elixir_armure_4",
+     0.02
+    ],
+    [
+     "elixir_bijou_4",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8627,7 +8923,7 @@
    "comportement": "collectif",
    "couleur": "#efebe9",
    "forme": "fantome",
-   "vie": 3040,
+   "vie": 8985,
    "degats": 207.5,
    "magie": false,
    "defense": 48.6,
@@ -8663,6 +8959,14 @@
     [
      "pilule_3",
      0.04
+    ],
+    [
+     "elixir_armure_4",
+     0.02
+    ],
+    [
+     "elixir_bijou_4",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8675,7 +8979,7 @@
    "comportement": "defensif",
    "couleur": "#d7b56d",
    "forme": "golem",
-   "vie": 5520,
+   "vie": 17181,
    "degats": 261.6,
    "magie": false,
    "defense": 51.4,
@@ -8711,6 +9015,14 @@
     [
      "pilule_4",
      0.04
+    ],
+    [
+     "elixir_armure_4",
+     0.02
+    ],
+    [
+     "elixir_bijou_4",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8724,7 +9036,7 @@
    "comportement": "agressif",
    "couleur": "#7e57c2",
    "forme": "fantome",
-   "vie": 2682,
+   "vie": 8767,
    "degats": 320.8,
    "magie": true,
    "defense": 54.2,
@@ -8760,6 +9072,14 @@
     [
      "pilule_4",
      0.04
+    ],
+    [
+     "elixir_armure_4",
+     0.02
+    ],
+    [
+     "elixir_bijou_4",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8772,7 +9092,7 @@
    "comportement": "collectif",
    "couleur": "#26a69a",
    "forme": "scorpion",
-   "vie": 3428,
+   "vie": 11740,
    "degats": 271.9,
    "magie": false,
    "defense": 57.0,
@@ -8808,6 +9128,14 @@
     [
      "pilule_4",
      0.04
+    ],
+    [
+     "elixir_armure_5",
+     0.02
+    ],
+    [
+     "elixir_bijou_5",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8820,7 +9148,7 @@
    "comportement": "agressif",
    "couleur": "#ffca28",
    "forme": "scorpion",
-   "vie": 3034,
+   "vie": 10861,
    "degats": 239.4,
    "magie": false,
    "defense": 59.8,
@@ -8852,6 +9180,14 @@
     [
      "pilule_4",
      0.5
+    ],
+    [
+     "elixir_armure_5",
+     0.5
+    ],
+    [
+     "elixir_bijou_5",
+     0.5
     ]
    ],
    "reapparition": 900.0,
@@ -8865,7 +9201,7 @@
    "comportement": "passif",
    "couleur": "#455a64",
    "forme": "oiseau",
-   "vie": 2945,
+   "vie": 10315,
    "degats": 233.0,
    "magie": false,
    "defense": 58.4,
@@ -8901,6 +9237,14 @@
     [
      "pilule_4",
      0.04
+    ],
+    [
+     "elixir_armure_5",
+     0.02
+    ],
+    [
+     "elixir_bijou_5",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8913,7 +9257,7 @@
    "comportement": "defensif",
    "couleur": "#fafafa",
    "forme": "golem",
-   "vie": 5622,
+   "vie": 20559,
    "degats": 270.5,
    "magie": false,
    "defense": 61.2,
@@ -8949,6 +9293,14 @@
     [
      "pilule_4",
      0.04
+    ],
+    [
+     "elixir_armure_5",
+     0.02
+    ],
+    [
+     "elixir_bijou_5",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -8961,7 +9313,7 @@
    "comportement": "collectif",
    "couleur": "#e1f5fe",
    "forme": "loup",
-   "vie": 3964,
+   "vie": 15108,
    "degats": 336.6,
    "magie": false,
    "defense": 64.0,
@@ -8997,6 +9349,14 @@
     [
      "pilule_4",
      0.04
+    ],
+    [
+     "elixir_armure_5",
+     0.02
+    ],
+    [
+     "elixir_bijou_5",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9009,7 +9369,7 @@
    "comportement": "agressif",
    "couleur": "#4fc3f7",
    "forme": "cristal",
-   "vie": 3578,
+   "vie": 14457,
    "degats": 389.9,
    "magie": true,
    "defense": 68.2,
@@ -9045,6 +9405,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_5",
+     0.02
+    ],
+    [
+     "elixir_bijou_5",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9057,7 +9425,7 @@
    "comportement": "defensif",
    "couleur": "#eceff1",
    "forme": "golem",
-   "vie": 9255,
+   "vie": 39513,
    "degats": 447.5,
    "magie": false,
    "defense": 72.4,
@@ -9093,6 +9461,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_6",
+     0.02
+    ],
+    [
+     "elixir_bijou_6",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9105,7 +9481,7 @@
    "comportement": "agressif",
    "couleur": "#f5f5f5",
    "forme": "oiseau",
-   "vie": 4139,
+   "vie": 18611,
    "degats": 445.7,
    "magie": false,
    "defense": 76.6,
@@ -9141,6 +9517,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_6",
+     0.02
+    ],
+    [
+     "elixir_bijou_6",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9153,7 +9537,7 @@
    "comportement": "agressif",
    "couleur": "#b3e5fc",
    "forme": "fantome",
-   "vie": 4868,
+   "vie": 22989,
    "degats": 541.6,
    "magie": true,
    "defense": 80.8,
@@ -9189,6 +9573,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_6",
+     0.02
+    ],
+    [
+     "elixir_bijou_6",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9201,7 +9593,7 @@
    "comportement": "defensif",
    "couleur": "#81d4fa",
    "forme": "golem",
-   "vie": 13204,
+   "vie": 65327,
    "degats": 538.2,
    "magie": false,
    "defense": 85.0,
@@ -9237,6 +9629,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_7",
+     0.02
+    ],
+    [
+     "elixir_bijou_7",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9250,7 +9650,7 @@
    "comportement": "agressif",
    "couleur": "#ffffff",
    "forme": "golem",
-   "vie": 4911,
+   "vie": 25032,
    "degats": 372.5,
    "magie": false,
    "defense": 87.8,
@@ -9282,6 +9682,14 @@
     [
      "pilule_5",
      0.5
+    ],
+    [
+     "elixir_armure_7",
+     0.5
+    ],
+    [
+     "elixir_bijou_7",
+     0.5
     ]
    ],
    "reapparition": 900.0,
@@ -9295,7 +9703,7 @@
    "comportement": "collectif",
    "couleur": "#ef965b",
    "forme": "loup",
-   "vie": 5619,
+   "vie": 29477,
    "degats": 386.2,
    "magie": false,
    "defense": 90.6,
@@ -9331,6 +9739,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_7",
+     0.02
+    ],
+    [
+     "elixir_bijou_7",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9343,7 +9759,7 @@
    "comportement": "agressif",
    "couleur": "#25c6c0",
    "forme": "scorpion",
-   "vie": 6851,
+   "vie": 38977,
    "degats": 470.4,
    "magie": false,
    "defense": 99.0,
@@ -9379,6 +9795,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_8",
+     0.02
+    ],
+    [
+     "elixir_bijou_8",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9391,7 +9815,7 @@
    "comportement": "agressif",
    "couleur": "#ff9348",
    "forme": "crapaud",
-   "vie": 5598,
+   "vie": 33901,
    "degats": 601.4,
    "magie": true,
    "defense": 106.0,
@@ -9427,6 +9851,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_8",
+     0.02
+    ],
+    [
+     "elixir_bijou_8",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9439,7 +9871,7 @@
    "comportement": "defensif",
    "couleur": "#ec9944",
    "forme": "golem",
-   "vie": 16174,
+   "vie": 103842,
    "degats": 647.4,
    "magie": false,
    "defense": 113.0,
@@ -9475,6 +9907,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_9",
+     0.02
+    ],
+    [
+     "elixir_bijou_9",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9488,7 +9928,7 @@
    "comportement": "agressif",
    "couleur": "#f25c38",
    "forme": "loup",
-   "vie": 8593,
+   "vie": 57658,
    "degats": 737.1,
    "magie": true,
    "defense": 118.6,
@@ -9524,6 +9964,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_9",
+     0.02
+    ],
+    [
+     "elixir_bijou_9",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9536,7 +9984,7 @@
    "comportement": "collectif",
    "couleur": "#bc7754",
    "forme": "boule_piquante",
-   "vie": 12139,
+   "vie": 84956,
    "degats": 610.7,
    "magie": false,
    "defense": 124.2,
@@ -9572,6 +10020,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_9",
+     0.02
+    ],
+    [
+     "elixir_bijou_9",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9584,7 +10040,7 @@
    "comportement": "agressif",
    "couleur": "#ffa33d",
    "forme": "golem",
-   "vie": 7802,
+   "vie": 55724,
    "degats": 569.6,
    "magie": false,
    "defense": 127.0,
@@ -9616,6 +10072,14 @@
     [
      "pilule_5",
      0.5
+    ],
+    [
+     "elixir_armure_10",
+     0.5
+    ],
+    [
+     "elixir_bijou_10",
+     0.5
     ]
    ],
    "reapparition": 900.0,
@@ -9629,7 +10093,7 @@
    "comportement": "passif",
    "couleur": "#55ceff",
    "forme": "fantome",
-   "vie": 7802,
+   "vie": 55724,
    "degats": 626.6,
    "magie": false,
    "defense": 127.0,
@@ -9665,6 +10129,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_10",
+     0.02
+    ],
+    [
+     "elixir_bijou_10",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9677,7 +10149,7 @@
    "comportement": "agressif",
    "couleur": "#bc9bff",
    "forme": "crapaud",
-   "vie": 8820,
+   "vie": 64260,
    "degats": 700.9,
    "magie": false,
    "defense": 129.8,
@@ -9713,6 +10185,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_10",
+     0.02
+    ],
+    [
+     "elixir_bijou_10",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9725,7 +10205,7 @@
    "comportement": "collectif",
    "couleur": "#9875ec",
    "forme": "oiseau",
-   "vie": 8344,
+   "vie": 62587,
    "degats": 787.7,
    "magie": true,
    "defense": 134.0,
@@ -9761,6 +10241,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_10",
+     0.02
+    ],
+    [
+     "elixir_bijou_10",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9774,7 +10262,7 @@
    "comportement": "defensif",
    "couleur": "#59cdff",
    "forme": "fantome",
-   "vie": 15612,
+   "vie": 120439,
    "degats": 816.2,
    "magie": false,
    "defense": 138.2,
@@ -9810,6 +10298,14 @@
     [
      "pilule_5",
      0.04
+    ],
+    [
+     "elixir_armure_10",
+     0.02
+    ],
+    [
+     "elixir_bijou_10",
+     0.02
     ]
    ],
    "reapparition": 20.0,
@@ -9822,7 +10318,7 @@
    "comportement": "agressif",
    "couleur": "#dac4ff",
    "forme": "loup",
-   "vie": 8894,
+   "vie": 69879,
    "degats": 642.5,
    "magie": false,
    "defense": 141.0,
@@ -9858,6 +10354,14 @@
     [
      "pilule_5",
      0.5
+    ],
+    [
+     "elixir_armure_10",
+     0.5
+    ],
+    [
+     "elixir_bijou_10",
+     0.5
     ]
    ],
    "reapparition": 900.0,
@@ -9871,7 +10375,7 @@
    "comportement": "agressif",
    "couleur": "#ffd367",
    "forme": "loup",
-   "vie": 8235,
+   "vie": 61180,
    "degats": 598.6,
    "magie": false,
    "defense": 132.6,
@@ -9907,6 +10411,14 @@
     [
      "pilule_5",
      0.5
+    ],
+    [
+     "elixir_armure_10",
+     0.5
+    ],
+    [
+     "elixir_bijou_10",
+     0.5
     ]
    ],
    "reapparition": 900.0,
@@ -9920,7 +10432,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 324,
+   "vie": 203,
    "degats": 26.8,
    "magie": false,
    "defense": 8.0,
@@ -9949,7 +10461,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 699,
+   "vie": 701,
    "degats": 54.1,
    "magie": false,
    "defense": 15.0,
@@ -9978,7 +10490,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 1127,
+   "vie": 1595,
    "degats": 83.7,
    "magie": false,
    "defense": 22.0,
@@ -10007,7 +10519,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 1592,
+   "vie": 2911,
    "degats": 114.7,
    "magie": false,
    "defense": 29.0,
@@ -10036,7 +10548,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 2087,
+   "vie": 4667,
    "degats": 147.0,
    "magie": false,
    "defense": 36.0,
@@ -10065,7 +10577,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 2608,
+   "vie": 6879,
    "degats": 180.3,
    "magie": false,
    "defense": 43.0,
@@ -10094,7 +10606,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 3151,
+   "vie": 9559,
    "degats": 214.4,
    "magie": false,
    "defense": 50.0,
@@ -10123,7 +10635,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 3714,
+   "vie": 12719,
    "degats": 249.3,
    "magie": false,
    "defense": 57.0,
@@ -10152,7 +10664,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 4294,
+   "vie": 16367,
    "degats": 284.8,
    "magie": false,
    "defense": 64.0,
@@ -10181,7 +10693,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 4892,
+   "vie": 20513,
    "degats": 320.9,
    "magie": false,
    "defense": 71.0,
@@ -10210,7 +10722,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 5504,
+   "vie": 25165,
    "degats": 357.6,
    "magie": false,
    "defense": 78.0,
@@ -10239,7 +10751,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 6130,
+   "vie": 30330,
    "degats": 394.7,
    "magie": false,
    "defense": 85.0,
@@ -10268,7 +10780,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 6770,
+   "vie": 36015,
    "degats": 432.3,
    "magie": false,
    "defense": 92.0,
@@ -10297,7 +10809,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 7422,
+   "vie": 42225,
    "degats": 470.4,
    "magie": false,
    "defense": 99.0,
@@ -10326,7 +10838,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 8086,
+   "vie": 48968,
    "degats": 508.9,
    "magie": false,
    "defense": 106.0,
@@ -10355,7 +10867,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 8761,
+   "vie": 56248,
    "degats": 547.8,
    "magie": false,
    "defense": 113.0,
@@ -10384,7 +10896,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 9447,
+   "vie": 64071,
    "degats": 587.0,
    "magie": false,
    "defense": 120.0,
@@ -10413,7 +10925,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 10142,
+   "vie": 72441,
    "degats": 626.6,
    "magie": false,
    "defense": 127.0,
@@ -10442,7 +10954,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 10848,
+   "vie": 81363,
    "degats": 666.5,
    "magie": false,
    "defense": 134.0,
@@ -10471,7 +10983,7 @@
    "comportement": "agressif",
    "couleur": "#6d4c41",
    "forme": "golem",
-   "vie": 11563,
+   "vie": 90843,
    "degats": 706.7,
    "magie": false,
    "defense": 141.0,
@@ -13382,7 +13894,7 @@
     "texte": "Parler à Mamie Fiole"
    },
    "recompense": {
-    "xp": 60,
+    "xp": 484,
     "or": 50,
     "objets": [
      [
@@ -13406,8 +13918,8 @@
     "texte": "Battre 8 gloubis"
    },
    "recompense": {
-    "xp": 200,
-    "sp": 60,
+    "xp": 1600,
+    "sp": 242,
     "or": 80
    }
   },
@@ -13417,17 +13929,18 @@
    "pnj": "maitre_quetes",
    "niveau": 2,
    "apres": "q_bienvenue",
-   "texte": "Un convoyeur a les mains prises. Apprends à ton Gloupon à se battre seul : cinq monstres, sans cliquer.",
+   "texte": "Un convoyeur a les mains prises. Apprends à ton Gloupon à se battre seul : cinq monstres, sans cliquer. Ouvre ton programme (touche P) : tes premières briques t'attendent.",
    "objectif": {
     "k": "tuer_programme",
     "n": 5,
     "texte": "Battre 5 monstres avec ton programme"
    },
    "recompense": {
-    "xp": 300,
-    "sp": 100,
+    "xp": 2800,
+    "sp": 167,
     "or": 100
-   }
+   },
+   "fin": "Cinq monstres, et tu n'as touché à rien ! De mon temps, on faisait ça à la main, et on se plaignait. Regarde ton programme : tu as de nouvelles briques. L'une surveille ta vie, l'autre boit à ta place. Reviens me voir au niveau 3, j'ai justement une histoire de potion."
   },
   "q_piquants": {
    "label": "Des piquants pour Bob",
@@ -13443,8 +13956,8 @@
     "texte": "Rapporter 10 × Piquant de piquerat"
    },
    "recompense": {
-    "xp": 494,
-    "sp": 113,
+    "xp": 4700,
+    "sp": 189,
     "or": 169,
     "objets": [
      [
@@ -13467,10 +13980,11 @@
     "texte": "Faire boire une potion par ton programme"
    },
    "recompense": {
-    "xp": 400,
+    "xp": 4200,
     "sp": 120,
     "or": 150
-   }
+   },
+   "fin": "Il a bu tout seul, et au bon moment ! Je connais des convoyeurs qui n'y arrivent pas en trente ans. Voilà d'autres briques : celles des compétences. Reviens au niveau 4, on va s'en servir."
   },
   "q_competence": {
    "label": "Savoir se tenir sur la Route",
@@ -13485,8 +13999,8 @@
     "texte": "Monter une maîtrise (touche K) et apprendre une compétence"
    },
    "recompense": {
-    "xp": 250,
-    "sp": 60,
+    "xp": 2400,
+    "sp": 100,
     "or": 60,
     "objets": [
      [
@@ -13499,20 +14013,21 @@
   "q_combo": {
    "label": "Le combo programmé",
    "type": "programmation",
-   "pnj": "entraineur",
-   "niveau": 3,
-   "apres": "q_competence",
-   "texte": "Un coup, c'est du hasard. Dix coups réglés à l'avance, c'est un métier. Fais lancer dix compétences par ton programme.",
+   "pnj": "maitre_quetes",
+   "niveau": 4,
+   "apres": "q_potion_auto",
+   "texte": "Un coup, c'est du hasard. Dix coups réglés à l'avance, c'est un métier. Fais lancer dix compétences par ton programme. Si tu n'en connais aucune, passe d'abord chez Maître Hop.",
    "objectif": {
     "k": "competence_programme",
     "n": 10,
     "texte": "Lancer 10 compétences avec ton programme"
    },
    "recompense": {
-    "xp": 500,
-    "sp": 150,
+    "xp": 5500,
+    "sp": 104,
     "or": 150
-   }
+   },
+   "fin": "Dix coups, et pas un de travers ! Maintenant, tu as débloqué tout ce que ton programme peut faire : tu as toutes les briques. Trier ton sac, soigner tes amis, faire du commerce… Passe la souris sur une brique pour savoir à quoi elle sert. Moi, je n'ai plus rien à t'apprendre."
   },
   "q_alchimie": {
    "label": "L'apprenti alchimiste",
@@ -13527,7 +14042,7 @@
     "texte": "Améliorer un équipement : clic droit sur l'élixir, puis sur l'objet"
    },
    "recompense": {
-    "xp": 300,
+    "xp": 3100,
     "or": 100,
     "objets": [
      [
@@ -13549,7 +14064,7 @@
     "texte": "Parler à Zip, le téléporteur"
    },
    "recompense": {
-    "xp": 1200,
+    "xp": 16000,
     "or": 200
    }
   },
@@ -13567,8 +14082,8 @@
     "texte": "Battre 40 grenouillards"
    },
    "recompense": {
-    "xp": 24940,
-    "sp": 3990,
+    "xp": 360000,
+    "sp": 685,
     "or": 360
    }
   },
@@ -13586,8 +14101,8 @@
     "texte": "Battre 40 moustiquets"
    },
    "recompense": {
-    "xp": 28122,
-    "sp": 4498,
+    "xp": 410000,
+    "sp": 698,
     "or": 390
    }
   },
@@ -13605,7 +14120,7 @@
     "texte": "Rapporter 20 × Dard de moustiquet"
    },
    "recompense": {
-    "xp": 17786,
+    "xp": 260000,
     "or": 513,
     "objets": [
      [
@@ -13629,8 +14144,8 @@
     "texte": "Battre 50 vasards"
    },
    "recompense": {
-    "xp": 38970,
-    "sp": 6234,
+    "xp": 590000,
+    "sp": 806,
     "or": 503
    }
   },
@@ -13648,8 +14163,8 @@
     "texte": "Battre 50 serpenteaux"
    },
    "recompense": {
-    "xp": 47017,
-    "sp": 7522,
+    "xp": 730000,
+    "sp": 830,
     "or": 570
    }
   },
@@ -13667,7 +14182,7 @@
     "texte": "Rapporter 25 × Écaille verte"
    },
    "recompense": {
-    "xp": 29737,
+    "xp": 460000,
     "or": 751,
     "objets": [
      [
@@ -13691,8 +14206,8 @@
     "texte": "Battre 50 champimoisis"
    },
    "recompense": {
-    "xp": 55555,
-    "sp": 8888,
+    "xp": 880000,
+    "sp": 852,
     "or": 637
    }
   },
@@ -13710,8 +14225,8 @@
     "texte": "Battre 70 loups des brumes"
    },
    "recompense": {
-    "xp": 76382,
-    "sp": 12220,
+    "xp": 1200000,
+    "sp": 1000,
     "or": 833
    }
   },
@@ -13729,7 +14244,7 @@
     "texte": "Rapporter 35 × Fourrure brumeuse"
    },
    "recompense": {
-    "xp": 48308,
+    "xp": 780000,
     "or": 1098,
     "objets": [
      [
@@ -13753,8 +14268,8 @@
     "texte": "Battre la Reine Grenouille, en groupe"
    },
    "recompense": {
-    "xp": 127271,
-    "sp": 23863,
+    "xp": 2100000,
+    "sp": 1700,
     "or": 1560
    }
   },
@@ -13770,7 +14285,7 @@
     "texte": "Parler à Zap"
    },
    "recompense": {
-    "xp": 2700,
+    "xp": 45000,
     "or": 300
    }
   },
@@ -13788,8 +14303,8 @@
     "texte": "Battre 70 scorpinous"
    },
    "recompense": {
-    "xp": 105226,
-    "sp": 16834,
+    "xp": 1800000,
+    "sp": 1100,
     "or": 1031
    }
   },
@@ -13807,8 +14322,8 @@
     "texte": "Battre 70 cactouilles"
    },
    "recompense": {
-    "xp": 117598,
-    "sp": 18813,
+    "xp": 2000000,
+    "sp": 1100,
     "or": 1111
    }
   },
@@ -13826,7 +14341,7 @@
     "texte": "Rapporter 35 × Épine de cactus"
    },
    "recompense": {
-    "xp": 74374,
+    "xp": 1300000,
     "or": 1464,
     "objets": [
      [
@@ -13850,8 +14365,8 @@
     "texte": "Battre 100 vautouris"
    },
    "recompense": {
-    "xp": 155884,
-    "sp": 24940,
+    "xp": 2700000,
+    "sp": 1300,
     "or": 1423
    }
   },
@@ -13869,8 +14384,8 @@
     "texte": "Battre 100 serpents des sables"
    },
    "recompense": {
-    "xp": 171727,
-    "sp": 27473,
+    "xp": 3100000,
+    "sp": 1400,
     "or": 1517
    }
   },
@@ -13888,7 +14403,7 @@
     "texte": "Rapporter 50 × Écaille dorée"
    },
    "recompense": {
-    "xp": 108610,
+    "xp": 1900000,
     "or": 2000,
     "objets": [
      [
@@ -13912,8 +14427,8 @@
     "texte": "Battre 100 momiots"
    },
    "recompense": {
-    "xp": 188076,
-    "sp": 30092,
+    "xp": 3400000,
+    "sp": 1400,
     "or": 1612
    }
   },
@@ -13931,8 +14446,8 @@
     "texte": "Battre 100 golems de sable"
    },
    "recompense": {
-    "xp": 204915,
-    "sp": 32786,
+    "xp": 3800000,
+    "sp": 1400,
     "or": 1707
    }
   },
@@ -13950,7 +14465,7 @@
     "texte": "Rapporter 50 × Cœur de sable"
    },
    "recompense": {
-    "xp": 129600,
+    "xp": 2400000,
     "or": 2250,
     "objets": [
      [
@@ -13974,8 +14489,8 @@
     "texte": "Battre le Pharaon Scarabée, en groupe"
    },
    "recompense": {
-    "xp": 261303,
-    "sp": 48994,
+    "xp": 4900000,
+    "sp": 1800,
     "or": 2520
    }
   },
@@ -13991,7 +14506,7 @@
     "texte": "Parler à Pouf"
    },
    "recompense": {
-    "xp": 4800,
+    "xp": 90000,
     "or": 400
    }
   },
@@ -14009,8 +14524,8 @@
     "texte": "Battre 120 pingouinets"
    },
    "recompense": {
-    "xp": 272825,
-    "sp": 43651,
+    "xp": 5200000,
+    "sp": 1600,
     "or": 2130
    }
   },
@@ -14028,8 +14543,8 @@
     "texte": "Battre 120 bonshommes de neige"
    },
    "recompense": {
-    "xp": 293028,
-    "sp": 46883,
+    "xp": 5600000,
+    "sp": 1600,
     "or": 2234
    }
   },
@@ -14047,7 +14562,7 @@
     "texte": "Rapporter 60 × Carotte gelée"
    },
    "recompense": {
-    "xp": 185327,
+    "xp": 3500000,
     "or": 2944,
     "objets": [
      [
@@ -14071,8 +14586,8 @@
     "texte": "Battre 120 loups de givre"
    },
    "recompense": {
-    "xp": 313709,
-    "sp": 50191,
+    "xp": 6100000,
+    "sp": 1600,
     "or": 2338
    }
   },
@@ -14090,8 +14605,8 @@
     "texte": "Battre 200 cristallins"
    },
    "recompense": {
-    "xp": 446167,
-    "sp": 71384,
+    "xp": 8800000,
+    "sp": 2100,
     "or": 3219
    }
   },
@@ -14109,7 +14624,7 @@
     "texte": "Rapporter 90 × Éclat de cristal"
    },
    "recompense": {
-    "xp": 267697,
+    "xp": 5300000,
     "or": 4024,
     "objets": [
      [
@@ -14133,8 +14648,8 @@
     "texte": "Battre 200 yétiots"
    },
    "recompense": {
-    "xp": 488638,
-    "sp": 78181,
+    "xp": 9700000,
+    "sp": 2100,
     "or": 3421
    }
   },
@@ -14152,8 +14667,8 @@
     "texte": "Battre 200 chouettes des neiges"
    },
    "recompense": {
-    "xp": 532385,
-    "sp": 85180,
+    "xp": 11000000,
+    "sp": 2200,
     "or": 3622
    }
   },
@@ -14171,7 +14686,7 @@
     "texte": "Rapporter 90 × Plume givrée"
    },
    "recompense": {
-    "xp": 319431,
+    "xp": 6400000,
     "or": 4528,
     "objets": [
      [
@@ -14195,8 +14710,8 @@
     "texte": "Battre le Roi Yéti, en groupe"
    },
    "recompense": {
-    "xp": 468660,
-    "sp": 87873,
+    "xp": 9700000,
+    "sp": 2000,
     "or": 3720
    }
   },
@@ -14212,7 +14727,7 @@
     "texte": "Parler à Étincelle"
    },
    "recompense": {
-    "xp": 10800,
+    "xp": 220000,
     "or": 600
    }
   },
@@ -14230,8 +14745,8 @@
     "texte": "Battre 500 pandamines"
    },
    "recompense": {
-    "xp": 1086116,
-    "sp": 173778,
+    "xp": 23000000,
+    "sp": 3600,
     "or": 6788
    }
   },
@@ -14249,8 +14764,8 @@
     "texte": "Battre 500 scara-forets"
    },
    "recompense": {
-    "xp": 1242372,
-    "sp": 198774,
+    "xp": 27000000,
+    "sp": 3600,
     "or": 7424
    }
   },
@@ -14268,7 +14783,7 @@
     "texte": "Rapporter 200 × Éclat de mithril"
    },
    "recompense": {
-    "xp": 702790,
+    "xp": 15000000,
     "or": 8750,
     "objets": [
      [
@@ -14292,8 +14807,8 @@
     "texte": "Battre 500 axobraises"
    },
    "recompense": {
-    "xp": 1377832,
-    "sp": 220447,
+    "xp": 30000000,
+    "sp": 3700,
     "or": 7954
    }
   },
@@ -14311,8 +14826,8 @@
     "texte": "Battre 500 basaltos"
    },
    "recompense": {
-    "xp": 1517889,
-    "sp": 242862,
+    "xp": 34000000,
+    "sp": 3700,
     "or": 8485
    }
   },
@@ -14330,7 +14845,7 @@
     "texte": "Rapporter 200 × Bloc de basalte"
    },
    "recompense": {
-    "xp": 858650,
+    "xp": 19000000,
     "or": 10000,
     "objets": [
      [
@@ -14354,8 +14869,8 @@
     "texte": "Battre 700 dracobraises"
    },
    "recompense": {
-    "xp": 1932358,
-    "sp": 309170,
+    "xp": 43000000,
+    "sp": 4500,
     "or": 10541
    }
   },
@@ -14373,8 +14888,8 @@
     "texte": "Battre 700 tatous de forge"
    },
    "recompense": {
-    "xp": 2072013,
-    "sp": 331518,
+    "xp": 47000000,
+    "sp": 4500,
     "or": 11043
    }
   },
@@ -14392,7 +14907,7 @@
     "texte": "Rapporter 250 × Plaque de cuivre"
    },
    "recompense": {
-    "xp": 1107541,
+    "xp": 25000000,
     "or": 12298,
     "objets": [
      [
@@ -14416,8 +14931,8 @@
     "texte": "Battre le Maître des Forges, en groupe"
    },
    "recompense": {
-    "xp": 819662,
-    "sp": 153686,
+    "xp": 19000000,
+    "sp": 2100,
     "or": 5400
    }
   },
@@ -14433,7 +14948,7 @@
     "texte": "Parler à Comète"
    },
    "recompense": {
-    "xp": 14700,
+    "xp": 330000,
     "or": 700
    }
   },
@@ -14451,8 +14966,8 @@
     "texte": "Battre 700 mantastres"
    },
    "recompense": {
-    "xp": 2143054,
-    "sp": 342888,
+    "xp": 49000000,
+    "sp": 4600,
     "or": 11294
    }
   },
@@ -14470,8 +14985,8 @@
     "texte": "Battre 1000 lunapins"
    },
    "recompense": {
-    "xp": 2647290,
-    "sp": 423560,
+    "xp": 60000000,
+    "sp": 5500,
     "or": 13800
    }
   },
@@ -14489,7 +15004,7 @@
     "texte": "Rapporter 300 × Pompon lunaire"
    },
    "recompense": {
-    "xp": 1296900,
+    "xp": 30000000,
     "or": 14084,
     "objets": [
      [
@@ -14513,8 +15028,8 @@
     "texte": "Battre 1000 archivous"
    },
    "recompense": {
-    "xp": 2777830,
-    "sp": 444450,
+    "xp": 64000000,
+    "sp": 5500,
     "or": 14250
    }
   },
@@ -14532,8 +15047,8 @@
     "texte": "Battre 1000 sentinelles astrales"
    },
    "recompense": {
-    "xp": 2910450,
-    "sp": 465670,
+    "xp": 67000000,
+    "sp": 5600,
     "or": 14700
    }
   },
@@ -14551,7 +15066,7 @@
     "texte": "Rapporter 300 × Prisme céleste"
    },
    "recompense": {
-    "xp": 1425823,
+    "xp": 33000000,
     "or": 15003,
     "objets": [
      [
@@ -14575,8 +15090,8 @@
     "texte": "Battre le Sphinx des Archives, en groupe"
    },
    "recompense": {
-    "xp": 874909,
-    "sp": 164045,
+    "xp": 20000000,
+    "sp": 2100,
     "or": 5640
    }
   },
@@ -14594,8 +15109,8 @@
     "texte": "Battre le Cœur céleste, en groupe"
    },
    "recompense": {
-    "xp": 960000,
-    "sp": 180000,
+    "xp": 22000000,
+    "sp": 2100,
     "or": 6000
    }
   },
@@ -14613,8 +15128,8 @@
     "texte": "Battre 20 champignards"
    },
    "recompense": {
-    "xp": 2203,
-    "sp": 352,
+    "xp": 21000,
+    "sp": 588,
     "or": 63
    }
   },
@@ -14632,7 +15147,7 @@
     "texte": "Rapporter 10 × Chapeau de champi"
    },
    "recompense": {
-    "xp": 1609,
+    "xp": 17000,
     "or": 96,
     "objets": [
      [
@@ -14656,8 +15171,8 @@
     "texte": "Battre 20 bourdonnets"
    },
    "recompense": {
-    "xp": 3394,
-    "sp": 543,
+    "xp": 35000,
+    "sp": 542,
     "or": 84
    }
   },
@@ -14675,7 +15190,7 @@
     "texte": "Rapporter 10 × Aile de bourdon"
    },
    "recompense": {
-    "xp": 2478,
+    "xp": 27000,
     "or": 129,
     "objets": [
      [
@@ -14699,8 +15214,8 @@
     "texte": "Battre 30 loupiots"
    },
    "recompense": {
-    "xp": 7636,
-    "sp": 1221,
+    "xp": 89000,
+    "sp": 637,
     "or": 155
    }
   },
@@ -14718,7 +15233,7 @@
     "texte": "Rapporter 15 × Croc de loupiot"
    },
    "recompense": {
-    "xp": 5576,
+    "xp": 68000,
     "or": 237,
     "objets": [
      [
@@ -14742,8 +15257,8 @@
     "texte": "Battre 30 crapouilles"
    },
    "recompense": {
-    "xp": 11757,
-    "sp": 1881,
+    "xp": 150000,
+    "sp": 641,
     "or": 207
    }
   },
@@ -14761,7 +15276,7 @@
     "texte": "Rapporter 15 × Bave de crapouille"
    },
    "recompense": {
-    "xp": 8585,
+    "xp": 110000,
     "or": 316,
     "objets": [
      [
@@ -14785,8 +15300,8 @@
     "texte": "Battre 40 souchebous"
    },
    "recompense": {
-    "xp": 18972,
-    "sp": 3034,
+    "xp": 250000,
+    "sp": 751,
     "or": 300
    }
   },
@@ -14804,7 +15319,7 @@
     "texte": "Rapporter 20 × Écorce vivante"
    },
    "recompense": {
-    "xp": 13855,
+    "xp": 190000,
     "or": 456,
     "objets": [
      [
@@ -14828,8 +15343,8 @@
     "texte": "Battre le Roi Gloubi, en groupe"
    },
    "recompense": {
-    "xp": 39906,
-    "sp": 7482,
+    "xp": 550000,
+    "sp": 1600,
     "or": 720
    }
   },
@@ -14846,8 +15361,8 @@
     "texte": "Parler à Zip (Bourg-Moussu)"
    },
    "recompense": {
-    "xp": 2500,
-    "sp": 400,
+    "xp": 34000,
+    "sp": 87,
     "or": 400
    }
   },
@@ -14884,8 +15399,8 @@
    ],
    "fin": "De la cérine… Je n'avais pas prononcé ce mot depuis trente ans. Ça y est, tu viens de mettre le pied sur la Route des terres rares. Essaie de ne pas le retirer trop vite.",
    "recompense": {
-    "xp": 120,
-    "sp": 19,
+    "xp": 1100,
+    "sp": 32,
     "or": 100,
     "objets": [
      [
@@ -14909,7 +15424,7 @@
    },
    "fin": "Il a dit merci ? D'habitude il grogne. Il doit être malade.",
    "recompense": {
-    "xp": 66,
+    "xp": 685,
     "sp": 11,
     "or": 18,
     "objets": [
@@ -14961,8 +15476,8 @@
    ],
    "fin": "C'est lui ! Je le reconnaîtrais entre mille. Les autres aussi, d'ailleurs. Tiens, pour ta peine : c'est de la laine de Germain. Ou d'un Germain.",
    "recompense": {
-    "xp": 340,
-    "sp": 54,
+    "xp": 3800,
+    "sp": 37,
     "or": 200,
     "objets": [
      [
@@ -14986,8 +15501,8 @@
    },
    "fin": "Le caramel ? Ah non, c'est ma blouse qui brûle.",
    "recompense": {
-    "xp": 210,
-    "sp": 34,
+    "xp": 2300,
+    "sp": 24,
     "or": 70,
     "objets": [
      [
@@ -15012,8 +15527,8 @@
    },
    "fin": "Parfait ! Et ça vibre un peu quand il va pleuvoir. Je le vendrai plus cher.",
    "recompense": {
-    "xp": 210,
-    "sp": 34,
+    "xp": 2300,
+    "sp": 24,
     "or": 70,
     "objets": [
      [
@@ -15038,8 +15553,8 @@
    },
    "fin": "Ravissant. Elle a mis le feu à son bouquet, mais avec élégance.",
    "recompense": {
-    "xp": 360,
-    "sp": 58,
+    "xp": 4200,
+    "sp": 30,
     "or": 88,
     "objets": [
      [
@@ -15063,8 +15578,8 @@
    },
    "fin": "Mieux ! Tu tombes toujours, mais dans le bon sens.",
    "recompense": {
-    "xp": 360,
-    "sp": 58,
+    "xp": 4200,
+    "sp": 30,
     "or": 88,
     "objets": [
      [
@@ -15115,8 +15630,8 @@
    ],
    "fin": "Le pont tient ? Pour dix ans, dit Tessel. Ou jusqu'à jeudi, je le connais. Quand même, celui qui a dessiné cette Route voyait grand. Enfin… celle.",
    "recompense": {
-    "xp": 960,
-    "sp": 150,
+    "xp": 12000,
+    "sp": 62,
     "or": 300,
     "objets": [
      [
@@ -15144,8 +15659,8 @@
    },
    "fin": "La voilà ! Le coffre trente et un est ouvert… Il contient une clé.",
    "recompense": {
-    "xp": 580,
-    "sp": 93,
+    "xp": 7100,
+    "sp": 39,
     "or": 100,
     "objets": [
      [
@@ -15189,8 +15704,8 @@
    ],
    "fin": "Il est rentré ? Avec neuf dessins d'arbres ? Demain il repart, mais cette fois il a un plan : te suivre de loin. Je crois que tu t'es fait un ami.",
    "recompense": {
-    "xp": 1400,
-    "sp": 220,
+    "xp": 18000,
+    "sp": 75,
     "or": 350,
     "objets": [
      [
@@ -15219,8 +15734,8 @@
    },
    "fin": "C'est passé. C'était immonde. Bon voyage, et à l'endroit cette fois.",
    "recompense": {
-    "xp": 860,
-    "sp": 140,
+    "xp": 11000,
+    "sp": 48,
     "or": 120,
     "objets": [
      [
@@ -15262,8 +15777,8 @@
    ],
    "fin": "Trente ans que je n'en avais pas vu d'aussi belle ! Bien séparée, elle polit le verre et elle allume les lampes. À l'autre bout de la Route, ils en mettent partout. Le plus drôle ? Il y en a sous tout le village. Ce qui est rare, c'est quelqu'un qui sait la trier.",
    "recompense": {
-    "xp": 4000,
-    "sp": 640,
+    "xp": 52000,
+    "sp": 184,
     "or": 400,
     "objets": [
      [
@@ -15314,8 +15829,8 @@
    ],
    "fin": "Il est parti sans signature, mais il reviendra. Tu as vu son cachet ? Une petite étoile. Je n'aime pas les gens qui signent avec un dessin.",
    "recompense": {
-    "xp": 5400,
-    "sp": 860,
+    "xp": 72000,
+    "sp": 213,
     "or": 450,
     "objets": [
      [
@@ -15340,8 +15855,8 @@
    },
    "fin": "Une porte, une fenêtre… Il ne manque plus que la mine. Merci bien.",
    "recompense": {
-    "xp": 1600,
-    "sp": 260,
+    "xp": 21000,
+    "sp": 64,
     "or": 160,
     "objets": [
      [
@@ -15365,8 +15880,8 @@
    },
    "fin": "Quarante ! Et toi, pendant ce temps ? Ah, tu regardais. C'est normal, au début, on n'ose pas partir.",
    "recompense": {
-    "xp": 1600,
-    "sp": 260,
+    "xp": 21000,
+    "sp": 64,
     "or": 160,
     "objets": [
      [
@@ -15408,8 +15923,8 @@
    ],
    "fin": "Sept pages, sept villes… Elle les aura laissées à des gens de confiance. Moi ? Je vends des potions, mon chou, je ne sais rien du tout. Commence par le marais : Tante Grenouille parle beaucoup, il suffit de rester assis assez longtemps. Et prends une écharpe.",
    "recompense": {
-    "xp": 7100,
-    "sp": 1100,
+    "xp": 97000,
+    "sp": 238,
     "or": 500,
     "objets": [
      [
@@ -15437,8 +15952,8 @@
    },
    "fin": "Il t'a regardé sans parler ? C'est qu'il t'aime bien.",
    "recompense": {
-    "xp": 1400,
-    "sp": 220,
+    "xp": 19000,
+    "sp": 48,
     "or": 60,
     "objets": [
      [
@@ -15464,8 +15979,8 @@
    },
    "fin": "Tu en as mangé en route, je le vois. Ce n'est rien : on compte toujours une caisse pour le convoyeur.",
    "recompense": {
-    "xp": 2100,
-    "sp": 340,
+    "xp": 29000,
+    "sp": 74,
     "or": 180,
     "objets": [
      [
@@ -15489,8 +16004,8 @@
    },
    "fin": "Elle bombe le torse ! Enfin, je crois que c'est le torse.",
    "recompense": {
-    "xp": 2100,
-    "sp": 340,
+    "xp": 29000,
+    "sp": 74,
     "or": 180,
     "objets": [
      [
@@ -15544,8 +16059,8 @@
    ],
    "fin": "Tu viens de comprendre la Route mieux que la moitié de la halle. L'autre moitié l'a comprise aussi, mais elle préfère ne pas en parler.",
    "recompense": {
-    "xp": 23000,
-    "sp": 3700,
+    "xp": 330000,
+    "sp": 635,
     "or": 1200,
     "objets": [
      [
@@ -15598,8 +16113,8 @@
    ],
    "fin": "Deux terres qui refusent d'être séparées. C'est beau. C'est aussi un métier épouvantable, demande à Bulle-Verte : elle y passe ses nuits.",
    "recompense": {
-    "xp": 28000,
-    "sp": 4500,
+    "xp": 410000,
+    "sp": 698,
     "or": 1300,
     "objets": [
      [
@@ -15624,8 +16139,8 @@
    },
    "fin": "Ceux-ci se décollent. J'ai prévenu le client : il réfléchit.",
    "recompense": {
-    "xp": 8300,
-    "sp": 1300,
+    "xp": 120000,
+    "sp": 202,
     "or": 460,
     "objets": [
      [
@@ -15677,8 +16192,8 @@
    ],
    "fin": "Tout le monde est au sec ! J'ai failli descendre pour t'embrasser. J'ai bien dit failli.",
    "recompense": {
-    "xp": 17000,
-    "sp": 2700,
+    "xp": 250000,
+    "sp": 381,
     "or": 1400,
     "objets": [
      [
@@ -15709,8 +16224,8 @@
    },
    "fin": "Plus un bruit ! Tu peux me gratter le nez, tant que tu es là ?",
    "recompense": {
-    "xp": 10000,
-    "sp": 1600,
+    "xp": 150000,
+    "sp": 226,
     "or": 490,
     "objets": [
      [
@@ -15736,8 +16251,8 @@
    },
    "fin": "Vendue ! Balance s'en est mis partout. Elle est ravissante, paraît-il, sous la croûte.",
    "recompense": {
-    "xp": 12000,
-    "sp": 1900,
+    "xp": 180000,
+    "sp": 246,
     "or": 520,
     "objets": [
      [
@@ -15762,8 +16277,8 @@
    },
    "fin": "Des aiguilles parfaites. La première m'a piqué, elle a gardé ses habitudes.",
    "recompense": {
-    "xp": 12000,
-    "sp": 1900,
+    "xp": 180000,
+    "sp": 246,
     "or": 520,
     "objets": [
      [
@@ -15787,8 +16302,8 @@
    },
    "fin": "… Il a dit « Non » ? Bien. S'il avait dit « Oui », tu courrais encore.",
    "recompense": {
-    "xp": 8000,
-    "sp": 1300,
+    "xp": 120000,
+    "sp": 168,
     "or": 180,
     "objets": [
      [
@@ -15848,8 +16363,8 @@
    ],
    "fin": "Un tas pareil, d'un seul acheteur… Quelqu'un vide le marais à la petite cuillère. Et cette étoile sur les sacs, je la connais. Je préférerais m'être trompé.",
    "recompense": {
-    "xp": 47000,
-    "sp": 7500,
+    "xp": 720000,
+    "sp": 894,
     "or": 1600,
     "objets": [
      [
@@ -15918,8 +16433,8 @@
    ],
    "fin": "Le pont est à sa place, la chaise aussi. Pour toi, le passage est gratuit. À vie. Bon, sauf les jours fériés.",
    "recompense": {
-    "xp": 24000,
-    "sp": 3800,
+    "xp": 370000,
+    "sp": 453,
     "or": 1600,
     "objets": [
      [
@@ -15948,8 +16463,8 @@
    },
    "fin": "Donc oui, ça abîme les pointes, le manche et le moral. Je note.",
    "recompense": {
-    "xp": 14000,
-    "sp": 2200,
+    "xp": 210000,
+    "sp": 262,
     "or": 560,
     "objets": [
      [
@@ -15972,8 +16487,8 @@
    },
    "fin": "Il dormait dans l'arrivée ? Ouf. Je l'avais envoyé en vitesse lente.",
    "recompense": {
-    "xp": 11000,
-    "sp": 1800,
+    "xp": 170000,
+    "sp": 199,
     "or": 200,
     "objets": [
      [
@@ -15997,8 +16512,8 @@
    },
    "fin": "Le coffre a tenu une nuit. Au matin, ils étaient mariés. Je n'ai rien fait, ce sont les colliers.",
    "recompense": {
-    "xp": 13000,
-    "sp": 2100,
+    "xp": 200000,
+    "sp": 216,
     "or": 220,
     "objets": [
      [
@@ -16063,8 +16578,8 @@
    ],
    "fin": "Il est redevenu rose ! Il dit que les clous lui manquent un peu. Je vais lui en laisser un.",
    "recompense": {
-    "xp": 36000,
-    "sp": 5800,
+    "xp": 570000,
+    "sp": 556,
     "or": 1900,
     "objets": [
      [
@@ -16092,8 +16607,8 @@
    },
    "fin": "Tu as gardé les yeux fermés tout ce temps ? Très bien. Tu marches dans la fontaine, au fait.",
    "recompense": {
-    "xp": 25000,
-    "sp": 4000,
+    "xp": 400000,
+    "sp": 359,
     "or": 700,
     "objets": [
      [
@@ -16118,8 +16633,8 @@
    },
    "fin": "Séparées ! Pendant deux secondes. C'est un record, je l'encadre.",
    "recompense": {
-    "xp": 25000,
-    "sp": 4000,
+    "xp": 400000,
+    "sp": 359,
     "or": 700,
     "objets": [
      [
@@ -16163,8 +16678,8 @@
    ],
    "fin": "Il prétend que le marais bouge. Je le dis depuis quarante ans, mais personne ne m'avait jamais dessiné. Il t'a laissé une copie de sa carte : elle est fausse, mais elle est belle.",
    "recompense": {
-    "xp": 47000,
-    "sp": 7500,
+    "xp": 760000,
+    "sp": 633,
     "or": 2100,
     "objets": [
      [
@@ -16233,8 +16748,8 @@
    ],
    "fin": "Donc quelqu'un, à l'autre bout de la Route, crie si fort que même nos marais répètent. Je n'aurais pas dû regarder. Maintenant, je clignote aussi.",
    "recompense": {
-    "xp": 120000,
-    "sp": 19000,
+    "xp": 2000000,
+    "sp": 1400,
     "or": 2300,
     "objets": [
      [
@@ -16263,8 +16778,8 @@
    },
    "fin": "Quel calme ! Écoute… Ah non, c'est mon oreille qui siffle.",
    "recompense": {
-    "xp": 36000,
-    "sp": 5800,
+    "xp": 600000,
+    "sp": 436,
     "or": 800,
     "objets": [
      [
@@ -16308,8 +16823,8 @@
    ],
    "fin": "Regarde la lumière. Si elle baisse, achète de la terre. On dirait une recette, non ? Ou un ordre. Mais un ordre pour qui ? Sérica et moi, on a fait la première caravane ensemble : sept filles, sept mules. Va au désert, demande Oasis. Et couvre-toi, tu n'as pas bonne mine.",
    "recompense": {
-    "xp": 130000,
-    "sp": 21000,
+    "xp": 2200000,
+    "sp": 1500,
     "or": 2400,
     "objets": [
      [
@@ -16374,8 +16889,8 @@
    ],
    "fin": "Tu as refusé le raccourci ? Khôl le propose à tout le monde, c'est son test. Ceux qui acceptent, on les retrouve au printemps.",
    "recompense": {
-    "xp": 150000,
-    "sp": 24000,
+    "xp": 2500000,
+    "sp": 1600,
     "or": 2500,
     "objets": [
      [
@@ -16404,8 +16919,8 @@
    },
    "fin": "Tu as l'air de quelqu'un qui dit la vérité. Bois quand même.",
    "recompense": {
-    "xp": 44000,
-    "sp": 7000,
+    "xp": 740000,
+    "sp": 473,
     "or": 880,
     "objets": [
      [
@@ -16430,8 +16945,8 @@
    },
    "fin": "Le chemin est revenu à sa place. Presque. Attention à la marche, elle est nouvelle.",
    "recompense": {
-    "xp": 44000,
-    "sp": 7000,
+    "xp": 740000,
+    "sp": 473,
     "or": 880,
     "objets": [
      [
@@ -16455,8 +16970,8 @@
    },
    "fin": "Elle a pleuré ? Et elle a tout remis au coffre ? Quelle femme.",
    "recompense": {
-    "xp": 29000,
-    "sp": 4600,
+    "xp": 490000,
+    "sp": 311,
     "or": 300,
     "objets": [
      [
@@ -16480,8 +16995,8 @@
    },
    "fin": "Lui aussi, du sable ? Alors ce n'est pas du vol, c'est de la météo.",
    "recompense": {
-    "xp": 36000,
-    "sp": 5800,
+    "xp": 620000,
+    "sp": 356,
     "or": 320,
     "objets": [
      [
@@ -16506,8 +17021,8 @@
    },
    "fin": "Vingt pinces, et tu as encore dix doigts. Je n'ai plus rien à t'apprendre.",
    "recompense": {
-    "xp": 54000,
-    "sp": 8600,
+    "xp": 930000,
+    "sp": 527,
     "or": 940,
     "objets": [
      [
@@ -16567,8 +17082,8 @@
    ],
    "fin": "Des lunettes rondes, des potions, une fiole… Non, vraiment, cela ne me dit rien. Toi non plus ? Tant pis. C'est quand même la meilleure histoire que j'ai.",
    "recompense": {
-    "xp": 200000,
-    "sp": 32000,
+    "xp": 3500000,
+    "sp": 1900,
     "or": 2800,
     "objets": [
      [
@@ -16597,8 +17112,8 @@
    },
    "fin": "Tu les as mis où ? Dans ton sac ? Avec tes potions ? Recule doucement.",
    "recompense": {
-    "xp": 59000,
-    "sp": 9400,
+    "xp": 1000000,
+    "sp": 550,
     "or": 980,
     "objets": [
      [
@@ -16623,8 +17138,8 @@
    },
    "fin": "Mmm. Boue, regret, aventure. C'est tout à fait ça.",
    "recompense": {
-    "xp": 59000,
-    "sp": 9400,
+    "xp": 1000000,
+    "sp": 550,
     "or": 980,
     "objets": [
      [
@@ -16649,8 +17164,8 @@
    },
    "fin": "Plus un grain ! Enfin, si, un. C'est monsieur Dupont, il voyage léger.",
    "recompense": {
-    "xp": 64000,
-    "sp": 10000,
+    "xp": 1100000,
+    "sp": 560,
     "or": 1000,
     "objets": [
      [
@@ -16702,8 +17217,8 @@
    ],
    "fin": "L'heure exacte, le chemin exact… Seul mon bon de transport disait tout cela. Et je ne l'ai donné qu'à l'acheteur. Garde ce papier, il ne sent pas bon.",
    "recompense": {
-    "xp": 120000,
-    "sp": 19000,
+    "xp": 2100000,
+    "sp": 1000,
     "or": 3000,
     "objets": [
      [
@@ -16732,8 +17247,8 @@
    },
    "fin": "La cape est prête. Tiens-la bien. Non, TIENS-LA BIEN !",
    "recompense": {
-    "xp": 70000,
-    "sp": 11000,
+    "xp": 1200000,
+    "sp": 590,
     "or": 1000,
     "objets": [
      [
@@ -16757,8 +17272,8 @@
    },
    "fin": "Dix caisses, pas une égratignure. Tu as des mains de pianiste. Rends-moi ma montre.",
    "recompense": {
-    "xp": 70000,
-    "sp": 11000,
+    "xp": 1200000,
+    "sp": 590,
     "or": 1000,
     "objets": [
      [
@@ -16783,8 +17298,8 @@
    },
    "fin": "Il l'a regardée une heure et il a dit : « Pas mal. » C'est la première fois en trente ans. Je vais m'asseoir.",
    "recompense": {
-    "xp": 70000,
-    "sp": 11000,
+    "xp": 1200000,
+    "sp": 590,
     "or": 1000,
     "objets": [
      [
@@ -16810,8 +17325,8 @@
    },
    "fin": "Elle a dit que ça manquait de goût. Cette femme est un volcan.",
    "recompense": {
-    "xp": 83000,
-    "sp": 13000,
+    "xp": 1500000,
+    "sp": 642,
     "or": 1100,
     "objets": [
      [
@@ -16835,8 +17350,8 @@
    },
    "fin": "Elle tient. Elle ne partira d'ailleurs plus jamais. Joli bleu, non ?",
    "recompense": {
-    "xp": 83000,
-    "sp": 13000,
+    "xp": 1500000,
+    "sp": 642,
     "or": 1100,
     "objets": [
      [
@@ -16861,8 +17376,8 @@
    },
    "fin": "Trois blessés à table ! Ils en ont repris. Je suis un artiste.",
    "recompense": {
-    "xp": 83000,
-    "sp": 13000,
+    "xp": 1500000,
+    "sp": 642,
     "or": 1100,
     "objets": [
      [
@@ -16886,8 +17401,8 @@
    },
    "fin": "Dix ordres, dix étoiles, la même écriture… Une écriture très régulière. Trop. Personne n'écrit deux fois le même « a ».",
    "recompense": {
-    "xp": 89000,
-    "sp": 14000,
+    "xp": 1600000,
+    "sp": 665,
     "or": 1200,
     "objets": [
      [
@@ -16952,8 +17467,8 @@
    ],
    "fin": "La ville qui brille, puis la ville éteinte… C'est vieux de mille ans, et c'est déjà arrivé une fois. Bon. N'en parlons pas aux enfants.",
    "recompense": {
-    "xp": 160000,
-    "sp": 26000,
+    "xp": 2900000,
+    "sp": 1200,
     "or": 3400,
     "objets": [
      [
@@ -16981,8 +17496,8 @@
    },
    "fin": "Jeudi ? Ici aussi ! Alors tout va bien. Oublie ce que j'ai dit au monsieur d'hier. Il arrive demain.",
    "recompense": {
-    "xp": 64000,
-    "sp": 10000,
+    "xp": 1200000,
+    "sp": 458,
     "or": 410,
     "objets": [
      [
@@ -17031,8 +17546,8 @@
    ],
    "fin": "J'ai ajouté une carte moi-même, pour tout le monde : « Fête de famille à Crossbourg, date à préciser. » J'espère qu'ils liront les cartes postales.",
    "recompense": {
-    "xp": 170000,
-    "sp": 27000,
+    "xp": 3100000,
+    "sp": 1200,
     "or": 3500,
     "objets": [
      [
@@ -17060,8 +17575,8 @@
    },
    "fin": "Voilà une personne sage. Tu as pensé à lui dire quand s'arrêter ? Oui ? Tout le monde n'y pense pas.",
    "recompense": {
-    "xp": 100000,
-    "sp": 16000,
+    "xp": 1800000,
+    "sp": 706,
     "or": 1200,
     "objets": [
      [
@@ -17109,8 +17624,8 @@
    ],
    "fin": "Posée sur la page de Bourg-Moussu, ta lentille fait apparaître une encre invisible : une petite étoile. La même que sur les bons de Monsieur Carat. J'ai beaucoup vécu, et je n'aime pas quand deux mystères se connaissent.",
    "recompense": {
-    "xp": 370000,
-    "sp": 59000,
+    "xp": 6800000,
+    "sp": 2500,
     "or": 3600,
     "objets": [
      [
@@ -17172,8 +17687,8 @@
    ],
    "fin": "Il a fermé les bassins lui-même, sans un mot. Je crois que cet homme n'avait jamais vu d'où venait sa marchandise. Cela change parfois quelqu'un. Parfois non.",
    "recompense": {
-    "xp": 430000,
-    "sp": 69000,
+    "xp": 8000000,
+    "sp": 2700,
     "or": 3800,
     "objets": [
      [
@@ -17202,8 +17717,8 @@
    },
    "fin": "L'un d'eux t'a proposé un vœu ? Et tu as demandé quoi ? … Des bocaux. Tu es quelqu'un de bien.",
    "recompense": {
-    "xp": 130000,
-    "sp": 21000,
+    "xp": 2400000,
+    "sp": 834,
     "or": 1300,
     "objets": [
      [
@@ -17228,8 +17743,8 @@
    },
    "fin": "Quatre cent douze… onze… dix ! Les seaux reviennent !",
    "recompense": {
-    "xp": 130000,
-    "sp": 21000,
+    "xp": 2400000,
+    "sp": 834,
     "or": 1300,
     "objets": [
      [
@@ -17277,8 +17792,8 @@
    ],
    "fin": "Pim a mis des flèches partout. C'est la première carte qui dit où le désert sera demain. Au moins jusqu'à midi.",
    "recompense": {
-    "xp": 230000,
-    "sp": 37000,
+    "xp": 4300000,
+    "sp": 1400,
     "or": 3900,
     "objets": [
      [
@@ -17352,8 +17867,8 @@
    ],
    "fin": "Tu commences à comprendre, je le vois à ton front. Ce n'est pas un journal de voyage. Ce sont des instructions. La suite est dans la neige, chez Flocon. Elle est froide au début, puis non.",
    "recompense": {
-    "xp": 490000,
-    "sp": 78000,
+    "xp": 9200000,
+    "sp": 2900,
     "or": 4000,
     "objets": [
      [
@@ -17382,8 +17897,8 @@
    },
    "fin": "Elle s'est arrêtée au bord du marché. On va mettre un banc dessus.",
    "recompense": {
-    "xp": 150000,
-    "sp": 24000,
+    "xp": 2800000,
+    "sp": 893,
     "or": 1400,
     "objets": [
      [
@@ -17408,8 +17923,8 @@
    },
    "fin": "C'est ancien, c'est solide, et ça ne se plaint plus. Le tissu idéal.",
    "recompense": {
-    "xp": 150000,
-    "sp": 24000,
+    "xp": 2800000,
+    "sp": 893,
     "or": 1400,
     "objets": [
      [
@@ -17470,8 +17985,8 @@
    ],
    "fin": "Neuf partis, neuf arrivés. Voilà un nombre que j'aime. Mais des balises qu'on vide de leur poudre… Ici, voler une lumière, c'est voler une vie.",
    "recompense": {
-    "xp": 520000,
-    "sp": 83000,
+    "xp": 9800000,
+    "sp": 3000,
     "or": 4100,
     "objets": [
      [
@@ -17545,8 +18060,8 @@
    ],
    "fin": "Tu pleures ! TU PLEURES ! Ah, voilà. Ça, c'est ma recette. Tiens, emporte un bocal, ça débouche aussi les tuyaux.",
    "recompense": {
-    "xp": 280000,
-    "sp": 45000,
+    "xp": 5300000,
+    "sp": 1600,
     "or": 4200,
     "objets": [
      [
@@ -17570,8 +18085,8 @@
    },
    "fin": "Elle l'a mise dans la soupe. Bon. Le coffre est ouvert à tout le monde, maintenant. Comme à la maison.",
    "recompense": {
-    "xp": 110000,
-    "sp": 18000,
+    "xp": 2100000,
+    "sp": 630,
     "or": 500,
     "objets": [
      [
@@ -17626,8 +18141,8 @@
    ],
    "fin": "Tu sais, si on l'attrapait, je ne saurais plus quoi faire de mes journées. Il est reparti ? Bien. À demain, mon vieux.",
    "recompense": {
-    "xp": 290000,
-    "sp": 46000,
+    "xp": 5600000,
+    "sp": 1600,
     "or": 4300,
     "objets": [
      [
@@ -17656,8 +18171,8 @@
    },
    "fin": "… Bien. … C'est le plus long discours de ma vie. … Ne le dis pas à Marteau.",
    "recompense": {
-    "xp": 190000,
-    "sp": 30000,
+    "xp": 3700000,
+    "sp": 989,
     "or": 1500,
     "objets": [
      [
@@ -17707,8 +18222,8 @@
    ],
    "fin": "Onze malades debout ! Sœur Édredon m'écrit qu'ils réclament déjà du dessert. Quant à cet acheteur, elle l'attend au refuge. Elle a une soupe pour lui, et deux mots.",
    "recompense": {
-    "xp": 660000,
-    "sp": 110000,
+    "xp": 13000000,
+    "sp": 3500,
     "or": 4500,
     "objets": [
      [
@@ -17737,8 +18252,8 @@
    },
    "fin": "Je ne t'ai pas entendu rentrer. … Tu fais encore du bruit en souriant, il faudra travailler ça.",
    "recompense": {
-    "xp": 200000,
-    "sp": 32000,
+    "xp": 3900000,
+    "sp": 1000,
     "or": 1600,
     "objets": [
      [
@@ -17764,8 +18279,8 @@
    },
    "fin": "Ils en redemandent, « mais un peu plus saignant ». Je ne sais pas comment leur dire.",
    "recompense": {
-    "xp": 210000,
-    "sp": 34000,
+    "xp": 4100000,
+    "sp": 1100,
     "or": 1600,
     "objets": [
      [
@@ -17789,8 +18304,8 @@
    },
    "fin": "Très jolies. Celle-ci ressemble à un canard. C'est bon signe.",
    "recompense": {
-    "xp": 210000,
-    "sp": 34000,
+    "xp": 4100000,
+    "sp": 1100,
     "or": 1600,
     "objets": [
      [
@@ -17818,8 +18333,8 @@
    },
    "fin": "Dix fois au bon moment. Une machine bien réglée, c'est quelqu'un qui a pensé à toi avant.",
    "recompense": {
-    "xp": 220000,
-    "sp": 35000,
+    "xp": 4300000,
+    "sp": 1100,
     "or": 1600,
     "objets": [
      [
@@ -17843,8 +18358,8 @@
    },
    "fin": "Décollés ! Elle a dit oui. Elle avait déjà dit oui, mais on n'entendait rien.",
    "recompense": {
-    "xp": 150000,
-    "sp": 24000,
+    "xp": 2900000,
+    "sp": 709,
     "or": 580,
     "objets": [
      [
@@ -17869,8 +18384,8 @@
    },
    "fin": "Tu as un courant d'air dans ta poche, maintenant. C'est ce que je disais.",
    "recompense": {
-    "xp": 230000,
-    "sp": 37000,
+    "xp": 4500000,
+    "sp": 1100,
     "or": 1700,
     "objets": [
      [
@@ -17896,8 +18411,8 @@
    },
    "fin": "Elles se sont toutes arrêtées à la même heure ? Alors elles sont à l'heure ensemble. C'est l'essentiel.",
    "recompense": {
-    "xp": 230000,
-    "sp": 37000,
+    "xp": 4500000,
+    "sp": 1100,
     "or": 1700,
     "objets": [
      [
@@ -17951,8 +18466,8 @@
    ],
    "fin": "Il m'a montré ses cartes, mises bout à bout. Tous les chemins vont au même endroit : les terres montent vers Astréa, et rien ne redescend. Drôle de route, qui ne va que dans un sens.",
    "recompense": {
-    "xp": 430000,
-    "sp": 69000,
+    "xp": 8500000,
+    "sp": 1900,
     "or": 5000,
     "objets": [
      [
@@ -17981,8 +18496,8 @@
    },
    "fin": "Trois ! Et tu n'as pas pris les mesures ? … Non, bien sûr. Tu courais aussi.",
    "recompense": {
-    "xp": 260000,
-    "sp": 42000,
+    "xp": 5200000,
+    "sp": 1200,
     "or": 1800,
     "objets": [
      [
@@ -18011,8 +18526,8 @@
    },
    "fin": "Doux, chaud, et il grogne quand on le range. Du beau travail.",
    "recompense": {
-    "xp": 270000,
-    "sp": 43000,
+    "xp": 5400000,
+    "sp": 1200,
     "or": 1800,
     "objets": [
      [
@@ -18078,8 +18593,8 @@
    ],
    "fin": "Trois cents caisses, à trois jours de la mer. La montagne est généreuse, à sa façon. Le Capitaine demande si on peut aussi lui rendre la mer.",
    "recompense": {
-    "xp": 950000,
-    "sp": 150000,
+    "xp": 19000000,
+    "sp": 4000,
     "or": 5200,
     "objets": [
      [
@@ -18107,8 +18622,8 @@
    },
    "fin": "Le dernier avait un bulletin de paie. Signé d'une étoile. Même les voleurs ont un patron, maintenant.",
    "recompense": {
-    "xp": 290000,
-    "sp": 46000,
+    "xp": 5800000,
+    "sp": 1200,
     "or": 1800,
     "objets": [
      [
@@ -18132,8 +18647,8 @@
    },
    "fin": "Il s'est arrêté tout seul ? Bravo. J'en connais, à l'autre bout, qui n'ont jamais su faire ça.",
    "recompense": {
-    "xp": 330000,
-    "sp": 53000,
+    "xp": 6700000,
+    "sp": 1300,
     "or": 1900,
     "objets": [
      [
@@ -18201,8 +18716,8 @@
    ],
    "fin": "Le vieux Phoque ? Par la face nord ? En PANTOUFLES ? Je remets le sien le plus haut. Il l'a mérité.",
    "recompense": {
-    "xp": 600000,
-    "sp": 96000,
+    "xp": 12000000,
+    "sp": 2300,
     "or": 5700,
     "objets": [
      [
@@ -18231,8 +18746,8 @@
    },
    "fin": "Enfin le silence. … Tu as entendu ? Non, rien. Le silence.",
    "recompense": {
-    "xp": 360000,
-    "sp": 58000,
+    "xp": 7400000,
+    "sp": 1400,
     "or": 2000,
     "objets": [
      [
@@ -18283,8 +18798,8 @@
    ],
    "fin": "Les bandits… C'était écrit là, depuis trente ans. Quelqu'un suit ce carnet à la lettre. Ou quelque chose. Elle riait tout le temps, Sérica. Le jour où elle m'a confié cette page, elle ne riait plus. Va voir Pétillette, à Crossbourg. Et finis ta soupe.",
    "recompense": {
-    "xp": 1400000,
-    "sp": 220000,
+    "xp": 29000000,
+    "sp": 4900,
     "or": 6000,
     "objets": [
      [
@@ -18313,8 +18828,8 @@
    },
    "fin": "Vingt cœurs froids sur mon étagère. Le tien me paraît tout à fait tiède, heureusement.",
    "recompense": {
-    "xp": 410000,
-    "sp": 66000,
+    "xp": 8500000,
+    "sp": 1500,
     "or": 2100,
     "objets": [
      [
@@ -18339,8 +18854,8 @@
    },
    "fin": "La voie est libre ! Je la garde pour moi, elle est horrible.",
    "recompense": {
-    "xp": 410000,
-    "sp": 66000,
+    "xp": 8500000,
+    "sp": 1500,
     "or": 2100,
     "objets": [
      [
@@ -18400,8 +18915,8 @@
    ],
    "fin": "« Ne dis à personne pour qui tu achètes. » Il achète, il paie plus, il envoie des bandits, il se tait… Ce n'est pas un marchand. C'est quelqu'un qui obéit.",
    "recompense": {
-    "xp": 1400000,
-    "sp": 220000,
+    "xp": 29000000,
+    "sp": 4800,
     "or": 6100,
     "objets": [
      [
@@ -18478,8 +18993,8 @@
    ],
    "fin": "Des voleurs qui rendent et un marchand qui prend tout. Il va falloir que je redessine mes panneaux.",
    "recompense": {
-    "xp": 1500000,
-    "sp": 240000,
+    "xp": 31000000,
+    "sp": 5100,
     "or": 6200,
     "objets": [
      [
@@ -18509,8 +19024,8 @@
    },
    "fin": "Vingt-cinq lampes, douze mineurs. On va pouvoir en laisser une allumée pour la galerie quatre.",
    "recompense": {
-    "xp": 480000,
-    "sp": 77000,
+    "xp": 10000000,
+    "sp": 1600,
     "or": 2200,
     "objets": [
      [
@@ -18566,8 +19081,8 @@
    ],
    "fin": "Douze sur douze ! Gravière a recompté trois fois. La galerie quatre est fermée. Et si la commande sonne, eh bien, on la laissera sonner.",
    "recompense": {
-    "xp": 1700000,
-    "sp": 270000,
+    "xp": 36000000,
+    "sp": 5400,
     "or": 6500,
     "objets": [
      [
@@ -18632,8 +19147,8 @@
    ],
    "fin": "Avant, je dessinais des routes. Maintenant, je dessine aussi des gens. Ça prend beaucoup plus de place. Rendez-vous à Astréa !",
    "recompense": {
-    "xp": 870000,
-    "sp": 140000,
+    "xp": 18000000,
+    "sp": 2800,
     "or": 6600,
     "objets": [
      [
@@ -18661,8 +19176,8 @@
    },
    "fin": "Il a fondu pendant le voyage ? … C'est l'intention qui compte. L'eau est très bien aussi.",
    "recompense": {
-    "xp": 350000,
-    "sp": 56000,
+    "xp": 7400000,
+    "sp": 1100,
     "or": 790,
     "objets": [
      [
@@ -18686,8 +19201,8 @@
    },
    "fin": "Il l'a déjà répété ? Marteau m'a écrit AVANT ton retour. Cette famille va plus vite que les téléporteurs.",
    "recompense": {
-    "xp": 380000,
-    "sp": 61000,
+    "xp": 8100000,
+    "sp": 1200,
     "or": 820,
     "objets": [
      [
@@ -18713,8 +19228,8 @@
    },
    "fin": "Sœur Édredon chauffe tout le refuge avec une seule caisse ! Les dix-neuf autres, elle les a tricotées, je crois.",
    "recompense": {
-    "xp": 610000,
-    "sp": 98000,
+    "xp": 13000000,
+    "sp": 1800,
     "or": 2400,
     "objets": [
      [
@@ -18739,8 +19254,8 @@
    },
    "fin": "Élégant, sombre, un peu sale. Tout Braisefort en un collier.",
    "recompense": {
-    "xp": 650000,
-    "sp": 100000,
+    "xp": 14000000,
+    "sp": 1800,
     "or": 2500,
     "objets": [
      [
@@ -18796,8 +19311,8 @@
    ],
    "fin": "Dix minutes ? Vraiment ? … Je ne sais plus quoi en faire. Je vais m'asseoir. Oh. OH. Et regarde-les : toute la forge, assise. On entend les oiseaux. Il y a des OISEAUX, ici ?",
    "recompense": {
-    "xp": 1200000,
-    "sp": 190000,
+    "xp": 26000000,
+    "sp": 3200,
     "or": 7400,
     "objets": [
      [
@@ -18826,8 +19341,8 @@
    },
    "fin": "Merci. Chut. Officiellement, c'est de la camomille.",
    "recompense": {
-    "xp": 730000,
-    "sp": 120000,
+    "xp": 16000000,
+    "sp": 2000,
     "or": 2600,
     "objets": [
      [
@@ -18893,8 +19408,8 @@
    ],
    "fin": "Et si chaque ville apprenait à séparer sa propre terre ? … Je dis cela tout bas. Ce sont des choses qu'on dit tout bas, ici.",
    "recompense": {
-    "xp": 2500000,
-    "sp": 400000,
+    "xp": 55000000,
+    "sp": 6600,
     "or": 7600,
     "objets": [
      [
@@ -18922,8 +19437,8 @@
    },
    "fin": "L'un d'eux m'a demandé si on embauchait. Je lui ai dit oui. Il commence lundi, avec une pause.",
    "recompense": {
-    "xp": 800000,
-    "sp": 130000,
+    "xp": 18000000,
+    "sp": 2100,
     "or": 2700,
     "objets": [
      [
@@ -18948,8 +19463,8 @@
    },
    "fin": "Ça casse au manche ? C'est toujours le manche. Les gens ne regardent que la lame.",
    "recompense": {
-    "xp": 800000,
-    "sp": 130000,
+    "xp": 18000000,
+    "sp": 2100,
     "or": 2700,
     "objets": [
      [
@@ -19014,8 +19529,8 @@
    ],
    "fin": "Il s'est arrêté ? Et il avait l'air soulagé ? Suie dit qu'une machine n'est jamais méchante : elle fait ce qu'on lui a demandé, et c'est bien ça qui fait peur. Dis… celle qui commande à toute la Route, elle est peut-être comme lui.",
    "recompense": {
-    "xp": 2900000,
-    "sp": 460000,
+    "xp": 64000000,
+    "sp": 7100,
     "or": 8000,
     "objets": [
      [
@@ -19043,8 +19558,8 @@
    },
    "fin": "Le silence d'une machine qui a fini. Je ne connais rien de plus beau.",
    "recompense": {
-    "xp": 860000,
-    "sp": 140000,
+    "xp": 19000000,
+    "sp": 2200,
     "or": 2800,
     "objets": [
      [
@@ -19068,8 +19583,8 @@
    },
    "fin": "Tu en as cassé ? Mets-le là, avec les miens. Ce mur s'appelle « expérience ».",
    "recompense": {
-    "xp": 910000,
-    "sp": 150000,
+    "xp": 20000000,
+    "sp": 2200,
     "or": 2900,
     "objets": [
      [
@@ -19126,8 +19641,8 @@
    ],
    "fin": "Écoute… il ronronne ! Il dit merci. Il dit aussi qu'il aimerait qu'on arrête de creuser de ce côté-là, mais ça, il le dit depuis mille ans.",
    "recompense": {
-    "xp": 1600000,
-    "sp": 260000,
+    "xp": 36000000,
+    "sp": 3800,
     "or": 8400,
     "objets": [
      [
@@ -19156,8 +19671,8 @@
    },
    "fin": "Regarde : je le mets dans le four… et il ressort propre ! J'ai inventé la lessive.",
    "recompense": {
-    "xp": 970000,
-    "sp": 160000,
+    "xp": 22000000,
+    "sp": 2300,
     "or": 2900,
     "objets": [
      [
@@ -19200,8 +19715,8 @@
    ],
    "fin": "Au centre ? C'est le Cœur céleste. Il éclaire la ville, fait tourner les moulins, ouvre les portes. On ne sait plus bien comment il marche, on sait seulement qu'il a faim. J'ai dit « faim » ? J'ai voulu dire « des besoins ». Regarde plutôt comme la place est jolie.",
    "recompense": {
-    "xp": 3700000,
-    "sp": 590000,
+    "xp": 84000000,
+    "sp": 8000,
     "or": 8900,
     "objets": [
      [
@@ -19274,8 +19789,8 @@
    ],
    "fin": "Six pages, et la septième à Astréa. Sérica ne fuyait pas quelqu'un. Elle fuyait une phrase qu'elle avait oublié d'écrire.",
    "recompense": {
-    "xp": 2300000,
-    "sp": 370000,
+    "xp": 52000000,
+    "sp": 4900,
     "or": 9000,
     "objets": [
      [
@@ -19304,8 +19819,8 @@
    },
    "fin": "Magnifique. Personne ne sait ce que ça soigne. Ils en ont pris trois chacun.",
    "recompense": {
-    "xp": 1200000,
-    "sp": 190000,
+    "xp": 27000000,
+    "sp": 2500,
     "or": 3200,
     "objets": [
      [
@@ -19329,8 +19844,8 @@
    },
    "fin": "Il a dit la même chose de moi ? … Bon. Je prends mon manteau. Ils ont encore de la place, à cette fête ?",
    "recompense": {
-    "xp": 770000,
-    "sp": 120000,
+    "xp": 17000000,
+    "sp": 1600,
     "or": 1100,
     "objets": [
      [
@@ -19381,8 +19896,8 @@
    ],
    "fin": "Donc, si je garde la mienne un an de plus, quelqu'un creuse un trou de moins ? C'est tout ? Personne ne nous l'avait dit !",
    "recompense": {
-    "xp": 2000000,
-    "sp": 320000,
+    "xp": 46000000,
+    "sp": 4200,
     "or": 9100,
     "objets": [
      [
@@ -19410,8 +19925,8 @@
    },
    "fin": "Il m'a vu DEMAIN ? Alors je devrais y aller. Ou en revenir.",
    "recompense": {
-    "xp": 790000,
-    "sp": 130000,
+    "xp": 18000000,
+    "sp": 1700,
     "or": 1100,
     "objets": [
      [
@@ -19436,8 +19951,8 @@
    },
    "fin": "Un trou dans la manche, une éraflure, un pompon coincé… Voilà une arme heureuse.",
    "recompense": {
-    "xp": 1200000,
-    "sp": 190000,
+    "xp": 27000000,
+    "sp": 2500,
     "or": 3200,
     "objets": [
      [
@@ -19500,8 +20015,8 @@
    ],
    "fin": "Personne ? Trente ans de terres, de bandits et de mines effondrées… et il n'y a personne ? J'aurais presque préféré un méchant. Un méchant, au moins, ça se fatigue.",
    "recompense": {
-    "xp": 2500000,
-    "sp": 400000,
+    "xp": 57000000,
+    "sp": 5100,
     "or": 9300,
     "objets": [
      [
@@ -19531,8 +20046,8 @@
    },
    "fin": "Mamie Fiole a mis les siennes ? Et elle a dit : « Ah, tiens, vous avez une moustache » ? À qui ?",
    "recompense": {
-    "xp": 1300000,
-    "sp": 210000,
+    "xp": 30000000,
+    "sp": 2600,
     "or": 3300,
     "objets": [
      [
@@ -19586,8 +20101,8 @@
    ],
    "fin": "Toute la ville est sortie. Personne ne parle. Il y a un enfant qui les compte. … J'en avais bien inventé deux. Mais il y en a une que j'avais oubliée.",
    "recompense": {
-    "xp": 2200000,
-    "sp": 350000,
+    "xp": 51000000,
+    "sp": 4300,
     "or": 9500,
     "objets": [
      [
@@ -19616,8 +20131,8 @@
    },
    "fin": "Attends… « et elle ouvrit enfin la porte ». Ah ! Trente ans que je voulais savoir.",
    "recompense": {
-    "xp": 1300000,
-    "sp": 210000,
+    "xp": 30000000,
+    "sp": 2600,
     "or": 3300,
     "objets": [
      [
@@ -19675,8 +20190,8 @@
    ],
    "fin": "Il m'a demandé la route de Givreport. Il paraît qu'on l'attend dans un refuge, pour une soupe et deux mots.",
    "recompense": {
-    "xp": 2700000,
-    "sp": 430000,
+    "xp": 62000000,
+    "sp": 5300,
     "or": 9600,
     "objets": [
      [
@@ -19704,8 +20219,8 @@
    },
    "fin": "Certains ont demandé un certificat de travail. J'ai écrit « ponctuels ». C'est vrai, après tout.",
    "recompense": {
-    "xp": 1400000,
-    "sp": 220000,
+    "xp": 32000000,
+    "sp": 2700,
     "or": 3400,
     "objets": [
      [
@@ -19730,8 +20245,8 @@
    },
    "fin": "Discret. Presque timide. C'est la plus belle chose que j'aie faite, et on la voit à peine.",
    "recompense": {
-    "xp": 1400000,
-    "sp": 220000,
+    "xp": 32000000,
+    "sp": 2600,
     "or": 3400,
     "objets": [
      [
@@ -19801,8 +20316,8 @@
    ],
    "fin": "La plume s'est posée. Écoute : la ville est toujours éclairée, mais plus doucement. C'est la première nuit où l'on entend quelqu'un dormir à Astréa.",
    "recompense": {
-    "xp": 2900000,
-    "sp": 460000,
+    "xp": 67000000,
+    "sp": 5400,
     "or": 9900,
     "objets": [
      [
@@ -19834,8 +20349,8 @@
    },
    "fin": "Il a regardé jusqu'au bout. Et ce soir, pour la première fois, il a éteint une lampe dont personne ne se servait.",
    "recompense": {
-    "xp": 1500000,
-    "sp": 240000,
+    "xp": 35000000,
+    "sp": 2800,
     "or": 3500,
     "objets": [
      [
@@ -19886,8 +20401,8 @@
    ],
    "fin": "Qu'as-tu écrit, à la fin ? … Oui. C'est bien. C'est mieux que ce que j'aurais trouvé. Allez, prends donc une potion. C'est la maison qui offre.",
    "recompense": {
-    "xp": 3000000,
-    "sp": 480000,
+    "xp": 70000000,
+    "sp": 5600,
     "or": 10000,
     "objets": [
      [
@@ -19960,8 +20475,8 @@
    ],
    "fin": "Regarde, un nouveau vient d'arriver, là, près de la fontaine. Il tient son arme comme une baguette de pain. Tu veux bien aller lui dire bonjour ? Dis-lui de passer voir Mamie Fiole.",
    "recompense": {
-    "xp": 3000000,
-    "sp": 480000,
+    "xp": 70000000,
+    "sp": 5600,
     "or": 10000,
     "objets": [
      [
@@ -20133,9 +20648,9 @@
   "nom_max": 20,
   "membres_max": 50,
   "niveau_max": 100,
-  "part_xp": 0.02,
-  "points_par_sp": 1,
-  "points_base": 3400,
+  "part_xp": 0.04,
+  "points_par_sp": 100,
+  "points_base": 20000,
   "points_exp": 1.5,
   "niveaux_par_page": 20,
   "pages_max": 5,

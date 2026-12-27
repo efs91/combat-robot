@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_derive(w)
 	_test_combat(w)
 	_test_options(w)
+	_test_critique(w)
 	_test_rolls()
 	_test_elixirs(w)
 	_test_old_items()
@@ -57,7 +58,7 @@ func _test_items() -> void:
 			if float(d.get(k, 0.0)) <= 0.0:
 				bad.append("%s.%s" % [id, k])
 	check(bad.is_empty(), "armes, armures, boucliers et bijoux complets %s" % str(bad.slice(0, 5)))
-	var opts := {"arme": 6, "armure": 8, "bouclier": 6, "bijou": 8}
+	var opts := {"arme": 9, "armure": 10, "bouclier": 8, "bijou": 9}
 	for id in ["epee_5", "torse_lourde_5", "bouclier_5", "collier_5"]:
 		var d := RpgData.item(id)
 		check(RpgWorld.options_for(d).size() == opts[RpgWorld.opt_kind(d)], "%s : %s" % [id, ", ".join(RpgWorld.options_for(d))])
@@ -171,7 +172,7 @@ func _test_options(w: RpgWorld) -> void:
 			w._add_item("o", {"id": "tablette_" + k, "q": 1})
 			w._add_item("o", {"id": "elem_" + str(RpgData.section("options")[k]["element"]), "q": 5})
 			w.command("o", {"k": "imbue", "i": i, "x": w.find_item("o", "tablette_" + k)})
-	check((it.get("opt", {}) as Dictionary).size() == 6, "les 6 options du bouclier sur le meme objet : %s" % str(it.get("opt")))
+	check((it.get("opt", {}) as Dictionary).size() == 8, "les 8 options du bouclier sur le meme objet : %s" % str(it.get("opt")))
 	w._add_item("o", {"id": "tablette_vie", "q": 1})
 	check(w.command("o", {"k": "imbue", "i": i, "x": w.find_item("o", "tablette_vie")}) != "", "vie sur un bouclier : refuse")
 	# refaire un tirage : l'ancienne valeur est remplacee, parfois par moins bien ; une option ne disparait jamais
@@ -261,6 +262,41 @@ func _test_elixirs(w: RpgWorld) -> void:
 	check(not low.has("abime"), "rien d'abime avant +5")
 
 
+func _test_critique(w: RpgWorld) -> void:
+	print("Critique et renforts en bleu")
+	var e := hero(w, "k", 50, 50, 50, [])
+	var c: Dictionary = w.chars["k"]
+	c["eq"]["arme"] = {"id": "arc_5", "q": 1, "plus": 0, "rar": 0, "dur": 100.0}
+	c["eq"]["collier"] = {"id": "collier_5", "q": 1, "plus": 0, "rar": 0}
+	w._derive(e)
+	var sans := float(e.st["critique"])
+	for slot in ["arme", "collier"]:
+		RpgWorld.set_option(c["eq"][slot], "critique", 100)
+	w._derive(e)
+	check(near(float(e.st["critique"]) - sans, 0.08), "+4 %% sur l'arc et +4 %% sur le collier : de %.1f a %.1f %%" % [sans * 100.0, float(e.st["critique"]) * 100.0])
+	# renfort en bleu : la part de la Force monte, le tirage de l'objet (en blanc) ne bouge pas
+	var arc: Dictionary = c["eq"]["arme"]
+	arc["bs"] = {"renf_phys": 20}
+	w._derive(e)
+	var phys := float(e.st["phys"])
+	var part := float(e.st["str"]) * float(RpgWorld.item_stats(arc)["renf_phys"]) / 100.0
+	RpgWorld.set_option(arc, "renf_phys", 100)
+	w._derive(e)
+	check(near(float(e.st["phys"]) - phys, part * 0.15) and arc["bs"] == {"renf_phys": 20}, "renfort physique +15 %% sur l'arc : attaque de %.0f a %.0f" % [phys, float(e.st["phys"])])
+	w._add_item("k", {"id": "bouclier_1", "q": 1, "plus": 0, "rar": 0, "dur": 70.0})
+	w._add_item("k", {"id": "tablette_critique", "q": 1})
+	check(w.command("k", {"k": "imbue", "i": w.find_item("k", "bouclier_1"), "x": w.find_item("k", "tablette_critique")}) != "", "pas sur un bouclier")
+	var m := w._new_ent("mob", "gloubi", e.pos)
+	m.level = 50
+	for n in 6000:
+		w._loot(m)
+	var nb := 0
+	for g: RpgWorld.Ent in w.ents.values():
+		if g.kind == "drop" and g.type == "tablette_critique":
+			nb += 1
+	check(nb >= 8, "les monstres en donnent : %d sur 6000" % nb)
+
+
 func _test_old_items() -> void:
 	print("Anciens objets")
 	var c := RpgWorld.new_character("v", "a", "Vieux", "#ff0000", {})
@@ -273,6 +309,7 @@ func _test_old_items() -> void:
 	check(a["bs"] == {"degats": 40, "renf_phys": 40, "taux_attaque": 10}, "stats de base gardees : %s" % str(a["bs"]))
 	check(a["opt"].keys().size() == 3 and a["opt"]["str"] == 5 and a["opt"]["taux_attaque"] == 26 and not a.has("optn"), "options de l'arme : %s" % str(a["opt"]))
 	check((c["eq"]["collier"]["opt"] as Dictionary).size() == 4 and (c["eq"]["secondaire"]["opt"] as Dictionary).size() == 2, "aucune option perdue")
+	check(a["opt"]["critique"] == 3 and (c["eq"]["collier"]["opt"] as Dictionary).get("critique", 0) == 3, "le critique en bleu des anciens objets reste")
 	check(str(c["stock"][1]["id"]) == "tablette_taux_attaque" and int(c["stock"][1]["q"]) == 3, "tablettes converties")
 	var again := c.duplicate(true)
 	RpgWorld.fix_items(c)

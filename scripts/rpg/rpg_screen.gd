@@ -174,6 +174,7 @@ var eq_grid: GridContainer
 var stats_box: VBoxContainer
 var quests_box: VBoxContainer
 var npc_box: VBoxContainer
+const WIKI := {"fr": "https://rero.efs91.fr/wiki.html#/c/programmer", "en": "https://rero.efs91.fr/en/wiki.html#/c/programmer"}   # le cours et toutes les briques
 var editor: BlockEditor
 var prog_state: Label
 var dbg_box: HBoxContainer
@@ -1826,6 +1827,9 @@ func _build_windows() -> void:
 	dbg_box.add_child(UiTheme.button(Langue.m("ecran.pas_a_pas"), func() -> void: _send({"k": "debug", "op": "step"}), UiTheme.PANEL_LIGHT))
 	dbg_box.add_child(UiTheme.button(Langue.m("ecran.reprendre"), func() -> void: _send({"k": "debug", "op": "resume"}), UiTheme.PANEL_LIGHT))
 	ph.add_child(UiTheme.button(Langue.m("ecran.mes_programmes"), _open_progs, Color("7e57c2")))
+	var aide := UiTheme.button(Langue.m("ecran.aide"), func() -> void: OS.shell_open(WIKI.get(Langue.langue, WIKI["fr"])), Color("26a69a"))
+	aide.tooltip_text = Langue.m("ecran.aide_wiki")
+	ph.add_child(aide)
 	ph.add_child(UiTheme.button(Langue.m("ecran.retour_au_jeu_p"), _toggle_prog, UiTheme.ACCENT))
 	progs_dlg = AcceptDialog.new()
 	progs_dlg.title = Langue.m("ecran.mes_programmes_sauvegardes")
@@ -1954,6 +1958,7 @@ func _flush_program() -> void:
 
 
 func _update_prog_state() -> void:
+	editor.set_palier(int(_me.get("briques", BlockDefs.BRIQUES.size())))
 	var on := bool(_me.get("prog", false))
 	var paused := bool(_me.get("prog_pause", false))
 	var dbg: Dictionary = _me.get("debug", {})
@@ -2760,7 +2765,7 @@ func _fill_skills() -> void:
 		elif not open:
 			info += Langue.m("ecran.il_faut_la_maitrise_au_niveau", [Langue.m("ecran.rang_2", [(rank + 1)]) if has else Langue.m("ecran.pour_l_apprendre"), RpgWorld.rank_mastery(d, rank + 1)])
 		elif has:
-			info += Langue.m("ecran.rang_20_de_puissance_sp_clic", [rank + 1, RpgWorld.rank_sp(d, rank + 1)])
+			info += Langue.m("ecran.rang_20_de_puissance_sp_clic", [rank + 1, RpgWorld.rank_sp(d, rank + 1), roundi(RpgData.num("progression", "rang_puissance", 0.2) * 100.0)])
 		else:
 			info += Langue.m("ecran.apprendre_sp_clic", [RpgWorld.rank_sp(d, 1)])
 		ib.tooltip_text = info

@@ -37,6 +37,7 @@ var _lg := Langue.langue
 var read_only := false
 var level := "dev"            # "dev" ou "auto" (categories de la palette)
 var scope_ctx: Array = []     # mode strategie : contextes du programme (global, unit, gatherer, worker, building)
+var palier := BlockDefs.BRIQUES.size()   # jeu de role : briques deja donnees par les quetes (toutes, par defaut)
 var mode := ""                # mode de la carte (race, combat, harvest) : "" = tout montrer
 
 var palette_panel: PanelContainer
@@ -252,6 +253,34 @@ func set_scope_ctx(ctx: Array) -> void:
 		_fill_palette()
 
 
+## Jeu de role : ou en est le joueur dans les quetes qui donnent les briques (voir BlockDefs.BRIQUES).
+func set_palier(n: int) -> void:
+	if n == palier:
+		return
+	palier = n
+	if palette_box != null:
+		_fill_palette()
+
+
+## L'aide d'une brique, quand la souris passe dessus. Une infobulle ne va pas a la ligne toute seule.
+func _aide(type: String) -> String:
+	var code := "aide." + type
+	var texte := Langue.texte(code)
+	if mode != "rpg" or texte == code:
+		return ""
+	var out := ""
+	var n := 0
+	for mot in texte.split(" "):
+		if n > 0 and n + mot.length() > 46 and mot.length() > 1:   # « ? » et « : » restent avec le mot d'avant
+			out += "\n"
+			n = 0
+		elif n > 0:
+			out += " "
+		out += mot
+		n += mot.length() + 1
+	return out
+
+
 func _split_key() -> String:
 	return "palette_rts" if mode in ["rts", "rpg"] else "palette"
 
@@ -280,6 +309,9 @@ func _palette_entries(cid: String) -> Array:
 			continue
 		if not BlockDefs.scope_ok(str(entry[0]), scope_ctx):
 			continue
+		if mode == "rpg" and palier < BlockDefs.BRIQUES.size():   # au debut : peu de briques, et une seule de chaque
+			if not BlockDefs.brique_ok(str(entry[0]), palier) or out.any(func(o: Array) -> bool: return o[0] == entry[0]):
+				continue
 		out.append(entry)
 	return out
 
@@ -309,6 +341,11 @@ func _fill_palette() -> void:
 			_cats_side.add_child(cb)
 		else:
 			palette_cats.add_child(cb)
+	if mode == "rpg" and palier < BlockDefs.BRIQUES.size():
+		var q := str(BlockDefs.BRIQUES[palier][0])
+		var suite := UiTheme.label(Langue.m("editeur.briques_a_venir", [RpgData.label(q), int(RpgData.quest(q).get("niveau", 1)), RpgData.label(str(RpgData.quest(q).get("pnj", "")))]), 13, UiTheme.TEXT_DIM)
+		suite.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		palette_box.add_child(suite)
 	for c in BlockDefs.CATEGORIES:
 		var cid: String = c["id"]
 		if not cats_on.has(cid) or _palette_entries(cid).is_empty():
@@ -443,6 +480,7 @@ func _build_block(b: Dictionary, interactive: bool, depth: int, anc: Array) -> P
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.add_theme_stylebox_override("panel", _block_style(col, false, BlockDefs.shape_of(type) == "hat"))
 	panel.set_meta("bid", int(b["id"]))
+	panel.tooltip_text = _aide(type)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
@@ -799,6 +837,7 @@ func _build_rep(n: Dictionary, holder: Dictionary, key: String, interactive: boo
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
+	panel.tooltip_text = _aide(t)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 4)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS if interactive else Control.MOUSE_FILTER_IGNORE

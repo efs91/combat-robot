@@ -56,6 +56,13 @@ const CATEGORIES := [
 	{"id": "g_bilan", "name": "⟦bloc.bilan⟧", "color": "546e7a"},
 ]
 const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac", "g_tri", "g_familier", "g_quetes", "g_metier", "g_bilan"]
+## Jeu de role : les briques arrivent petit a petit, avec les 3 premieres quetes de programmation du maitre des quetes.
+## Chaque quete a deja les briques qu'il lui faut : elles arrivent quand la quete d'avant est finie. Apres la derniere, toutes les autres.
+const BRIQUES := [
+	["q_premier_programme", ["start", "repeat", "forever", "wait", "g_target_near", "g_attack"]],
+	["q_potion_auto", ["ev_hp_low", "if", "lt", "g_hp_pct", "g_use"]],
+	["q_combo", ["g_skill", "g_skill_ready", "g_mp_pct", "gt", "if_else", "until", "g_target_dead"]],
+]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
 ## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
 ## worker (sait construire), building (un batiment).
@@ -949,6 +956,19 @@ static func block_text(b: Dictionary) -> String:
 		else:
 			vals[k] = "(" + (nom(str(v)) if k in ["v", "l"] else str(v)) + ")"
 	return Langue.avec(DEFS[type]["text"], vals)
+
+
+## Combien de ces 3 quetes sont passees : 0 au debut, 3 quand toutes les briques sont la.
+static func palier(quetes: Dictionary) -> int:
+	for i in range(BRIQUES.size() - 1, -1, -1):
+		match str((quetes.get(BRIQUES[i][0], {}) as Dictionary).get("etat", "")):
+			"finie": return i + 1
+			"en_cours": return i
+	return 0
+
+
+static func brique_ok(type: String, n: int) -> bool:
+	return n >= BRIQUES.size() or range(n + 1).any(func(i: int) -> bool: return (BRIQUES[i][1] as Array).has(type))
 
 
 ## Ce bloc (type + preset de la palette) a-t-il sa place dans ce mode ? ("" = tous)

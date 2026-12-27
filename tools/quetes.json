@@ -6133,8 +6133,9 @@
   },
   "q_premier_programme": {
    "label": "Mon premier programme",
-   "texte": "Un convoyeur a les mains prises. Apprends à ton Gloupon à se battre seul : cinq monstres, sans cliquer.",
-   "objectif": "Battre 5 monstres avec ton programme"
+   "texte": "Un convoyeur a les mains prises. Apprends à ton Gloupon à se battre seul : cinq monstres, sans cliquer. Ouvre ton programme (touche P) : tes premières briques t'attendent.",
+   "objectif": "Battre 5 monstres avec ton programme",
+   "fin": "Cinq monstres, et tu n'as touché à rien ! De mon temps, on faisait ça à la main, et on se plaignait. Regarde ton programme : tu as de nouvelles briques. L'une surveille ta vie, l'autre boit à ta place. Reviens me voir au niveau 3, j'ai justement une histoire de potion."
   },
   "q_piquants": {
    "label": "Des piquants pour Bob",
@@ -6144,7 +6145,8 @@
   "q_potion_auto": {
    "label": "La potion magique",
    "texte": "Sur la Route, personne ne te tendra ta potion. Programme ton Gloupon pour la boire seul quand sa vie passe sous 40 %.",
-   "objectif": "Faire boire une potion par ton programme"
+   "objectif": "Faire boire une potion par ton programme",
+   "fin": "Il a bu tout seul, et au bon moment ! Je connais des convoyeurs qui n'y arrivent pas en trente ans. Voilà d'autres briques : celles des compétences. Reviens au niveau 4, on va s'en servir."
   },
   "q_competence": {
    "label": "Savoir se tenir sur la Route",
@@ -6153,8 +6155,9 @@
   },
   "q_combo": {
    "label": "Le combo programmé",
-   "texte": "Un coup, c'est du hasard. Dix coups réglés à l'avance, c'est un métier. Fais lancer dix compétences par ton programme.",
-   "objectif": "Lancer 10 compétences avec ton programme"
+   "texte": "Un coup, c'est du hasard. Dix coups réglés à l'avance, c'est un métier. Fais lancer dix compétences par ton programme. Si tu n'en connais aucune, passe d'abord chez Maître Hop.",
+   "objectif": "Lancer 10 compétences avec ton programme",
+   "fin": "Dix coups, et pas un de travers ! Maintenant, tu as débloqué tout ce que ton programme peut faire : tu as toutes les briques. Trier ton sac, soigner tes amis, faire du commerce… Passe la souris sur une brique pour savoir à quoi elle sert. Moi, je n'ai plus rien à t'apprendre."
   },
   "q_alchimie": {
    "label": "L'apprenti alchimiste",
