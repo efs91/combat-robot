@@ -5646,7 +5646,8 @@ func _spawn_bandits(p: Ent, o: Ent) -> void:
 	for m: Ent in party_near(o):
 		tell(m, (Langue.m("jeu.bandits_attaquent_le_convoi_de", [count, o.name])) if count > 1 else Langue.m("jeu.un_bandit_attaque_le_convoi_de", [o.name]), "bad")
 	if vm != null:
-		vm.fire(o, "ev_bandits", {})
+		vm.fire(o, "ev_cart_hit", {})
+		vm.fire(o, "ev_bandits", {})   # anciens programmes
 
 
 func _cart_hit(p: Ent, a: Ent) -> void:

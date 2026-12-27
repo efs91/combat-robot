@@ -63,6 +63,10 @@ const BRIQUES := [
 	["q_potion_auto", ["ev_hp_low", "if", "lt", "g_hp_pct", "g_use"]],
 	["q_combo", ["g_skill", "g_skill_ready", "g_mp_pct", "gt", "if_else", "until", "g_target_dead"]],
 ]
+## Jeu de role : ces evenements ne sont plus proposes (un « si » dans la boucle fait mieux, ou un autre evenement s'en charge).
+## Les programmes qui les ont deja les gardent, et ils marchent toujours.
+const EV_CACHES := ["ev_mp_low", "ev_bandits", "ev_no_potion", "ev_full", "ev_worn", "ev_quest", "ev_level", "ev_drop", "ev_cart_lost",
+	"ev_kill", "ev_spotted", "ev_revive", "ev_manual", "ev_failed"]
 ## Mode strategie : pour quels programmes chaque bloc a un sens (absent = partout).
 ## Contextes : global (toute la civilisation), unit (une unite), gatherer (sait recolter),
 ## worker (sait construire), building (un batiment).
@@ -223,7 +227,7 @@ const DEFS := {
 	"ret": {"cat": "fonctions", "text": "⟦bloc.retourner⟧", "p": {"n": "0"}},
 	"list_set": {"cat": "variables", "text": "⟦bloc.remplacer_l_element_de_par⟧", "p": {"n": "1", "l": "liste", "s": "⟦bloc.ex_truc⟧"}},
 	# ---- mode Jeu de role (g_ = Gloupon)
-	"ev_hp_low": {"cat": "evenements", "text": "⟦bloc.quand_ma_vie_passe_sous⟧", "p": {"n": "40"}, "shape": "hat"},
+	"ev_hp_low": {"cat": "evenements", "text": "⟦bloc.quand_ma_jauge_passe_sous⟧", "p": {"jg": "vie", "n": "40"}, "shape": "hat"},
 	"ev_mp_low": {"cat": "evenements", "text": "⟦bloc.quand_mon_mana_passe_sous⟧", "p": {"n": "20"}, "shape": "hat"},
 	"ev_kill": {"cat": "evenements", "text": "⟦bloc.quand_je_bats_un_monstre⟧", "p": {}, "shape": "hat"},
 	"ev_level": {"cat": "evenements", "text": "⟦bloc.quand_je_gagne_un_niveau⟧", "p": {}, "shape": "hat"},
@@ -565,6 +569,7 @@ static func _make_choices() -> Dictionary:
 		["gel", Langue.m("bloc.gele")], ["brulure", Langue.m("bloc.brulure")], ["choc", Langue.m("bloc.choc")], ["etourdi", Langue.m("bloc.etourdi")]]
 	c["ms"] = [["tous", Langue.m("bloc.n_importe_quel_mauvais_statut")], ["brulure", Langue.m("bloc.brulure")], ["gel", Langue.m("bloc.gele")],
 		["poison", Langue.m("bloc.empoisonne")], ["choc", Langue.m("bloc.choc")], ["etourdi", Langue.m("bloc.etourdi")], ["vitesse", Langue.m("bloc.ralenti")]]
+	c["jg"] = [["vie", Langue.m("bloc.ma_vie")], ["mana", Langue.m("bloc.mon_mana")]]
 	c["jb"] = [["marchand", Langue.m("bloc.metier_marchand")], ["chasseur", Langue.m("bloc.metier_chasseur")], ["voleur", Langue.m("bloc.metier_voleur")]]
 	# familiers : lequel, ou il met le butin, quels objets passent d'un sac a l'autre
 	var fa: Array = []
@@ -704,9 +709,7 @@ const PALETTE := {
 		["ev_created", {}], ["ev_msg", {}], ["ev_enemy", {}], ["ev_attacked", {}], ["ev_full", {}], ["ev_depleted", {}],
 		["ev_built", {}], ["ev_produced", {}], ["ev_research", {}], ["ev_failed", {}], ["ev_damaged", {}],
 		["ev_destroyed", {}], ["ev_low", {}], ["ev_zone_in", {}], ["ev_zone_out", {}], ["ev_manual", {}],
-		["ev_hp_low", {}], ["ev_mp_low", {}], ["ev_spotted", {}], ["ev_kill", {}], ["ev_level", {}], ["ev_drop", {}],
-		["ev_no_potion", {}], ["ev_worn", {}], ["ev_quest", {}], ["ev_dead", {}], ["ev_revive", {}], ["ev_button", {}],
-		["ev_bandits", {}], ["ev_cart_hit", {}], ["ev_cart_lost", {}],
+		["ev_hp_low", {}], ["ev_cart_hit", {}], ["ev_dead", {}], ["ev_button", {}],
 	],
 	"auto": [
 		["goto", {"d": "hopital"}], ["goto", {"d": "ennemi"}], ["repair", {}], ["aim", {}],
@@ -976,6 +979,8 @@ static func brique_ok(type: String, n: int) -> bool:
 static func mode_ok(type: String, preset: Dictionary, mode: String, cat: String = "") -> bool:
 	if mode == "":
 		return true
+	if mode == "rpg" and EV_CACHES.has(type):
+		return false
 	var own_cat := str(REPORTERS[type]["cat"]) if REPORTERS.has(type) else str(DEFS.get(type, {}).get("cat", ""))
 	for cc in [cat, own_cat]:
 		if CAT_MODES.has(cc) and not CAT_MODES[cc].has(mode):

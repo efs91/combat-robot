@@ -54,6 +54,24 @@ func _init() -> void:
 	voir.call()
 	check(s.my_buffs.get_child(0) == ic and (ic.get_child(-1) as Label).text == "3", "le temps descend, l'icône reste la même")
 
+	print("== les mauvais effets reçus")
+	check(not s.my_etats.visible, "aucun : pas de rangée")
+	e.buffs["brulure"] = [3.0, w.time + 4.0, 0, "feu", 1]
+	e.buffs["vitesse"] = [-0.3, w.time + 2.4, 0, "glace", 1]
+	voir.call()
+	var ets: Array = s.my_etats.get_children()
+	check(s.my_etats.visible and ets.size() == 2 and ets.any(func(n: Control) -> bool: return n.tooltip_text == "Brûlure") and ets.any(func(n: Control) -> bool: return n.tooltip_text == "Ralenti"), "une icône par effet, avec son nom")
+	check(ets.map(func(n: Control) -> String: return (n.get_meta("reste") as Label).text) == ["4", "3"], "et son temps restant")
+	check(s.my_etats.get_index() == s.my_buffs.get_index() + 1 and s.my_buffs.get_child_count() == 1, "juste sous mes buffs, sans s'y mélanger")
+	for k: String in s.STATE_NAMES:
+		e.buffs[k] = [-0.3, w.time + 5.0, 0, "", 1]
+	voir.call()
+	check(s.my_etats.get_child_count() == 6 and s.my_etats.get_children().all(func(n: Node) -> bool: return n.get_child(0) is TextureRect), "les 6 effets ont leur image")
+	for k: String in s.STATE_NAMES:
+		e.buffs.erase(k)
+	voir.call()
+	check(not s.my_etats.visible and s.my_etats.get_child_count() == 0, "finis : la rangée disparaît")
+
 	print("== choisir un joueur")
 	check(not s.target_box.visible, "personne de choisi")
 	s._on_click_ent(a.id, "pc")

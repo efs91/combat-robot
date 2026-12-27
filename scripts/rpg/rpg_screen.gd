@@ -83,9 +83,9 @@ var horse_btn: Button               # monter à cheval / en descendre
 var horse_bar: ProgressBar          # vie de mon cheval
 var horse_lbl: Label
 var target_bar: ProgressBar
-var my_states: RichTextLabel       # mes etats (gel, brulure...) et leur temps restant
 var target_states: RichTextLabel   # ceux de ma cible
 var my_buffs: HFlowContainer       # mes buffs : une icone chacun, et son temps restant
+var my_etats: HFlowContainer       # dessous, les mauvais effets recus (gel, brulure...), en rouge
 var target_buffs: HFlowContainer   # ceux du joueur choisi
 var target_menu: Control           # joueur choisi : comment ouvrir son menu, et la croix
 var console: RichTextLabel
@@ -844,8 +844,6 @@ func _build_game() -> void:
 	var mp := _bar_row(bars, Color("1e88e5"))
 	mp_bar = mp[0]
 	mp_lbl = mp[1]
-	my_states = _states_label()
-	bars.add_child(my_states)
 	var xp := _bar_row(bars, Color("ab47bc"))
 	xp_bar = xp[0]
 	xp_lbl = xp[1]
@@ -900,6 +898,8 @@ func _build_game() -> void:
 	horse_bar.get_parent().visible = false
 	my_buffs = _buffs_box()
 	bars.add_child(my_buffs)
+	my_etats = _buffs_box()
+	bars.add_child(my_etats)
 	# --- haut milieu : cible
 	target_box = UiTheme.panel(Color(UiTheme.PANEL, 0.9), 6)
 	target_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -1109,6 +1109,7 @@ func _build_game() -> void:
 const STATE_NAMES := {"gel": ["⟦ecran.gele⟧", "80d8ff"], "etourdi": ["⟦ecran.etourdi⟧", "ffd740"],
 	"brulure": ["⟦ecran.brulure⟧", "ff7043"], "choc": ["⟦ecran.choc⟧", "b388ff"], "poison": ["⟦ecran.poison⟧", "9ccc65"],
 	"vitesse": ["⟦ecran.ralenti⟧", "4fc3f7"]}
+const ETAT_ICONES := {"gel": "eclat_glace", "etourdi": "etincelles", "brulure": "mur_feu", "choc": "eclair", "poison": "venin", "vitesse": "blizzard"}
 
 
 func _states_label() -> RichTextLabel:
@@ -1154,20 +1155,46 @@ func _show_buffs(box: HFlowContainer, r: Array) -> void:
 			var d := RpgData.skill(str(b[0]))
 			var ic := _skill_icon(str(b[0]), 32, true, true, false)
 			ic.tooltip_text = Langue.lire("%s\n%s" % [d["label"], d.get("desc", "")] + (("\n" + Langue.m("ecran.donne_par", [b[2]])) if str(b[2]) != "" else ""))
-			var l := UiTheme.label("", 12, Color.WHITE)
-			l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-			l.grow_vertical = Control.GROW_DIRECTION_BEGIN
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			l.add_theme_color_override("font_outline_color", Color.BLACK)
-			l.add_theme_constant_override("outline_size", 5)
-			ic.add_child(l)
-			ic.set_meta("reste", l)   # jamais « le dernier enfant » : Godot y accroche la bulle quand on survole l'icone
+			_reste_label(ic)
 			box.add_child(ic)
 	for i in list.size():
 		var l: Label = box.get_child(i).get_meta("reste")
 		l.text = str(int(list[i][1]))
 		l.modulate = Color("ff8a65") if int(list[i][1]) <= 5 else Color.WHITE   # bientot fini
+	box.visible = not list.is_empty()
+
+
+## Le temps restant, ecrit en bas d'une icone de buff ou d'effet.
+func _reste_label(ic: Control) -> void:
+	var l := UiTheme.label("", 12, Color.WHITE)
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	l.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 5)
+	ic.add_child(l)
+	ic.set_meta("reste", l)   # jamais « le dernier enfant » : Godot y accroche la bulle quand on survole l'icone
+
+
+## Une icone a cadre rouge par mauvais effet recu, son temps restant dessus ; son nom quand on la survole.
+func _show_etats(box: HFlowContainer, r: Array) -> void:
+	var fins := _fins(r)
+	var list: Array = STATE_NAMES.keys().filter(func(k: String) -> bool: return fins.has(k))
+	if box.get_meta("etats", []) != list:
+		box.set_meta("etats", list)
+		for n in box.get_children():
+			box.remove_child(n)
+			n.queue_free()
+		for k: String in list:
+			var ic := _skill_icon(str(ETAT_ICONES[k]), 32, true, false, false)
+			for s in ["normal", "hover", "pressed"]:
+				ic.add_theme_stylebox_override(s, UiTheme.box(Color("3b0f12"), 6, 2, Color("ff1744")))
+			ic.tooltip_text = Langue.lire(str(STATE_NAMES[k][0]))
+			_reste_label(ic)
+			box.add_child(ic)
+	for i in list.size():
+		(box.get_child(i).get_meta("reste") as Label).text = str(maxi(0, ceili(float(fins[list[i]]))))
 	box.visible = not list.is_empty()
 
 
@@ -2020,9 +2047,11 @@ func _update_hud() -> void:
 	mp_bar.max_value = float(m["mana_max"])
 	mp_bar.value = float(m["mana"])
 	mp_lbl.text = Langue.m("ecran.mana", [int(m["mana"]), int(m["mana_max"])])
-	_show_states(my_states, view.row(view.me_id))
 	_show_buffs(my_buffs, view.row(view.me_id))
-	my_buffs.visible = my_buffs.visible or not (m.get("groupe", []) as Array).is_empty()   # en groupe, le panneau ne change pas de taille
+	_show_etats(my_etats, view.row(view.me_id))
+	if not (m.get("groupe", []) as Array).is_empty():   # en groupe, le panneau ne change pas de taille
+		my_buffs.visible = true
+		my_etats.visible = true
 	xp_bar.max_value = float(m["xp_need"])
 	xp_bar.value = float(m["xp"])
 	xp_lbl.text = Langue.m("ecran.xp", [int(m["xp"]), int(m["xp_need"]), "%.2f" % (floorf(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 10000.0) / 100.0)])

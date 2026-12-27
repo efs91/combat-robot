@@ -137,6 +137,52 @@ func _go() -> void:
 	for q in ["q_premier_programme", "q_potion_auto", "q_combo"]:
 		check(str(RpgData.quest(q)["pnj"]) == "maitre_quetes" and str(RpgData.quest(q).get("fin", "")) != "", "%s : %s" % [q, Langue.lire(str(RpgData.quest(q)["fin"])).left(60)])
 
+	print("Les evenements")
+	var evs := toutes.filter(func(t: String) -> bool: return t.begins_with("ev_"))
+	check(evs.size() == 5 and ["ev_hp_low", "ev_attacked", "ev_cart_hit", "ev_dead", "ev_button"].all(func(t: String) -> bool: return evs.has(t)), "le depart et 5 evenements %s" % str(evs))
+	ed.set_mode("rts")
+	var strat: Array = ed._palette_entries("evenements").map(func(x: Array) -> String: return str(x[0]))
+	check(["ev_full", "ev_failed", "ev_manual", "ev_created", "ev_enemy"].all(func(t: String) -> bool: return strat.has(t)), "le mode strategie garde les siens (%d)" % strat.size())
+	ed.set_mode("rpg")
+	# un ancien programme garde ses evenements, et ils partent ; vie et mana se reglent sur le meme bloc
+	var notes := func(ev: String, p: Dictionary, v: String) -> Dictionary: return BlockDefs.make_stack([B(ev, p), B("set_var", {"v": v, "n": "1"})], 0, 0)
+	var prog := BlockDefs.sanitize([notes.call("ev_hp_low", {"n": "40"}, "a"), notes.call("ev_hp_low", {"jg": "mana", "n": "20"}, "b"),
+		notes.call("ev_mp_low", {"n": "20"}, "c")] + BlockDefs.EV_CACHES.slice(1).map(func(t: String) -> Dictionary: return notes.call(t, {}, t))
+		+ [notes.call("ev_cart_hit", {}, "d")])
+	check(prog.filter(func(s: Dictionary) -> bool: return s["t"] == "stack").size() == 17, "un ancien programme n'en perd aucun")
+	check(str(prog[0]["c"][0]["p"]["jg"]) == "vie", "« quand ma vie passe sous » reste sur la vie")
+	w.vm.set_running("h", false)
+	h.pos = (w.ents[int(w.npc_ids["maitre_quetes"])] as RpgWorld.Ent).pos
+	h.task = {"k": "idle"}
+	h.hp = h.hp_max
+	h.mp = h.mp_max
+	c["programmes"] = {"principal": prog}
+	w.vm.set_running("h", true)
+	var vars := func() -> Array: return ["a", "b", "c"].map(func(k: String) -> bool: return (w.vm.ctxs["h"].vars as Dictionary).has(k))
+	for i in 5:
+		w.step()
+	check(vars.call() == [false, false, false], "rien tant que tout va bien")
+	h.mp = h.mp_max * 0.1
+	for i in 5:
+		w.step()
+	check(vars.call() == [false, true, true], "le mana bas : le nouveau reglage et l'ancien bloc %s" % str(vars.call()))
+	h.hp = h.hp_max * 0.3
+	for i in 5:
+		w.step()
+	check(vars.call() == [true, true, true], "la vie basse")
+	for ev in BlockDefs.EV_CACHES.slice(2):
+		w.vm.fire(h, ev, {})
+	for i in 10:
+		w.step()
+	check(BlockDefs.EV_CACHES.slice(2).all(func(t: String) -> bool: return (w.vm.ctxs["h"].vars as Dictionary).has(t)), "les anciens evenements partent toujours")
+	h.cart = 0
+	var bete := w._new_ent("pet", "", h.pos)
+	bete.owner = h.id
+	w._spawn_bandits(bete, h)
+	for i in 10:
+		w.step()
+	check((w.vm.ctxs["h"].vars as Dictionary).has("d") and (w.vm.ctxs["h"].vars as Dictionary).has("ev_bandits"), "des bandits arrivent : « quand mon transport est attaque » part")
+
 	print("L'aide")
 	var sans := toutes.filter(func(t: String) -> bool: return ed._aide(t) == "" or Langue.texte("aide." + t, "en") == Langue.texte("aide." + t, "fr"))
 	check(sans.is_empty(), "chaque brique a son aide, en francais et en anglais %s" % str(sans))

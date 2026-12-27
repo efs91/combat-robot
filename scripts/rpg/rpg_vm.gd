@@ -132,8 +132,10 @@ func tick() -> void:
 			continue
 		if e.dead and not c.hats.has("ev_dead"):
 			continue
-		check_threshold(c, "ev_hp_low", e.hp / maxf(1.0, e.hp_max) * 100.0)
-		check_threshold(c, "ev_mp_low", e.mp / maxf(1.0, e.mp_max) * 100.0)
+		var mana := e.mp / maxf(1.0, e.mp_max) * 100.0
+		check_threshold(c, "ev_hp_low", e.hp / maxf(1.0, e.hp_max) * 100.0, "vie")
+		check_threshold(c, "ev_hp_low", mana, "mana")
+		check_threshold(c, "ev_mp_low", mana)   # anciens programmes
 		if c.paused and str(e.task.get("k", "idle")) == "idle":
 			on_task_end(e, "", true)   # action manuelle instantanee (soin, buff) ou refusee : le programme reprend
 		if c.paused:

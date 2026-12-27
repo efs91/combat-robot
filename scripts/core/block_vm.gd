@@ -165,8 +165,11 @@ func has_ev_thread(c: Ctx) -> bool:
 
 
 ## Evenements a seuil ("quand ma vie passe sous n %") : se declenchent au passage sous le seuil.
-func check_threshold(c: Ctx, ev: String, value: float) -> void:
+## jauge : seulement les blocs regles sur elle (« vie » ou « mana »).
+func check_threshold(c: Ctx, ev: String, value: float, jauge := "") -> void:
 	for h in c.hats.get(ev, []):
+		if jauge != "" and str(h["p"].get("jg", "vie")) != jauge:
+			continue
 		var below := value < _num(c, h["p"].get("n", "0"))
 		var was: bool = c.low.get(h["hid"], false)
 		c.low[h["hid"]] = below
