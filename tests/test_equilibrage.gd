@@ -129,6 +129,48 @@ func _init() -> void:
 	var vu: Dictionary = w.view("cent")["c"]
 	check(int(vu["niveau"]) == 100 and int(vu["niveau_vu"]) == RpgData.niveau_vu(f) and int(vu["xp_need"]) == RpgData.xp_need(RpgData.niveau_vu(f)), "le jeu recoit le niveau a afficher et la bonne barre d'xp")
 	check(Langue.lire(Langue.m("jeu.niveau", [RpgData.niveau_txt(101)]), "fr") == "Niveau 100 (101) !", "le texte s'ecrit bien")
+	print("Arme cassee")
+	var bras := hero("bras", 10)
+	var z: Dictionary = w.zones[0]
+	bras.pos = w._center(Vector2i(int(z["x"]), int(z["y"])))
+	var proie := mob(10, bras.pos + Vector2(20, 0))
+	proie.hp = 100000.0
+	proie.hp_max = 100000.0
+	var b: Dictionary = w.chars["bras"]
+	b["eq"]["arme"] = {"id": "epee_1", "q": 1, "uid": 1, "plus": 0, "rar": 0, "dur": 0.0}
+	var coup := ""
+	var sort := ""
+	for sid: String in RpgData.section("competences"):
+		var sk := RpgData.skill(sid)
+		if str(sk["type"]) == "attaque" and str(sk["arbre"]) == "epee":
+			coup = sid
+		if str(sk["type"]) == "attaque" and str(sk["arbre"]) == "feu":
+			sort = sid
+	b["competences"] = {coup: 1, sort: 1, "impregnation_feu": 1}
+	w._derive(bras)
+	bras.mp = bras.mp_max
+	check(w.command("bras", {"k": "attack", "t": proie.id}).contains("casse_il") and str(bras.task.get("k", "idle")) == "idle", "cassee : pas de coup")
+	check(w.skill_ready(bras, coup).contains("casse_il"), "cassee : pas de competence d'epee (%s)" % coup)
+	check(w.skill_ready(bras, sort) == "" and w.skill_ready(bras, "impregnation_feu") == "", "cassee : la magie marche (%s)" % sort)
+	var pv := proie.hp
+	for i in 10:   # il peut esquiver
+		bras.skill_cd.clear()
+		bras.mp = bras.mp_max
+		w._cast(bras, sort, proie)
+	check(proie.hp < pv, "et elle touche (%d)" % int(pv - proie.hp))
+	b["eq"]["arme"]["dur"] = 0.04
+	w._derive(bras)
+	check(w.command("bras", {"k": "attack", "t": proie.id}) == "" and str(bras.task["k"]) == "attack" and w.skill_ready(bras, coup) == "", "pas encore cassee : tout marche")
+	for i in 400:
+		proie.pos = bras.pos + Vector2(20, 0)
+		bras.hp = bras.hp_max
+		w._tick_pc(bras)
+		if float(b["eq"]["arme"]["dur"]) <= 0.0 and i > 50:
+			break
+	check(float(b["eq"]["arme"]["dur"]) <= 0.0 and str(bras.task.get("k", "idle")) == "idle", "elle casse en plein combat : il arrete de frapper")
+	b["eq"].erase("arme")
+	w._derive(bras)
+	check(w.command("bras", {"k": "attack", "t": proie.id}) == "", "sans arme : a mains nues, comme avant")
 	print("Sceaux")
 	bt["sceau_tirage"] = [[-5, 20], [25, 40], [45, 60], [65, 80], [90, 100]]
 	bt["sceau_tout"] = true

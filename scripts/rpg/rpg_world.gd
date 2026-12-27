@@ -731,6 +731,12 @@ static func wear_mult(it: Dictionary) -> float:
 	return 0.3 if float(it.get("dur", 1.0)) <= 0.0 and RpgData.item(str(it["id"])).has("durabilite") else 1.0
 
 
+## Arme cassee : plus de coups ni de competences d'arme jusqu'a la reparation, seule la magie marche encore. "" : elle va bien.
+func arme_cassee(e: Ent) -> String:
+	var o: Dictionary = chars.get(e.cid, {}).get("eq", {}).get("arme", {})
+	return "" if o.is_empty() or wear_mult(o) == 1.0 else Langue.m("jeu.mon_equipement_est_casse_il", [RpgData.item_name(o)])
+
+
 ## Multiplicateur d'une stat de cet exemplaire par rapport a l'objet d'origine
 ## (le critique et le blocage, deja des %, ne montent pas avec le +N ni le sceau).
 static func stat_mult(it: Dictionary, k: String) -> float:
@@ -1131,6 +1137,10 @@ func _tick_pc(e: Ent) -> void:
 			var t: Ent = ents.get(int(e.task["t"]))
 			if t == null or t.dead or not can_hit(e, t):
 				_end_task(e, t != null and t.dead)
+				return
+			var casse := arme_cassee(e)
+			if casse != "":
+				_end_task(e, false, casse)
 				return
 			e.target = t.id
 			_fight(e, t)
@@ -2529,6 +2539,8 @@ func command(cid: String, cmd: Dictionary) -> String:
 					return _err(e, _cart_why(e, t))
 			elif t == null or t.kind != "mob" or t.dead:
 				return _err(e, Langue.m("jeu.il_n_y_a_pas_de_monstre"))
+			if arme_cassee(e) != "":
+				return _err(e, arme_cassee(e))
 			if in_town(e.pos) and in_town(t.pos) and t.kind == "mob":
 				return _err(e, Langue.m("jeu.on_ne_se_bat_pas_en_ville"))
 			e.riding = false   # on descend du transport pour attaquer, et seulement pour ça (à cheval, on se bat en selle)
@@ -3951,6 +3963,8 @@ func skill_ready(e: Ent, sid: String) -> String:
 	var armes: Array = tree.get("armes", [])
 	if not armes.is_empty() and not armes.has(str(e.st.get("arme", ""))):
 		return Langue.m("jeu.il_faut_une_arme_du_type", [Langue.petit(str(tree["label"]))])
+	if not armes.is_empty() and arme_cassee(e) != "":
+		return arme_cassee(e)
 	if time < float(e.skill_cd.get(sid, 0.0)):
 		return Langue.m("jeu.se_recharge", [str(d["label"])])
 	if e.mp < skill_mana(c, sid):
