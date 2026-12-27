@@ -37,6 +37,11 @@ func _run() -> void:
 	net.rpg_list("classe")
 	await frames(2)
 	check(got.size() == 1 and (got[0] as Array).is_empty(), "liste vide au depart")
+	var refus := []
+	net.error_msg.connect(func(m: String) -> void: refus.append(m))
+	net.rpg_create("classe", "C0nn4rd", "#81c784")
+	await frames(2)
+	check(got.size() == 1 and refus == [net.Noms.REFUS["fr"]], "nom grossier : refusé avec un message")
 	net.rpg_create("classe", "Lea", "#81c784")
 	await frames(2)
 	check(got.size() == 2 and (got[1] as Array).size() == 1, "Gloupon cree sur le serveur")

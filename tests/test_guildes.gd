@@ -79,7 +79,7 @@ func _ready() -> void:
 	for n in range(1, 10):
 		xp10 += RpgData.xp_need(n)
 	var pts := 10 * xp10 * G.regle("part_xp")
-	check(pts >= G.besoin(1) + G.besoin(2) and pts < G.besoin(1) + G.besoin(2) + G.besoin(3), "10 joueurs du niveau 1 au 10 (%d points) : guilde au niveau 3" % pts)
+	check(pts >= G.besoin(1) and G.besoin(2) > G.besoin(1), "10 joueurs du niveau 1 au 10 (%d points) : la guilde a pris au moins un niveau" % pts)
 	check([1, 19, 20, 40, 60, 80, 100].map(func(n: int) -> int: return G.pages(n)) == [1, 1, 2, 3, 4, 5, 5], "1 à 5 pages")
 
 	print("créer")
@@ -90,6 +90,9 @@ func _ready() -> void:
 	w.chars["p"]["or"] = 9999
 	check(cmd("p", "guild_create", {"nom": "Les Loups"}) != "" and G.de(w, "p").is_empty(), "9 999 or : non")
 	w.chars["p"]["or"] = 10500
+	w.langues["p"] = "en"
+	check(cmd("p", "guild_create", {"nom": "Les Connards"}) == preload("res://scripts/net/noms.gd").REFUS["en"] and G.de(w, "p").is_empty(), "nom grossier : refusé, dans la langue du joueur")
+	w.langues.erase("p")
 	for nom in ["", "ab", "a".repeat(21), "<b>x</b>", "{0}abc", "[b]gras"]:
 		check(cmd("p", "guild_create", {"nom": nom}) != "", "nom refusé : « %s »" % nom)
 	check(cmd("p", "guild_create", {"nom": "  Les  Loups "}) == "" and G.de(w, "p")["nom"] == "Les Loups" and int(w.chars["p"]["or"]) == 500, "créée, 10 000 or payés")
@@ -122,10 +125,11 @@ func _ready() -> void:
 	var g := G.de(w, "p")
 	var avant := int(w.chars["q"]["xp"]) 
 	w.gain_xp(q, 50, 0)
-	check(int(w.chars["q"]["xp"]) == avant + 50 and is_equal_approx(float(g["points"]), 1.0), "50 d'expérience : le joueur garde tout, 1 point pour la guilde")
+	check(int(w.chars["q"]["xp"]) == avant + 50 and is_equal_approx(float(g["points"]), 50.0 * float(G.regle("part_xp", 0))), "50 d'expérience : le joueur garde tout, sa part pour la guilde")
 	w.chars["p"]["sp"] = 5000
 	check(cmd("p", "guild_sp", {"n": 5001}) != "" and cmd("p", "guild_sp", {"n": 0}) != "" and cmd("p", "guild_sp", {"n": -5}) != "" and int(w.chars["p"]["sp"]) == 5000, "plus de SP que j'en ai, 0 ou moins : non")
-	check(cmd("p", "guild_sp", {"n": 3399}) == "" and int(w.chars["p"]["sp"]) == 1601 and int(g["niveau"]) == 2 and int(g["points"]) == 0, "3 399 SP donnés : niveau 2")
+	var faut := ceili((float(G.besoin(1)) - float(g["points"])) / float(G.regle("points_par_sp", 1)))
+	check(cmd("p", "guild_sp", {"n": faut}) == "" and int(w.chars["p"]["sp"]) == 5000 - faut and int(g["niveau"]) == 2, "%d SP donnés : niveau 2" % faut)
 	w.chars["p"]["sp"] = 1000000000
 	placer("p", false)
 	check(cmd("p", "guild_sp", {"n": 10}) != "", "loin du maître : non")

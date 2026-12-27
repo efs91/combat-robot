@@ -144,7 +144,7 @@ static func _membres(s: RpgScreen, g: Dictionary) -> void:
 		s.npc_box.add_child(h)
 		var ici := bool(m[3])
 		h.add_child(UiTheme.label("●", 13, UiTheme.GOOD if ici else UiTheme.TEXT_DIM))
-		var nom := UiTheme.label(Langue.m("ecran.guilde_membre", [m[0], int(m[1])]) + (Langue.m("ecran.guilde_le_chef") if bool(m[4]) else ""), 14,
+		var nom := UiTheme.label(Langue.m("ecran.guilde_membre", [m[0], RpgData.niveau_txt(int(m[1]))]) + (Langue.m("ecran.guilde_le_chef") if bool(m[4]) else ""), 14,
 			UiTheme.TEXT if ici else UiTheme.TEXT_DIM)
 		nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(nom)

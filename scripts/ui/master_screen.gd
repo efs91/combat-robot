@@ -929,7 +929,7 @@ func _refresh_rpg() -> void:
 		p.add_child(h)
 		var who := str(r["compte"]).trim_prefix("eleve_").trim_prefix("compte_")
 		var monde := str(r.get("monde", "classe"))
-		var l := UiTheme.label("%s (%s)%s — niv. %d · %s\nvie %d %% · %s · %d monstres · %d or · %s" % [r["nom"], who, "  [monde principal]" if monde == "main" else "", int(r["niveau"]),
+		var l := UiTheme.label("%s (%s)%s — niv. %s · %s\nvie %d %% · %s · %d monstres · %d or · %s" % [r["nom"], who, "  [monde principal]" if monde == "main" else "", RpgData.niveau_txt(int(r["niveau"])),
 			r["lieu"], int(r["vie"]), "K.O." if bool(r["mort"]) else str(r["tache"]), int(r["monstres"]), int(r["or"]),
 			("programme ● (%d blocs)" % int(r["blocs"])) if bool(r["prog"]) else ("programme arrêté (%d blocs)" % int(r["blocs"]))], 13)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

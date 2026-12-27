@@ -101,6 +101,9 @@ static func creer(w: RpgWorld, e: RpgWorld.Ent, demande: String) -> String:
 	var nom := nom_propre(demande)
 	if nom == "":
 		return w._err(e, Langue.m("jeu.guilde_nom", [int(regle("nom_min", 3)), int(regle("nom_max", 20))]))
+	var refus: String = preload("res://scripts/net/noms.gd").refus(nom, str(w.langues.get(e.cid, Langue.DEFAUT)))
+	if refus != "":
+		return w._err(e, refus)
 	for g in w.guildes.values():
 		if str(g["nom"]).to_lower() == nom.to_lower():
 			return w._err(e, Langue.m("jeu.guilde_nom_pris", [nom]))
@@ -120,7 +123,7 @@ static func creer(w: RpgWorld, e: RpgWorld.Ent, demande: String) -> String:
 
 
 static func _entrer(w: RpgWorld, e: RpgWorld.Ent, g: Dictionary) -> void:
-	g["membres"][e.cid] = {"nom": e.name, "niveau": int(w.chars[e.cid]["niveau"]), "points": 0.0, "sp": 0,
+	g["membres"][e.cid] = {"nom": e.name, "niveau": RpgData.niveau_vu(w.chars[e.cid]), "points": 0.0, "sp": 0,
 		"depuis": Time.get_unix_time_from_system()}
 	w.guilde_de[e.cid] = str(g["id"])
 	w.guilde_asks.erase(e.cid)
@@ -229,7 +232,7 @@ static func xp_gagnee(w: RpgWorld, e: RpgWorld.Ent, xp: int) -> void:
 	var g := de(w, e.cid)
 	if g.is_empty():
 		return
-	g["membres"][e.cid]["niveau"] = int(w.chars[e.cid]["niveau"])
+	g["membres"][e.cid]["niveau"] = RpgData.niveau_vu(w.chars[e.cid])
 	_ajouter(w, g, e.cid, xp * regle("part_xp", 0.02))
 
 

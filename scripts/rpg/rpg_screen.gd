@@ -274,7 +274,7 @@ func _build_select(chars: Array) -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.modulate = Color(1, 1, 1).lerp(Color.html(str(c.get("couleur", "#ffffff"))), 0.4)
 		h.add_child(pic)
-		var info := UiTheme.label(Langue.m("ecran.niveau_or", [c["nom"], int(c["niveau"]), int(c["or"])]), 17)
+		var info := UiTheme.label(Langue.m("ecran.niveau_or", [c["nom"], RpgData.niveau_txt(int(c["niveau"])), int(c["or"])]), 17)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(info)
 		var cc: Dictionary = c
@@ -337,7 +337,7 @@ func _build_select(chars: Array) -> void:
 func _ask_delete(c: Dictionary) -> void:
 	var d := ConfirmationDialog.new()
 	d.title = Langue.m("ecran.supprimer")
-	d.dialog_text = Langue.m("ecran.supprimer_niveau_on_ne_pourra", [c["nom"], int(c["niveau"])])
+	d.dialog_text = Langue.m("ecran.supprimer_niveau_on_ne_pourra", [c["nom"], RpgData.niveau_txt(int(c["niveau"]))])
 	d.ok_button_text = Langue.m("ecran.supprimer")
 	d.cancel_button_text = Langue.m("ecran.annuler")
 	add_child(d)
@@ -2022,7 +2022,7 @@ func _update_hud() -> void:
 		home_bar.max_value = float(RpgData.item("parchemin_retour").get("duree", 10))
 		home_bar.value = home_bar.max_value - home
 		home_lbl.text = Langue.m("ecran.retour_en_ville_dans", [ceili(home)])
-	name_lbl.text = Langue.m("ecran.niveau", [m["nom"], int(m["niveau"])])
+	name_lbl.text = Langue.m("ecran.niveau", [m["nom"], RpgData.niveau_txt(int(m.get("niveau_vu", m["niveau"])))])
 	hp_bar.max_value = float(m["vie_max"])
 	hp_bar.value = float(m["vie"])
 	hp_lbl.text = Langue.m("ecran.vie", [int(m["vie"]), int(m["vie_max"])])
@@ -2060,7 +2060,7 @@ func _update_hud() -> void:
 	target_box.visible = not tr.is_empty() and (str(tr[1]) == "mob" or (str(tr[1]) == "pet" and float(tr[6]) > 1.0) \
 		or (str(tr[1]) == "pc" and (tid == _sel_pc or tid == _sel_target or (tr.size() > 22 and str(tr[22]) != ""))))
 	if target_box.visible:
-		target_lbl.text = Langue.m("ecran.niveau_2", [tr[11], int(tr[7])])
+		target_lbl.text = Langue.m("ecran.niveau_2", [tr[11], RpgData.niveau_txt(int(tr[7]))])
 		target_bar.max_value = float(tr[6])
 		target_bar.value = float(tr[5])
 		_show_states(target_states, tr)
@@ -2311,7 +2311,7 @@ func _update_party() -> void:
 				party_box.add_child(p)
 				var v := UiTheme.vbox(1)
 				p.add_child(v)
-				v.add_child(UiTheme.label(Langue.m("ecran.niv", [m[1], int(m[4]), "  (K.O.)" if bool(m[5]) else ""]), 12,
+				v.add_child(UiTheme.label(Langue.m("ecran.niv", [m[1], RpgData.niveau_txt(int(m[4])), "  (K.O.)" if bool(m[5]) else ""]), 12,
 					UiTheme.BAD if bool(m[5]) else UiTheme.TEXT))
 				var b := _bar(Color("43a047"))
 				b.custom_minimum_size.y = 8

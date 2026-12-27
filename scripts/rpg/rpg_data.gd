@@ -89,6 +89,18 @@ static func xp_need(n: int) -> int:
 	return int(round(float(p["xp_base"]) * pow(float(n), float(p["xp_exp"]))))
 
 
+## Niveau atteint avec l'XP : apres le niveau maximum, les niveaux gagnes sont comptes a part (« niveaux_plus »). Ils ne donnent
+## ni points ni force : on decidera quoi en faire a l'ouverture des niveaux superieurs.
+static func niveau_vu(c: Dictionary) -> int:
+	return int(c.get("niveau", 1)) + int(c.get("niveaux_plus", 0))
+
+
+## Ce niveau tel qu'on l'affiche : « 57 », et « 100 (102) » au-dela du niveau maximum.
+static func niveau_txt(n: int) -> String:
+	var maxl := int(num("progression", "niveau_max", 100))
+	return str(n) if n <= maxl else "%d (%d)" % [maxl, n]
+
+
 ## XP d'un monstre de niveau m (avant variante et ecart de niveau).
 static func xp_mob(m: int) -> int:
 	var p := section("progression")

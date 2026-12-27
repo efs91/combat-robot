@@ -1676,7 +1676,7 @@ func _die(t: Ent, killer: Ent) -> void:
 			if job_of(killer.cid) == "chasseur" and job_of(t.cid) == "voleur":
 				_job_points(killer, 50 * int(c["niveau"]))
 		else:
-			var lost := int(RpgData.xp_need(int(c["niveau"])) * RpgData.num("progression", "mort_perte_xp", 0.02))
+			var lost := int(RpgData.xp_need(RpgData.niveau_vu(c)) * RpgData.num("progression", "mort_perte_xp", 0.02))
 			c["xp"] = maxi(0, int(c["xp"]) - lost)
 			tell(t, Langue.m("jeu.je_suis_k_o_xp_clique_sur", [lost]), "bad")
 		_drop_aggro(t.id)
@@ -1692,17 +1692,29 @@ func _drop_aggro(id: int) -> void:
 			_end_task(e, true)
 
 
-## XP et SP : partages entre les personnages qui ont frappe, selon les degats et l'ecart de niveau.
+## Ce que vaut l'XP d'un monstre pour un personnage de ce niveau : moins s'il est trop faible pour lui, plus s'il est plus fort.
+static func xp_ecart(lvl: int, mob: int) -> float:
+	var p := RpgData.section("progression")
+	var libre := int(p.get("ecart_libre", 3))
+	var mult := 1.0
+	if lvl - mob > libre:
+		mult = clampf(1.0 - float(p.get("ecart_malus", 0.1)) * (lvl - mob - libre), 0.1, 1.0)
+	elif lvl - mob < -libre:
+		mult = float(p.get("fort_x", 1.5))   # monstre bien plus fort : bonus plafonne
+	return mult * trop_fort(lvl, mob)
+
+
 ## Part de l'XP qu'on touche sur un monstre beaucoup trop fort pour soi (1 : tout) : personne ne monte en suivant plus grand que lui.
 static func trop_fort(lvl: int, mob: int) -> float:
 	var trop := mob - lvl - int(RpgData.num("progression", "fort_seuil", 10))
 	return 1.0 if trop <= 0 else clampf(1.0 - RpgData.num("progression", "fort_malus", 0.0) * trop, 0.05, 1.0)
 
 
+## XP et SP : partages entre les personnages qui ont frappe, selon les degats. En groupe, chacun touche sa part de ce qu'il aurait
+## gagne seul : le niveau des autres ne compte pas.
 func _reward(m: Ent, killer: Ent) -> void:
 	var d := RpgData.monster(m.type)
 	var v: Dictionary = RpgData.section("variantes").get(m.variant, {})
-	var p := RpgData.section("progression")
 	var base := float(RpgData.xp_mob(m.level)) * float(v.get("xp", 1.0))
 	var total := 0.0
 	for id in m.dmg_by:
@@ -1713,30 +1725,23 @@ func _reward(m: Ent, killer: Ent) -> void:
 			continue
 		var c: Dictionary = chars[e.cid]
 		var share := float(m.dmg_by[id]) / maxf(1.0, total)
-		var gap := int(c["niveau"]) - m.level
-		var mult := 1.0
-		if gap > int(p.get("ecart_libre", 3)):
-			mult = clampf(1.0 - float(p.get("ecart_malus", 0.1)) * (gap - int(p.get("ecart_libre", 3))), 0.1, 1.0)
-		elif gap < -int(p.get("ecart_libre", 3)):
-			mult = float(p.get("fort_x", 1.5))   # monstre bien plus fort : bonus plafonne
-		var brut := base * share * mult * float(rules_mult["xp"])
-		var xp := int(round(brut))
+		var brut := base * share * float(rules_mult["xp"])
 		c["stats"]["monstres"] = int(c["stats"].get("monstres", 0)) + 1
 		noter(e.cid, "monstres")
 		noter(e.cid, "mo:" + m.type)
 		var mates := party_near(e, FULL_RANGE if is_full_share(e.cid) else PARTY_RANGE)
 		if mates.size() > 1:
 			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
-			var each := int(round(xp * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()))
+			var each := brut * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()
 			for o: Ent in mates:
-				var part := int(round(each * trop_fort(o.level, m.level)))   # chacun selon son niveau
+				var part := int(round(each * xp_ecart(o.level, m.level)))   # chacun selon son niveau
 				_fx(o.pos + Vector2(0, -64), Langue.m("jeu.xp", [part]), "xp")
 				log_to(o.cid, Langue.m("jeu.xp_en_groupe", [part, RpgData.label(m.type)]), "ok")
 				gain_xp(o, part, int(round(RpgData.sp_de(part, m.level) * float(rules_mult["sp"]))))
 				if o != e:
 					_quest_kill(o, m, false)
 		else:
-			xp = int(round(brut * trop_fort(e.level, m.level)))
+			var xp := int(round(brut * xp_ecart(e.level, m.level)))
 			var sp := int(round(RpgData.sp_de(xp, m.level) * float(rules_mult["sp"])))
 			_fx(e.pos + Vector2(0, -64), Langue.m("jeu.xp", [xp]), "xp")
 			log_to(e.cid, Langue.m("jeu.xp_2", [xp, RpgData.label(m.type)]), "ok")
@@ -1756,17 +1761,25 @@ func gain_xp(e: Ent, xp: int, sp: int) -> void:
 	noter(e.cid, "sp", sp)
 	RpgGuildes.xp_gagnee(self, e, xp)
 	var maxl := int(RpgData.num("progression", "niveau_max", 100))
-	while int(c["niveau"]) < maxl and int(c["xp"]) >= RpgData.xp_need(int(c["niveau"])):
-		c["xp"] = int(c["xp"]) - RpgData.xp_need(int(c["niveau"]))
-		c["niveau"] = int(c["niveau"]) + 1
+	while true:
+		var need := maxi(1, RpgData.xp_need(RpgData.niveau_vu(c)))
+		if int(c["xp"]) < need:
+			break
+		c["xp"] = int(c["xp"]) - need
+		var plus := int(c["niveau"]) >= maxl   # au-dela du maximum : le niveau est compte et affiche, sans rien donner de plus
+		if plus:
+			c["niveaux_plus"] = int(c.get("niveaux_plus", 0)) + 1
+		else:
+			c["niveau"] = int(c["niveau"]) + 1
+			c["points"] = int(c["points"]) + int(RpgData.num("progression", "points_par_niveau", 3))
 		noter(e.cid, "niveaux")
-		c["points"] = int(c["points"]) + int(RpgData.num("progression", "points_par_niveau", 3))
 		_dirty[e.cid] = true
 		_derive(e)
 		e.hp = e.hp_max
 		e.mp = e.mp_max
-		_fx(e.pos + Vector2(0, -46), Langue.m("jeu.niveau", [int(c["niveau"])]), "level")
-		tell(e, Langue.m("jeu.niveau_j_ai_points_a_repartir", [int(c["niveau"]), int(c["points"])]), "ok")
+		var bravo := Langue.m("jeu.niveau", [RpgData.niveau_txt(RpgData.niveau_vu(c))])
+		_fx(e.pos + Vector2(0, -46), bravo, "level")
+		tell(e, bravo if plus else Langue.m("jeu.niveau_j_ai_points_a_repartir", [int(c["niveau"]), int(c["points"])]), "ok")
 		if vm != null:
 			vm.fire(e, "ev_level", {})
 
@@ -2947,7 +2960,7 @@ func admin_rows() -> Array:
 				if zc.distance_to(e.pos) < best:
 					best = zc.distance_to(e.pos)
 					zone = Langue.m("jeu.pres_des_s", [Langue.petit(str(RpgData.monster(str(z["monstre"])).get("label", "")))])
-		out.append({"cid": cid, "nom": c["nom"], "compte": c["compte"], "niveau": c["niveau"], "vie": roundf(e.hp / e.hp_max * 100.0),
+		out.append({"cid": cid, "nom": c["nom"], "compte": c["compte"], "niveau": RpgData.niveau_vu(c), "vie": roundf(e.hp / e.hp_max * 100.0),
 			"mort": e.dead, "lieu": zone, "tache": str(e.task.get("k", "idle")), "prog": vm != null and vm.is_running(cid),
 			"or": c["or"], "monstres": int(c["stats"].get("monstres", 0)), "x": roundf(e.pos.x), "y": roundf(e.pos.y),
 			"blocs": BlockDefs.count_blocks((c.get("programmes", {}) as Dictionary).get(str(c.get("prog_actif", "principal")), [])),
@@ -3791,7 +3804,7 @@ func _party_view(cid: String) -> Array:
 			continue
 		var o := pc(str(m))
 		if o != null:
-			out.append([o.id, o.name, snappedf(o.hp, 1.0), o.hp_max, o.level, o.dead, snappedf(o.pos.x, 1.0), snappedf(o.pos.y, 1.0)])
+			out.append([o.id, o.name, snappedf(o.hp, 1.0), o.hp_max, RpgData.niveau_vu(chars[str(m)]), o.dead, snappedf(o.pos.x, 1.0), snappedf(o.pos.y, 1.0)])
 	return out
 
 
@@ -5100,7 +5113,7 @@ func view(cid: String, since := 0) -> Dictionary:
 			if is_goods(str(o.item["id"])):
 				label = "%d × %s" % [int(o.item.get("q", 1)), label]
 		rows.append([o.id, o.kind, o.type, snappedf(o.pos.x, 0.1), snappedf(o.pos.y, 0.1), snappedf(o.hp, 0.1),
-			snappedf(o.hp_max, 0.1), o.level, fl, o.facing, o.say, label, o.color, o.variant,
+			snappedf(o.hp_max, 0.1), RpgData.niveau_vu(chars.get(o.cid, {})) if o.kind == "pc" else o.level, fl, o.facing, o.say, label, o.color, o.variant,
 			int(o.item.get("rar", 0)) if o.kind == "drop" else 0])
 		if o.kind in ["pc", "mob", "pet"]:
 			rows.back().append_array([minf(time - o.action_at, ACTION_TIME), o.action, o.direction,
@@ -5128,7 +5141,7 @@ func view(cid: String, since := 0) -> Dictionary:
 		if int(m[0]) > since:
 			msgs.append(m)
 	return {"t": snappedf(time, 0.1), "me": e.id, "e": rows, "fx": fxs, "log": msgs, "corps": bodies,
-		"c": {"nom": c["nom"], "couleur": c["couleur"], "niveau": c["niveau"], "xp": c["xp"], "xp_need": RpgData.xp_need(int(c["niveau"])),
+		"c": {"nom": c["nom"], "couleur": c["couleur"], "niveau": c["niveau"], "niveau_vu": RpgData.niveau_vu(c), "xp": c["xp"], "xp_need": RpgData.xp_need(RpgData.niveau_vu(c)),
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),

@@ -163,6 +163,7 @@ Les blocs génériques (contrôle, opérateurs, variables, listes, fonctions, zo
 | Élément | Formule de départ |
 |---|---|
 | XP pour passer du niveau n à n+1 | `round(80 × n^1.9)` : 80 au niveau 1, ≈ 6 300 au niveau 10, ≈ 500 000 au niveau 99 |
+| Après le niveau 100 | l'XP continue avec la même formule ; les niveaux gagnés sont comptés à part (`niveaux_plus`) et affichés « 100 (101) », sans points ni force en plus ; à décider quand les niveaux supérieurs ouvriront (choix du 27/12/2026) |
 | XP d'un monstre de niveau m | `round(12 × m^1.5)` × variante (normal 1, champion 3, géant 8, unique 40, groupe 5) |
 | Écart de niveau (joueur de niveau p) | XP × `clamp(1 − 0,1 × max(0, p − m − 3), 0,1, 1)` ; monstre beaucoup plus fort : plafonné à ×1,5 |
 | SP d'un monstre | XP ÷ 6 |
@@ -173,7 +174,7 @@ Les blocs génériques (contrôle, opérateurs, variables, listes, fonctions, zo
 | Coup critique / esquive / blocage | 5 % / 3 % / 15 % avec un bouclier (modifiés par l'équipement) |
 | Limite globale de maîtrise | 300 points au total (un arbre plafonne au niveau du personnage) |
 | Mort | perte de 2 % de l'XP du niveau (jamais de perte de niveau), retour en ville |
-| Partage en groupe (§17) | XP répartie selon le niveau² des membres proches (< 600 px) ; un membre de plus de 15 niveaux sous le monstre ne reçoit que 10 % de sa part (anti power-leveling) ; bonus de groupe +10 % par membre |
+| Partage en groupe (§17) | XP divisée par le nombre de membres proches (< 700 px) ; chacun touche sa part de ce qu'il aurait gagné seul, selon son propre niveau ; bonus de groupe +10 % par membre ; pas de limite sur les gros monstres (choix du 27/12/2026) |
 | Alchimie (§10) | réussite +1 à +10 : 100, 90, 80, 65, 50, 40, 30, 20, 15, 10 % ; échec à partir de +4 : retour au niveau −1 ; jamais de destruction |
 
 Noms de rareté (comme Silkroad) : **Normal, Sceau de l'Étoile, Sceau de la Lune, Sceau du Soleil** (les drops de monstres : Étoile 75 %, Lune 21 %, Soleil 4 %).

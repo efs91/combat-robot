@@ -802,7 +802,7 @@ func _game_rep(c: Ctx, n: Dictionary) -> Variant:
 		"g_gold": return float(ch["or"])
 		"g_points": return float(ch["points"])
 		"g_sp": return float(ch["sp"])
-		"g_xp_pct": return roundf(float(ch["xp"]) / maxf(1.0, RpgData.xp_need(int(ch["niveau"]))) * 100.0)
+		"g_xp_pct": return roundf(float(ch["xp"]) / maxf(1.0, RpgData.xp_need(RpgData.niveau_vu(ch))) * 100.0)
 		"g_count": return float(w.count_item(c.owner, str(n.get("ob", ""))))
 		"g_free": return float(w.free_slots(c.owner))
 		"g_target": return to_num(c.vars.get("__cible", 0.0))

@@ -71,6 +71,24 @@ func _init() -> void:
 	var g := gain(petit, m)
 	check(g[0] == int(round(x90 * 1.5)) and g[1] == int(round(g[0] / float(p["sp_div"]))), "niveau 1 contre 90 : xp x 1,5, sp = xp / %s" % str(p["sp_div"]))
 	var avant := moyenne(petit, m)
+	print("En groupe : chacun sa part de ce qu'il aurait gagne seul")
+	var p4 := hero("p4", 4)
+	var g100 := hero("g100", 100)
+	for niv in [4, 98]:
+		var cible := mob(niv, g100.pos)
+		var seul4: int = gain(p4, cible)[0]
+		var seul100: int = gain(g100, cible)[0]
+		w.parties["essai"] = {"chef": "g100", "membres": ["g100", "p4"]}
+		w.party_of["g100"] = "essai"
+		w.party_of["p4"] = "essai"
+		p4.pos = g100.pos
+		var x4: int = gain(g100, cible, p4)[0]
+		var x100: int = gain(g100, cible)[0]
+		check(absf(x4 - seul4 * 0.55) <= 1.0 and absf(x100 - seul100 * 0.55) <= 1.0,
+			"monstre %d tue par le niveau 100 : le niveau 4 gagne %d (%d seul), le 100 gagne %d (%d seul)" % [niv, x4, seul4, x100, seul100])
+		w.parties.erase("essai")
+		w.party_of.erase("g100")
+		w.party_of.erase("p4")
 	print("Avec reglages")
 	p.merge({"fort_x": 1.0, "fort_seuil": 10, "fort_malus": 0.1, "sp_mob_base": 5.0}, true)
 	g = gain(petit, m)
@@ -91,6 +109,26 @@ func _init() -> void:
 	m.variant = "unique"
 	check(is_equal_approx(w._poison_x(m, [0.1, 1.0, grand.id]), 0.02), "poison sur un unique")
 	check(w._poison_x(grand, [0.1, 1.0, m.id]) == 1.0, "poison sur un joueur : inchange")
+	print("Apres le niveau maximum")
+	var cent := hero("cent", 99)
+	var f: Dictionary = w.chars["cent"]
+	f["xp"] = RpgData.xp_need(99) - 1
+	var pts := int(f["points"])
+	w.gain_xp(cent, 1, 0)
+	check(int(f["niveau"]) == 100 and int(f["xp"]) == 0 and int(f["points"]) == pts + 3 and RpgData.niveau_txt(RpgData.niveau_vu(f)) == "100", "99 -> 100, comme avant")
+	var fort := [cent.hp_max, cent.mp_max, cent.st.duplicate(true)]
+	w.gain_xp(cent, RpgData.xp_need(100) + 7, 0)
+	check(int(f["niveau"]) == 100 and int(f["xp"]) == 7 and RpgData.niveau_txt(RpgData.niveau_vu(f)) == "100 (101)", "100 -> 100 (101), le reste de l'xp est garde")
+	w.gain_xp(cent, RpgData.xp_need(101) + RpgData.xp_need(102), 0)
+	check(int(f["niveaux_plus"]) == 3 and int(f["xp"]) == 7, "deux niveaux d'un coup : 100 (103)")
+	check(int(f["points"]) == pts + 3 and cent.level == 100 and [cent.hp_max, cent.mp_max, cent.st] == fort, "ni points ni force en plus")
+	w.gain_xp(cent, 1000000000 - 7, 0)
+	var xp103 := int(f["xp"])
+	w._die(cent, null)
+	check(int(f["niveaux_plus"]) >= 3 and xp103 - int(f["xp"]) == mini(xp103, int(RpgData.xp_need(RpgData.niveau_vu(f)) * 0.02)), "K.O. : 2 % de l'xp du niveau, jamais un niveau")
+	var vu: Dictionary = w.view("cent")["c"]
+	check(int(vu["niveau"]) == 100 and int(vu["niveau_vu"]) == RpgData.niveau_vu(f) and int(vu["xp_need"]) == RpgData.xp_need(RpgData.niveau_vu(f)), "le jeu recoit le niveau a afficher et la bonne barre d'xp")
+	check(Langue.lire(Langue.m("jeu.niveau", [RpgData.niveau_txt(101)]), "fr") == "Niveau 100 (101) !", "le texte s'ecrit bien")
 	print("Sceaux")
 	bt["sceau_tirage"] = [[-5, 20], [25, 40], [45, 60], [65, 80], [90, 100]]
 	bt["sceau_tout"] = true

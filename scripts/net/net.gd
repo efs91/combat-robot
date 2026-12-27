@@ -9,6 +9,7 @@ extends Node
 ##
 ## Tout passe par WebSocket (compatible navigateur / WebGL).
 
+const Noms := preload("res://scripts/net/noms.gd")   # filtre des noms (serveur)
 const LinkNode := preload("res://scripts/net/net_link.gd")
 
 signal connected_ok
@@ -553,6 +554,10 @@ func c_hello(p_name: String, as_master: bool, code: String, program: Array) -> v
 	var nm := p_name.strip_edges().substr(0, 24)
 	if nm == "":
 		_send(pid, "s_error", [Langue.m("net.ecris_ton_prenom")])
+		return
+	var refus := Noms.refus(nm, _langue_de(pid)[0])
+	if refus != "":
+		_send(pid, "s_error", [refus])
 		return
 	_student_enter(pid, nm.to_lower(), nm, BlockDefs.sanitize(program), "")
 
@@ -1661,6 +1666,10 @@ func a_register(p_name: String, login: String, email: String, password: String, 
 	if nm == "":
 		_auth(pid, "error", Langue.m("net.ecris_ton_prenom"))
 		return
+	var refus := Noms.refus(nm, _langue_de(pid)[0])
+	if refus != "":
+		_auth(pid, "error", refus)
+		return
 	if not Accounts.valid_login(login):
 		_auth(pid, "error", Langue.m("net.identifiant_3_a_24_lettres_sans"))
 		return
@@ -2158,7 +2167,7 @@ func _rpg_send_list(peer: int, kind: String) -> void:
 	var out: Array = []
 	for saved in w.store.chars_of(_rpg_owner(peer)):
 		var c: Dictionary = w.chars.get(saved["id"], saved)
-		out.append({"id": c["id"], "nom": c["nom"], "niveau": c["niveau"], "or": c["or"], "couleur": c.get("couleur", "#ffffff"),
+		out.append({"id": c["id"], "nom": c["nom"], "niveau": RpgData.niveau_vu(c), "or": c["or"], "couleur": c.get("couleur", "#ffffff"),
 			"xp": c.get("xp", 0), "corps": c.get("corps", {}),
 			"look": RpgWorld.look_of(c), "metier": c.get("metier", ""), "tenue": c.get("tenue", false)})
 	# choix du monde (classe / principal) seulement pour qui est dans une classe
@@ -2182,6 +2191,10 @@ func c_rpg_create(kind: String, nm: String, col: String) -> void:
 	nm = nm.strip_edges().substr(0, 16)
 	if nm.length() < 2 or w.store.chars_of(owner).size() >= RPG_MAX_CHARS:
 		_send(peer, "s_rpg_error", [Langue.m("net.impossible_de_creer_ce_gloupon", [RPG_MAX_CHARS])])
+		return
+	var refus := Noms.refus(nm, _langue_de(peer)[0])
+	if refus != "":
+		_send(peer, "s_rpg_error", [refus])
 		return
 	if not RpgScreen.COLORS.has(col):
 		col = RpgScreen.COLORS[0]
