@@ -1278,7 +1278,7 @@
  "ecran.vie": "Health {0:d} / {1:d}",
  "ecran.voleurs": "Thieves",
  "ecran.voyager": "Travel",
- "ecran.xp": "XP {0:d} / {1:d} ({2:d}%)",
+ "ecran.xp": "XP {0:d} / {1:d} ({2}%)",
  "editeur.afficher_la_liste_dans_la": "Show the list “{0}” in the console",
  "editeur.afficher_valeur_dans_la_console": "Show “{0} = value” in the console",
  "editeur.annuler": "Cancel",

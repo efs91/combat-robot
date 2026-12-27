@@ -103,6 +103,8 @@ var _map_center := Vector2.INF      # case au centre a l'ouverture (INF : le jou
 var _map_drag := false
 var _pings: Array = []              # points places sur la carte : {x, y, nom, t}
 var _map_town := ""                 # ville affichée en plan ("" : carte du monde)
+var _map_town_zoom := 1.0          # zoom où cette ville remplit le cadre
+const PlanVille := preload("res://scripts/rpg/plan_ville.gd")
 var _map_click := {}                # dernier « y aller » sur la carte : {p (pixels du monde), t}
 var _map_press := Vector2(-1, -1)   # où le clic gauche a commencé (un clic sans glisser ouvre une ville)
 var map_title: Label
@@ -1264,6 +1266,7 @@ func _build_map_window() -> void:
 	big_dot = Control.new()
 	big_dot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	big_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big_dot.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # les photos des villes, reduites sans grain
 	big_dot.draw.connect(_draw_big_map)
 	big_map.add_child(big_dot)
 	map_leg = UiTheme.label("", 12, UiTheme.TEXT_DIM)
@@ -1297,9 +1300,27 @@ func _map_fit() -> void:
 	_map_clamp()
 
 
+## La photo de la ville affichee (null : carte du monde, ou une ville sans photo).
+func _map_photo() -> Texture2D:
+	return PlanVille.photo(_map_town) if _map_town != "" and map_layout.has("buildings") else null
+
+
+## La place de cette photo sur la carte agrandie.
+func _map_photo_rect() -> Rect2:
+	var t: Dictionary = _map_towns().get(_map_town, {})
+	return PlanVille.cadre(Vector2(float(t.get("x", 0)) + 0.5, float(t.get("y", 0)) + 0.5), big_map.size / Vector2(view.w, view.h))
+
+
 ## La carte reste dans le cadre (centree si elle est plus petite).
 func _map_clamp() -> void:
 	var p := big_map.position
+	if _map_photo() != null:   # plan de ville : on ne sort pas de la photo
+		var r := _map_photo_rect()
+		for a in 2:
+			p[a] = clampf(p[a], map_frame.size[a] - r.end[a], -r.position[a]) if r.size[a] > map_frame.size[a] \
+				else (map_frame.size[a] - r.size[a]) * 0.5 - r.position[a]
+		big_map.position = p
+		return
 	for a in 2:
 		if big_map.size[a] <= map_frame.size[a]:
 			p[a] = (map_frame.size[a] - big_map.size[a]) * 0.5
@@ -1329,7 +1350,8 @@ func _map_input(ev: InputEvent) -> void:
 		elif not mb.pressed:
 			pass
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			var z := clampf(_map_zoom * (1.25 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 1.0, 24.0)
+			var z := clampf(_map_zoom * (1.25 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8),
+				1.0 if _map_town == "" else _map_town_zoom, 24.0 if _map_town == "" else _map_town_zoom * 4.0)
 			var u := (mb.position - big_map.position) / big_map.size
 			_map_zoom = z
 			_map_center = Vector2.INF
@@ -1496,7 +1518,8 @@ func _map_center_town() -> void:
 	var r := float(t.get("rayon", 10)) + 3.0
 	var center := Vector2(float(t["x"]) + 0.5, float(t["y"]) + 0.5)
 	var base := _map_base()
-	_map_zoom = clampf(minf(frame.x, frame.y) / (2.0 * r) / (base.x / float(view.w)), 1.0, 24.0)
+	_map_zoom = maxf(1.0, minf(frame.x, frame.y) / (2.0 * r) / (base.x / float(view.w)))
+	_map_town_zoom = _map_zoom
 	big_map.size = base * _map_zoom
 	big_map.position = frame * 0.5 - center * (big_map.size.x / float(view.w))
 	_map_clamp()
@@ -1529,6 +1552,9 @@ func _map_left_click(at: Vector2) -> void:
 		if d < best_d:
 			best_d = d
 			best = str(nid)
+	var sous := PlanVille.sous(local)   # l'etiquette marche aussi bien que le point
+	if best == "" and sous >= 0 and sous < _plan_rows.size():
+		best = str(_plan_rows[sous][4])
 	if best != "":
 		_map_talk(best)
 
@@ -1638,10 +1664,18 @@ func _draw_party(c: Control, px: Vector2, fs: int, r: float) -> void:
 		c.draw_string(font, box.position + Vector2(0, fs), str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col.lightened(0.35))
 
 
-## Plan d'une ville : boutiques (rectangles de couleur), personnages (point de couleur, nom et métier).
-## Le texte grandit avec le zoom ; les étiquettes qui se chevauchent sont décalées.
+## Plan d'une ville : sa photo, puis les personnages (point de couleur, nom et métier).
+var _plan_rows: Array = []
+
+
 func _draw_town_plan(font: Font, cell: Vector2) -> void:
-	for b in map_layout.get("buildings", {}).values():
+	var photo := _map_photo()
+	var zone := Rect2(Vector2.ZERO, big_map.size)
+	if photo != null:
+		zone = _map_photo_rect()
+		big_dot.draw_rect(Rect2(Vector2.ZERO, big_map.size), Color("0f151a"))
+		big_dot.draw_texture_rect(photo, zone, false)
+	for b in (map_layout.get("buildings", {}).values() if photo == null else []):
 		if str(b.get("town", "")) != _map_town:
 			continue
 		var rect: Rect2i = b["rect"]
@@ -1649,57 +1683,14 @@ func _draw_town_plan(font: Font, cell: Vector2) -> void:
 		var col: Color = b.get("color", Color("8d6e63"))
 		big_dot.draw_rect(r, Color(col, 0.6))
 		big_dot.draw_rect(r, Color(col.lightened(0.45), 0.95), false, 3.0)
-	var fs := int(clampf(cell.x * 1.1, 13.0, 22.0))      # taille du nom
-	var fr := maxi(11, fs - 3)                           # taille du métier
-	var dot := clampf(cell.x * 0.45, 6.0, 11.0)
+	_plan_rows = []
 	var npcs := _map_npcs()
-	var placed: Array[Rect2] = []
-	# d'abord les points (toujours à leur place), puis les étiquettes
-	var rows: Array = []
 	for nid in npcs:
 		var n: Dictionary = npcs[nid]
-		if str(n.get("ville", "")) != _map_town:
-			continue
-		var k := npc_kind(n)
-		var p := (_npc_cell(n) + Vector2(0.5, 0.5)) * cell
-		big_dot.draw_circle(p, dot + 2.0, Color.BLACK)
-		big_dot.draw_circle(p, dot, k[1])
-		placed.append(Rect2(p - Vector2(dot, dot), Vector2(dot, dot) * 2.0))
-		rows.append([p, Langue.lire(str(n.get("label", nid))), Langue.lire(str(k[0])), k[1]])
-	rows.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).y < (b[0] as Vector2).y)
-	for row in rows:
-		var p: Vector2 = row[0]
-		var nm: String = row[1]
-		var role: String = row[2]
-		var col: Color = row[3]
-		var nw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var rw := font.get_string_size(role, HORIZONTAL_ALIGNMENT_LEFT, -1, fr).x
-		var bw := maxf(nw, rw) + 10.0
-		var bh := float(fs + fr) + 8.0
-		# au-dessus, en dessous, à droite, à gauche, puis plus loin : la première place libre
-		var spots := [Vector2(-bw * 0.5, -dot - 4.0 - bh), Vector2(-bw * 0.5, dot + 4.0), Vector2(dot + 6.0, -bh * 0.5),
-			Vector2(-dot - 6.0 - bw, -bh * 0.5), Vector2(-bw * 0.5, -dot - 8.0 - bh * 2.0), Vector2(-bw * 0.5, dot + 8.0 + bh),
-			Vector2(dot + 6.0, -bh * 1.6), Vector2(-dot - 6.0 - bw, bh * 0.6)]
-		var box := Rect2(p + spots[0], Vector2(bw, bh))
-		for o: Vector2 in spots:
-			var cand := Rect2(p + o, Vector2(bw, bh))
-			var free := true
-			for q in placed:
-				if q.intersects(cand):
-					free = false
-					break
-			if free:
-				box = cand
-				break
-		placed.append(box)
-		if not box.has_point(p) and box.position.distance_to(p) > bh:
-			big_dot.draw_line(p, box.get_center(), Color(0, 0, 0, 0.6), 2.0)
-		big_dot.draw_rect(box, Color(0.05, 0.06, 0.08, 0.78))
-		big_dot.draw_rect(box, Color(col, 0.9), false, 1.5)
-		big_dot.draw_string(font, Vector2(box.get_center().x - nw * 0.5, box.position.y + fs + 1.0), nm,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
-		big_dot.draw_string(font, Vector2(box.get_center().x - rw * 0.5, box.position.y + fs + fr + 4.0), role,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fr, col.lightened(0.25))
+		if str(n.get("ville", "")) == _map_town:
+			var k := npc_kind(n)
+			_plan_rows.append([(_npc_cell(n) + Vector2(0.5, 0.5)) * cell, Langue.lire(str(n.get("label", nid))), Langue.lire(str(k[0])), k[1], nid])
+	PlanVille.noms(big_dot, font, cell.x, _plan_rows, zone.grow(-4.0))
 
 
 func _build_windows() -> void:
@@ -2034,7 +2025,7 @@ func _update_hud() -> void:
 	my_buffs.visible = my_buffs.visible or not (m.get("groupe", []) as Array).is_empty()   # en groupe, le panneau ne change pas de taille
 	xp_bar.max_value = float(m["xp_need"])
 	xp_bar.value = float(m["xp"])
-	xp_lbl.text = Langue.m("ecran.xp", [int(m["xp"]), int(m["xp_need"]), int(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 100.0)])
+	xp_lbl.text = Langue.m("ecran.xp", [int(m["xp"]), int(m["xp_need"]), "%.2f" % (floorf(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 10000.0) / 100.0)])
 	gold_lbl.text = Langue.m("ecran.or", [int(m["or"])])
 	sp_lbl.text = Langue.m("ecran.sp", [int(m["sp"]), (Langue.m("ecran.point_s_a_repartir_2", [int(m["points"])])) if int(m["points"]) > 0 else ""])
 	revive_btn.visible = bool(m.get("dead", false))

@@ -10,6 +10,7 @@ signal hovered(id: int)
 
 const GLOUPON := preload("res://assets/sprites/gloupon.png")
 const GLOUPON_DIRECTIONS := preload("res://assets/sprites/gloupon_directions.png")
+const GLOUPON_ATTAQUE := preload("res://assets/sprites/gloupon_attaque.png")   # colonnes : élan, départ, le coup touche, retour ; lignes : face, dos (tools/poses_2d.py)
 const TERRAIN_SHADER := preload("res://scripts/rpg/rpg_terrain.gdshader")
 const TownBuildings := preload("res://scripts/rpg/rpg_town_buildings.gd")
 const TERRAIN_PATH := "res://assets/rpg/tuiles/"
@@ -915,7 +916,9 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 		if moving:
 			row_i = int(_motion_time * 7.0) % 2
 		if attacking:
-			row_i = 3 if phase > 0.14 and phase < 0.67 else 2
+			tex = GLOUPON_ATTAQUE
+			row_i = col
+			col = 0 if phase < 0.16 else (1 if phase < 0.30 else (2 if phase < 0.74 else 3))
 		facing = 1.0
 	var sz := 64.0 * zoom * scale_f
 	var mod := Color(1, 1, 1).lerp(tint, 0.35)
@@ -929,8 +932,9 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 		draw_ellipse_shadow(sp, sz * 0.32)
 	var lift := sin(phase * PI) * sz * 0.10 if attacking and spell else 0.0
 	var step := heading * sin(phase * PI) * sz * 0.11 if attacking and not spell else Vector2.ZERO
-	var back := tex == GLOUPON_DIRECTIONS and col == 1   # vu de dos
-	var directions := tex == GLOUPON_DIRECTIONS
+	var directions := tex != GLOUPON
+	var back := directions and heading.y <= 0.0   # vu de dos
+	var planche := "" if not directions else ("_attaque" if tex == GLOUPON_ATTAQUE else "_directions")   # celle des calques portés
 	var src := Rect2(col * CELL, row_i * CELL, CELL, CELL)
 	# Planches RPG optionnelles par vue, indépendantes du Gloupon de l'arène.
 	var angle := ("dos" if back else "face") if directions else "profil"
@@ -959,12 +963,12 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 			# dessin dedie s'il existe (porte/tenue_marchand_torse.png...), sinon vetement simple aux couleurs du metier
 			var piece := str(SUIT_SLOTS[slot])
 			var own := "tenue_%s_%s" % [suit, piece]
-			if _tex("res://assets/rpg/porte/%s%s.png" % [own, "_directions" if directions else ""]) != null:
-				_draw_worn(own, body, sz, src, facing, mod, directions, folder, cell)
+			if _tex("res://assets/rpg/porte/%s%s.png" % [own, planche]) != null:
+				_draw_worn(own, body, sz, src, facing, mod, planche, folder, cell)
 			else:
-				_draw_worn("%s_%s" % [piece, SUIT_CUT[suit]], body, sz, src, facing, mod * (SUIT_TINTS[suit] as Color), directions, folder, cell)
+				_draw_worn("%s_%s" % [piece, SUIT_CUT[suit]], body, sz, src, facing, mod * (SUIT_TINTS[suit] as Color), planche, folder, cell)
 		elif slot < look.size():
-			_draw_worn(str(look[slot]), body, sz, src, facing, mod, directions, folder, cell)
+			_draw_worn(str(look[slot]), body, sz, src, facing, mod, planche, folder, cell)
 	var has_skill_fx := r.size() > ACTION_SKILL and RpgSkillFx.STYLES.has(str(r[ACTION_SKILL]))
 	if attacking and not has_skill_fx:
 		var ink := Color("a6ffc9") if action == RpgWorld.Action.HEAL else (Color("a6e3ff") if spell else Color("fff3bf"))
@@ -973,7 +977,7 @@ func _draw_gloupon(p: Vector2, r: Array, tint: Color, scale_f: float) -> void:
 
 ## Chaque calque porte reprend la grille du corps, y compris pour les vues de face et de dos.
 func _draw_worn(id: String, p: Vector2, side: float, src: Rect2, face: float,
-		mod: Color, directions: bool, folder: String, cell: Vector2i) -> void:
+		mod: Color, planche: String, folder: String, cell: Vector2i) -> void:
 	if id == "":
 		return
 	var parts := id.rsplit("_", true, 1)
@@ -983,7 +987,7 @@ func _draw_worn(id: String, p: Vector2, side: float, src: Rect2, face: float,
 		if base.is_empty():
 			continue
 		var modern := base == folder
-		var suffix := "_directions.png" if directions and not modern else ".png"
+		var suffix := ".png" if modern else planche + ".png"
 		var texture := _tex(base + id + suffix)
 		var generic := texture == null and graded
 		if generic:
@@ -1096,17 +1100,18 @@ func _draw_pet(r: Array) -> void:
 		var face := -1.0 if float(r[9]) < 0.0 else 1.0
 		var src := _pose_source(tex, frame)
 		var tilt := 0.0
-		if id.begins_with("transport_") and moving:
-			# il monte ou il descend : vue de face / de dos si elle est dessinee, sinon il s'incline vers sa route
-			var heading := _direction(r)
-			var views := _tex("res://assets/rpg/animations/familiers/%s_directions.png" % id)
-			if absf(heading.y) > absf(heading.x) and views != null:
-				var cut := views.get_height() / 2.0
-				tex = views
-				src = Rect2(cut * frame, 0.0 if heading.y > 0.0 else cut, cut, cut)
-				face = 1.0
-			else:
-				tilt = heading.y * 0.35 * face
+		var heading := _direction(r)
+		var views := _tex("res://assets/rpg/animations/familiers/%s_directions.png" % id)
+		if absf(heading.y) > absf(heading.x) and views != null:
+			# il monte ou il descend : vue de face / de dos si elle est dessinee (arret, course, course, puis ramasse s'il y a 4 poses)
+			var cut := views.get_height() / 2.0
+			if phase < 0.38 and views.get_width() >= int(cut) * 4:
+				frame = 3
+			tex = views
+			src = Rect2(cut * frame, 0.0 if heading.y > 0.0 else cut, cut, cut)
+			face = 1.0
+		elif id.begins_with("transport_") and moving:
+			tilt = heading.y * 0.35 * face   # sinon il s'incline vers sa route
 		_sprite_pose(tex, sp + Vector2.UP * hop, sz, src, face, Color.WHITE, Vector2.ONE, tilt)
 		if phase < 1.0:
 			_action_effect(sp, _direction(r), sz * 0.95, phase, _action_kind(r), Color("a6ffc9") if flying else ink)
