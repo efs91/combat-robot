@@ -167,7 +167,7 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	var ty := str(d.get("type", ""))
 	if ty == "arme":
 		var wk := RpgData.weapon_kind(str(d["arme"]))
-		lines.append("%s%s" % [wk.get("label", ""), Langue.m("objet.deux_mains") if wk.get("deux_mains", false) else ""])
+		lines.append("%s%s" % [wk.get("label", ""), Langue.m("objet.deux_mains") if wk.get("deux_mains", false) and str(d["arme"]) != "lame" else ""])
 	elif d.has("armure"):
 		lines.append(Langue.m("objet.armure", [Langue.petit(str(RpgData.section("armures")[str(d["armure"])]["label"]))]))
 	for row in STAT_ROWS:
@@ -195,7 +195,7 @@ static func tooltip(it: Dictionary, sell := -1) -> String:
 	if str(d.get("type", "")) == "monture":
 		lines.append(Langue.m("objet.monture_niveau_plus_vite_qu_a", [int(d.get("niveau", 0)),
 			str(RpgData.section("chevaux").get(str(d.get("monture", "")), {}).get("vitesse", 1))]))
-	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport", "monture", "parchemin"]:
+	if d.has("desc") and str(d.get("type", "")) in ["tablette", "poudre", "transport", "monture", "parchemin", "pilule"]:
 		lines.append(str(d["desc"]))
 	if str(d.get("type", "")) == "butin" and not d.get("tresor", false):
 		lines.append(Langue.m("objet.clic_droit_hors_marchand_casser"))

@@ -86,7 +86,7 @@ func _ready() -> void:
 	await vue()
 	check(texte(s.recit_box).contains("Va voir Flanelle"), "retour chez Flanelle")
 	await chez("flanelle")
-	check(clic(s.npc_box, "Rendre"), "bouton Rendre")
+	check(clic(s.npc_box, "Valider"), "bouton Valider")
 	await vue()
 	check(texte(s.recit_box).contains("laine de Germain") and str(c["quetes"]["e1_5"]["etat"]) == "finie", "la fin de l'histoire")
 	# le suivi : les étapes faites, celle en cours avec son compteur, rien sur la suite

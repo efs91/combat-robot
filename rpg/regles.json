@@ -3,6 +3,9 @@
   "niveau_max": 100,
   "xp_base": 645,
   "xp_exp": 2.78,
+  "xp_debut": 0.2,
+  "xp_debut_fin": 0.6,
+  "xp_debut_niv": 10,
   "xp_mob_base": 24,
   "xp_mob_exp": 1.5,
   "sp_div": 6,
@@ -479,7 +482,7 @@
    "arbre": "epee"
   },
   "lame": {
-   "label": "Lame",
+   "label": "Épée à deux mains",
    "portee": 52,
    "cadence": 1.0,
    "degats": 1.1,
@@ -644,7 +647,7 @@
    "durabilite": 70
   },
   "lame_1": {
-   "label": "Lame en bois",
+   "label": "Épée à deux mains en bois",
    "type": "arme",
    "arme": "lame",
    "degre": 1,
@@ -1103,7 +1106,7 @@
    "durabilite": 80
   },
   "lame_2": {
-   "label": "Lame en cuivre",
+   "label": "Épée à deux mains en cuivre",
    "type": "arme",
    "arme": "lame",
    "degre": 2,
@@ -1562,7 +1565,7 @@
    "durabilite": 90
   },
   "lame_3": {
-   "label": "Lame en bronze",
+   "label": "Épée à deux mains en bronze",
    "type": "arme",
    "arme": "lame",
    "degre": 3,
@@ -2021,7 +2024,7 @@
    "durabilite": 100
   },
   "lame_4": {
-   "label": "Lame en fer",
+   "label": "Épée à deux mains en fer",
    "type": "arme",
    "arme": "lame",
    "degre": 4,
@@ -2480,7 +2483,7 @@
    "durabilite": 110
   },
   "lame_5": {
-   "label": "Lame en acier",
+   "label": "Épée à deux mains en acier",
    "type": "arme",
    "arme": "lame",
    "degre": 5,
@@ -2939,7 +2942,7 @@
    "durabilite": 120
   },
   "lame_6": {
-   "label": "Lame en argent",
+   "label": "Épée à deux mains en argent",
    "type": "arme",
    "arme": "lame",
    "degre": 6,
@@ -3398,7 +3401,7 @@
    "durabilite": 130
   },
   "lame_7": {
-   "label": "Lame en cristal",
+   "label": "Épée à deux mains en cristal",
    "type": "arme",
    "arme": "lame",
    "degre": 7,
@@ -3857,7 +3860,7 @@
    "durabilite": 140
   },
   "lame_8": {
-   "label": "Lame en mithril",
+   "label": "Épée à deux mains en mithril",
    "type": "arme",
    "arme": "lame",
    "degre": 8,
@@ -4316,7 +4319,7 @@
    "durabilite": 150
   },
   "lame_9": {
-   "label": "Lame en dragonite",
+   "label": "Épée à deux mains en dragonite",
    "type": "arme",
    "arme": "lame",
    "degre": 9,
@@ -4775,7 +4778,7 @@
    "durabilite": 160
   },
   "lame_10": {
-   "label": "Lame en étoile",
+   "label": "Épée à deux mains en étoile",
    "type": "arme",
    "arme": "lame",
    "degre": 10,
@@ -5325,7 +5328,7 @@
    "niveau": 0,
    "prix": 8,
    "pile": 100,
-   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 20. Plus fort : l'effet dure deux fois moins longtemps."
+   "desc": "Retire d'un coup tous mes mauvais statuts : gel, ralenti, brûlure, choc, étourdissement et poison.\nMarche sur ceux donnés par un monstre de niveau 20 ou moins. S'il est plus fort, ils durent deux fois moins longtemps."
   },
   "pilule_2": {
    "label": "Pilule universelle II",
@@ -5334,7 +5337,7 @@
    "niveau": 20,
    "prix": 30,
    "pile": 100,
-   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 40. Plus fort : l'effet dure deux fois moins longtemps."
+   "desc": "Retire d'un coup tous mes mauvais statuts : gel, ralenti, brûlure, choc, étourdissement et poison.\nMarche sur ceux donnés par un monstre de niveau 40 ou moins. S'il est plus fort, ils durent deux fois moins longtemps."
   },
   "pilule_3": {
    "label": "Pilule universelle III",
@@ -5343,7 +5346,7 @@
    "niveau": 40,
    "prix": 90,
    "pile": 100,
-   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 60. Plus fort : l'effet dure deux fois moins longtemps."
+   "desc": "Retire d'un coup tous mes mauvais statuts : gel, ralenti, brûlure, choc, étourdissement et poison.\nMarche sur ceux donnés par un monstre de niveau 60 ou moins. S'il est plus fort, ils durent deux fois moins longtemps."
   },
   "pilule_4": {
    "label": "Pilule universelle IV",
@@ -5352,7 +5355,7 @@
    "niveau": 60,
    "prix": 240,
    "pile": 100,
-   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 80. Plus fort : l'effet dure deux fois moins longtemps."
+   "desc": "Retire d'un coup tous mes mauvais statuts : gel, ralenti, brûlure, choc, étourdissement et poison.\nMarche sur ceux donnés par un monstre de niveau 80 ou moins. S'il est plus fort, ils durent deux fois moins longtemps."
   },
   "pilule_5": {
    "label": "Pilule universelle V",
@@ -5361,7 +5364,7 @@
    "niveau": 80,
    "prix": 650,
    "pile": 100,
-   "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau 100. Plus fort : l'effet dure deux fois moins longtemps."
+   "desc": "Retire d'un coup tous mes mauvais statuts : gel, ralenti, brûlure, choc, étourdissement et poison.\nMarche sur ceux donnés par un monstre de niveau 100 ou moins. S'il est plus fort, ils durent deux fois moins longtemps."
   },
   "parchemin_retour": {
    "label": "Parchemin de retour",
@@ -6501,7 +6504,7 @@
  },
  "arbres": {
   "epee": {
-   "label": "Épée et lame",
+   "label": "Épées",
    "armes": [
     "epee",
     "lame"

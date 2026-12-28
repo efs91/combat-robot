@@ -100,8 +100,14 @@ static func avancer(w: RpgWorld, e: RpgWorld.Ent, q: String, par := 1) -> String
 		return ""
 	if RpgData.quest(q).has("etapes"):
 		return _etape_finie(w, e, q, st, o)
+	annoncer(w, e, q, o, {})
 	_prete(w, e, q)
 	return ""
+
+
+## Ce qui vient d'être fait s'affiche en grand à l'écran, avec un son. « suite » : l'étape suivante ({} : la quête est finie).
+static func annoncer(w: RpgWorld, e: RpgWorld.Ent, q: String, fait: Dictionary, suite: Dictionary) -> void:
+	w.push_event(e.cid, {"k": "etape", "q": q, "fait": str(fait.get("texte", "")), "suite": str(suite.get("texte", ""))})
 
 
 static func _prete(w: RpgWorld, e: RpgWorld.Ent, q: String) -> void:
@@ -124,6 +130,7 @@ static func _etape_finie(w: RpgWorld, e: RpgWorld.Ent, q: String, st: Dictionary
 			w._drop(e.pos, {"id": str(d[0]), "q": int(d[1]), "plus": 0, "rar": 0}, e.cid)
 	var mot := str(o.get("reponse", ""))
 	var suite := objectif(q, st)
+	annoncer(w, e, q, o, suite)
 	if suite.is_empty():
 		_prete(w, e, q)
 	else:

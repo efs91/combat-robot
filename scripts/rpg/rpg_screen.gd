@@ -67,6 +67,10 @@ var mp_lbl: Label
 var xp_lbl: Label
 var gold_lbl: Label
 var sp_lbl: Label
+var stat_hud := {}                    # "str" / "int" -> [texte, petit « + »], sous mes barres
+var points_lbl: Label
+var _annonces: Array = []             # grands messages de quête à montrer, l'un après l'autre
+var _annonce: Control
 var target_box: PanelContainer
 var target_lbl: Label
 var job_lbl: Label                  # metier (commerce) sous les barres
@@ -853,6 +857,17 @@ func _build_game() -> void:
 	gh.add_child(gold_lbl)
 	sp_lbl = UiTheme.label("", 14, Color("80deea"))
 	gh.add_child(sp_lbl)
+	# STR et INT, comme dans Silkroad : un petit « + » à côté de chacun tant qu'il me reste des points
+	var sh := UiTheme.hbox(6)
+	bars.add_child(sh)
+	for k: String in ["str", "int"]:
+		var sl := UiTheme.label("", 14)
+		sh.add_child(sl)
+		var plus := _plus(k)
+		sh.add_child(plus)
+		stat_hud[k] = [sl, plus]
+	points_lbl = UiTheme.label("", 13, UiTheme.WARN)
+	sh.add_child(points_lbl)
 	var jh := UiTheme.hbox(8)
 	jh.visible = false
 	bars.add_child(jh)
@@ -2056,7 +2071,12 @@ func _update_hud() -> void:
 	xp_bar.value = float(m["xp"])
 	xp_lbl.text = Langue.m("ecran.xp", [int(m["xp"]), int(m["xp_need"]), "%.2f" % (floorf(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 10000.0) / 100.0)])
 	gold_lbl.text = Langue.m("ecran.or", [int(m["or"])])
-	sp_lbl.text = Langue.m("ecran.sp", [int(m["sp"]), (Langue.m("ecran.point_s_a_repartir_2", [int(m["points"])])) if int(m["points"]) > 0 else ""])
+	sp_lbl.text = Langue.m("ecran.sp", [int(m["sp"]), ""])
+	for k: String in stat_hud:
+		(stat_hud[k][0] as Label).text = "%s %d" % [k.to_upper(), int(m[k]) + _stat_portee(k)]
+		(stat_hud[k][1] as Button).visible = int(m["points"]) > 0
+	points_lbl.text = Langue.m("ecran.point_s_a_repartir_2", [int(m["points"])]) if int(m["points"]) > 0 else ""
+	RpgTipButton.niveau = int(m["niveau"])
 	revive_btn.visible = bool(m.get("dead", false))
 	var running := bool(m.get("prog", false))
 	prog_btn.text = Langue.m("ecran.programme_p") + (" ●" if running else "")
@@ -2959,6 +2979,30 @@ func _fill_char() -> void:
 	_fill_bag()
 
 
+## Ce que mon équipement porté ajoute à STR ou à INT.
+func _stat_portee(k: String) -> int:
+	var n := 0
+	for sl in (_me.get("eq", {}) as Dictionary).values():
+		n += int((sl.get("opt", {}) as Dictionary).get(k, 0))
+	return n
+
+
+## Le petit « + » à côté de STR ou de INT : un clic pose un point.
+func _plus(k: String) -> Button:
+	var b := UiTheme.button("+", func() -> void:
+		if _send({"k": "stat", "s": k, "n": 1}) == "":
+			_play("ui_snap", -10.0), UiTheme.GOOD.darkened(0.25))
+	for etat in ["normal", "hover", "pressed"]:
+		var s: StyleBoxFlat = b.get_theme_stylebox(etat)
+		s.set_content_margin_all(0)
+		s.set_corner_radius_all(4)
+	b.custom_minimum_size = Vector2(20, 20)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 15)
+	b.tooltip_text = Langue.m("ecran.plus_str" if k == "str" else "ecran.plus_int")
+	return b
+
+
 func _fill_stats() -> void:
 	var st: Dictionary = _me.get("st", {})
 	var sig := JSON.stringify([st, _me.get("points"), _me.get("str"), _me.get("int")])
@@ -2971,16 +3015,13 @@ func _fill_stats() -> void:
 	for k in ["str", "int"]:
 		var h := UiTheme.hbox(6)
 		stats_box.add_child(h)
-		var eqb := 0   # bonus des attributs de l'equipement porte
-		for sl in (_me.get("eq", {}) as Dictionary).values():
-			eqb += int((sl.get("opt", {}) as Dictionary).get(k, 0))
+		var eqb := _stat_portee(k)
 		var l := UiTheme.label("%s : %d%s" % [Langue.m("ecran.str_force") if k == "str" else Langue.m("ecran.int_intelligence"), int(_me[k]) + eqb,
 			("  (+%d)" % eqb) if eqb > 0 else ""], 15)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(l)
 		if pts > 0:
-			var kk: String = k
-			h.add_child(UiTheme.button("+1", func() -> void: _send({"k": "stat", "s": kk, "n": 1}), UiTheme.GOOD.darkened(0.3)))
+			h.add_child(_plus(k))
 	if pts > 0:
 		stats_box.add_child(UiTheme.label(Langue.m("ecran.point_s_a_repartir", [pts]), 14, UiTheme.WARN))
 	for line in _stat_lines(st):
@@ -3616,8 +3657,7 @@ func _fill_npc_quests(d: Dictionary) -> void:
 		h.add_child(l)
 		var qq := str(q)
 		h.add_child(UiTheme.button(Langue.m("ecran.rendre"), func() -> void:
-			if _send({"k": "quest_done", "q": qq}) == "":
-				_play("victory", -8.0), UiTheme.GOOD))
+			_send({"k": "quest_done", "q": qq}), UiTheme.GOOD))
 	for q in _npc_dispo():
 		var qd := RpgData.quest(str(q))
 		var r := qd.get("recompense", {}) as Dictionary
@@ -4070,6 +4110,11 @@ func _on_event(ev: Dictionary) -> void:
 	if str(ev.get("k", "")) == "prof":
 		_toast(Langue.m("ecran.message_du_professeur") + str(ev.get("txt", "")))
 		return
+	if str(ev.get("k", "")) == "etape":
+		_annonces.append(ev)
+		if _annonce == null:
+			_annonce_suivante()
+		return
 	if str(ev.get("k", "")) == "quete":
 		if not win_recit.visible or _recit.size() >= 3:
 			_recit = []
@@ -4096,6 +4141,59 @@ func _on_event(ev: Dictionary) -> void:
 			win_alc.move_to_front()
 		if RpgData.npc(_npc).has("vend") or RpgData.npc(_npc).get("stockage", false):
 			win_char.visible = true
+
+
+## Une étape de quête est faite, ou une quête validée : un grand message en haut de l'écran, avec un son, qui part tout seul.
+func _annonce_suivante() -> void:
+	_annonce = null
+	if _annonces.is_empty() or game_root == null:
+		return
+	var ev: Dictionary = _annonces.pop_front()
+	var q := str(ev.get("q", ""))
+	var gain: Array = ev.get("gain", [])
+	var suite := str(ev.get("suite", ""))
+	var titre := "ecran.quete_validee" if not gain.is_empty() else ("ecran.quete_etape_faite" if suite != "" else "ecran.quete_finie")
+	var p := UiTheme.panel(Color(0.05, 0.06, 0.1, 0.93), 14)
+	var s: StyleBoxFlat = p.get_theme_stylebox("panel")
+	s.border_color = UiTheme.WARN.darkened(0.15)
+	s.set_border_width_all(2)
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	p.offset_left = -260
+	p.offset_right = 260
+	p.offset_top = 120
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.z_index = 60
+	p.modulate.a = 0.0
+	game_root.add_child(p)
+	_annonce = p
+	var v := UiTheme.vbox(4)
+	p.add_child(v)
+	v.add_child(UiTheme.label(Langue.m(titre), 26, UiTheme.WARN))
+	v.add_child(UiTheme.label(RpgData.label(q), 17))
+	if str(ev.get("fait", "")) != "":
+		v.add_child(UiTheme.label("✓ " + Langue.lire(str(ev["fait"])), 15, UiTheme.GOOD))
+	if not gain.is_empty():
+		v.add_child(UiTheme.label(Langue.m("ecran.quete_gain", [int(gain[0]), int(gain[1])]), 15, UiTheme.GOOD))
+	elif suite != "":
+		v.add_child(UiTheme.label(Langue.m("ecran.quete_suite", [Langue.lire(suite)]), 15))
+	else:
+		v.add_child(UiTheme.label(Langue.m("ecran.quete_a_valider", [RpgData.label(RpgQuetes.receveur(q))]), 15))
+	for l: Label in v.get_children():
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for n: Control in [p, v] + v.get_children():
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE   # on clique au travers
+	if gain.is_empty():
+		_play("finish", -7.0, 0.0)
+	else:
+		_play("victory", -8.0, 0.0)
+	var t := p.create_tween()
+	t.tween_property(p, "modulate:a", 1.0, 0.2)
+	t.tween_interval(3.6 if _annonces.is_empty() else 2.2)
+	t.tween_property(p, "modulate:a", 0.0, 0.5)
+	t.tween_callback(func() -> void:
+		p.queue_free()
+		_annonce_suivante())
 
 
 func _on_click_ent(id: int, kind: String) -> void:

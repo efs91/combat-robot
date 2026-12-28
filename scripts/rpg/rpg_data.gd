@@ -86,7 +86,15 @@ static func label(id: String) -> String:
 ## XP pour passer du niveau n au niveau n + 1.
 static func xp_need(n: int) -> int:
 	var p := section("progression")
-	return int(round(float(p["xp_base"]) * pow(float(n), float(p["xp_exp"]))))
+	return int(round(float(p["xp_base"]) * pow(float(n), float(p["xp_exp"])) * _debut(p, n)))
+
+
+## Les tout premiers niveaux demandent moins d'XP : « xp_debut » au niveau 1, « xp_debut_fin » juste avant « xp_debut_niv ».
+static func _debut(p: Dictionary, n: int) -> float:
+	var fin := int(p.get("xp_debut_niv", 0))
+	if n >= fin or fin < 3:
+		return 1.0
+	return lerpf(float(p.get("xp_debut", 1.0)), float(p.get("xp_debut_fin", 1.0)), pow((n - 1) / float(fin - 2), 2.0))
 
 
 ## Niveau atteint avec l'XP : apres le niveau maximum, les niveaux gagnes sont comptes a part (« niveaux_plus »). Ils ne donnent

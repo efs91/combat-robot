@@ -5,6 +5,8 @@ extends Button
 
 const STATS := ["Attaque", "Défense", "Absorption", "Distance", "Taux", "Critique", "Renfort", "Vitesse de marche"]
 
+static var niveau := 999   # le mien (tenu à jour par rpg_screen.gd) : ce que je ne peux pas encore porter a son niveau en rouge
+
 var item: Dictionary = {}
 
 
@@ -56,7 +58,8 @@ static func colorize(text: String, it: Dictionary) -> String:
 		elif f.begins_with("Solidité"):
 			out.append("[color=#bdbdbd]%s[/color]" % _pct_colors(l))
 		elif f.begins_with("Niveau"):
-			out.append("[color=#ffcc80]%s[/color]" % l)
+			var trop := int(RpgData.item(str(it.get("id", ""))).get("niveau", 1)) > niveau
+			out.append(("[b][color=#ff5252]%s[/color][/b]" if trop else "[color=#ffcc80]%s[/color]") % l)
 		elif f.begins_with("Options magiques :"):
 			out.append("[color=#b0bec5]%s[/color]" % l)
 		elif STATS.any(func(s: String) -> bool: return f.begins_with(s)):

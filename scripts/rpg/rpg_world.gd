@@ -4974,6 +4974,7 @@ func _quest_finish(e: Ent, q: String) -> String:
 			_drop(e.pos, it, e.cid)
 	tell(e, Langue.m("jeu.recompense_xp_sp_or", [int(r.get("xp", 0)), int(r.get("sp", 0)), int(r.get("or", 0))]), "ok")
 	gain_xp(e, int(r.get("xp", 0)), int(r.get("sp", 0)))
+	push_event(e.cid, {"k": "etape", "q": q, "gain": [int(r.get("xp", 0)), int(r.get("or", 0))]})
 	RpgQuetes.raconter(self, e, q, str(d.get("fin", "")))
 	return ""
 

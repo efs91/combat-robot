@@ -116,6 +116,7 @@ func _go() -> void:
 	print("Apres la deuxieme")
 	print("   ", palette())
 	check(palette().size() == 18 and palette().has("g_skill"), "les briques des competences sont la")
+	c["niveau"] = 3   # la quete a pu le faire monter
 	check(not w.quests_available("h").has("q_combo"), "la troisieme attend le niveau 4")
 	c["niveau"] = 4
 	check(quete("q_combo", "quest_accept") == "", "quete niveau 4 acceptee, chez le meme PNJ")

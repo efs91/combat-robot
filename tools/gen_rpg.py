@@ -40,6 +40,8 @@ R = {}
 R["progression"] = {
     "niveau_max": 100,
     "xp_base": eq("xp_base", 80), "xp_exp": eq("xp_exp", 2.55),           # xp pour passer de n a n+1 = base * n^exp
+    # les tout premiers niveaux vont plus vite : cette part de l'xp ci-dessus au niveau 1, puis de plus en plus, et tout au niveau « xp_debut_niv »
+    "xp_debut": eq("xp_debut", 0.2), "xp_debut_fin": eq("xp_debut_fin", 0.6), "xp_debut_niv": eq("xp_debut_niv", 10),
     "xp_mob_base": eq("xp_mob_base", 24), "xp_mob_exp": eq("xp_mob_exp", 1.5),    # xp d'un monstre de niveau m
     "sp_div": eq("sp_div", 6),               # sp = xp / sp_div (sauf si "sp_mob_base" est regle)
     "points_par_niveau": eq("points_par_niveau", 3),
@@ -178,7 +180,7 @@ R["inventaire"] = {"places": 30, "stockage": 200, "pages": 3, "familier": 30}   
 # (pour les autres armes, l'attaque magique ne sert qu'aux sorts et a l'impregnation)
 ARMES = {
     "epee":      {"label": "Épée",          "portee": 48,  "cadence": 1.1, "degats": 1.0,  "magie": 0.4, "taux": 1.0, "critique": 5, "arbre": "epee"},
-    "lame":      {"label": "Lame",          "portee": 52,  "cadence": 1.0, "degats": 1.1,  "magie": 0.4, "taux": 1.0, "critique": 6, "arbre": "epee", "deux_mains": True},
+    "lame":      {"label": "Épée à deux mains", "portee": 52,  "cadence": 1.0, "degats": 1.1,  "magie": 0.4, "taux": 1.0, "critique": 6, "arbre": "epee", "deux_mains": True},
     "lance":     {"label": "Lance",         "portee": 70,  "cadence": 1.3, "degats": 1.25, "magie": 0.55, "taux": 1.0, "critique": 4, "arbre": "lance", "deux_mains": True},
     "hallebarde":{"label": "Hallebarde",    "portee": 75,  "cadence": 1.5, "degats": 1.45, "magie": 0.55, "taux": 0.9, "critique": 3, "arbre": "lance", "deux_mains": True},
     "arc":       {"label": "Arc",           "portee": 260, "cadence": 1.2, "degats": 0.9,  "magie": 0.3, "taux": 1.1, "critique": 7, "arbre": "archerie", "deux_mains": True},
@@ -259,8 +261,8 @@ for i, (soin, prix) in enumerate([(60, 6), (180, 25), (450, 80), (1100, 220), (2
 for i, prix in enumerate([8, 30, 90, 240, 650], 1):
     OBJ["pilule_%d" % i] = {"label": "Pilule universelle %s" % "I II III IV V".split()[i - 1], "type": "pilule", "force": i * 20,
         "niveau": (i - 1) * 20, "prix": prix, "pile": 100,
-        "desc": "Soigne gel, ralenti, brûlure, choc, étourdissement et poison jusqu'au niveau %d. "
-                "Plus fort : l'effet dure deux fois moins longtemps." % (i * 20)}
+        "desc": "Retire d'un coup tous mes mauvais statuts : gel, ralenti, brûlure, choc, étourdissement et poison.\n"
+                "Marche sur ceux donnés par un monstre de niveau %d ou moins. S'il est plus fort, ils durent deux fois moins longtemps." % (i * 20)}
 OBJ["parchemin_retour"] = {"label": "Parchemin de retour", "type": "parchemin", "effet": "retour", "prix": 30, "pile": 20,
                            # secondes : sans avoir été attaqué pour pouvoir le lancer, puis avant le départ
                            "calme": 30, "duree": 10,
@@ -302,7 +304,7 @@ R["objets"] = OBJ
 # type : attaque (degats x mult), zone (degats x mult autour de la cible), multi (n coups), soin, buff (moi),
 #        debuff (cible), elan (bond vers la cible + coup), passif (bonus permanent)
 R["arbres"] = {
-    "epee":     {"label": "Épée et lame",         "armes": ["epee", "lame"], "magie": False, "couleur": "#ef5350"},
+    "epee":     {"label": "Épées",                "armes": ["epee", "lame"], "magie": False, "couleur": "#ef5350"},
     "lance":    {"label": "Lance et hallebarde",  "armes": ["lance", "hallebarde"], "magie": False, "couleur": "#ff7043"},
     "archerie": {"label": "Archerie",             "armes": ["arc"], "magie": False, "couleur": "#8d6e63"},
     "dagues":   {"label": "Dagues",               "armes": ["dagues"], "magie": False, "couleur": "#78909c"},
