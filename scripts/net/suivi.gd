@@ -2,11 +2,21 @@ extends Node
 ## Serveur dédié : son état, écrit toutes les 5 secondes dans <data>/suivi/etat.json (qui est en ligne, avec quel jeu,
 ## et ce que consomme le serveur). Le site de suivi (dossier Rare-Earth-Online-telemetry) lit ce fichier.
 ## Rien ne part sur le réseau, rien ne change pour le jeu.
+##
+## Les cadeaux (objet, or, XP, SP) : le site dépose une demande dans <data>/suivi/demandes ; ici on la vérifie, puis on
+## donne dès que le personnage est en jeu. La liste, avec ce qui a été donné, est dans <data>/suivi/cadeaux.json.
+## Le personnage retient ce qu'il a reçu (c["cadeaux"]) : même si le serveur s'arrête au milieu, rien n'est donné deux fois.
 
 const PAS := 5.0
 const DELAI_3D := 10.0   # RERO dit « je suis la 3D » juste après être entré : avant ce délai, on ne tranche pas
 
+const GARDER := 500      # cadeaux terminés gardés dans la liste
+const PLUS_MAX := 15
+const SCEAU_MAX := 3     # Seal of Sun
+const PAS_DONNES := ["quete", "marchandise"]   # ces objets ne vont pas dans le sac n'importe comment
+
 var dossier := ""
+var _cadeaux: Array = []
 var _t := 0.0
 var _debut := Time.get_unix_time_from_system()
 var _arrivee := {}       # connexion -> heure d'arrivée
@@ -16,13 +26,20 @@ var _avant := {}         # les compteurs de la fois d'avant
 
 
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(dossier)
+	DirAccess.make_dir_recursive_absolute(dossier.path_join("demandes"))
+	var chemin := dossier.path_join("cadeaux.json")
+	if FileAccess.file_exists(chemin):
+		var l: Variant = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+		if l is Array:
+			_cadeaux = l
 
 
 func _process(delta: float) -> void:
 	_t -= delta
 	if _t <= 0.0:
 		_t = PAS
+		_relever()
+		_donner()
 		_ecrire()
 
 
@@ -44,14 +61,18 @@ func _ecrire() -> void:
 		var w: RpgWorld = Net._rpg[wid]["w"]
 		mondes.append({"id": wid, "joueurs": w.pc_of.size(), "etres": w.ents.size()})
 	var etat := {"heure": maintenant, "debut": _debut, "connexions": ici.size(), "joueurs": joueurs, "mondes": mondes,
-		"mesures": _mesures(), "niveau_max": int(RpgData.num("progression", "niveau_max", 100))}
-	var tmp := dossier.path_join("etat.json.tmp")
+		"mesures": _mesures(), "niveau_max": int(RpgData.num("progression", "niveau_max", 100)), "cadeaux": true}
+	_enregistrer("etat.json", etat)
+
+
+func _enregistrer(nom: String, valeur: Variant) -> bool:
+	var tmp := dossier.path_join(nom + ".tmp")
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		return
-	f.store_string(JSON.stringify(etat))
+		return false
+	f.store_string(JSON.stringify(valeur))
 	f.close()
-	DirAccess.rename_absolute(tmp, dossier.path_join("etat.json"))
+	return DirAccess.rename_absolute(tmp, dossier.path_join(nom)) == OK
 
 
 func _joueur(pid: int, maintenant: float) -> Dictionary:
@@ -130,4 +151,130 @@ static func _lignes(chemin: String) -> PackedStringArray:
 	var f: FileAccess = FileAccess.open(chemin, FileAccess.READ) if FileAccess.file_exists(chemin) else null
 	while f != null and not f.eof_reached():
 		out.append(f.get_line())
+	return out
+
+
+# ---------------------------------------------------------------- cadeaux
+
+static func _attend(g: Dictionary) -> bool:
+	return str(g.get("etat", "")) in ["attente", "partiel"]
+
+
+## Prend les demandes du site. Un fichier n'est effacé qu'une fois la demande écrite dans la liste.
+func _relever() -> void:
+	var demandes := dossier.path_join("demandes")
+	var lus: Array = []
+	for nom in DirAccess.get_files_at(demandes):
+		if not nom.ends_with(".json"):
+			continue
+		lus.append(nom)
+		var id := nom.get_basename()
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(demandes.path_join(nom)))
+		if d is Dictionary and not _cadeaux.any(func(g: Dictionary) -> bool: return str(g["id"]) == id):
+			_cadeaux.append(_verifier(id, d))
+	if lus.is_empty():
+		return
+	var finis := _cadeaux.filter(func(g: Dictionary) -> bool: return not _attend(g))
+	for g: Dictionary in finis.slice(0, maxi(0, finis.size() - GARDER)):
+		_cadeaux.erase(g)
+	if _enregistrer("cadeaux.json", _cadeaux):
+		for nom: String in lus:
+			DirAccess.remove_absolute(demandes.path_join(nom))
+
+
+## La demande remise au propre : montants bornés, objet connu.
+func _verifier(id: String, d: Dictionary) -> Dictionary:
+	var g := {"id": id, "monde": str(d.get("monde", "")).validate_filename(), "perso": str(d.get("perso", "")).validate_filename(),
+		"nom": str(d.get("nom", "")).left(40), "quand": int(d.get("quand", 0)), "or": clampi(int(d.get("or", 0)), 0, 1000000000),
+		"xp": clampi(int(d.get("xp", 0)), 0, 10000000000), "sp": clampi(int(d.get("sp", 0)), 0, 10000000),
+		"objet": "", "q": 0, "plus": 0, "rar": 0, "donne": 0, "etat": "attente", "fin": 0}
+	var objet := RpgData.item(str(d.get("objet", "")))
+	if not objet.is_empty() and not PAS_DONNES.has(str(objet.get("type", ""))):
+		g["objet"] = str(d["objet"])
+		g["q"] = clampi(int(d.get("q", 1)), 1, 10000 if RpgData.stack_max(str(g["objet"])) > 1 else 30)
+		if str(objet.get("type", "")) in ["arme", "armure", "bijou"]:
+			g["plus"] = clampi(int(d.get("plus", 0)), 0, PLUS_MAX)
+			g["rar"] = clampi(int(d.get("rar", 0)), 0, SCEAU_MAX)
+	if g["objet"] == "" and int(g["or"]) + int(g["xp"]) + int(g["sp"]) <= 0:
+		g["etat"] = "refuse"
+		g["fin"] = int(Time.get_unix_time_from_system())
+	return g
+
+
+func _donner() -> void:
+	for g: Dictionary in _cadeaux:
+		if not _attend(g):
+			continue
+		var wid := str(g["monde"])
+		var cid := str(g["perso"])
+		var avant := [g["etat"], g["donne"]]
+		if Net._rpg.has(wid) and (Net._rpg[wid]["w"] as RpgWorld).pc_of.has(cid):
+			_appliquer(Net._rpg[wid]["w"], cid, g)
+		elif cid == "" or not FileAccess.file_exists(Net._data_dir.path_join("rpg").path_join(wid).path_join("persos/%s.json" % cid)):
+			g["etat"] = "refuse"   # personnage supprimé
+			g["fin"] = int(Time.get_unix_time_from_system())
+		if avant != [g["etat"], g["donne"]]:
+			_enregistrer("cadeaux.json", _cadeaux)   # tout de suite : le cadeau suivant oublie celui-ci chez le personnage
+
+
+## Le personnage est en jeu : or, XP et SP d'un coup, et autant d'objets que son sac peut en prendre. Le reste attend.
+func _appliquer(w: RpgWorld, cid: String, g: Dictionary) -> void:
+	var c: Dictionary = w.chars[cid]
+	var e := w.pc(cid)
+	if e == null:
+		return
+	if not c.get("cadeaux") is Dictionary:
+		c["cadeaux"] = {}
+	var recus: Dictionary = c["cadeaux"]
+	var id := str(g["id"])
+	var parts: Array = []
+	var nouveau := not recus.has(id)
+	if nouveau:
+		recus[id] = 0
+		if int(g["or"]) > 0:
+			w._gold(cid, int(g["or"]), "+or cadeau")
+			parts.append(Langue.m("jeu.or_2", [int(g["or"])]))
+		if int(g["xp"]) > 0 or int(g["sp"]) > 0:
+			w.gain_xp(e, int(g["xp"]), int(g["sp"]))
+			if int(g["xp"]) > 0:
+				parts.append(Langue.m("jeu.xp_3", [int(g["xp"])]))
+			if int(g["sp"]) > 0:
+				parts.append(Langue.m("jeu.sp", [int(g["sp"])]))
+	var objet := str(g["objet"])
+	var reste := int(g["q"]) - int(recus[id]) if objet != "" else 0
+	var n := mini(reste, _place(w, cid, objet)) if reste > 0 else 0
+	if n > 0:
+		var it := {"id": objet, "q": n, "plus": int(g["plus"]), "rar": int(g["rar"])}
+		if RpgData.item(objet).has("durabilite"):
+			it["dur"] = float(RpgData.item(objet)["durabilite"])
+		n -= w._add_item(cid, it)
+		recus[id] = int(recus[id]) + n
+		reste -= n
+		parts.append("%d × %s" % [n, RpgData.label(objet)])
+	if nouveau or n > 0:
+		for k: String in recus.keys():   # les anciens cadeaux sont finis et notés dans la liste : plus besoin de les retenir
+			if k != id and not _cadeaux.any(func(x: Dictionary) -> bool: return str(x["id"]) == k and _attend(x)):
+				recus.erase(k)
+		if w.store != null:
+			w.store.save_char(c)   # avant la liste : si le serveur s'arrête entre les deux, rien n'est donné deux fois
+		w.log_to(cid, Langue.m("jeu.cadeau") + " " + ", ".join(parts), "ok")
+		w._fx(e.pos + Vector2(0, -64), Langue.m("jeu.cadeau"), "xp")
+	g["donne"] = int(recus[id])
+	g["etat"] = "partiel" if reste > 0 else "donne"
+	if reste <= 0:
+		g["fin"] = int(Time.get_unix_time_from_system())
+
+
+## Combien de ces objets le sac peut encore prendre (les piles entamées, les cases vides, et la case de la sacoche).
+static func _place(w: RpgWorld, cid: String, id: String) -> int:
+	var inv: Array = w._inv(cid)
+	var pile := RpgData.stack_max(id)
+	var sac := RpgWorld.bag_places()
+	var out := 0
+	for i in inv.size():
+		if inv[i] == null:
+			if i < sac or RpgWorld.slot_accepts(i, id):
+				out += pile
+		elif pile > 1 and str(inv[i]["id"]) == id:
+			out += maxi(0, pile - int(inv[i]["q"]))
 	return out
