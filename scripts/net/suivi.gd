@@ -244,10 +244,13 @@ func _appliquer(w: RpgWorld, cid: String, g: Dictionary) -> void:
 	var reste := int(g["q"]) - int(recus[id]) if objet != "" else 0
 	var n := mini(reste, _place(w, cid, objet)) if reste > 0 else 0
 	if n > 0:
-		var it := {"id": objet, "q": n, "plus": int(g["plus"]), "rar": int(g["rar"])}
-		if RpgData.item(objet).has("durabilite"):
-			it["dur"] = float(RpgData.item(objet)["durabilite"])
-		n -= w._add_item(cid, it)
+		if int(g["rar"]) > 0:
+			var mis := 0
+			for i in n:   # un par un : chaque Seal of a son propre tirage
+				mis += 1 - w._add_item(cid, _exemplaire(w, objet, 1, int(g["plus"]), int(g["rar"])))
+			n = mis
+		else:
+			n -= w._add_item(cid, _exemplaire(w, objet, n, int(g["plus"]), 0))
 		recus[id] = int(recus[id]) + n
 		reste -= n
 		parts.append("%d × %s" % [n, RpgData.label(objet)])
@@ -263,6 +266,19 @@ func _appliquer(w: RpgWorld, cid: String, g: Dictionary) -> void:
 	g["etat"] = "partiel" if reste > 0 else "donne"
 	if reste <= 0:
 		g["fin"] = int(Time.get_unix_time_from_system())
+
+
+## L'objet à donner. Un Seal of a ses stats et ses options tirées au hasard, comme sur un monstre (RpgWorld, butin).
+static func _exemplaire(w: RpgWorld, id: String, q: int, plus: int, rar: int) -> Dictionary:
+	var d := RpgData.item(id)
+	var it := {"id": id, "q": q, "plus": plus, "rar": rar}
+	if rar > 0:
+		var en_plus := 1 if w.rng.randf() < float(RpgData.section("butin").get("option_en_plus", 0.0)) else 0
+		RpgWorld.roll_options(it, rar + 1 + en_plus, w.rng)
+		it["bs"] = RpgWorld.roll_base(d, rar, w.rng)
+	if d.has("durabilite"):
+		it["dur"] = RpgWorld.max_dur(it)
+	return it
 
 
 ## Combien de ces objets le sac peut encore prendre (les piles entamées, les cases vides, et la case de la sacoche).
