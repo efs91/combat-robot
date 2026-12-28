@@ -137,6 +137,9 @@ func _start_dedicated(args: PackedStringArray) -> void:
 		if OS.get_environment("DATA_DIR") != "":
 			data_dir = OS.get_environment("DATA_DIR")
 		Net.enable_accounts(data_dir)
+		var suivi := preload("res://scripts/net/suivi.gd").new()   # son état, pour le site de suivi
+		suivi.dossier = data_dir.path_join("suivi")
+		add_child(suivi)
 	var l := UiTheme.label("", 18)
 	add_child(l)
 	if err != OK:
