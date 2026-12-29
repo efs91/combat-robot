@@ -86,7 +86,7 @@ static func _guilde(s: RpgScreen, g: Dictionary) -> void:
 	_texte(s, Langue.m("ecran.guilde_pages", [n]) if n >= int(RpgGuildes.regle("pages_max")) else \
 		Langue.m("ecran.guilde_pages_suite", [n, n * int(RpgGuildes.regle("niveaux_par_page"))]), 13, UiTheme.TEXT_DIM)
 	if besoin > 0:
-		_texte(s, Langue.m("ecran.guilde_sp_aide", [int(RpgGuildes.regle("points_par_sp"))]))
+		_texte(s, Langue.m("ecran.guilde_sp_aide", [RpgGuildes.par_sp(s._me)]))
 		var h := UiTheme.hbox(6)
 		s.npc_box.add_child(h)
 		var champ := _champ(s, "sp", Langue.m("ecran.guilde_sp_combien"))

@@ -626,7 +626,7 @@ static func _make_choices() -> Dictionary:
 	c["cq"] = [["monstre", Langue.m("bloc.le_monstre")], ["bandit", Langue.m("bloc.le_bandit_convoi")], ["voleur", Langue.m("bloc.le_voleur_joueur")],
 		["marchand", Langue.m("bloc.le_marchand_joueur")], ["chasseur", Langue.m("bloc.le_chasseur_joueur")], ["pvp", Langue.m("bloc.le_joueur_ennemi_pvp")],
 		["transport", Langue.m("bloc.le_transport_ennemi")], ["ennemi", Langue.m("bloc.l_ennemi_tous")]]
-	c["fi"] = [["tout", Langue.m("bloc.tout")], ["or", Langue.m("bloc.l_or")], ["butin", Langue.m("bloc.le_butin_a_revendre")]] + tri + [
+	c["fi"] = [["tout", Langue.m("bloc.tout_type")], ["or", Langue.m("bloc.l_or")], ["butin", Langue.m("bloc.le_butin_a_revendre")]] + tri + [
 		["potions", Langue.m("bloc.les_potions")]] + pot + alc + [["marchandises", Langue.m("bloc.les_caisses_de_marchandises")]]
 	return c
 

@@ -115,13 +115,38 @@ static func xp_mob(m: int) -> int:
 	return int(round(float(p["xp_mob_base"]) * pow(float(maxi(1, m)), float(p["xp_mob_exp"]))))
 
 
-## SP donnes avec cette XP par un monstre de ce niveau : une part de l'XP, ou sa propre courbe (« sp_mob_base » dans les regles).
-static func sp_de(xp: int, mob: int) -> float:
+## SP que vaut cette XP pour ce personnage : ils suivent sa barre d'XP. Un niveau gagne en chassant donne « sp_chasse » de ce que
+## coutent les competences de ce niveau (« sp_niveau »), quel que soit le monstre ; plusieurs niveaux d'un coup comptent chacun leur part.
+static func sp_pour(c: Dictionary, xp: float) -> float:
 	var p := section("progression")
-	var base := float(p.get("sp_mob_base", 0.0))
-	if base <= 0.0:
-		return xp / float(p.get("sp_div", 6))
-	return base * pow(float(maxi(1, mob)), float(p.get("sp_mob_exp", 0.0))) * xp / maxf(1.0, xp_mob(mob))
+	var prix: Array = p.get("sp_niveau", [])
+	if prix.is_empty():
+		return 0.0
+	var n := clampi(int(c["niveau"]), 1, prix.size())
+	var avance := float(c["xp"])
+	var sp := 0.0
+	while n < prix.size() and xp > 0.0:
+		var besoin := maxf(1.0, xp_need(n))
+		var pris := minf(xp, maxf(0.0, besoin - avance))
+		sp += float(prix[n - 1]) * pris / besoin
+		xp -= pris
+		avance = 0.0
+		n += 1
+	return (sp + float(prix[-1]) * maxf(0.0, xp) / maxf(1.0, xp_need(prix.size()))) * float(p.get("sp_chasse", 0.7))
+
+
+## Niveaux de retard de la plus haute maitrise sur le personnage (au niveau 1, il n'y en a pas).
+static func ecart_maitrise(c: Dictionary) -> int:
+	var m := 1
+	for a in c.get("maitrises", {}):
+		m = maxi(m, int(c["maitrises"][a]))
+	return maxi(0, int(c.get("niveau", 1)) - m)
+
+
+## Farm de SP, comme sur Silkroad : par niveau de retard, les monstres donnent moins d'XP et plus de SP. [XP x, SP x]
+static func effet_ecart(c: Dictionary) -> Array:
+	var g := mini(ecart_maitrise(c), int(num("progression", "sp_ecart_max", 9)))
+	return [maxf(0.0, 1.0 - num("progression", "sp_ecart_xp", 0.1) * g), 1.0 + num("progression", "sp_ecart_sp", 0.1) * g]
 
 
 ## Cout en SP pour monter une maitrise du niveau n au niveau n + 1.

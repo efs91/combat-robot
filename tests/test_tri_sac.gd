@@ -140,6 +140,7 @@ func _bilan(c: Dictionary) -> void:
 			break
 	var xp := w.bilan("h", "xp")
 	m.dmg_by = {h.id: 10.0}
+	c["maitrises"] = {"archerie": int(c["niveau"])}   # sans retard de maitrise
 	w._die(m, h)
 	var b := func(k: String) -> int: return int(w.bilan("h", k))
 	check(b.call("or") == 50 and b.call("depense") == 20 and int(c["or"]) == or0 + 30, "50 or gagne, 20 depense, le coffre de guilde ne compte pas")

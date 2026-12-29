@@ -128,7 +128,7 @@ func _ready() -> void:
 	check(int(w.chars["q"]["xp"]) == avant + 50 and is_equal_approx(float(g["points"]), 50.0 * float(G.regle("part_xp", 0))), "50 d'expérience : le joueur garde tout, sa part pour la guilde")
 	w.chars["p"]["sp"] = 5000
 	check(cmd("p", "guild_sp", {"n": 5001}) != "" and cmd("p", "guild_sp", {"n": 0}) != "" and cmd("p", "guild_sp", {"n": -5}) != "" and int(w.chars["p"]["sp"]) == 5000, "plus de SP que j'en ai, 0 ou moins : non")
-	var faut := ceili((float(G.besoin(1)) - float(g["points"])) / float(G.regle("points_par_sp", 1)))
+	var faut := ceili((float(G.besoin(1)) - float(g["points"])) / float(G.par_sp(w.chars["p"])))
 	w.chars["p"]["sp"] = faut + 7
 	check(cmd("p", "guild_sp", {"n": faut}) == "" and int(w.chars["p"]["sp"]) == 7 and int(g["niveau"]) == 2, "%d SP donnés : niveau 2" % faut)
 	w.chars["p"]["sp"] = 1000000000

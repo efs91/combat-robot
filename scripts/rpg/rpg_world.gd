@@ -1744,15 +1744,19 @@ func _reward(m: Ent, killer: Ent) -> void:
 			# groupe : l'XP est partagee, avec un bonus de 10 % par membre en plus
 			var each := brut * (1.0 + 0.1 * (mates.size() - 1)) / mates.size()
 			for o: Ent in mates:
-				var part := int(round(each * xp_ecart(o.level, m.level)))   # chacun selon son niveau
+				var vaut := each * xp_ecart(o.level, m.level)   # chacun selon son niveau et son ecart de maitrise
+				var ec := RpgData.effet_ecart(chars[o.cid])
+				var part := int(round(vaut * float(ec[0])))
 				_fx(o.pos + Vector2(0, -64), Langue.m("jeu.xp", [part]), "xp")
 				log_to(o.cid, Langue.m("jeu.xp_en_groupe", [part, RpgData.label(m.type)]), "ok")
-				gain_xp(o, part, int(round(RpgData.sp_de(part, m.level) * float(rules_mult["sp"]))))
+				gain_xp(o, part, RpgData.sp_pour(chars[o.cid], vaut) * float(ec[1]) * float(rules_mult["sp"]))
 				if o != e:
 					_quest_kill(o, m, false)
 		else:
-			var xp := int(round(brut * xp_ecart(e.level, m.level)))
-			var sp := int(round(RpgData.sp_de(xp, m.level) * float(rules_mult["sp"])))
+			var vaut := brut * xp_ecart(e.level, m.level)
+			var ec := RpgData.effet_ecart(c)
+			var xp := int(round(vaut * float(ec[0])))
+			var sp := RpgData.sp_pour(c, vaut) * float(ec[1]) * float(rules_mult["sp"])
 			_fx(e.pos + Vector2(0, -64), Langue.m("jeu.xp", [xp]), "xp")
 			log_to(e.cid, Langue.m("jeu.xp_2", [xp, RpgData.label(m.type)]), "ok")
 			gain_xp(e, xp, sp)
@@ -1763,12 +1767,16 @@ func _reward(m: Ent, killer: Ent) -> void:
 		_announce(Langue.m("jeu.a_vaincu", [killer.name, m.name]))
 
 
-func gain_xp(e: Ent, xp: int, sp: int) -> void:
+## Un monstre donne 1,3 SP par exemple : ce qui depasse est garde (« sp_part ») pour les suivants.
+func gain_xp(e: Ent, xp: int, sp: float) -> void:
 	var c: Dictionary = chars[e.cid]
-	c["sp"] = int(c["sp"]) + sp
+	var en_tout := float(c.get("sp_part", 0.0)) + sp
+	var entiers := floori(en_tout + 0.000001)
+	c["sp_part"] = maxf(0.0, en_tout - entiers)
+	c["sp"] = int(c["sp"]) + entiers
 	c["xp"] = int(c["xp"]) + xp
 	noter(e.cid, "xp", xp)
-	noter(e.cid, "sp", sp)
+	noter(e.cid, "sp", entiers)
 	RpgGuildes.xp_gagnee(self, e, xp)
 	var maxl := int(RpgData.num("progression", "niveau_max", 100))
 	while true:
@@ -4972,8 +4980,9 @@ func _quest_finish(e: Ent, q: String) -> String:
 			it["dur"] = float(RpgData.item(str(row[0]))["durabilite"])
 		if _add_item(e.cid, it) > 0:
 			_drop(e.pos, it, e.cid)
-	tell(e, Langue.m("jeu.recompense_xp_sp_or", [int(r.get("xp", 0)), int(r.get("sp", 0)), int(r.get("or", 0))]), "ok")
-	gain_xp(e, int(r.get("xp", 0)), int(r.get("sp", 0)))
+	var sp := RpgData.sp_pour(chars[e.cid], float(r.get("xp", 0))) * RpgData.num("progression", "sp_quete", 2.0)
+	tell(e, Langue.m("jeu.recompense_xp_sp_or", [int(r.get("xp", 0)), roundi(sp), int(r.get("or", 0))]), "ok")
+	gain_xp(e, int(r.get("xp", 0)), sp)
 	push_event(e.cid, {"k": "etape", "q": q, "gain": [int(r.get("xp", 0)), int(r.get("or", 0))]})
 	RpgQuetes.raconter(self, e, q, str(d.get("fin", "")))
 	return ""

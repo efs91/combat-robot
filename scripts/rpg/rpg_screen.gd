@@ -67,6 +67,7 @@ var mp_lbl: Label
 var xp_lbl: Label
 var gold_lbl: Label
 var sp_lbl: Label
+var ecart_lbl: Label                  # ma plus haute maitrise est en retard sur mon niveau : moins d'XP, plus de SP
 var stat_hud := {}                    # "str" / "int" -> [texte, petit « + »], sous mes barres
 var points_lbl: Label
 var _annonces: Array = []             # grands messages de quête à montrer, l'un après l'autre
@@ -116,6 +117,7 @@ var map_back: Button
 var map_side: VBoxContainer         # plan de ville : liste des personnages
 var map_leg: Label
 var mini_dot: Control
+var coords_lbl: Label                 # ma position, sur la mini-carte
 var win_char: PanelContainer
 var win_quests: PanelContainer
 var win_recit: PanelContainer       # ce qu'on me raconte pendant une quête, et les questions
@@ -857,6 +859,12 @@ func _build_game() -> void:
 	gh.add_child(gold_lbl)
 	sp_lbl = UiTheme.label("", 14, Color("80deea"))
 	gh.add_child(sp_lbl)
+	ecart_lbl = UiTheme.label("", 13, UiTheme.WARN)
+	ecart_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ecart_lbl.custom_minimum_size.x = 240
+	ecart_lbl.mouse_filter = Control.MOUSE_FILTER_STOP   # son aide au survol
+	ecart_lbl.visible = false
+	bars.add_child(ecart_lbl)
 	# STR et INT, comme dans Silkroad : un petit « + » à côté de chacun tant qu'il me reste des points
 	var sh := UiTheme.hbox(6)
 	bars.add_child(sh)
@@ -980,6 +988,13 @@ func _build_game() -> void:
 	zoom_b.offset_left = -58
 	zoom_b.offset_bottom = 28
 	mini.add_child(zoom_b)
+	coords_lbl = UiTheme.label("", 13)
+	coords_lbl.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0.6), 4, 4))
+	coords_lbl.tooltip_text = Langue.m("ecran.coordonnees_aide")
+	coords_lbl.mouse_filter = Control.MOUSE_FILTER_PASS   # un clic ici reste un clic sur la mini-carte
+	coords_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	coords_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	mini.add_child(coords_lbl)
 	var bgrid := GridContainer.new()
 	bgrid.columns = 2
 	tr.add_child(bgrid)
@@ -2072,6 +2087,10 @@ func _update_hud() -> void:
 	xp_lbl.text = Langue.m("ecran.xp", [int(m["xp"]), int(m["xp_need"]), "%.2f" % (floorf(float(m["xp"]) / maxf(1.0, float(m["xp_need"])) * 10000.0) / 100.0)])
 	gold_lbl.text = Langue.m("ecran.or", [int(m["or"])])
 	sp_lbl.text = Langue.m("ecran.sp", [int(m["sp"]), ""])
+	ecart_lbl.text = _ecart_txt()
+	ecart_lbl.visible = ecart_lbl.text != ""
+	if ecart_lbl.visible:
+		ecart_lbl.tooltip_text = Langue.lire(Langue.m("ecran.ecart_maitrise_aide"))
 	for k: String in stat_hud:
 		(stat_hud[k][0] as Label).text = "%s %d" % [k.to_upper(), int(m[k]) + _stat_portee(k)]
 		(stat_hud[k][1] as Button).visible = int(m["points"]) > 0
@@ -2110,6 +2129,8 @@ func _update_hud() -> void:
 	_update_party()
 	_update_job()
 	pause_lbl.visible = bool(m.get("pause", false))
+	var ici := _coords()
+	coords_lbl.text = "x %d   y %d" % [ici.x, ici.y]
 	mini_dot.queue_redraw()
 	if win_map != null and win_map.visible:
 		big_dot.queue_redraw()
@@ -2699,6 +2720,15 @@ func _put_cell(grid: Container, n: int, cell: Control, b: Button, key: String) -
 	grid.move_child(cell, n)
 
 
+## « Maitrise en retard de 5 niveaux : XP -50 %, SP +50 % », ou rien si ma plus haute maitrise est a mon niveau.
+func _ecart_txt() -> String:
+	var n := RpgData.ecart_maitrise(_me)
+	if n == 0:
+		return ""
+	var ec := RpgData.effet_ecart(_me)
+	return Langue.m("ecran.ecart_maitrise_1" if n == 1 else "ecran.ecart_maitrise", [n, roundi((1.0 - float(ec[0])) * 100.0), roundi((float(ec[1]) - 1.0) * 100.0)])
+
+
 func _fill_skills() -> void:
 	for c in skills_box.get_children():
 		c.queue_free()
@@ -2707,6 +2737,12 @@ func _fill_skills() -> void:
 	var mast: Dictionary = _me.get("maitrises", {})
 	var known: Dictionary = _me.get("competences", {})
 	var arbres := RpgData.section("arbres")
+	if _ecart_txt() != "":
+		skills_box.add_child(UiTheme.label(_ecart_txt(), 14, UiTheme.WARN))
+		var aide := UiTheme.label(Langue.m("ecran.ecart_maitrise_aide"), 13, UiTheme.TEXT_DIM)
+		aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		aide.custom_minimum_size.x = 520
+		skills_box.add_child(aide)
 	# onglets : Armes / Magie
 	var tabs_h := UiTheme.hbox(4)
 	skills_box.add_child(tabs_h)
@@ -4291,6 +4327,13 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 
 # ================================================================ mini-carte
+
+## Ma position avec les nombres des briques (« aller a x y », « ma position x ») : y monte vers le haut de la carte (RpgWorld.block_y).
+func _coords() -> Vector2i:
+	var p := view.me_pos()
+	var repere := float((map_layout.get("monde", RpgData.section("monde")) as Dictionary).get("repere_y", view.h))
+	return Vector2i(roundi(p.x), roundi(repere * view.tile - p.y))
+
 
 func _draw_mini() -> void:
 	if view == null or view.w == 0:

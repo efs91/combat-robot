@@ -254,6 +254,12 @@ static func _ajouter(w: RpgWorld, g: Dictionary, cid: String, pts: float) -> voi
 	noter(w, g, int(g["niveau"]) > avant)
 
 
+## Points de guilde pour 1 SP de ce personnage : le sixième de l'expérience qu'il lui faut pour gagner ce SP en chassant (x « points_par_sp »).
+static func par_sp(c: Dictionary) -> int:
+	var sp := RpgData.sp_pour({"niveau": c["niveau"], "xp": 0}, 1.0)   # SP pour 1 XP à ce niveau
+	return maxi(1, roundi(regle("points_par_sp", 1.0) / 6.0 / sp)) if sp > 0.0 else 1
+
+
 static func donner_sp(w: RpgWorld, e: RpgWorld.Ent, n: int) -> String:
 	if not _pres(w, e):
 		return w._err(e, Langue.m("jeu.guilde_pas_pres"))
@@ -265,18 +271,18 @@ static func donner_sp(w: RpgWorld, e: RpgWorld.Ent, n: int) -> String:
 	var c: Dictionary = w.chars[e.cid]
 	if n < 1 or n > int(c["sp"]):
 		return w._err(e, Langue.m("jeu.guilde_sp_combien", [int(c["sp"])]))
-	var par_sp := regle("points_par_sp", 1.0)
+	var vaut := par_sp(c)
 	var reste := -float(g["points"])   # au niveau 100, plus rien ne servirait : on ne prend que ce qu'il faut
 	for i in range(int(g["niveau"]), niveau_max()):
 		reste += besoin(i)
-	n = mini(n, ceili(reste / par_sp))
+	n = mini(n, ceili(reste / vaut))
 	c["sp"] = int(c["sp"]) - n
 	w._dirty[e.cid] = true
 	g["membres"][e.cid]["sp"] = int(g["membres"][e.cid]["sp"]) + n
 	if w.store != null:
 		w.store.journal(e.cid, "guilde sp", {"id": g["id"], "sp": n})
-	dire(w, g, Langue.m("jeu.guilde_sp", [e.name, n, roundi(n * par_sp)]))
-	_ajouter(w, g, e.cid, n * par_sp)
+	dire(w, g, Langue.m("jeu.guilde_sp", [e.name, n, n * vaut]))
+	_ajouter(w, g, e.cid, n * vaut)
 	noter(w, g)
 	return ""
 

@@ -43,7 +43,12 @@ R["progression"] = {
     # les tout premiers niveaux vont plus vite : cette part de l'xp ci-dessus au niveau 1, puis de plus en plus, et tout au niveau « xp_debut_niv »
     "xp_debut": eq("xp_debut", 0.2), "xp_debut_fin": eq("xp_debut_fin", 0.6), "xp_debut_niv": eq("xp_debut_niv", 10),
     "xp_mob_base": eq("xp_mob_base", 24), "xp_mob_exp": eq("xp_mob_exp", 1.5),    # xp d'un monstre de niveau m
-    "sp_div": eq("sp_div", 6),               # sp = xp / sp_div (sauf si "sp_mob_base" est regle)
+    # les sp suivent les niveaux : un niveau gagne en chassant donne "sp_chasse" de ce que coutent les competences de ce niveau
+    # ("sp_niveau", calcule plus bas) ; a xp egale, une quete en donne "sp_quete" fois plus
+    "sp_chasse": eq("sp_chasse", 0.7), "sp_quete": eq("sp_quete", 2),
+    # farm de sp, comme sur Silkroad : par niveau d'ecart entre le personnage et sa plus haute maitrise (au plus "sp_ecart_max"),
+    # les monstres donnent moins d'xp et plus de sp
+    "sp_ecart_max": eq("sp_ecart_max", 9), "sp_ecart_xp": eq("sp_ecart_xp", 0.1), "sp_ecart_sp": eq("sp_ecart_sp", 0.1),
     "points_par_niveau": eq("points_par_niveau", 3),
     "ecart_malus": eq("ecart_malus", 0.1), "ecart_libre": eq("ecart_libre", 3),    # -10 % par niveau au-dela de 3 niveaux d'ecart
     "mort_perte_xp": eq("mort_perte_xp", 0.02),
@@ -70,9 +75,6 @@ R["stats"] = {
 regle("progression", "fort_x", "fort_x", 1.5)
 regle("progression", "fort_seuil", "fort_seuil", 10)
 regle("progression", "fort_malus", "fort_malus", 0)
-# sp d'un monstre = sp_mob_base x niveau^sp_mob_exp (0 : xp / sp_div)
-regle("progression", "sp_mob_base", "sp_mob_base", 0)
-regle("progression", "sp_mob_exp", "sp_mob_exp", 0)
 # degats : + par niveau de maitrise (arme, puis competence), + par rang de competence
 regle("progression", "maitrise_arme", "maitrise_arme", 0.01)
 regle("progression", "maitrise_competence", "maitrise_competence", 0.02)
@@ -884,7 +886,7 @@ R["guilde"] = {
     "membres_max": 50,
     "niveau_max": 100,
     "part_xp": eq("guilde.part_xp", 0.02),           # 2 % de l'expérience gagnée va aussi à la guilde (le joueur garde tout)
-    "points_par_sp": eq("guilde.points_par_sp", 1),        # SP donné : environ 8 fois plus de points que l'expérience du même combat
+    "points_par_sp": eq("guilde.points_par_sp", 1),        # SP donné : x les points qu'il vaut (rpg_guildes.gd, par_sp), bien plus que l'expérience du même combat
     "points_base": eq("guilde.points_base", 3400), "points_exp": eq("guilde.points_exp", 1.5),   # points pour passer du niveau n au suivant : base x n^exp
     "niveaux_par_page": 20, "pages_max": 5,   # coffre : 1 page, puis une de plus aux niveaux 20, 40, 60 et 80
     "attente": 86400,          # une journée avant de rejoindre une autre guilde
@@ -957,7 +959,7 @@ for _mid, _m in R["monstres"].items():
             _rows.append(["elixir_%s_%d" % (_k, _deg), _c])
     _m["butin"] = _rows
 # les quetes gardent la meme importance quand la courbe d'xp change : leur xp suit l'xp demandee a leur niveau
-_QX, _QS, _QO = eq("quetes.xp", 1), eq("quetes.sp", 1), eq("quetes.or", 1)
+_QX, _QO = eq("quetes.xp", 1), eq("quetes.or", 1)
 _PG = R["progression"]
 def _joli(v):
     """3 chiffres qui comptent : 48 273 -> 48 300."""
@@ -965,11 +967,31 @@ def _joli(v):
 for _q in R["quetes"].values():
     _n, _r = max(1, int(_q["niveau"])), _q["recompense"]
     _suit = _PG["xp_base"] * _n ** _PG["xp_exp"] / (80 * _n ** 2.55)
-    _spb = _PG.get("sp_mob_base", 0)   # leurs sp suivent ceux que les monstres donnent pendant ce niveau
-    _suit_sp = _suit * (6 * _spb * _n ** _PG.get("sp_mob_exp", 0) / (_PG["xp_mob_base"] * _n ** _PG["xp_mob_exp"]) if _spb > 0 else 6 / _PG["sp_div"])
-    for _k, _x in (("xp", _suit * _QX), ("sp", _suit_sp * _QS), ("or", _QO)):
+    _r.pop("sp", None)   # le jeu calcule leurs sp avec leur xp, au moment de valider (rpg_data.gd, sp_pour)
+    for _k, _x in (("xp", _suit * _QX), ("or", _QO)):
         if _k in _r and _x != 1:
             _r[_k] = _joli(_r[_k] * _x)
+# ce que coutent les competences d'un niveau : 3 maitrises (une arme, un element, le soutien) et tout ce qu'elles ouvrent, en moyenne
+# sur 10 niveaux voisins pour que ca monte doucement. [n - 1] : ce qu'il faut trouver pendant le niveau n
+def _sp_niveaux():
+    arbres = {}
+    for c in R["competences"].values():
+        arbres.setdefault(c["arbre"], []).append(c)
+    elements = [a for a in arbres if a in ("feu", "glace", "foudre", "terre")]
+    brut = [0.0] * 101
+    for famille in ([a for a in arbres if a not in elements + ["soutien"]], elements, ["soutien"]):
+        for a in famille:
+            for n in range(1, 101):
+                brut[n] += _PG["sp_maitrise_base"] * n / len(famille)
+            for c in arbres[a]:
+                for r in range(c["rangs"]):   # rang r + 1 : meme prix et meme maitrise que rpg_world.gd (rank_sp, rank_mastery)
+                    n = max(1, c["maitrise"] + _PG["palier_rang"] * r)
+                    if n <= 100:
+                        brut[n] += c["sp"] * (1 + 0.5 * r) / len(famille)
+    doux = [sum(brut[max(1, n - 4):n + 6]) / len(brut[max(1, n - 4):n + 6]) for n in range(1, 101)]
+    x = sum(brut) / sum(doux[:99]) * _PG["maitrise_totale"] / 300   # tout est paye en arrivant au niveau 100
+    return [round(v * x) for v in doux]
+_PG["sp_niveau"] = _sp_niveaux()
 if APERCU:
     raise SystemExit
 

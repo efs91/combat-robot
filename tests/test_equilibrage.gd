@@ -45,6 +45,60 @@ func moyenne(a: RpgWorld.Ent, t: RpgWorld.Ent) -> float:
 	return s / 800.0
 
 
+## Les SP suivent la barre d'XP, les quetes en donnent plus, et une maitrise en retard fait gagner des SP a la place de l'XP.
+func _sp(p: Dictionary) -> void:
+	print("SP")
+	var prix: Array = p["sp_niveau"]
+	check(prix.size() == 100 and float(p["sp_chasse"]) > 0.0, "le prix de chaque niveau est dans les regles")
+	var c := {"niveau": 50, "xp": 0}
+	var part := float(p["sp_chasse"])
+	check(is_equal_approx(RpgData.sp_pour(c, RpgData.xp_need(50)), prix[49] * part), "un niveau entier au niveau 50 : %d sp" % int(prix[49] * part))
+	check(is_equal_approx(RpgData.sp_pour(c, RpgData.xp_need(50) + RpgData.xp_need(51)), (prix[49] + prix[50]) * part), "deux niveaux d'un coup : chacun sa part")
+	c["xp"] = RpgData.xp_need(50) / 2
+	check(absf(RpgData.sp_pour(c, RpgData.xp_need(50) / 2 + RpgData.xp_need(51)) - (prix[49] * 0.5 + prix[50]) * part) < 0.1, "a la moitie du niveau : la moitie, puis le suivant")
+	check(is_equal_approx(RpgData.sp_pour({"niveau": 100, "xp": 5}, RpgData.xp_need(100) * 2.0), prix[99] * 2.0 * part), "au niveau 100 et apres : toujours le meme prix")
+	check(RpgData.ecart_maitrise({"niveau": 1, "maitrises": {}}) == 0 and RpgData.ecart_maitrise({"niveau": 2, "maitrises": {}}) == 1, "aucun ecart au niveau 1")
+	check(RpgData.ecart_maitrise({"niveau": 30, "maitrises": {"feu": 12, "archerie": 25}}) == 5, "l'ecart se compte sur la plus haute maitrise")
+	# en jeu : le meme monstre, avec 0, 5, 9 et 15 niveaux d'ecart
+	var e := hero("farmeur", 40)
+	var f: Dictionary = w.chars["farmeur"]
+	var m := mob(40, e.pos)
+	var ref := 0.0
+	for g: int in [0, 5, 9, 15]:
+		f["maitrises"] = {"archerie": 40 - g}
+		f["sp"] = 0
+		f["sp_part"] = 0.0
+		var x := 0
+		for i in 200:
+			x += int(gain(e, m)[0])
+		var sp := float(f["sp"]) + float(f["sp_part"])
+		if g == 0:
+			ref = sp
+			check(x == RpgData.xp_mob(40) * 200 and absf(sp - 200.0 * RpgData.xp_mob(40) / RpgData.xp_need(40) * prix[39] * part) < 0.01, "sans ecart : toute l'xp, %.2f sp par monstre, rien de perdu" % (sp / 200.0))
+		var k := mini(g, 9)
+		check(x == int(round(RpgData.xp_mob(40) * (1.0 - 0.1 * k))) * 200 and absf(sp / ref - (1.0 + 0.1 * k)) < 0.001, "ecart %d : xp x %.1f, sp x %.1f" % [g, 1.0 - 0.1 * k, sp / ref])
+	# une quete : a xp egale, 2 fois plus que la chasse
+	var q := ""
+	for id: String in RpgData.section("quetes"):
+		if str((RpgData.quest(id).get("objectif", {}) as Dictionary).get("k", "")) == "parler" and int((RpgData.quest(id)["recompense"] as Dictionary).get("xp", 0)) > 0:
+			q = id
+			break
+	var d := RpgData.quest(q)
+	var pnj: RpgWorld.Ent = null
+	for n: RpgWorld.Ent in w.ents.values():
+		if n.kind == "npc" and n.type == RpgQuetes.receveur(q):
+			pnj = n
+	e.pos = pnj.pos + Vector2(20, 0)
+	f["niveau"] = 1
+	f["xp"] = 0
+	f["sp"] = 0
+	f["sp_part"] = 0.0
+	f["quetes"][q] = {"etat": "en_cours", "n": 1}
+	var prevu := floori(RpgData.sp_pour(f, float(d["recompense"]["xp"])) * float(p["sp_quete"]))
+	var dit := w._quest_finish(e, q)
+	check(dit == "" and int(f["sp"]) == prevu and prevu > 0, "quete %s : %d xp et %d sp %s" % [q, int(d["recompense"]["xp"]), int(f["sp"]), dit])
+
+
 func _init() -> void:
 	RpgData.rules()
 	RpgData._r = RpgData._r.duplicate(true)
@@ -55,7 +109,7 @@ func _init() -> void:
 	var p: Dictionary = RpgData._r["progression"]
 	var st: Dictionary = RpgData._r["stats"]
 	var bt: Dictionary = RpgData._r["butin"]
-	for k in ["fort_x", "fort_seuil", "fort_malus", "sp_mob_base", "sp_mob_exp", "maitrise_arme", "maitrise_competence", "rang_puissance", "rang_effet"]:
+	for k in ["fort_x", "fort_seuil", "fort_malus", "maitrise_arme", "maitrise_competence", "rang_puissance", "rang_effet"]:
 		p.erase(k)
 	for k in ["critique_x", "defense_a", "defense_b", "ecart_degats", "ecart_degats_libre", "ecart_degats_min", "poison_x", "poison_unique"]:
 		st.erase(k)
@@ -69,7 +123,9 @@ func _init() -> void:
 	var m := mob(90, petit.pos)
 	var x90 := RpgData.xp_mob(90)
 	var g := gain(petit, m)
-	check(g[0] == int(round(x90 * 1.5)) and g[1] == int(round(g[0] / float(p["sp_div"]))), "niveau 1 contre 90 : xp x 1,5, sp = xp / %s" % str(p["sp_div"]))
+	check(g[0] == int(round(x90 * 1.5)), "niveau 1 contre 90 : xp x 1,5")
+	_sp(p)
+	petit = w.ents[w.pc_of["petit"]]
 	var avant := moyenne(petit, m)
 	print("En groupe : chacun sa part de ce qu'il aurait gagne seul")
 	var p4 := hero("p4", 4)
@@ -90,11 +146,14 @@ func _init() -> void:
 		w.party_of.erase("g100")
 		w.party_of.erase("p4")
 	print("Avec reglages")
-	p.merge({"fort_x": 1.0, "fort_seuil": 10, "fort_malus": 0.1, "sp_mob_base": 5.0}, true)
+	p.merge({"fort_x": 1.0, "fort_seuil": 10, "fort_malus": 0.1}, true)
 	g = gain(petit, m)
 	check(g[0] == int(round(x90 * 0.05)), "niveau 1 contre 90 : il reste 5 %% de l'xp (%d)" % g[0])
 	g = gain(grand, m)
-	check(g == [x90, 5], "niveau 90 contre 90 : toute l'xp et 5 sp %s" % str(g))
+	check(g[0] == int(round(x90 * 0.1)), "niveau 90 sans maitrise contre 90 : 10 % de l'xp")
+	w.chars["grand"]["maitrises"] = {"archerie": 90}
+	g = gain(grand, m)
+	check(g[0] == x90, "avec sa maitrise a 90 : toute l'xp")
 	w.parties["g"] = {"chef": "grand", "membres": ["grand", "petit"]}
 	w.party_of = {"grand": "g", "petit": "g"}
 	g = gain(grand, m, petit)

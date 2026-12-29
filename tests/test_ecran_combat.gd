@@ -212,6 +212,17 @@ func _init() -> void:
 		s._process(0.25)
 	check(lost[0] == 1, "plus de 10 s : serveur perdu")
 	net.rpg = {}
+	# mes coordonnees : les memes nombres que les briques, sur la petite carte et sur une grande (repere_y different)
+	for repere: int in [int(w.map_section("monde")["repere_y"]), 700]:
+		w.layout["monde"] = (w.map_section("monde") as Dictionary).merged({"repere_y": repere}, true)
+		s.map_layout = w.layout
+		var vue: Dictionary = w.view("essai")
+		s.view.rows = vue["e"]
+		s.view.me_id = vue["me"]
+		check(s._coords() == Vector2i(roundi(hero.pos.x), roundi(w.block_y(hero.pos.y))), "coordonnees : %s" % str(s._coords()))
+		s._me = vue["c"]
+		s._update_hud()
+		check(s.coords_lbl.text == "x %d   y %d" % [roundi(hero.pos.x), roundi(w.block_y(hero.pos.y))], "ecrites sur la mini-carte : %s" % s.coords_lbl.text)
 	# fenetre
 	var clicks := [0]
 	for i in 2:
