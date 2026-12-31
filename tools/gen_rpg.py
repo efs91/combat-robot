@@ -918,6 +918,7 @@ R["guilde"] = {
 # et va dans la caisse de la ville. Une guilde qui tiendra la ville pourra la choisir entre taxe_min et taxe_max.
 R["marche"] = {
     "taxe": eq("marche.taxe", 0.1),            # tant qu'aucune guilde ne tient la ville
+    "remboursement": eq("marche.remboursement", 0.5),   # part de la taxe rendue quand on baisse son prix ou qu'on reprend l'objet
     "taxe_min": eq("marche.taxe_min", 0), "taxe_max": eq("marche.taxe_max", 0.2),
     "lots_max": int(eq("marche.lots_max", 20)),   # objets en vente à la fois, par personnage
     "prix_max": 1000000000,

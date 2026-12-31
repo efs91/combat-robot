@@ -3,7 +3,14 @@ extends RefCounted
 ## Fichier commun à Robot Combat et Rare Earth Road Online : le garder identique.
 
 const RpgGuildes := preload("res://scripts/rpg/rpg_guildes.gd")
+## Ce qu'un membre peut avoir la permission de faire, dans l'ordre où le serveur les donne (guildes.rs, Droits).
+const DROITS := [["inviter", "ecran.guilde_droit_inviter"], ["coffre", "ecran.guilde_droit_coffre"], ["gerer", "ecran.guilde_droit_gerer"]]
 const ONGLETS := [["guilde", "ecran.guilde"], ["coffre", "ecran.coffre"], ["membres", "ecran.guilde_membres"]]
+
+
+## Mes permissions dans ma guilde : [inviter, coffre, les donner].
+static func droits(s: RpgScreen) -> Array:
+	return (s._me.get("guilde", {}) as Dictionary).get("droits", [false, false, false])
 
 
 static func remplir(s: RpgScreen) -> void:
@@ -109,13 +116,16 @@ static func _guilde(s: RpgScreen, g: Dictionary) -> void:
 		champ.text_submitted.connect(func(_t: String) -> void: go.call())
 		h.add_child(UiTheme.button(Langue.m("ecran.guilde_donner"), go, UiTheme.GOOD.darkened(0.2)))
 		_texte(s, Langue.m("ecran.guilde_mes_sp", [int(s._me.get("sp", 0))]), 13, UiTheme.TEXT_DIM)
-	_texte(s, Langue.m("ecran.guilde_inviter_aide"), 13, UiTheme.TEXT_DIM)
+	_texte(s, Langue.m("ecran.guilde_inviter_aide" if droits(s)[0] else "ecran.guilde_inviter_non"), 13, UiTheme.TEXT_DIM)
 	s.npc_box.add_child(UiTheme.button(Langue.m("ecran.guilde_quitter"), func() -> void: _demander_quitter(s, str(g["nom"])), UiTheme.BAD.darkened(0.4)))
 
 
 ## L'or du coffre : un nombre, puis Déposer ou Prendre.
 static func _or(s: RpgScreen, g: Dictionary) -> void:
 	_texte(s, Langue.m("ecran.guilde_or", [int(g.get("or", 0))]), 16, UiTheme.WARN)
+	if not droits(s)[1]:
+		_texte(s, Langue.m("ecran.guilde_coffre_non"))
+		return
 	var h := UiTheme.hbox(6)
 	s.npc_box.add_child(h)
 	var champ := _champ(s, "or", Langue.m("ecran.guilde_or_combien"))
@@ -139,7 +149,9 @@ static func _or(s: RpgScreen, g: Dictionary) -> void:
 static func _membres(s: RpgScreen, g: Dictionary) -> void:
 	var l: Array = g.get("membres", [])
 	_texte(s, Langue.m("ecran.guilde_combien", [l.size(), int(RpgGuildes.regle("membres_max"))]), 15, UiTheme.WARN)
-	for m: Array in l:
+	if droits(s)[2]:
+		_texte(s, Langue.m("ecran.guilde_droits_aide"), 13, UiTheme.TEXT_DIM)
+	for m: Array in l:   # [nom, niveau, points, il joue, c'est le chef, son numéro, ses permissions, je peux les changer]
 		var h := UiTheme.hbox(6)
 		s.npc_box.add_child(h)
 		var ici := bool(m[3])
@@ -149,6 +161,44 @@ static func _membres(s: RpgScreen, g: Dictionary) -> void:
 		nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(nom)
 		h.add_child(UiTheme.label(Langue.m("ecran.guilde_apport", [int(m[2])]), 13, UiTheme.TEXT_DIM))
+		if bool(m[4]):   # le chef peut tout
+			continue
+		var id := str(m[5])
+		var ouvert: bool = m[7] and str(s._guilde_ecrit.get("droits", "")) == id
+		if m[7]:
+			var b := UiTheme.button(Langue.m("ecran.guilde_droits"), func() -> void:
+				s._guilde_ecrit["droits"] = "" if ouvert else id
+				s._inv_sig = "", UiTheme.ACCENT if ouvert else UiTheme.PANEL_LIGHT)
+			b.focus_mode = Control.FOCUS_NONE
+			h.add_child(b)
+		if ouvert:
+			_cases(s, id, m[6])
+			continue
+		var peut: Array[String] = []
+		for k in DROITS.size():
+			if m[6][k]:
+				peut.append(Langue.m(DROITS[k][1]))
+		_texte(s, "      " + ("  ·  ".join(peut) if not peut.is_empty() else Langue.m("ecran.guilde_droit_aucun")), 12, UiTheme.TEXT_DIM)
+
+
+## Sous un membre : ses permissions, une case chacune.
+static func _cases(s: RpgScreen, id: String, a: Array) -> void:
+	for k in DROITS.size():
+		var quoi: String = DROITS[k][0]
+		var h := UiTheme.hbox(0)
+		s.npc_box.add_child(h)
+		var bord := Control.new()
+		bord.custom_minimum_size.x = 20
+		h.add_child(bord)
+		var c := CheckBox.new()
+		c.text = Langue.m(DROITS[k][1])
+		c.focus_mode = Control.FOCUS_NONE
+		c.add_theme_font_size_override("font_size", 14)
+		c.button_pressed = a[k]
+		c.toggled.connect(func(oui: bool) -> void:
+			if s._send({"k": "guild_droit", "id": id, "quoi": quoi, "oui": oui}) == "":
+				s._play("ui_snap", -12.0))
+		h.add_child(c)
 
 
 static func _demander_quitter(s: RpgScreen, nom: String) -> void:

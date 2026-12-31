@@ -1,5 +1,5 @@
 extends RefCounted
-## Fenêtre du marché des joueurs (RpgScreen._fill_npc) : acheter, mettre en vente, reprendre ses objets et l'or de ses ventes.
+## Fenêtre du marché des joueurs (RpgScreen._fill_npc) : acheter, mettre en vente, changer ses prix, reprendre ses objets et l'or de ses ventes.
 ## Tout se décide sur le serveur (etals.rs) : ici, on demande et on montre ce qu'il répond (« marche » dans la fiche).
 ## Fichier commun à Robot Combat et Rare Earth Road Online : le garder identique.
 
@@ -29,6 +29,41 @@ static func nombre(n: int) -> String:
 ## Ce qu'il faut payer pour déposer un objet à ce prix. Pareil sur le serveur : etals.rs, taxe.
 static func taxe(part: float, prix: int) -> int:
 	return maxi(0, ceili(prix * part - 0.000001))
+
+
+## Ce que la ville rend de la taxe payée quand le prix baisse, ou quand on reprend l'objet (nouveau : 0). Pareil sur le serveur : etals.rs, rendu.
+static func rendu(payee: int, ancien: int, nouveau: int) -> int:
+	@warning_ignore("integer_division")
+	var trop := payee * (ancien - nouveau) / maxi(1, ancien)
+	return floori(trop * clampf(regle("remboursement"), 0.0, 1.0) + 0.000001)
+
+
+## Ce que coûtent n objets d'une pile de q, arrondi au-dessus. Pareil sur le serveur : etals.rs, cout.
+static func cout(prix: int, q: int, n: int) -> int:
+	@warning_ignore("integer_division")
+	return (prix * n + maxi(1, q) - 1) / maxi(1, q)
+
+
+## Le prix d'un objet neuf en boutique ; 0 si aucune ne le vend.
+static func en_boutique(id: String) -> int:
+	for p: Dictionary in RpgData.section("pnj").values():
+		if (p.get("vend", []) as Array).has(id):
+			return int(RpgData.item(id).get("prix", 1))   # comme sur le serveur : sac.rs, acheter
+	return 0
+
+
+## Pour choisir son prix : ce que n de ces objets coûtent en boutique, et ce qu'un marchand en donnerait.
+static func _reperes(it: Dictionary, n: int) -> String:
+	var l: Array[String] = []
+	var neuf := en_boutique(str(it["id"]))
+	if neuf > 0 and (int(it.get("plus", 0)) > 0 or int(it.get("rar", 0)) > 0 or not (it.get("opt", {}) as Dictionary).is_empty()):
+		l.append(Langue.m("ecran.marche_boutique_neuf", [nombre(neuf)]))
+	elif neuf > 0:
+		l.append(Langue.m("ecran.marche_boutique_pile", [nombre(neuf * n), nombre(neuf)]) if n > 1 else Langue.m("ecran.marche_boutique", [nombre(neuf)]))
+	var reprise := RpgWorld.sell_price(it) * n
+	if reprise > 0:
+		l.append(Langue.m("ecran.marche_reprise", [nombre(reprise)]))
+	return "\n".join(l)
 
 
 static func pour_cent(part: float) -> String:
@@ -75,7 +110,7 @@ static func sig(s: RpgScreen, liste: bool) -> Array:
 		if not s._marche.get("menu", false):   # une liste déroulante est ouverte : on ne la referme pas
 			s._marche["vu"] = [v.get("lots"), v.get("total"), v.get("pages"), v.get("caisse")]
 		return s._marche.get("vu", [])
-	return [v.get("n"), v.get("page"), v.get("miens"), v.get("or"), v.get("taxe"), s._marche["onglet"], s._marche.get("choix"), s._marche["famille"]]
+	return [v.get("n"), v.get("page"), v.get("miens"), v.get("or"), v.get("taxe"), s._marche["onglet"], s._marche.get("choix"), s._marche.get("change"), s._marche["famille"]]
 
 
 static func remplir(s: RpgScreen) -> void:
@@ -160,13 +195,18 @@ static func _acheter(s: RpgScreen, v: Dictionary) -> void:
 	if lots.is_empty():
 		GuildeUi._texte(s, Langue.m("ecran.marche_vide"), 15, UiTheme.TEXT_DIM)
 	for l: Array in lots:
-		var h2 := _ligne(s, l[1], int(l[2]), Langue.m("ecran.marche_vendeur", [str(l[3])]))
+		var q := int((l[1] as Dictionary).get("q", 1))
+		var unite: bool = l[5]
+		var dessous := Langue.m("ecran.marche_vendeur", [str(l[3])])
+		if q > 1 and not unite:
+			dessous += "  ·  " + Langue.m("ecran.marche_en_lot")
+		var h2 := _ligne(s, l[1], int(l[2]), dessous, unite)
 		if bool(l[4]):
 			h2.add_child(UiTheme.label(Langue.m("ecran.marche_a_moi"), 13, UiTheme.TEXT_DIM))
 			continue
 		var b := UiTheme.button(Langue.m("ecran.acheter"), func() -> void: _sur(s, l), UiTheme.GOOD.darkened(0.2))
 		b.focus_mode = Control.FOCUS_NONE
-		b.disabled = int(s._me.get("or", 0)) < int(l[2])
+		b.disabled = int(s._me.get("or", 0)) < cout(int(l[2]), q, 1 if unite else q)
 		h2.add_child(b)
 	var pages := int(v["pages"])
 	if pages > 1:
@@ -202,7 +242,8 @@ static func _menu(s: RpgScreen, cle: String, lignes: Array) -> OptionButton:
 
 
 ## Un objet, son nom à la couleur de son sceau, son prix, et une petite ligne dessous. Rend la ligne : on y ajoute son bouton.
-static func _ligne(s: RpgScreen, it: Dictionary, prix: int, dessous: String) -> HBoxContainer:
+## unite : il se vend aussi à l'unité, et ce prix-là se montre.
+static func _ligne(s: RpgScreen, it: Dictionary, prix: int, dessous: String, unite: bool) -> HBoxContainer:
 	var h := UiTheme.hbox(8)
 	s.npc_box.add_child(h)
 	var q := int(it.get("q", 1))
@@ -228,8 +269,8 @@ static func _ligne(s: RpgScreen, it: Dictionary, prix: int, dessous: String) -> 
 	var l := UiTheme.label(Langue.m("ecran.marche_or", [nombre(prix)]), 15, UiTheme.WARN)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	p.add_child(l)
-	if q > 1:
-		var u := UiTheme.label(Langue.m("ecran.marche_unite", [nombre(ceili(float(prix) / q))]), 11, UiTheme.TEXT_DIM)
+	if q > 1 and unite:
+		var u := UiTheme.label(Langue.m("ecran.marche_unite", [nombre(cout(prix, q, 1))]), 11, UiTheme.TEXT_DIM)
 		u.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		p.add_child(u)
 	return h
@@ -240,21 +281,65 @@ static func _quoi(it: Dictionary) -> String:
 	return RpgData.item_name(it) + (" ×%d" % q if q > 1 else "")
 
 
-## On redemande toujours avant d'acheter : la liste a pu bouger sous la souris.
+## On redemande toujours avant d'acheter : la liste a pu bouger sous la souris. Le prix vu part avec : s'il a changé, le serveur refuse.
 static func _sur(s: RpgScreen, l: Array) -> void:
+	var q := int((l[1] as Dictionary).get("q", 1))
+	var prix := int(l[2])
+	if not bool(l[5]):
+		_confirmer(s, Langue.m("ecran.acheter"), Langue.m("ecran.marche_sur", [_quoi(l[1]), nombre(prix)]), func() -> void: _acheter_n(s, int(l[0]), q, prix))
+		return
+	# Une pile qui se vend à l'unité : combien ?
+	var n := SpinBox.new()
+	n.min_value = 1
+	n.max_value = q
+	n.value = 1
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var d := _confirmer(s, Langue.m("ecran.acheter"), "", func() -> void:
+		n.apply()   # un nombre tapé, sans avoir quitté la case
+		_acheter_n(s, int(l[0]), int(n.value), cout(prix, q, int(n.value))))
+	var v := UiTheme.vbox(8)
+	d.add_child(v)
+	v.add_child(UiTheme.label(RpgData.item_name(l[1]), 16, UiTheme.WARN))
+	v.add_child(UiTheme.label(Langue.m("ecran.marche_combien_en_veux_tu", [q]), 14))
+	var h := UiTheme.hbox(6)
+	v.add_child(h)
+	h.add_child(n)
+	h.add_child(UiTheme.button(Langue.m("ecran.tout"), func() -> void: n.value = q, UiTheme.PANEL_LIGHT))
+	var total := UiTheme.label("", 15)
+	v.add_child(total)
+	var dire := func(x: float) -> void:
+		var c := cout(prix, q, int(x))
+		var pauvre := c > int(s._me.get("or", 0))
+		total.text = Langue.m("ecran.marche_cout", [nombre(c)])
+		total.add_theme_color_override("font_color", UiTheme.BAD if pauvre else UiTheme.TEXT)
+		d.get_ok_button().disabled = pauvre
+	n.value_changed.connect(dire)
+	dire.call(1.0)
+	d.popup_centered(Vector2i(320, 0))   # il s'agrandit pour tenir ce qu'on vient d'y mettre
+	n.get_line_edit().grab_focus()
+	n.get_line_edit().select_all()
+
+
+## n objets de ce lot, au prix que je viens de voir.
+static func _acheter_n(s: RpgScreen, id: int, n: int, prix: int) -> void:
+	if s._send({"k": "market_buy", "id": id, "n": n, "prix": prix}) == "":
+		s._play("deposit", -6.0)
+
+
+static func _confirmer(s: RpgScreen, titre: String, texte: String, faire: Callable) -> ConfirmationDialog:
 	var d := ConfirmationDialog.new()
-	d.title = Langue.m("ecran.acheter")
-	d.dialog_text = Langue.m("ecran.marche_sur", [_quoi(l[1]), nombre(int(l[2]))])
-	d.ok_button_text = Langue.m("ecran.acheter")
+	d.title = titre
+	d.dialog_text = texte
+	d.ok_button_text = titre
 	d.cancel_button_text = Langue.m("ecran.annuler")
 	s.add_child(d)
-	d.confirmed.connect(func() -> void:
-		if s._send({"k": "market_buy", "id": int(l[0])}) == "":
-			s._play("deposit", -6.0))
+	d.confirmed.connect(faire)
 	d.visibility_changed.connect(func() -> void:
 		if not d.visible:
 			d.queue_free())
-	d.popup_centered()
+	if texte != "":   # sinon, il reste à le remplir
+		d.popup_centered()
+	return d
 
 
 # ============================================================ vendre
@@ -294,9 +379,7 @@ static func _vendre(s: RpgScreen, v: Dictionary) -> void:
 	var rar := int(it.get("rar", 0))
 	if rar > 0:
 		nom.add_theme_color_override("font_color", Color.html(str(RpgData.rarity(rar)["couleur"])))
-	var marchand := RpgWorld.sell_price(it) * q
-	if marchand > 0:
-		GuildeUi._texte(s, Langue.m("ecran.marche_reprise", [nombre(marchand)]), 13, UiTheme.TEXT_DIM)
+	var reperes := GuildeUi._texte(s, "", 13, UiTheme.TEXT_DIM)
 	var h := UiTheme.hbox(6)
 	s.npc_box.add_child(h)
 	var combien: LineEdit = null
@@ -312,6 +395,8 @@ static func _vendre(s: RpgScreen, v: Dictionary) -> void:
 	prix.max_length = 14
 	h.add_child(prix)
 	var part := float(v["taxe"])
+	var unite := _case_unite(s, true)
+	var aide := GuildeUi._texte(s, "", 13, UiTheme.TEXT_DIM)
 	var info := GuildeUi._texte(s, "", 14)
 	var go := func() -> void:
 		var p := _lire(prix.text)
@@ -322,23 +407,57 @@ static func _vendre(s: RpgScreen, v: Dictionary) -> void:
 		if n < 1 or n > q:
 			s._print(Langue.m("ecran.marche_combien_max", [q]), "warn")
 			return
-		if s._send({"k": "market_put", "i": ici, "u": int(it.get("uid", 0)), "n": n, "prix": p}) == "":
+		if s._send({"k": "market_put", "i": ici, "u": int(it.get("uid", 0)), "n": n, "prix": p, "unite": unite.button_pressed}) == "":
 			s._marche.erase("choix")
 			s._guilde_ecrit = {}
 			s._inv_sig = ""
 			s._play("deposit", -6.0)
 	var bouton := UiTheme.button(Langue.m("ecran.marche_mettre"), go, UiTheme.GOOD.darkened(0.2))
 	s.npc_box.add_child(bouton)
-	var dire := func(_t := "") -> void:
+	var dire := func(_t: Variant = "") -> void:
 		var p := _lire(prix.text)
-		var cout := taxe(part, maxi(0, p))
-		var pauvre := cout > int(s._me.get("or", 0))
-		info.text = Langue.m("ecran.marche_taxe", [pour_cent(part), nombre(cout)]) if p > 0 else Langue.m("ecran.marche_taxe_aide", [pour_cent(part)])
+		var a_payer := taxe(part, maxi(0, p))
+		var pauvre := a_payer > int(s._me.get("or", 0))
+		var n := _lire(combien.text) if combien != null else 1
+		reperes.text = _reperes(it, clampi(n, 1, q))
+		reperes.visible = reperes.text != ""
+		_dire_unite(unite, aide, p, n)
+		info.text = Langue.m("ecran.marche_taxe", [pour_cent(part), nombre(a_payer)]) if p > 0 else Langue.m("ecran.marche_taxe_aide", [pour_cent(part), pour_cent(regle("remboursement"))])
 		info.add_theme_color_override("font_color", UiTheme.BAD if pauvre else UiTheme.TEXT)
 		bouton.disabled = p < 1 or pauvre
 	prix.text_changed.connect(dire)
+	unite.toggled.connect(dire)
+	if combien != null:
+		combien.text_changed.connect(dire)
 	prix.text_submitted.connect(func(_t: String) -> void: go.call())
 	dire.call()
+
+
+## « Vendre aussi à l'unité » : cochée au départ, puis comme il l'a laissée.
+static func _case_unite(s: RpgScreen, depart: bool) -> CheckBox:
+	var c := CheckBox.new()
+	c.text = Langue.m("ecran.marche_vendre_unite")
+	c.focus_mode = Control.FOCUS_NONE
+	c.add_theme_font_size_override("font_size", 14)
+	c.button_pressed = s._guilde_ecrit.get("unite", depart)
+	c.toggled.connect(func(on: bool) -> void: s._guilde_ecrit["unite"] = on)
+	s.npc_box.add_child(c)
+	return c
+
+
+## Ce que ce choix veut dire, avec le vrai prix d'un seul. Rien pour un objet seul.
+static func _dire_unite(c: CheckBox, aide: Label, prix: int, q: int) -> void:
+	c.visible = q > 1
+	aide.visible = q > 1 and prix > 0
+	if not c.button_pressed:
+		aide.text = Langue.m("ecran.marche_unite_non")
+	elif prix < q:
+		aide.text = Langue.m("ecran.marche_unite_bas")
+	elif prix % q == 0:
+		aide.text = Langue.m("ecran.marche_unite_oui", [nombre(cout(prix, q, 1))])
+	else:
+		var un := cout(prix, q, 1)
+		aide.text = Langue.m("ecran.marche_unite_presque", [nombre(un), nombre(un - 1), nombre(prix)])
 
 
 ## Le nombre écrit, avec ou sans espaces ; -1 si ce n'en est pas un.
@@ -368,12 +487,84 @@ static func _miens(s: RpgScreen, v: Dictionary) -> void:
 	miens.reverse()   # les derniers déposés d'abord, comme dans la liste
 	for x: Array in miens:
 		var acheteur := str(x[3])
-		var ligne := _ligne(s, x[1], int(x[2]), Langue.m("ecran.marche_en_vente") if acheteur == "" else Langue.m("ecran.marche_vendu_a", [acheteur]))
+		var payee := int(x[4])
+		var q := int((x[1] as Dictionary).get("q", 1))
+		var unite: bool = x[6]
+		var dessous := Langue.m("ecran.marche_vendu_a", [acheteur])
+		if acheteur == "":
+			dessous = Langue.m("ecran.marche_en_vente_taxe", [nombre(payee)]) if payee > 0 else Langue.m("ecran.marche_en_vente")
+			if q > 1 and not (unite and int(x[2]) >= q):
+				dessous += "  ·  " + Langue.m("ecran.marche_en_lot")
+		var ligne := _ligne(s, x[1], int(x[2]), dessous, acheteur == "" and unite and int(x[2]) >= q)
 		if acheteur != "":
 			ligne.add_child(UiTheme.label(Langue.m("ecran.marche_vendu"), 14, UiTheme.GOOD))
 			continue
+		var id := int(x[0])
+		var ouvert: bool = s._marche.get("change") == id
+		var c := UiTheme.button(Langue.m("ecran.marche_changer"), func() -> void:
+			s._marche["change"] = null if ouvert else id
+			s._guilde_ecrit = {"nouveau": str(int(x[2])), "ici": "nouveau"}
+			s._inv_sig = "", UiTheme.ACCENT if ouvert else UiTheme.PANEL_LIGHT)
+		c.focus_mode = Control.FOCUS_NONE
+		ligne.add_child(c)
+		var reprendre := func() -> void:
+			if s._send({"k": "market_take", "id": id}) == "":
+				s._play("ui_snap", -8.0)
 		var b := UiTheme.button(Langue.m("ecran.marche_reprendre"), func() -> void:
-			if s._send({"k": "market_take", "id": int(x[0])}) == "":
-				s._play("ui_snap", -8.0), UiTheme.PANEL_LIGHT)
+			if payee > 0:   # une partie de la taxe est perdue
+				_confirmer(s, Langue.m("ecran.marche_reprendre"), Langue.m("ecran.marche_reprendre_sur", [_quoi(x[1]), nombre(rendu(payee, int(x[2]), 0)), nombre(payee)]), reprendre)
+			else:
+				reprendre.call(), UiTheme.PANEL_LIGHT)
 		b.focus_mode = Control.FOCUS_NONE
 		ligne.add_child(b)
+		if ouvert:
+			_changer(s, id, x[1], int(x[2]), payee, float(x[5]), unite)
+
+
+## Sous l'objet : son nouveau prix, et ce que ça coûte ou ce que la ville rend. part : la taxe de la ville où il a été déposé.
+## Pour une pile, on peut aussi changer d'avis sur la vente à l'unité.
+static func _changer(s: RpgScreen, id: int, it: Dictionary, ancien: int, payee: int, part: float, a_l_unite: bool) -> void:
+	var q := int(it.get("q", 1))
+	var reperes := _reperes(it, q)
+	if reperes != "":
+		GuildeUi._texte(s, reperes, 13, UiTheme.TEXT_DIM)
+	var h := UiTheme.hbox(6)
+	s.npc_box.add_child(h)
+	h.add_child(UiTheme.label(Langue.m("ecran.marche_nouveau_prix"), 14))
+	var prix := GuildeUi._champ(s, "nouveau", Langue.m("ecran.marche_prix_aide"))
+	prix.max_length = 14
+	h.add_child(prix)
+	var unite := _case_unite(s, a_l_unite)
+	var aide := GuildeUi._texte(s, "", 13, UiTheme.TEXT_DIM)
+	var info := GuildeUi._texte(s, "", 13)
+	var go := func() -> void:
+		var p := _lire(prix.text)
+		if p < 1 or p > int(regle("prix_max")):
+			s._print(Langue.m("jeu.marche_prix", [int(regle("prix_max"))]), "warn")
+			return
+		if s._send({"k": "market_price", "id": id, "prix": p, "unite": unite.button_pressed}) == "":
+			s._marche["change"] = null
+			s._guilde_ecrit = {}
+			s._inv_sig = ""
+			s._play("ui_snap", -8.0)
+	var valider := UiTheme.button(Langue.m("compte.valider"), go, UiTheme.GOOD.darkened(0.2))
+	h.add_child(valider)
+	var dire := func(_t: Variant = "") -> void:
+		var p := _lire(prix.text)
+		_dire_unite(unite, aide, p, q)
+		var plus := taxe(part, p) - taxe(part, ancien) if p > ancien else 0
+		var pauvre := plus > int(s._me.get("or", 0))
+		if p > ancien:
+			info.text = Langue.m("ecran.marche_prix_plus", [nombre(plus)])
+		elif p > 0 and p < ancien:
+			info.text = Langue.m("ecran.marche_prix_moins", [nombre(rendu(payee, ancien, p)), pour_cent(regle("remboursement"))])
+		else:
+			info.text = Langue.m("ecran.marche_prix_regle", [pour_cent(regle("remboursement"))])
+		info.add_theme_color_override("font_color", UiTheme.BAD if pauvre else UiTheme.TEXT)
+		valider.disabled = p < 1 or p == ancien and unite.button_pressed == a_l_unite or pauvre
+	prix.text_changed.connect(dire)
+	unite.toggled.connect(dire)
+	prix.text_submitted.connect(func(_t: String) -> void:
+		if not valider.disabled:
+			go.call())
+	dire.call()

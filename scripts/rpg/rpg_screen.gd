@@ -2468,7 +2468,7 @@ func _open_pc_menu(id: int) -> void:
 	for sid in _ally_skills("buff"):
 		pc_buffs.add_item(Langue.lire(str(RpgData.skill(sid)["label"])))
 		pc_buffs.set_item_metadata(-1, sid)
-	for pair in [[3, not dead], [1, dead], [4, dead], [5, dead], [6, (_me.get("guilde", {}) as Dictionary).is_empty()], [7, dead or pc_buffs.item_count == 0], [8, id == _sel_ami]]:
+	for pair in [[3, not dead], [1, dead], [4, dead], [5, dead], [6, not GuildeUi.droits(self)[0]], [7, dead or pc_buffs.item_count == 0], [8, id == _sel_ami]]:
 		pc_menu.set_item_disabled(pc_menu.get_item_index(pair[0]), pair[1])
 	pc_menu.position = Vector2i(get_viewport().get_mouse_position())
 	pc_menu.popup()
@@ -2700,7 +2700,8 @@ func _guilde_sig(points: bool) -> Array:
 	var g: Dictionary = _me.get("guilde", {})
 	if points:
 		return [g, _me.get("guilde_attente"), _guilde_onglet]
-	return [g.get("nom"), g.get("niveau"), g.get("stock"), g.get("coffre"), g.get("or"), _guilde_onglet]
+	return [g.get("nom"), g.get("niveau"), g.get("stock"), g.get("coffre"), g.get("or"), _guilde_onglet, g.get("droits"),
+		(g.get("membres", []) as Array).map(func(m: Array) -> Array: return m.slice(4)) if _guilde_onglet == "membres" else []]
 
 
 ## Refait une fenetre ouverte si main a change. later (moins important) attend que la souris ne soit plus dessus,
