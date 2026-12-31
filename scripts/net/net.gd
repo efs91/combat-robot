@@ -116,6 +116,9 @@ func _ready() -> void:
 	rust = LienRust.new()
 	add_child(rust)
 	link.outdated.connect(func() -> void:
+		if rust.aux_groupes():   # les groupes sont fermés, le reste marche
+			rust.rater("")
+			return
 		reset()
 		outdated.emit())
 	link.replaced.connect(func() -> void:
@@ -322,7 +325,7 @@ func server_silent() -> void:
 
 
 func _on_server_disconnected() -> void:
-	if rust.actif() and not rust.choisi.is_empty() and not rust.dedans:
+	if rust.actif() and not rust.choisi.is_empty() and (not rust.dedans or rust.aux_groupes() and role == "account"):
 		rust.rater("")
 		return
 	reset()
@@ -1536,9 +1539,22 @@ func _save_token(t: String) -> void:
 	c.save(SESSION)
 
 
+## La connexion que Robot Combat gardait quand il avait ses propres comptes : le serveur général la connaît aussi.
+func ancien_jeton() -> String:
+	var c := ConfigFile.new()
+	c.load(SESSION)
+	return str(c.get_value("session", "token", ""))
+
+
 func logout() -> void:
-	_to_server("a_logout", [saved_token()])
+	var garde := saved_token()
+	_to_server("a_logout", [garde if garde != "" or not rust.actif() else ancien_jeton()])
 	_save_token("")
+	if rust.actif() and ancien_jeton() != "":
+		var c := ConfigFile.new()
+		c.load(SESSION)
+		c.set_value("session", "token", "")
+		c.save(SESSION)
 	account = {}
 	role = ""
 	rust.sortir()
@@ -1556,10 +1572,13 @@ func exit_class() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_auth(step: String, msg: String) -> void:
-	if rust.actif() and multiplayer.get_remote_sender_id() == 1:   # l'ancien serveur refuse mon ticket
-		if not rust.dedans:
+	if rust.actif() and multiplayer.get_remote_sender_id() == 1:
+		if not rust.dedans:   # l'ancien serveur refuse mon ticket
 			rust.ancien_repond(false)
-		return
+			return
+		if step == "permis":
+			rust.permis(msg)
+			return
 	if _from_server():
 		auth_step.emit(step, msg)
 
@@ -1569,10 +1588,16 @@ func s_account(data: Dictionary, token: String) -> void:
 	if not _from_server():
 		return
 	if rust.actif() and multiplayer.get_remote_sender_id() == 1:   # l'ancien serveur accepte mon ticket ; mon compte est ailleurs
-		if not rust.dedans:
+		for k: String in ["classes", "messages", "admin"]:   # mais mes groupes sont chez lui
+			rust.groupes[k] = data[k]
+		account.merge(rust.groupes, true)
+		if rust.dedans:
+			account_changed.emit()
+		else:
 			rust.ancien_repond(true)
 		return
 	account = data
+	account.merge(rust.groupes, true)
 	my_name = str(data.get("name", ""))
 	if role == "":
 		role = "account"
@@ -1704,6 +1729,15 @@ func a_register(p_name: String, login: String, email: String, password: String, 
 	var pid := _sender()
 	if accounts == null:
 		return
+	if Ticket.ailleurs():   # les comptes se créent sur le serveur général ; ici, un joueur connecté donne le code professeur
+		var moi := _user_of(pid)
+		if not moi.is_empty() and admin_code != master_code:
+			_auth(pid, "error", Langue.m("net.code_professeur_incorrect"))
+		elif not moi.is_empty():
+			moi["admin"] = true
+			accounts.dirty = true
+			_push_account(moi)
+		return
 	var nm := p_name.strip_edges().substr(0, 24)
 	login = Accounts.clean_login(login)
 	email = Accounts.clean_email(email)
@@ -1750,7 +1784,7 @@ func a_register(p_name: String, login: String, email: String, password: String, 
 @rpc("any_peer", "call_remote", "reliable")
 func a_confirm(ident: String, code: String) -> void:
 	var pid := _sender()
-	if accounts == null:
+	if accounts == null or Ticket.ailleurs():
 		return
 	var u := accounts.user_by_ident(ident)
 	if u.is_empty() or not accounts.check_mail_code(u, "confirm", code):
@@ -1764,7 +1798,7 @@ func a_confirm(ident: String, code: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func a_resend(ident: String, purpose: String) -> void:
 	var pid := _sender()
-	if accounts == null:
+	if accounts == null or Ticket.ailleurs():
 		return
 	var u := accounts.user_by_ident(ident)
 	if purpose == "email":
@@ -1781,7 +1815,7 @@ func a_resend(ident: String, purpose: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func a_login(ident: String, password: String) -> void:
 	var pid := _sender()
-	if accounts == null:
+	if accounts == null or Ticket.ailleurs():
 		return
 	var u := accounts.user_by_ident(ident)
 	if not u.is_empty() and Accounts.now() < int(u["lock_until"]):
@@ -1809,13 +1843,14 @@ func a_token(token: String) -> void:
 		return
 	if token.begins_with(Ticket.DEBUT):   # il vient du serveur général, qui garde son compte
 		var t := Ticket.lire(token)
-		if t.is_empty():
+		var joueur := accounts.user_of_ticket(t) if not t.is_empty() else {}
+		if joueur.is_empty():
 			_auth(pid, "logged_out", "")
 		else:
-			_connecter(pid, accounts.user_of_ticket(t), "")
+			_connecter(pid, joueur, "")
 		return
 	var u := accounts.user_by_token(token)
-	if u.is_empty() or not u["confirmed"]:
+	if u.is_empty() or not u["confirmed"] or Ticket.ailleurs():
 		_auth(pid, "logged_out", "")
 		return
 	_login_ok(pid, u, token)
@@ -1824,7 +1859,7 @@ func a_token(token: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func a_forgot(ident: String) -> void:
 	var pid := _sender()
-	if accounts == null:
+	if accounts == null or Ticket.ailleurs():
 		return
 	var u := accounts.user_by_ident(ident)
 	if u.is_empty():
@@ -1839,7 +1874,7 @@ func a_forgot(ident: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func a_reset(ident: String, code: String, password: String) -> void:
 	var pid := _sender()
-	if accounts == null:
+	if accounts == null or Ticket.ailleurs():
 		return
 	if password.length() < 6:
 		_auth(pid, "error", Langue.m("net.le_mot_de_passe_doit_faire_au"))
@@ -1912,6 +1947,19 @@ func a_create_student(code: String, p_name: String, login: String, password: Str
 	var u := _user_of(pid)
 	if u.is_empty() or accounts.classes.get(code, {}).get("owner", "") != u["id"]:
 		return
+	if Ticket.ailleurs():   # le serveur général vient de créer ce compte : au lieu du prénom, son ticket
+		var t := Ticket.lire(p_name)
+		var eleve := accounts.user_of_ticket(t) if not t.is_empty() else {}
+		if eleve.is_empty():
+			_auth(pid, "error", Langue.m("net.code_incorrect_ou_trop_vieux"))
+			return
+		if not eleve["classes"].has(code):
+			eleve["classes"].append(code)
+			accounts.dirty = true
+			_add_to_room(code, eleve)
+		_push_account(u)
+		_auth(pid, "info", Langue.m("net.compte_cree_pour_identifiant", [eleve["name"], t["identifiant"]]))
+		return
 	var nm := p_name.strip_edges().substr(0, 24)
 	login = Accounts.clean_login(login)
 	if nm == "":
@@ -1941,7 +1989,13 @@ func a_member_password(code: String, uid: String, password: String) -> void:
 	if u.is_empty() or accounts.classes.get(code, {}).get("owner", "") != u["id"]:
 		return
 	var st: Dictionary = accounts.users.get(uid, {})
+	if Ticket.ailleurs() and uid == "":   # il va créer un élève sur le serveur général
+		_auth(pid, "permis", Ticket.permis(u["id"], ""))
+		return
 	if st.is_empty() or not st["classes"].has(code):
+		return
+	if Ticket.ailleurs():
+		_auth(pid, "permis", Ticket.permis(u["id"], uid))
 		return
 	if password.length() < 4:
 		_auth(pid, "error", Langue.m("net.le_mot_de_passe_doit_faire_au_2"))

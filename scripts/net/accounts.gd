@@ -126,9 +126,10 @@ func user_by_ident(ident: String) -> Dictionary:
 	return user_by_email(ident) if ident.contains("@") else user_by_login(ident)
 
 
-func create_user(p_name: String, login: String, email: String, password: String, admin: bool, confirmed: bool = false) -> Dictionary:
-	var id := "u%d" % next_id
-	next_id += 1
+func create_user(p_name: String, login: String, email: String, password: String, admin: bool, confirmed: bool = false, id: String = "") -> Dictionary:
+	if id == "":
+		id = "u%d" % next_id
+		next_id += 1
 	var salt := _random_hex(16)
 	var u := {
 		"id": id, "name": p_name, "login": clean_login(login), "email": clean_email(email),
@@ -205,20 +206,26 @@ func user_by_token(token: String) -> Dictionary:
 	return {}
 
 
-## Le compte d'un joueur envoyé par le serveur général. Il porte le même numéro partout ; ici, il n'a ni e-mail ni mot de passe.
+## Le compte d'un joueur envoyé par le serveur général. Il porte le même numéro partout ; ici, son mot de passe ne sert plus.
+## {} si ce numéro est ici à quelqu'un d'autre : personne ne doit entrer dans les groupes d'un autre.
 func user_of_ticket(t: Dictionary) -> Dictionary:
 	var id := str(t["compte"])
+	var ident := str(t["identifiant"])
 	if not users.has(id):
-		var u := create_user(str(t["nom"]), free_login(str(t["identifiant"])), "", _random_hex(16), bool(t["admin"]), true)
-		users.erase(u["id"])
-		next_id -= 1
-		u["id"] = id
-		users[id] = u
-		_index(u)
-	if users[id]["name"] != t["nom"]:
-		users[id]["name"] = str(t["nom"])
+		var neuf := create_user(str(t["nom"]), free_login(ident), "", _random_hex(16), bool(t["admin"]), true, id)
+		if neuf["login"] != ident:
+			neuf["identifiant"] = ident   # déjà pris ici
+	var u: Dictionary = users[id]
+	if str(u.get("identifiant", u["login"])) != ident:
+		push_warning("Le compte %s n'est pas le même ici et sur le serveur général" % id)
+		return {}
+	if u["name"] != t["nom"]:
+		u["name"] = str(t["nom"])
 		dirty = true
-	return users[id]
+	var email := clean_email(str(t.get("email", u["email"])))
+	if email != u["email"] and (email == "" or user_by_email(email).is_empty()):
+		set_email(u, email)
+	return u
 
 
 func create_class(owner: Dictionary, cname: String) -> Dictionary:

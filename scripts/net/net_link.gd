@@ -6,7 +6,7 @@ extends Node
 signal outdated
 signal replaced
 
-const VERSION := 2   # a augmenter si un changement du reste du code rend les anciennes versions du jeu inutilisables
+const VERSION := 3   # a augmenter si un changement du reste du code rend les anciennes versions du jeu inutilisables
 
 const DEMANDE_LANGUES := "langues"   # ce que demande un client qu'on déploie (addons/langues de Rare Earth Road Online)
 

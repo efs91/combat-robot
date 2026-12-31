@@ -12,16 +12,21 @@ signal absent                    # un serveur ne répond pas ou ne me laisse pas
 const FIN := "/general"
 const PATIENCE := 12.0           # secondes pour entrer dans un serveur
 const REPONSE := 6.0             # secondes pour joindre le serveur général
+const GROUPES := "robot"         # l'ancien serveur, pour les groupes de Robot Combat : on y entre avec le compte du serveur général
+const ORDRES_GROUPES := ["a_join_class", "a_class_create", "a_invite", "a_exit_class"]
 
 var serveurs: Array = []         # {id, nom, genre (rust | godot), ouvert, joueurs (-1 : inconnu)}
 var choisi := {}                 # le serveur où je suis, ou bien où j'entre
 var dedans := false
 var voulu := ""                  # le serveur où entrer dès que mon compte est ouvert, sans montrer la liste
+var groupes := {}                # ce que l'ancien serveur ajoute à mon compte : groupes, messages, professeur ou non
+var sans_groupes := false        # il ne répond pas : le reste du jeu marche sans lui
 var choix := false               # plusieurs adresses proposées avant la connexion (scripts/net/serveurs.gd)
 var _general: Tuyau
 var _jeu: Tuyau
 var _attente := 0.0
 var _monde: Monde
+var _eleve: Array = []           # la demande d'un professeur, le temps que les deux serveurs se mettent d'accord
 
 
 ## Une connexion qui donne des messages entiers.
@@ -239,6 +244,11 @@ func pret() -> bool:
 	return not Net.account.is_empty() and (not actif() or dedans)
 
 
+## Est-ce que je suis (ou j'entre) dans le serveur des groupes ?
+func aux_groupes() -> bool:
+	return actif() and str(choisi.get("id", "")) == GROUPES
+
+
 func plusieurs() -> bool:
 	return choix or serveurs.size() > 1
 
@@ -268,6 +278,9 @@ func sortir() -> void:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	choisi = {}
+	groupes = {}
+	sans_groupes = false
+	_eleve = []
 	dedans = false
 
 
@@ -286,6 +299,13 @@ func rafraichir() -> void:
 
 ## Envoie un ordre là où il faut. Faux : il est pour l'ancien serveur, par Godot.
 func dire(ordre: String, args: Array) -> bool:
+	if ordre in ORDRES_GROUPES:
+		return false
+	if ordre in ["a_create_student", "a_member_password"]:   # le groupe est là-bas, le compte ici : il faut l'accord des deux
+		if aux_groupes() and dedans:
+			_eleve = [ordre] + args
+			Net.rpc_id(1, "a_member_password", args[0], "" if ordre == "a_create_student" else str(args[1]), "")
+		return true
 	if ordre.begins_with("a_"):
 		_general.dire(ordre, args)
 		if ordre == "a_langue" and not serveurs.is_empty():
@@ -339,8 +359,11 @@ func _ecouter_general() -> void:
 			"s_entree":
 				if str(m[1]["id"]) == str(choisi.get("id", "")):
 					_entrer(m[1])
+			"s_eleve":   # le compte de l'élève est créé : son ticket le met dans le groupe
+				if aux_groupes() and dedans and not _eleve.is_empty():
+					Net.rpc_id(1, "a_create_student", _eleve[1], str(m[1]), "", "")
 			"s_auth", "s_account":
-				if str(m[0]) == "s_auth" and str(m[1]) == "error" and not choisi.is_empty() and not dedans:
+				if str(m[0]) == "s_auth" and str(m[1]) == "error" and not choisi.is_empty() and not dedans and not aux_groupes():
 					sortir()   # ce serveur est fermé
 					serveurs_changes.emit()
 					absent.emit.call_deferred()
@@ -356,6 +379,9 @@ func _ecouter_general() -> void:
 
 func _entrer(e: Dictionary) -> void:
 	choisi = e
+	if str(e["adresse"]) == "":   # il ne le connaît pas
+		rater("")
+		return
 	if str(e["genre"]) == "rust":
 		_jeu = Tuyau.new(e["adresse"])
 		return
@@ -380,6 +406,16 @@ func ancien_repond(oui: bool) -> void:
 		rater("")
 
 
+## L'ancien serveur confirme que ce groupe, ou cet élève, est bien au professeur : le serveur général peut faire le reste.
+func permis(billet: String) -> void:
+	if _eleve.is_empty():
+		return
+	if _eleve[0] == "a_create_student":
+		_general.dire("a_eleve", [billet, _eleve[2], _eleve[3], _eleve[4]])
+	else:
+		_general.dire("a_eleve_mdp", [billet, _eleve[3]])
+
+
 func _dedans() -> void:
 	dedans = true
 	choisi.erase("ticket")
@@ -388,6 +424,11 @@ func _dedans() -> void:
 
 ## Impossible d'entrer : on revient au choix du serveur.
 func rater(pourquoi: String) -> void:
+	if aux_groupes():
+		sortir()
+		sans_groupes = true
+		serveurs_changes.emit()
+		return
 	sortir()
 	var muet := pourquoi == ""
 	if muet:

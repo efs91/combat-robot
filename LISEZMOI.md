@@ -30,7 +30,10 @@ Le serveur écoute seulement en local (`127.0.0.1:9080`) : seul Apache peut le j
 Pour voir les journaux : `docker compose logs -f game`.
 
 **4. Comptes et groupes**
-- **Professeur** : il crée son compte sur `https://combat-robot.efs91.fr` (prénom, identifiant, email, mot de passe) en tapant aussi le **code professeur** (`MASTER_CODE` du fichier `.env`). Un code à 6 chiffres arrive par mail pour confirmer.
+- **Un seul compte pour tout** : les comptes sont sur le serveur de Rare Earth Road Online (`jeu.rare-earth-road.fr`), avec le Jeu de rôle. Ce serveur-ci garde les groupes et les parties en classe ; il laisse entrer le même compte sans rien redemander. Pour relier les deux, une seule fois : `relier-robot-combat.bat`, dans le dossier du serveur, prépare la commande à coller ici. Elle met `TICKET_CLE` dans `.env`.
+- Si ce serveur-ci ne répond pas, seuls les groupes manquent : les quatre modes marchent quand même.
+- Sans `TICKET_CLE`, plus personne n'entre dans les groupes par le site.
+- **Professeur** : il crée son compte sur `https://combat-robot.efs91.fr` (prénom, identifiant, email, mot de passe) en tapant aussi le **code professeur** (`MASTER_CODE` du fichier `.env`), ou il le tape plus tard dans **Mon compte**. Un code à 6 chiffres arrive par mail pour confirmer.
 - Il crée ses **groupes**. Chaque groupe a un code (ex : `K7M2QX`).
 - Dans un groupe (bouton **Élèves**), il peut :
   - **créer un compte élève** avec juste un prénom, un identifiant et un mot de passe (sans email) ;
@@ -39,7 +42,7 @@ Pour voir les journaux : `docker compose logs -f game`.
 - **Élève** : il se connecte avec son **identifiant** (ou son email). Dans **Mon compte**, il peut ajouter son email s'il le veut (utile en cas d'oubli du mot de passe) et changer son mot de passe. Il peut aussi créer son compte lui-même et rejoindre un groupe avec le code.
 - Pour jouer : **Entrer** à côté du groupe. Le professeur entre en professeur, crée les équipes et les matchs.
 - Les mails partent par le relais SMTP du VPS (conteneur `smtp-graph`, réseau Docker `mail-relay`) : mettre `SMTP_USER` et `SMTP_PASSWORD` dans `.env`.
-- Comptes, groupes et programmes sont gardés dans `data/comptes.json` (à sauvegarder de temps en temps).
+- Groupes, messages et programmes des groupes sont gardés dans `data/comptes.json` (à sauvegarder de temps en temps).
 
 (Sur une machine sans Apache, `docker compose --profile caddy up -d --build` fait tout, https compris, avec Caddy.)
 

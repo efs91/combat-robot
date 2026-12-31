@@ -38,7 +38,9 @@ func _ready() -> void:
 	_maintenance.finie.connect(_apres_maintenance)
 	add_child(_maintenance)
 	Net.rust.absent.connect(_maintenance.voir)
-	Net.rust.entre.connect(_maintenance.oublier)
+	Net.rust.entre.connect(func() -> void:
+		if not Net.rust.aux_groupes():
+			_maintenance.oublier())
 	var args := OS.get_cmdline_user_args()
 	if args.has("--server"):
 		_start_dedicated(args)
@@ -46,7 +48,7 @@ func _ready() -> void:
 	_build_menu()
 	# Jeu en ligne (site du VPS) : on commence directement par le compte
 	if OS.has_feature("web") and _online_address() != "":
-		_open_account(_online_address())
+		_open_account()
 
 
 ## Adresse du serveur en ligne quand la page vient du VPS ("" si page servie par le PC du maitre).
@@ -61,12 +63,11 @@ func _online_address() -> String:
 	return ("wss://" if proto == "https:" else "ws://") + str(host) + "/ws"
 
 
-func _open_account(addr: String) -> void:
+func _open_account() -> void:
 	if menu != null:
 		menu.visible = false
 	if account_screen == null:
 		account_screen = AccountScreen.new()
-		account_screen.address = addr
 		account_screen.back_requested.connect(_account_back)
 		account_screen.guest_requested.connect(_guest_play)
 		account_screen.free_play_requested.connect(_free_play)
@@ -88,12 +89,12 @@ func _guest_play() -> void:
 
 
 ## Compte connecte, sans professeur : course et combat en solo, strategie en solo,
-## Jeu de role dans le monde principal du serveur (la connexion au compte est gardee), ou d'un autre s'il y a le choix.
+## Jeu de role dans le monde de tous les joueurs (avec le meme compte).
 func _free_play(mode: String) -> void:
 	var nm := str(Net.account.get("name", "Joueur"))
 	match mode:
 		"rpg":
-			account_screen.choisir_serveur()
+			account_screen.jouer_rpg()
 		"rts":
 			account_screen.visible = false
 			var rts := RtsScreen.new()
@@ -254,7 +255,7 @@ func _build_menu() -> void:
 	b1.add_theme_font_size_override("font_size", 18)
 	cl.add_child(b1)
 	if _online_address() != "":
-		var b3 := UiTheme.button("Mon compte en ligne (groupes)", func() -> void: _open_account(_online_address()), UiTheme.WARN.darkened(0.3))
+		var b3 := UiTheme.button("Mon compte en ligne (groupes)", _open_account, UiTheme.WARN.darkened(0.3))
 		cl.add_child(b3)
 
 	bottom.add_child(VSeparator.new())

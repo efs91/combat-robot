@@ -13,6 +13,8 @@ services:
     environment:
       MASTER_CODE: ${MASTER_CODE:-}         # code administrateur (creation des comptes maitres) ; vide : personne ne peut en creer
       DATA_DIR: /data                        # comptes et classes : ./data/comptes.json
+      TICKET_CLE: ${TICKET_CLE:-}            # la meme que CLE_ROBOT du nouveau serveur : les comptes sont alors la-bas (un seul compte pour tout)
+      TICKET_SERVEUR: robot
       # relais SMTP (conteneur smtp-graph, reseau Docker mail-relay)
       SMTP_HOST: ${SMTP_HOST:-smtp-graph}
       SMTP_PORT: ${SMTP_PORT:-2525}

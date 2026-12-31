@@ -2,17 +2,21 @@ class_name AccountScreen
 extends Control
 ## Compte en ligne : connexion, creation de compte (code recu par mail), mot de passe oublie,
 ## puis liste des classes (rejoindre avec un code, messages ; admin : creer, inviter).
+## Un seul compte pour tout : il est sur le serveur général, avec le jeu de rôle. Les groupes sont sur l'ancien serveur, qui
+## laisse entrer ce compte sans rien redemander (lien_rust.gd). S'il ne répond pas, le reste marche quand même.
 
 signal back_requested
 signal guest_requested   # jouer en invite : sans compte, sans groupe
 signal free_play_requested(mode: String)   # jouer librement avec son compte (sans professeur)
-signal rpg_ready         # entré dans le serveur choisi pour le jeu de rôle
+signal rpg_ready         # entré dans le serveur du jeu de rôle
 
 const Serveurs := preload("res://scripts/net/serveurs.gd")
+const LienRust := preload("res://scripts/net/lien_rust.gd")
 
-var address := ""             # le serveur des groupes et des autres modes
-var serveur := {}             # celui du jeu de rôle, s'il est ailleurs (scripts/net/serveurs.gd)
-var _view := ""               # login | register | confirm | forgot | reset | classes | adresses | vers
+var _comptes: Dictionary = Serveurs.liste()[0]   # le serveur général, et le monde du jeu de rôle
+var _rpg := false             # on va vers le jeu de rôle
+var _code_prof := ""          # tapé en créant son compte ; donné au serveur des groupes dès qu'on y entre
+var _view := ""               # login | register | confirm | forgot | reset | classes | vers
 var _email := ""
 var _box: VBoxContainer
 var _status: Label
@@ -59,19 +63,26 @@ func _ready() -> void:
 	Net.account_changed.connect(_on_account)
 	Net.connection_failed.connect(_on_conn_failed)
 	Net.rust.entre.connect(_on_account)
+	Net.rust.serveurs_changes.connect(func() -> void:
+		if _view == "classes" and is_visible_in_tree():
+			_build_classes())
 	connect_server()
 
 
 ## (Re)connexion au serveur, puis connexion automatique si une session est gardee.
 func connect_server() -> void:
-	if not Net.account.is_empty() and Net.multiplayer.multiplayer_peer is WebSocketMultiplayerPeer:
+	if not Net.account.is_empty() and not Net.rust.general_perdu():
 		_show("classes")
+		_vers_les_groupes()
 		return
 	_clear()
 	_say(Langue.m("compte.connexion_au_serveur_2"))
-	if Net.connect_link(serveur.get("adresse", address)) != OK:
-		_say(Langue.m("compte.adresse_du_serveur_invalide"), true)
-	Net.rust.voulu = str(serveur.get("entre", ""))
+	Net.connect_link(_comptes["adresse"])
+
+
+func _vers_les_groupes() -> void:
+	if not Net.rust.aux_groupes() and not Net.rust.sans_groupes:
+		Net.rust.choisir(LienRust.GROUPES)
 
 
 func show_message(msg: String) -> void:
@@ -80,6 +91,8 @@ func show_message(msg: String) -> void:
 
 func _on_link() -> void:
 	var t := Net.saved_token()
+	if t == "":
+		t = Net.ancien_jeton()
 	if t != "":
 		_say(Langue.m("compte.connexion_a_ton_compte"))
 		Net._to_server("a_token", [t])
@@ -92,9 +105,6 @@ func _on_conn_failed(msg: String) -> void:
 		_clear()
 		_say(msg + Langue.m("compte.reessaie_dans_un_moment"), true)
 		_box.add_child(UiTheme.button(Langue.m("compte.reessayer"), connect_server, UiTheme.ACCENT))
-		if not serveur.is_empty():
-			_box.add_child(UiTheme.button(Langue.m("compte.retour"), revenir, UiTheme.PANEL_LIGHT))
-			return
 		_box.add_child(UiTheme.button(Langue.m("compte.jouer_en_invite_sans_compte"), func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
 		_box.add_child(UiTheme.button(Langue.m("compte.retour"), func() -> void: back_requested.emit(), UiTheme.PANEL_LIGHT))
 
@@ -118,8 +128,10 @@ func _on_auth(step: String, msg: String) -> void:
 		"logged_out":
 			_show("login")
 		"error":
-			if _view == "vers":   # impossible d'y entrer
-				_show("adresses")
+			if _rpg and not Net.account.is_empty():   # impossible d'y entrer
+				_rpg = false
+				_show("classes")
+				_vers_les_groupes()
 			_say(msg, true)
 		"info":
 			_say(msg, false, UiTheme.GOOD)
@@ -127,13 +139,17 @@ func _on_auth(step: String, msg: String) -> void:
 
 func _on_account() -> void:
 	_busy = false
-	if not serveur.is_empty():
+	if _rpg:
 		if Net.rust.pret():
-			if is_visible_in_tree():   # sinon, on joue déjà
-				rpg_ready.emit()
-		elif _view != "vers":
+			_rpg = false
+			rpg_ready.emit()
+		elif Net.rust.choisi.is_empty():
 			_show("vers")
+			Net.rust.choisir(_comptes["entre"])
 		return
+	if Net.rust.aux_groupes() and Net.rust.dedans and _code_prof != "":
+		Net.a_register.rpc_id(1, "", "", "", "", _code_prof)
+		_code_prof = ""
 	if _email_pending != "" and Net.account.get("email", "") == _email_pending:
 		_email_pending = ""
 	if _view != "classes":
@@ -141,6 +157,8 @@ func _on_account() -> void:
 		_say("")
 	else:
 		_build_classes()
+	if is_visible_in_tree():   # sinon, on joue
+		_vers_les_groupes()
 
 
 # ---------------------------------------------------------------- outils
@@ -174,6 +192,9 @@ func _val(key: String) -> String:
 func _send(method: String, args: Array) -> void:
 	if _busy:
 		return
+	if Net.rust.general_perdu():   # il a redémarré, ou la page a dormi
+		connect_server()
+		return
 	_busy = true
 	_say(Langue.m("compte.un_instant"))
 	Net._to_server(method, args)
@@ -201,26 +222,18 @@ func _show(view: String) -> void:
 	_clear()
 	_say("")
 	match view:
-		"adresses":
-			_title(Net.rust.phrase("Jeu de rôle : choisis ton serveur", "Role-playing game: choose your server"))
-			_adresses()
 		"vers":
-			_title(Serveurs.nom(serveur))
+			_title(Net.rust.phrase("Jeu de rôle", "Role-playing game"))
 			_say(Net.rust.phrase("Entrée dans le serveur...", "Entering the server..."))
 			_link(Langue.m("compte.retour"), revenir)
 		"login":
 			_title(Langue.m("compte.se_connecter"))
-			if not serveur.is_empty():
-				_box.add_child(UiTheme.label(Serveurs.nom(serveur), 16, UiTheme.WARN))
 			_field("ident", Langue.m("compte.identifiant_ou_email"), false, _email)
 			var pw := _field("pass", Langue.m("compte.mot_de_passe"), true)
 			pw.text_submitted.connect(func(_t: String) -> void: _do_login())
 			_box.add_child(UiTheme.button(Langue.m("compte.se_connecter"), _do_login, UiTheme.GOOD))
 			_link(Langue.m("compte.pas_encore_de_compte_creer_un"), func() -> void: _show("register"))
 			_link(Langue.m("compte.mot_de_passe_oublie"), func() -> void: _show("forgot"))
-			if not serveur.is_empty():
-				_link(Langue.m("compte.retour"), revenir)
-				return
 			_box.add_child(UiTheme.button(Langue.m("compte.jouer_en_invite_sans_compte"), func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
 			_box.add_child(UiTheme.label(Langue.m("compte.invite_tu_joues_seul_sans"), 13, UiTheme.TEXT_DIM))
 			_link(Langue.m("compte.autres_facons_de_jouer_hors"), func() -> void: back_requested.emit())
@@ -261,46 +274,20 @@ func _show(view: String) -> void:
 			_build_classes()
 
 
-## Le jeu de rôle a plusieurs serveurs ; les groupes et les autres modes restent sur celui du compte.
-func _adresses() -> void:
-	var s := Serveurs.new()
-	_box.add_child(UiTheme.label(Net.rust.phrase("Tes personnages sont propres à chaque serveur.", "Each server has its own characters."), 14, UiTheme.TEXT_DIM))
-	for l: Dictionary in Serveurs.liste():
-		var b := UiTheme.button("", func() -> void: _aller(l), UiTheme.GOOD if l["id"] == Serveurs.dernier() else UiTheme.PANEL_LIGHT)
-		b.custom_minimum_size.y = 52
-		_box.add_child(b)
-		var montrer := func() -> void:
-			b.text = s.texte(l)
-			b.disabled = s.ferme(l)
-		s.change.connect(montrer)
-		montrer.call()
-	_box.add_child(s)
-	_link(Langue.m("compte.retour"), revenir)
-
-
-func _aller(s: Dictionary) -> void:
-	Serveurs.retenir(s)
-	if s["adresse"] == address and serveur.is_empty():
-		rpg_ready.emit()   # déjà connecté
-		return
-	serveur = s
-	Net.reset()
-	connect_server()
-
-
-## Le jeu de rôle : une page s'il y a plusieurs serveurs, sinon tout droit vers le seul.
-func choisir_serveur() -> void:
-	if Serveurs.liste().size() > 1:
-		_show("adresses")
+## Le jeu de rôle, avec le même compte.
+func jouer_rpg() -> void:
+	_rpg = true
+	if Net.rust.general_perdu():
+		connect_server()   # puis _on_account
 	else:
-		_aller(Serveurs.liste()[0])
+		_show("vers")
+		Net.rust.choisir(_comptes["entre"])
 
 
-## Retour au serveur des groupes.
+## Retour du jeu de rôle : la page du compte, et ses groupes.
 func revenir() -> void:
-	if not serveur.is_empty():
-		serveur = {}
-		Net.reset()
+	_rpg = false
+	Net.rust.sortir()
 	connect_server()
 
 
@@ -315,7 +302,8 @@ func _do_register() -> void:
 		_say(Langue.m("compte.les_deux_mots_de_passe_ne_sont"), true)
 		return
 	_email = _val("email")
-	_send("a_register", [_val("name"), _val("login"), _email, pw, (_fields["admin"] as LineEdit).text])
+	_code_prof = (_fields["admin"] as LineEdit).text
+	_send("a_register", [_val("name"), _val("login"), _email, pw, ""])
 
 
 func _do_reset() -> void:
@@ -370,6 +358,16 @@ func _build_classes() -> void:
 			(labels[0] as Label).add_theme_font_size_override("font_size", 18)
 	_box.add_child(cards)
 	_box.add_child(UiTheme.label(Langue.m("compte.sans_professeur_le_jeu_de_role"), 13, UiTheme.TEXT_DIM))
+
+	if not Net.rust.dedans:   # les groupes arrivent, ou leur serveur ne répond pas
+		_section(Langue.m("compte.mes_groupes"))
+		if not Net.rust.sans_groupes:
+			_box.add_child(UiTheme.label(Langue.m("compte.un_instant"), 15, UiTheme.TEXT_DIM))
+			return
+		_box.add_child(UiTheme.label(Net.rust.phrase("Les groupes ne répondent pas pour le moment. Le reste marche.",
+			"Groups are not responding at the moment. Everything else works."), 15, UiTheme.TEXT_DIM))
+		_box.add_child(UiTheme.button(Langue.m("compte.reessayer"), revenir, UiTheme.PANEL_LIGHT))
+		return
 
 	# messages
 	var msgs: Array = acc.get("messages", [])
@@ -439,6 +437,12 @@ func _build_me(acc: Dictionary) -> void:
 	h3.add_child(old_le)
 	h3.add_child(new_le)
 	h3.add_child(UiTheme.button(Langue.m("compte.changer"), func() -> void: _send("a_set_password", [old_le.text, new_le.text]), UiTheme.ACCENT))
+	if not acc.get("admin", false) and Net.rust.dedans:
+		var h4 := UiTheme.hbox(6)
+		v.add_child(h4)
+		var prof_le := _line_edit(Langue.m("compte.code_professeur_seulement_pour"), true)
+		h4.add_child(prof_le)
+		h4.add_child(UiTheme.button(Langue.m("compte.valider"), func() -> void: Net.a_register.rpc_id(1, "", "", "", "", prof_le.text), UiTheme.PANEL))
 
 
 func _has_class(code: String) -> bool:
@@ -540,5 +544,6 @@ func _enter(code: String) -> void:
 func _do_logout() -> void:
 	Net.logout()
 	_email = ""
+	_code_prof = ""
 	_show_me = false
 	_show("login")
