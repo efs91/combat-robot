@@ -11,6 +11,8 @@ extends Node
 
 const Noms := preload("res://scripts/net/noms.gd")   # filtre des noms (serveur)
 const LinkNode := preload("res://scripts/net/net_link.gd")
+const Ticket := preload("res://scripts/net/ticket.gd")
+const LienRust := preload("res://scripts/net/lien_rust.gd")   # nouveau serveur et choix du serveur
 
 signal connected_ok
 signal connection_failed(msg: String)
@@ -97,6 +99,8 @@ const JEUX := {"rc": "Robot Combat", "rero": "Rare Earth Road Online"}   # le no
 var jeu := "rc"                            # client : le jeu que je suis
 var _langues := {}                         # serveur : connexion -> [langue, jeu]
 var link: LinkNode                         # version du jeu et personnage remplace (voir net_link.gd)
+var rust: LienRust
+var _cle_jeton := "token"                  # sous quel nom la connexion est gardee
 
 
 func _ready() -> void:
@@ -109,6 +113,8 @@ func _ready() -> void:
 	link = LinkNode.new()
 	link.name = "Link"
 	add_child(link)
+	rust = LienRust.new()
+	add_child(rust)
 	link.outdated.connect(func() -> void:
 		reset()
 		outdated.emit())
@@ -189,6 +195,11 @@ func join(address: String, p_name: String, as_master: bool, code: String, progra
 ## Mode comptes : on se connecte au serveur, puis on s'identifie (signal link_ready).
 func connect_link(address: String) -> Error:
 	reset()
+	_ranger_jeton(address)
+	if address.ends_with(LienRust.FIN):
+		_link_mode = true
+		rust.ouvrir(address)
+		return OK
 	var peer := _new_peer()
 	var err := peer.create_client(address.strip_edges())
 	if err != OK:
@@ -225,6 +236,7 @@ func start_offline(p_name: String, program: Array) -> void:
 
 
 func reset() -> void:
+	rust.fermer()
 	if web != null:
 		web.queue_free()
 		web = null
@@ -287,7 +299,9 @@ func local_addresses() -> Array:
 
 
 func _on_connected_to_server() -> void:
-	if _link_mode:
+	if rust.actif():
+		rust.ancien_ouvert()
+	elif _link_mode:
 		_dire_langue()
 		link_ready.emit()
 	elif _pending_hello.size() == 4:
@@ -295,6 +309,9 @@ func _on_connected_to_server() -> void:
 
 
 func _on_connection_failed() -> void:
+	if rust.actif() and not rust.choisi.is_empty():
+		rust.rater("")
+		return
 	connection_failed.emit(Langue.m("net.impossible_de_joindre_le"))
 	reset()
 
@@ -305,6 +322,9 @@ func server_silent() -> void:
 
 
 func _on_server_disconnected() -> void:
+	if rust.actif() and not rust.choisi.is_empty() and not rust.dedans:
+		rust.rater("")
+		return
 	reset()
 	disconnected.emit(Langue.m("net.connexion_au_serveur_perdue"))
 
@@ -329,6 +349,8 @@ func _send(pid: int, method: String, args: Array = []) -> void:
 
 
 func _to_server(method: String, args: Array = []) -> void:
+	if rust.actif() and rust.dire(method, args):
+		return
 	if multiplayer.multiplayer_peer == null:
 		return
 	if multiplayer.is_server():
@@ -1493,15 +1515,24 @@ func _broadcast_lobby() -> void:
 
 # ================================================================ comptes : API client
 
-func saved_token() -> String:
+## Chaque serveur garde sa connexion : en essayer un autre ne la fait pas oublier.
+func _ranger_jeton(address: String) -> void:
+	_cle_jeton = "token" if address.begins_with("wss://") and not address.ends_with(LienRust.FIN) else "token_" + address.md5_text()
+
+
+## La connexion gardée pour ce serveur (sans adresse : le dernier).
+func saved_token(address := "") -> String:
+	if address != "":
+		_ranger_jeton(address)
 	var c := ConfigFile.new()
 	c.load(SESSION)
-	return str(c.get_value("session", "token", ""))
+	return str(c.get_value("session", _cle_jeton, ""))
 
 
 func _save_token(t: String) -> void:
 	var c := ConfigFile.new()
-	c.set_value("session", "token", t)
+	c.load(SESSION)
+	c.set_value("session", _cle_jeton, t)
 	c.save(SESSION)
 
 
@@ -1510,6 +1541,7 @@ func logout() -> void:
 	_save_token("")
 	account = {}
 	role = ""
+	rust.sortir()
 
 
 ## Retour a la liste des classes (on reste connecte au compte).
@@ -1524,6 +1556,10 @@ func exit_class() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_auth(step: String, msg: String) -> void:
+	if rust.actif() and multiplayer.get_remote_sender_id() == 1:   # l'ancien serveur refuse mon ticket
+		if not rust.dedans:
+			rust.ancien_repond(false)
+		return
 	if _from_server():
 		auth_step.emit(step, msg)
 
@@ -1531,6 +1567,10 @@ func s_auth(step: String, msg: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func s_account(data: Dictionary, token: String) -> void:
 	if not _from_server():
+		return
+	if rust.actif() and multiplayer.get_remote_sender_id() == 1:   # l'ancien serveur accepte mon ticket ; mon compte est ailleurs
+		if not rust.dedans:
+			rust.ancien_repond(true)
 		return
 	account = data
 	my_name = str(data.get("name", ""))
@@ -1570,7 +1610,7 @@ func changer_langue(lg: String) -> void:
 
 
 func _dire_langue() -> void:
-	if _link_mode and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+	if rust.actif() or (_link_mode and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED):
 		_to_server("a_langue", [Langue.langue, jeu])
 
 
@@ -1601,6 +1641,10 @@ func _garder_langue(pid: int) -> void:
 func _login_ok(pid: int, u: Dictionary, token: String = "") -> void:
 	if token == "":
 		token = accounts.new_token(u)
+	_connecter(pid, u, token)
+
+
+func _connecter(pid: int, u: Dictionary, token: String) -> void:
 	_peers[pid] = {"role": "account", "key": "", "room": "", "acc": u["id"]}
 	_garder_langue(pid)
 	_send(pid, "s_account", [accounts.public_view(u), token])
@@ -1762,6 +1806,13 @@ func a_login(ident: String, password: String) -> void:
 func a_token(token: String) -> void:
 	var pid := _sender()
 	if accounts == null:
+		return
+	if token.begins_with(Ticket.DEBUT):   # il vient du serveur général, qui garde son compte
+		var t := Ticket.lire(token)
+		if t.is_empty():
+			_auth(pid, "logged_out", "")
+		else:
+			_connecter(pid, accounts.user_of_ticket(t), "")
 		return
 	var u := accounts.user_by_token(token)
 	if u.is_empty() or not u["confirmed"]:

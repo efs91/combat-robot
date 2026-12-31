@@ -152,6 +152,32 @@ func _ready() -> void:
 	a2.load_file(net.accounts.path)
 	check(a2.users.size() == 3 and a2.classes.has(code) and a2.user_by_email("lea@ecole.fr")["classes"].has(code), "fichier relu")
 
+	print("Ticket du serveur général")
+	var billet := func(plus: Dictionary) -> String:
+		var d := {"serveur": "ancien", "compte": "u100001", "nom": "Zoé", "identifiant": "prof", "admin": false, "langue": "fr", "jeu": "rero",
+			"fin": int(Time.get_unix_time_from_system()) + 60, "numero": Accounts._random_hex(12)}
+		d.merge(plus, true)
+		var corps := "T1." + Marshalls.utf8_to_base64(JSON.stringify(d))
+		return corps + "." + Crypto.new().hmac_digest(HashingContext.HASH_SHA256, "k".repeat(64).to_utf8_buffer(), corps.to_utf8_buffer()).hex_encode()
+	var bon: String = billet.call({})
+	net.a_token(bon)
+	check(steps.back()[0] == "logged_out", "sans clé, aucun ticket n'est accepté")
+	OS.set_environment("TICKET_CLE", "k".repeat(64))
+	OS.set_environment("TICKET_SERVEUR", "ancien")
+	var garde: String = net.saved_token()
+	net.a_token(bon)
+	check(net.account["id"] == "u100001" and net.account["name"] == "Zoé" and net.account["login"] == "prof2", "nouveau joueur, identifiant déjà pris ici")
+	check(net.saved_token() == garde, "sa connexion gardée ne change pas")
+	for faux: String in [bon, billet.call({"serveur": "jeu1"}), billet.call({"fin": 5}), billet.call({}).replace("T1.", "T1.a"), billet.call({}) + "0", "T1..", "T1.x." + "0".repeat(64)]:
+		steps.append(["", ""])
+		net.a_token(faux)
+		check(steps.back()[0] == "logged_out", "ticket refusé")
+	var combien: int = net.accounts.users.size()
+	net.a_token(billet.call({"nom": "Zoé B"}))
+	check(net.account["name"] == "Zoé B" and net.accounts.users.size() == combien, "il revient avec un nouveau nom")
+	net.a_token(billet.call({"compte": lea["id"], "nom": "Léa"}))
+	check(net.account["login"] == lea["login"] and net.account["classes"].size() == lea["classes"].size(), "un compte déjà connu garde tout")
+
 	print("SMTP (faux serveur local)")
 	await _test_smtp()
 

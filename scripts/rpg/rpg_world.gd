@@ -1244,6 +1244,13 @@ func _walk(e: Ent, p: Vector2, arrive: float) -> bool:
 			return false
 	var mob := e.kind == "mob"
 	var need: bool = e.path.is_empty() or e.task.get("_dest", Vector2.INF) != p
+	# Au clavier ou souris enfoncée, on change de direction sans arrêt : tout près, il repart aussitôt. Seul un long calcul attend son tour.
+	if need and time < e.repath_t and not mob and not e.task.has("_dest") and e.pos.distance_to(p) < 24 * tile:
+		var court := find_path(e.pos, p, false, 600)
+		if not court.is_empty():
+			e.task["_dest"] = p
+			e.path = court
+			need = false
 	if need and time < e.repath_t and e.path.is_empty():
 		return false
 	if need and time >= e.repath_t:
@@ -1989,7 +1996,7 @@ func _tick_mob(m: Ent) -> void:
 
 # ============================================================ chemins (A*)
 
-func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
+func find_path(from: Vector2, to: Vector2, mob := false, limite := 4000) -> Array:
 	var s := tile_of(from)
 	var g := tile_of(to)
 	if not passable(g, mob):
@@ -2010,7 +2017,7 @@ func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
 	var best_h := Vector2(s).distance_to(Vector2(g))
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 		Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
-	while not open.is_empty() and expanded < 4000:
+	while not open.is_empty() and expanded < limite:
 		var cur: int = _heap_pop(open)[1]
 		expanded += 1
 		if cur == gi:
@@ -4670,6 +4677,21 @@ static func roll_base(d: Dictionary, rar: int, r: RandomNumberGenerator) -> Dict
 	return out
 
 
+## Une arme, une armure ou un bijou donné par une quête : déjà amélioré, avec des options et toutes ses stats de base montées
+## (regles.json, « butin » : "quete").
+static func roll_reward(it: Dictionary, r: RandomNumberGenerator) -> void:
+	var d := RpgData.item(str(it["id"]))
+	var regle: Dictionary = RpgData.section("butin").get("quete", {})
+	if regle.is_empty() or not str(d.get("type", "")) in ["arme", "armure", "bijou"]:
+		return
+	it["plus"] = int(regle["plus"])
+	roll_options(it, r.randi_range(int(regle["options"][0]), int(regle["options"][1])), r)
+	var bs := {}
+	for k: String in base_keys(d):
+		bs[k] = r.randi_range(int(regle["stats"][0]), int(regle["stats"][1]))
+	it["bs"] = bs
+
+
 ## Multiplicateur d'une stat de base de cet exemplaire (1.0 = comme l'objet d'origine).
 static func bs_mult(it: Dictionary, k: String) -> float:
 	return 1.0 + float((it.get("bs", {}) as Dictionary).get(k, 0)) / 100.0
@@ -4976,8 +4998,9 @@ func _quest_finish(e: Ent, q: String) -> String:
 	_gold(e.cid, int(r.get("or", 0)), "quete")
 	for row in r.get("objets", []):
 		var it := {"id": str(row[0]), "q": int(row[1]), "plus": 0, "rar": 0}
+		roll_reward(it, rng)
 		if RpgData.item(str(row[0])).has("durabilite"):
-			it["dur"] = float(RpgData.item(str(row[0]))["durabilite"])
+			it["dur"] = max_dur(it)
 		if _add_item(e.cid, it) > 0:
 			_drop(e.pos, it, e.cid)
 	var sp := RpgData.sp_pour(chars[e.cid], float(r.get("xp", 0))) * RpgData.num("progression", "sp_quete", 2.0)
@@ -5167,6 +5190,7 @@ func view(cid: String, since := 0) -> Dictionary:
 	return {"t": snappedf(time, 0.1), "me": e.id, "e": rows, "fx": fxs, "log": msgs, "corps": bodies,
 		"c": {"nom": c["nom"], "couleur": c["couleur"], "niveau": c["niveau"], "niveau_vu": RpgData.niveau_vu(c), "xp": c["xp"], "xp_need": RpgData.xp_need(RpgData.niveau_vu(c)),
 			"sp": c["sp"], "str": c["str"], "int": c["int"], "points": c["points"], "or": c["or"],
+			"vitesse": 0.0 if e.dead or stunned(e) or time < e.occupe else snappedf(speed_of(e), 0.1),   # pour avancer à l'écran sans attendre
 			"vie": snappedf(e.hp, 0.1), "vie_max": e.hp_max, "mana": snappedf(e.mp, 0.1), "mana_max": e.mp_max,
 			"maitrises": c.get("maitrises", {}), "competences": c.get("competences", {}), "recharges": _cooldowns(e),
 			"buffs": _buff_view(e), "pause": paused, "barre": hotbar_of(c), "boutons": vm.buttons.get(cid, []) if vm != null else [], "groupe": _party_view(cid), "chef": str(parties.get(str(party_of.get(cid, "")), {}).get("chef", "")) == cid,

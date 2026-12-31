@@ -1,7 +1,7 @@
 extends Control
 ## Menu principal : choisir son role, puis afficher l'ecran correspondant.
 ## Ligne de commande (serveur dedie, sans fenetre) :
-##   godot --headless --path . -- --server [--code=prof]
+##   godot --headless --path . -- --server [--code=...]
 
 const ServerLost := preload("res://scripts/ui/server_lost.gd")
 const SETTINGS := "user://reglages.cfg"
@@ -60,10 +60,11 @@ func _open_account(addr: String) -> void:
 		account_screen.back_requested.connect(_account_back)
 		account_screen.guest_requested.connect(_guest_play)
 		account_screen.free_play_requested.connect(_free_play)
+		account_screen.rpg_ready.connect(_play_rpg)
 		add_child(account_screen)
 	else:
 		account_screen.visible = true
-		account_screen.connect_server()
+		account_screen.revenir()
 
 
 ## Mode invite : pas de compte, pas de groupe, on joue seul sur cet appareil.
@@ -77,22 +78,12 @@ func _guest_play() -> void:
 
 
 ## Compte connecte, sans professeur : course et combat en solo, strategie en solo,
-## Jeu de role dans le monde principal du serveur (la connexion au compte est gardee).
+## Jeu de role dans le monde principal du serveur (la connexion au compte est gardee), ou d'un autre s'il y a le choix.
 func _free_play(mode: String) -> void:
 	var nm := str(Net.account.get("name", "Joueur"))
 	match mode:
 		"rpg":
-			account_screen.visible = false
-			var rpg := RpgScreen.new()
-			rpg.remote = true
-			rpg.kind = "main"
-			rpg.quit_requested.connect(func() -> void:
-				rpg.queue_free()
-				account_screen.visible = true
-				account_screen.connect_server()
-				Sfx.music("music_menu"))
-			add_child(rpg)
-			_free = rpg
+			account_screen.choisir_serveur()
 		"rts":
 			account_screen.visible = false
 			var rts := RtsScreen.new()
@@ -112,6 +103,20 @@ func _free_play(mode: String) -> void:
 			Net.start_offline(nm, StudentScreen.load_saved_program(nm))
 
 
+func _play_rpg() -> void:
+	account_screen.visible = false
+	var rpg := RpgScreen.new()
+	rpg.remote = true
+	rpg.kind = "main"
+	rpg.quit_requested.connect(func() -> void:
+		rpg.queue_free()
+		account_screen.visible = true
+		account_screen.revenir()
+		Sfx.music("music_menu"))
+	add_child(rpg)
+	_free = rpg
+
+
 func _account_back() -> void:
 	Net.reset()
 	if account_screen != null:
@@ -121,10 +126,13 @@ func _account_back() -> void:
 
 
 func _start_dedicated(args: PackedStringArray) -> void:
-	var code := "prof"
+	var code := ""
 	for a in args:
 		if a.begins_with("--code="):
 			code = a.substr(7)
+	if code in ["", "prof", "changez-moi"]:   # connu de tout le monde : personne ne doit pouvoir devenir professeur avec
+		code = Crypto.new().generate_random_bytes(16).hex_encode()
+		print("Pas de vrai code professeur (MASTER_CODE) : aucun compte professeur ne peut être créé")
 	# --no-web : pas de serveur web integre (en Docker, c'est Caddy qui sert le jeu)
 	# BIND_ADDRESS=127.0.0.1 : n'ecoute qu'en local (seul Apache peut joindre le serveur)
 	var bind := OS.get_environment("BIND_ADDRESS") if OS.get_environment("BIND_ADDRESS") != "" else "*"
@@ -146,7 +154,7 @@ func _start_dedicated(args: PackedStringArray) -> void:
 		l.text = "Erreur : impossible d'ouvrir le port %d" % Net.WS_PORT
 		printerr(l.text)
 		return
-	l.text = "Serveur dédié actif - port %d - code professeur : %s" % [Net.WS_PORT, code]
+	l.text = "Serveur dédié actif - port %d" % Net.WS_PORT
 	print(l.text)
 	print("Adresses : ", Net.local_addresses())
 

@@ -43,9 +43,9 @@ R["progression"] = {
     # les tout premiers niveaux vont plus vite : cette part de l'xp ci-dessus au niveau 1, puis de plus en plus, et tout au niveau « xp_debut_niv »
     "xp_debut": eq("xp_debut", 0.2), "xp_debut_fin": eq("xp_debut_fin", 0.6), "xp_debut_niv": eq("xp_debut_niv", 10),
     "xp_mob_base": eq("xp_mob_base", 24), "xp_mob_exp": eq("xp_mob_exp", 1.5),    # xp d'un monstre de niveau m
-    # les sp suivent les niveaux : un niveau gagne en chassant donne "sp_chasse" de ce que coutent les competences de ce niveau
-    # ("sp_niveau", calcule plus bas) ; a xp egale, une quete en donne "sp_quete" fois plus
-    "sp_chasse": eq("sp_chasse", 0.7), "sp_quete": eq("sp_quete", 2),
+    # les sp suivent les niveaux ("sp_niveau", calcule plus bas) : avec toutes les quetes et les combats, de quoi payer "sp_maitrises"
+    # maitrises entieres ; a xp egale, une quete en donne "sp_quete" fois plus que la chasse
+    "sp_maitrises": eq("sp_maitrises", 1.85), "sp_quete": eq("sp_quete", 2),
     # farm de sp, comme sur Silkroad : par niveau d'ecart entre le personnage et sa plus haute maitrise (au plus "sp_ecart_max"),
     # les monstres donnent moins d'xp et plus de sp
     "sp_ecart_max": eq("sp_ecart_max", 9), "sp_ecart_xp": eq("sp_ecart_xp", 0.1), "sp_ecart_sp": eq("sp_ecart_sp", 0.1),
@@ -166,7 +166,9 @@ R["butin"] = {"duree_sol": 90.0, "priorite": 15.0, "or_par_niveau": eq("or_par_n
     # equipement tombe deja ameliore : chance de +1, +2, +3, +4 (+1 de plus pour un geant ou un unique)
     "plus_chance": [eq("plus.%d" % (i + 1), v) for i, v in enumerate([0.2, 0.06, 0.02, 0.005])],
     # chance d'une option en plus (Normal : 1 ou 2, Etoile : 2 ou 3, Lune : 3 ou 4, Soleil : 4 ou 5)
-    "option_en_plus": 0.5}
+    "option_en_plus": 0.5,
+    # equipement donne par une quete : deja ameliore, 2 ou 3 options, et toutes ses stats de base entre +10 et +20 %
+    "quete": {"plus": 2, "options": [2, 3], "stats": [10, 20]}}
 # stats de base d'un equipement tombe : + entre "min" et "max" (%), selon le sceau. "sceau_tout" : toutes ses stats, pas la moitie.
 _tirage = [[eq("sceau.%s.min" % s, a), eq("sceau.%s.max" % s, b)] for s, a, b in
            (("normal", -5, 40), ("star", 30, 100), ("moon", 50, 100), ("sun", 75, 100))]
@@ -560,7 +562,7 @@ R["quetes"] = {
         "objectif": {"k": "tuer_programme", "n": 5}, "recompense": {"xp": 300, "sp": 100, "or": 100}},
     "q_piquants": {"label": "Des piquants pour Bob", "type": "secondaire", "pnj": "maitre_quetes", "niveau": 2, "apres": "q_gloubis",
         "texte": "Rapporte %d piquants de piquerat." % item_n(2), "objectif": {"k": "objet", "objet": "piquant", "n": item_n(2)},
-        "recompense": more({"xp": 350, "sp": 80, "or": 120, "objets": [["epee_1", 1]]}, item_n(2), 5)},
+        "recompense": more({"xp": 350, "sp": 80, "or": 120, "objets": [["bottes_intermediaire_1", 1]]}, item_n(2), 5)},   # pas l'épée : on l'a déjà en arrivant
     "q_potion_auto": {"label": "La potion magique", "type": "programmation", "pnj": "maitre_quetes", "niveau": 3,
         "apres": "q_premier_programme", "texte": "Programme ton Gloupon pour boire une potion tout seul quand sa vie descend sous 40 %.",
         "objectif": {"k": "potion_programme", "n": 1}, "recompense": {"xp": 400, "sp": 120, "or": 150}},
@@ -971,26 +973,39 @@ for _q in R["quetes"].values():
     for _k, _x in (("xp", _suit * _QX), ("or", _QO)):
         if _k in _r and _x != 1:
             _r[_k] = _joli(_r[_k] * _x)
-# ce que coutent les competences d'un niveau : 3 maitrises (une arme, un element, le soutien) et tout ce qu'elles ouvrent, en moyenne
-# sur 10 niveaux voisins pour que ca monte doucement. [n - 1] : ce qu'il faut trouver pendant le niveau n
-def _sp_niveaux():
-    arbres = {}
+def _cout_maitrise():
+    """[n] : ce qu'on peut acheter de plus en arrivant au niveau n, pour une maitrise et tout ce qu'elle ouvre (moyenne des maitrises)."""
+    brut, arbres = [0.0] * 101, {c["arbre"] for c in R["competences"].values()}
+    for n in range(1, 101):
+        brut[n] = _PG["sp_maitrise_base"] * n
     for c in R["competences"].values():
-        arbres.setdefault(c["arbre"], []).append(c)
-    elements = [a for a in arbres if a in ("feu", "glace", "foudre", "terre")]
-    brut = [0.0] * 101
-    for famille in ([a for a in arbres if a not in elements + ["soutien"]], elements, ["soutien"]):
-        for a in famille:
-            for n in range(1, 101):
-                brut[n] += _PG["sp_maitrise_base"] * n / len(famille)
-            for c in arbres[a]:
-                for r in range(c["rangs"]):   # rang r + 1 : meme prix et meme maitrise que rpg_world.gd (rank_sp, rank_mastery)
-                    n = max(1, c["maitrise"] + _PG["palier_rang"] * r)
-                    if n <= 100:
-                        brut[n] += c["sp"] * (1 + 0.5 * r) / len(famille)
-    doux = [sum(brut[max(1, n - 4):n + 6]) / len(brut[max(1, n - 4):n + 6]) for n in range(1, 101)]
-    x = sum(brut) / sum(doux[:99]) * _PG["maitrise_totale"] / 300   # tout est paye en arrivant au niveau 100
-    return [round(v * x) for v in doux]
+        for r in range(c["rangs"]):   # rang r + 1 : meme prix et meme maitrise que rpg_world.gd (rank_sp, rank_mastery)
+            n = max(1, c["maitrise"] + _PG["palier_rang"] * r)
+            if n <= 100:
+                brut[n] += c["sp"] * (1 + 0.5 * r) / len(arbres)
+    return brut
+# les sp d'un niveau n gagne en chassant ([n - 1]). Regle pour qu'avec TOUTES les quetes, et les combats qu'il reste a faire, on ait paye a
+# chaque niveau "sp_maitrises" maitrises entieres. Une quete en donne "sp_quete" fois plus : la ou il y a beaucoup de quetes, la chasse
+# en donne donc moins.
+def _sp_niveaux():
+    cout = _cout_maitrise()
+    def besoin(n):   # comme xp_need (rpg_data.gd)
+        fin = _PG["xp_debut_niv"]
+        debut = 1 if n >= fin or fin < 3 else _PG["xp_debut"] + (_PG["xp_debut_fin"] - _PG["xp_debut"]) * ((n - 1) / (fin - 2)) ** 2
+        return max(1, round(_PG["xp_base"] * n ** _PG["xp_exp"] * debut))
+    quetes, reste, part = [0] * 101, 0, [0.0] * 101   # part[n] : ce que les quetes remplissent du niveau n
+    for q in R["quetes"].values():
+        quetes[max(1, min(99, int(q["niveau"])))] += q["recompense"].get("xp", 0)
+    for n in range(1, 100):
+        reste += quetes[n]
+        part[n] = min(1, reste / besoin(n))
+        reste = max(0, reste - besoin(n))
+    def doux(v, n, large):   # la moyenne des niveaux voisins, pour que ca monte doucement
+        w = min(large, n // 3)
+        l = v[max(1, n - w):min(100, n + w) + 1]
+        return sum(l) / len(l)
+    # pendant le niveau n, on gagne de quoi payer ce qui s'ouvre au niveau n + 1
+    return [round(_PG["sp_maitrises"] * doux(cout, min(100, n + 1), 5) / (1 + doux(part, n, 8) * (_PG["sp_quete"] - 1))) for n in range(1, 101)]
 _PG["sp_niveau"] = _sp_niveaux()
 if APERCU:
     raise SystemExit

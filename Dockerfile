@@ -44,7 +44,7 @@ FROM godot AS server
 COPY . /game
 WORKDIR /game
 RUN godot --headless --path /game --import >/dev/null 2>&1 || true
-ENV MASTER_CODE=prof
+ENV MASTER_CODE=
 EXPOSE 9080
 CMD ["sh", "-c", "exec godot --headless --path /game -- --server --no-web --code=\"$MASTER_CODE\""]
 

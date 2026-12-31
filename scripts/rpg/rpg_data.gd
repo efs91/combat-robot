@@ -115,8 +115,8 @@ static func xp_mob(m: int) -> int:
 	return int(round(float(p["xp_mob_base"]) * pow(float(maxi(1, m)), float(p["xp_mob_exp"]))))
 
 
-## SP que vaut cette XP pour ce personnage : ils suivent sa barre d'XP. Un niveau gagne en chassant donne « sp_chasse » de ce que
-## coutent les competences de ce niveau (« sp_niveau »), quel que soit le monstre ; plusieurs niveaux d'un coup comptent chacun leur part.
+## SP que vaut cette XP pour ce personnage : ils suivent sa barre d'XP. Un niveau gagne en chassant donne ses « sp_niveau » (calcules par
+## gen_rpg.py), quel que soit le monstre ; plusieurs niveaux d'un coup comptent chacun leur part.
 static func sp_pour(c: Dictionary, xp: float) -> float:
 	var p := section("progression")
 	var prix: Array = p.get("sp_niveau", [])
@@ -132,7 +132,7 @@ static func sp_pour(c: Dictionary, xp: float) -> float:
 		xp -= pris
 		avance = 0.0
 		n += 1
-	return (sp + float(prix[-1]) * maxf(0.0, xp) / maxf(1.0, xp_need(prix.size()))) * float(p.get("sp_chasse", 0.7))
+	return sp + float(prix[-1]) * maxf(0.0, xp) / maxf(1.0, xp_need(prix.size()))
 
 
 ## Niveaux de retard de la plus haute maitrise sur le personnage (au niveau 1, il n'y en a pas).

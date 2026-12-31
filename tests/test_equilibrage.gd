@@ -49,14 +49,13 @@ func moyenne(a: RpgWorld.Ent, t: RpgWorld.Ent) -> float:
 func _sp(p: Dictionary) -> void:
 	print("SP")
 	var prix: Array = p["sp_niveau"]
-	check(prix.size() == 100 and float(p["sp_chasse"]) > 0.0, "le prix de chaque niveau est dans les regles")
+	check(prix.size() == 100 and float(prix[0]) > 0.0, "les sp de chaque niveau sont dans les regles")
 	var c := {"niveau": 50, "xp": 0}
-	var part := float(p["sp_chasse"])
-	check(is_equal_approx(RpgData.sp_pour(c, RpgData.xp_need(50)), prix[49] * part), "un niveau entier au niveau 50 : %d sp" % int(prix[49] * part))
-	check(is_equal_approx(RpgData.sp_pour(c, RpgData.xp_need(50) + RpgData.xp_need(51)), (prix[49] + prix[50]) * part), "deux niveaux d'un coup : chacun sa part")
+	check(is_equal_approx(RpgData.sp_pour(c, RpgData.xp_need(50)), prix[49]), "un niveau entier au niveau 50 : %d sp" % int(prix[49]))
+	check(is_equal_approx(RpgData.sp_pour(c, RpgData.xp_need(50) + RpgData.xp_need(51)), prix[49] + prix[50]), "deux niveaux d'un coup : chacun sa part")
 	c["xp"] = RpgData.xp_need(50) / 2
-	check(absf(RpgData.sp_pour(c, RpgData.xp_need(50) / 2 + RpgData.xp_need(51)) - (prix[49] * 0.5 + prix[50]) * part) < 0.1, "a la moitie du niveau : la moitie, puis le suivant")
-	check(is_equal_approx(RpgData.sp_pour({"niveau": 100, "xp": 5}, RpgData.xp_need(100) * 2.0), prix[99] * 2.0 * part), "au niveau 100 et apres : toujours le meme prix")
+	check(absf(RpgData.sp_pour(c, RpgData.xp_need(50) / 2 + RpgData.xp_need(51)) - (prix[49] * 0.5 + prix[50])) < 0.1, "a la moitie du niveau : la moitie, puis le suivant")
+	check(is_equal_approx(RpgData.sp_pour({"niveau": 100, "xp": 5}, RpgData.xp_need(100) * 2.0), prix[99] * 2.0), "au niveau 100 et apres : toujours le meme prix")
 	check(RpgData.ecart_maitrise({"niveau": 1, "maitrises": {}}) == 0 and RpgData.ecart_maitrise({"niveau": 2, "maitrises": {}}) == 1, "aucun ecart au niveau 1")
 	check(RpgData.ecart_maitrise({"niveau": 30, "maitrises": {"feu": 12, "archerie": 25}}) == 5, "l'ecart se compte sur la plus haute maitrise")
 	# en jeu : le meme monstre, avec 0, 5, 9 et 15 niveaux d'ecart
@@ -74,7 +73,7 @@ func _sp(p: Dictionary) -> void:
 		var sp := float(f["sp"]) + float(f["sp_part"])
 		if g == 0:
 			ref = sp
-			check(x == RpgData.xp_mob(40) * 200 and absf(sp - 200.0 * RpgData.xp_mob(40) / RpgData.xp_need(40) * prix[39] * part) < 0.01, "sans ecart : toute l'xp, %.2f sp par monstre, rien de perdu" % (sp / 200.0))
+			check(x == RpgData.xp_mob(40) * 200 and absf(sp - 200.0 * RpgData.xp_mob(40) / RpgData.xp_need(40) * prix[39]) < 0.01, "sans ecart : toute l'xp, %.2f sp par monstre, rien de perdu" % (sp / 200.0))
 		var k := mini(g, 9)
 		check(x == int(round(RpgData.xp_mob(40) * (1.0 - 0.1 * k))) * 200 and absf(sp / ref - (1.0 + 0.1 * k)) < 0.001, "ecart %d : xp x %.1f, sp x %.1f" % [g, 1.0 - 0.1 * k, sp / ref])
 	# une quete : a xp egale, 2 fois plus que la chasse

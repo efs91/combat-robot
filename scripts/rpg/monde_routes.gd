@@ -719,9 +719,9 @@ func _walk(entity: Ent, destination: Vector2, arrive: float) -> bool:
 	return super._walk(entity, destination, arrive)
 
 
-func find_path(from: Vector2, to: Vector2, mob := false) -> Array:
+func find_path(from: Vector2, to: Vector2, mob := false, limite := 4000) -> Array:
 	if mob or from.distance_to(to) < 24 * tile:
-		return super.find_path(from, to, mob)
+		return super.find_path(from, to, mob, limite)
 	var start := tile_of(from) / SCALE
 	var goal := tile_of(to) / SCALE
 	# Dans les salles, le calcul précis prend le relais au seuil sud.

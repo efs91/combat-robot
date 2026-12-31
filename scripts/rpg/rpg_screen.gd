@@ -182,7 +182,7 @@ var eq_grid: GridContainer
 var stats_box: VBoxContainer
 var quests_box: VBoxContainer
 var npc_box: VBoxContainer
-const WIKI := {"fr": "https://rero.efs91.fr/wiki.html#/c/programmer", "en": "https://rero.efs91.fr/en/wiki.html#/c/programmer"}   # le cours et toutes les briques
+const WIKI := {"fr": "https://rare-earth-road.fr/wiki.html#/c/programmer", "en": "https://rare-earth-road.fr/en/wiki.html#/c/programmer"}   # le cours et toutes les briques
 var editor: BlockEditor
 var prog_state: Label
 var dbg_box: HBoxContainer
@@ -747,6 +747,7 @@ func _build_game() -> void:
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	game_root.add_child(view)
 	view.clicked_ground.connect(func(p: Vector2) -> void: _order({"k": "move", "x": p.x, "y": p.y}))
+	view.lache.connect(func() -> void: _send({"k": "stop"}))
 	view.clicked_ent.connect(_on_click_ent)
 	# objet du sac lache sur le monde (pas sur une fenetre) : on le jette par terre
 	view.set_drag_forwarding(Callable(),
@@ -2156,7 +2157,7 @@ func _update_quick() -> void:
 			sig += "%d|" % _hot_count(str(sl["id"]))
 	if quick.get_meta("sig", "") == sig:
 		return
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch and not view.suit_la_souris():
 		return   # clic en cours sur la barre : on attend qu'il soit fini
 	quick.set_meta("sig", sig)
 	for i in RpgWorld.HOTBAR_SIZE:
@@ -2180,7 +2181,7 @@ func _update_quick() -> void:
 				icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 				b.add_child(icon)
 				if str(RpgData.item(id).get("type", "")) == "potion":
-					_add_recharge(b, "potion", float(RpgData.item(id).get("recharge", 1.0)))
+					_add_recharge(b, "potion", float(RpgData.item(id).get("recharge", 1.0)), id)
 				tip += " : %s (%d)" % [RpgData.label(id), n]
 			"skill":
 				var sid := str(sl["id"])
@@ -2241,20 +2242,44 @@ func _update_quick() -> void:
 		quick.add_child(pb)
 
 
-## Voile gris de recharge sur une case de la barre ; what : l'id du sort, ou "potion" (commun a toutes les potions).
-func _add_recharge(b: Button, what: String, full: float) -> void:
+## Une potion bue, la suivante attend : jusque-là sa case ne répond plus, ni ordre ni son. Le serveur met un instant à répondre : on
+## compte déjà à partir du clic.
+var _potion_bue := -10.0
+
+func _potion_reste(id: String) -> float:
+	var reste := float((_me.get("recharges", {}) as Dictionary).get("potion", 0.0))
+	var depuis := Time.get_ticks_msec() / 1000.0 - _potion_bue
+	return maxf(reste, float(RpgData.item(id).get("recharge", 1.0)) - depuis) if depuis < 0.5 else reste
+
+
+## Je clique sur cet objet : faut-il l'ignorer ?
+func _potion_attend(id: String) -> bool:
+	if str(RpgData.item(id).get("type", "")) != "potion":
+		return false
+	if _potion_reste(id) > 0.0:
+		return true
+	_potion_bue = Time.get_ticks_msec() / 1000.0
+	_sync_recharges()
+	return false
+
+
+## Voile gris de recharge sur une case de la barre ou du sac ; what : l'id du sort, ou "potion" (commun a toutes les potions).
+func _add_recharge(b: Button, what: String, full: float, potion := "") -> void:
 	var veil := RpgCooldown.new()
 	b.add_child(veil)
 	b.set_meta("recharge", veil)
-	b.set_meta("recharge_de", [what, full])
+	b.set_meta("recharge_de", [what, full, potion])
 
 
 func _sync_recharges() -> void:
 	var cds: Dictionary = _me.get("recharges", {})
-	for b in quick.get_children():
+	for b in quick.get_children() + inv_grid.get_children():
 		if b.has_meta("recharge"):
 			var of: Array = b.get_meta("recharge_de")
-			b.get_meta("recharge").sync(float(cds.get(of[0], 0.0)), of[1])
+			var reste: float = _potion_reste(of[2]) if of[2] != "" else float(cds.get(of[0], 0.0))
+			b.get_meta("recharge").sync(reste, of[1])
+			if of[2] != "":
+				b.button_mask = 0 if reste > 0.0 else MOUSE_BUTTON_MASK_LEFT   # elle ne s'enfonce plus sous le clic
 
 
 ## Case de la barre deja bonne : seule la quantite change. false s'il faut la refaire.
@@ -2320,6 +2345,8 @@ func _hot_use(i: int) -> void:
 		idx = _first_prefix(inv, _family(id))
 	if idx < 0:
 		_print(Langue.m("ecran.je_n_ai_plus_de", [Langue.petit(RpgData.label(id))]), "warn")
+		return
+	if _potion_attend(str(inv[idx]["id"])):
 		return
 	if _send({"k": "use", "i": idx}) == "":
 		_play("forage", -6.0)
@@ -2618,7 +2645,7 @@ func _send_trade_gold() -> bool:
 
 
 func _update_windows() -> void:
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch:
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not watch and not view.suit_la_souris():
 		return   # un clic est en cours : on reconstruit apres (sinon le bouton disparait sous la souris)
 	if get_viewport().gui_is_dragging():
 		return
@@ -3171,6 +3198,8 @@ func _fill_bag() -> void:
 			continue
 		var b := _slot_button(it)
 		b.tooltip_text = tip
+		if it != null and str(RpgData.item(str(it["id"])).get("type", "")) == "potion":
+			_add_recharge(b, "potion", float(RpgData.item(str(it["id"])).get("recharge", 1.0)), str(it["id"]))
 		if lit:
 			b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.6, 0.3, 0.9, 0.5), 6, 2, Color.WHITE))
 		var idx := i   # l'objet se relit dans le sac au moment du clic : la case reste, le sac change
@@ -3202,7 +3231,7 @@ func _fill_bag() -> void:
 						return
 					if ev.ctrl_pressed:
 						_ask_split(idx)
-					elif _send({"k": "use", "i": idx}) == "":
+					elif not _potion_attend(str(m_inv()[idx]["id"])) and _send({"k": "use", "i": idx}) == "":
 						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
 					if not (_me.get("echange", {}) as Dictionary).is_empty():

@@ -5,6 +5,7 @@ extends Control
 ## Les textures de carte et les sprites sont dans res://assets/rpg/.
 
 signal clicked_ground(p: Vector2)
+signal lache                       # le bouton qui faisait suivre la souris est relâché : on s'arrête
 signal clicked_ent(id: int, kind: String)
 signal hovered(id: int)
 
@@ -376,8 +377,56 @@ func to_world(s: Vector2) -> Vector2:
 	return (s - size / 2.0) / zoom + cam
 
 
+## Un clic : j'y vais. Le bouton reste enfoncé sur le sol : je suis la souris, et je m'arrête quand on relâche.
+const TENU := 0.3                  # s : au-delà, ce n'est plus un clic
+var _tenu := 0                     # le bouton enfoncé (0 : aucun)
+var _tenu_a := 0.0
+var _suit := false
+var _suite_a := 0.0
+var _suite := Vector2.INF
+
+func suit_la_souris() -> bool:
+	return _suit
+
+
+func _suivre_souris() -> void:
+	if _tenu == 0 or (_t - _tenu_a < TENU and Input.is_mouse_button_pressed(_tenu)):
+		return
+	var seul: bool = bool(_fiche.get("prog", false)) or bool(_fiche.get("dead", false))   # mon programme décide, ou je suis à terre
+	if seul or not Input.is_mouse_button_pressed(_tenu):
+		if _suit and not seul:
+			lache.emit()
+		_tenu = 0
+		_suit = false
+		return
+	if not _suit:
+		_suit = true
+		_suite = Vector2.INF
+	if _t < _suite_a:
+		return
+	var moi := me_pos()
+	var vers := (to_world(get_local_mouse_position()) - moi).limit_length(16.0 * tile)
+	if vers.length() < 20.0:
+		return
+	var but := moi + vers
+	while not _libre(but) and but.distance_to(moi) > tile:   # la souris est sur l'eau, un mur... : juste devant
+		but -= vers.normalized() * tile * 0.5
+	if but.distance_to(moi) > tile * 0.6 and but.distance_to(_suite) > 6.0:
+		_suite = but
+		_suite_a = _t + 0.15
+		clicked_ground.emit(but)
+
+
+## Une case pas encore reçue est libre.
+func _libre(p: Vector2) -> bool:
+	var x := floori(p.x / tile)
+	var y := floori(p.y / tile)
+	return x >= 0 and y >= 0 and x < w and y < h and terr[y * w + x] not in [RpgWorld.T_FOREST, RpgWorld.T_WATER, RpgWorld.T_WALL, RpgWorld.T_ROCK]
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	_suivre_souris()
 	if not _paused:
 		_motion_time += delta
 	var f := clampf((_t - _snap_at) / maxf(0.03, _snap_dt), 0.0, 1.0)
@@ -440,6 +489,8 @@ func _gui_input(ev: InputEvent) -> void:
 				if not building.is_empty() and not _building_open(building):
 					destination = (Vector2(building.door) + Vector2(0.5, -0.5)) * tile
 				clicked_ground.emit(destination)
+				_tenu = mb.button_index
+				_tenu_a = _t
 		accept_event()
 
 

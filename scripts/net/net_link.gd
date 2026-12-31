@@ -8,6 +8,9 @@ signal replaced
 
 const VERSION := 2   # a augmenter si un changement du reste du code rend les anciennes versions du jeu inutilisables
 
+## Des serveurs en ligne plus anciens, où l'on peut jouer quand même : leurs règles ne diffèrent que par des récompenses de quêtes.
+const REGLES_PROCHES := ["d24e26c573"]
+
 const DEMANDE_LANGUES := "langues"   # ce que demande un client qu'on déploie (addons/langues de Rare Earth Road Online)
 
 static var _version := ""
@@ -45,9 +48,18 @@ static func version() -> String:
 	return _version
 
 
+## Est-ce que mon jeu va avec un serveur de cette version ?
+static func va_avec(v: String) -> bool:
+	var lui := v.split("-")
+	var moi := version().split("-")
+	if lui.size() == moi.size() and lui[1] in REGLES_PROCHES:
+		lui[1] = moi[1]
+	return lui == moi
+
+
 @rpc("authority", "call_remote", "reliable")
 func s_version(v: String) -> void:
-	if v != version():
+	if not va_avec(v):
 		print("Version du jeu : %s, serveur : %s" % [version(), v])
 		outdated.emit.call_deferred()   # apres la lecture du reseau : on ferme la connexion
 

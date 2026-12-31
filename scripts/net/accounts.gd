@@ -205,6 +205,22 @@ func user_by_token(token: String) -> Dictionary:
 	return {}
 
 
+## Le compte d'un joueur envoyé par le serveur général. Il porte le même numéro partout ; ici, il n'a ni e-mail ni mot de passe.
+func user_of_ticket(t: Dictionary) -> Dictionary:
+	var id := str(t["compte"])
+	if not users.has(id):
+		var u := create_user(str(t["nom"]), free_login(str(t["identifiant"])), "", _random_hex(16), bool(t["admin"]), true)
+		users.erase(u["id"])
+		next_id -= 1
+		u["id"] = id
+		users[id] = u
+		_index(u)
+	if users[id]["name"] != t["nom"]:
+		users[id]["name"] = str(t["nom"])
+		dirty = true
+	return users[id]
+
+
 func create_class(owner: Dictionary, cname: String) -> Dictionary:
 	var code := ""
 	var rng := RandomNumberGenerator.new()

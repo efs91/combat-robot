@@ -6,9 +6,13 @@ extends Control
 signal back_requested
 signal guest_requested   # jouer en invite : sans compte, sans groupe
 signal free_play_requested(mode: String)   # jouer librement avec son compte (sans professeur)
+signal rpg_ready         # entré dans le serveur choisi pour le jeu de rôle
 
-var address := ""
-var _view := ""               # login | register | confirm | forgot | reset | classes
+const Serveurs := preload("res://scripts/net/serveurs.gd")
+
+var address := ""             # le serveur des groupes et des autres modes
+var serveur := {}             # celui du jeu de rôle, s'il est ailleurs (scripts/net/serveurs.gd)
+var _view := ""               # login | register | confirm | forgot | reset | classes | adresses | vers
 var _email := ""
 var _box: VBoxContainer
 var _status: Label
@@ -54,6 +58,7 @@ func _ready() -> void:
 	Net.auth_step.connect(_on_auth)
 	Net.account_changed.connect(_on_account)
 	Net.connection_failed.connect(_on_conn_failed)
+	Net.rust.entre.connect(_on_account)
 	connect_server()
 
 
@@ -64,8 +69,9 @@ func connect_server() -> void:
 		return
 	_clear()
 	_say(Langue.m("compte.connexion_au_serveur_2"))
-	if Net.connect_link(address) != OK:
+	if Net.connect_link(serveur.get("adresse", address)) != OK:
 		_say(Langue.m("compte.adresse_du_serveur_invalide"), true)
+	Net.rust.voulu = str(serveur.get("entre", ""))
 
 
 func show_message(msg: String) -> void:
@@ -76,7 +82,7 @@ func _on_link() -> void:
 	var t := Net.saved_token()
 	if t != "":
 		_say(Langue.m("compte.connexion_a_ton_compte"))
-		Net.a_token.rpc_id(1, t)
+		Net._to_server("a_token", [t])
 	else:
 		_show("login")
 
@@ -86,6 +92,9 @@ func _on_conn_failed(msg: String) -> void:
 		_clear()
 		_say(msg + Langue.m("compte.reessaie_dans_un_moment"), true)
 		_box.add_child(UiTheme.button(Langue.m("compte.reessayer"), connect_server, UiTheme.ACCENT))
+		if not serveur.is_empty():
+			_box.add_child(UiTheme.button(Langue.m("compte.retour"), revenir, UiTheme.PANEL_LIGHT))
+			return
 		_box.add_child(UiTheme.button(Langue.m("compte.jouer_en_invite_sans_compte"), func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
 		_box.add_child(UiTheme.button(Langue.m("compte.retour"), func() -> void: back_requested.emit(), UiTheme.PANEL_LIGHT))
 
@@ -109,6 +118,8 @@ func _on_auth(step: String, msg: String) -> void:
 		"logged_out":
 			_show("login")
 		"error":
+			if _view == "vers":   # impossible d'y entrer
+				_show("adresses")
 			_say(msg, true)
 		"info":
 			_say(msg, false, UiTheme.GOOD)
@@ -116,6 +127,13 @@ func _on_auth(step: String, msg: String) -> void:
 
 func _on_account() -> void:
 	_busy = false
+	if not serveur.is_empty():
+		if Net.rust.pret():
+			if is_visible_in_tree():   # sinon, on joue déjà
+				rpg_ready.emit()
+		elif _view != "vers":
+			_show("vers")
+		return
 	if _email_pending != "" and Net.account.get("email", "") == _email_pending:
 		_email_pending = ""
 	if _view != "classes":
@@ -158,7 +176,7 @@ func _send(method: String, args: Array) -> void:
 		return
 	_busy = true
 	_say(Langue.m("compte.un_instant"))
-	Net.callv("rpc_id", [1, method] + args)
+	Net._to_server(method, args)
 	get_tree().create_timer(8.0).timeout.connect(func() -> void: _busy = false)
 
 
@@ -183,14 +201,26 @@ func _show(view: String) -> void:
 	_clear()
 	_say("")
 	match view:
+		"adresses":
+			_title(Net.rust.phrase("Jeu de rôle : choisis ton serveur", "Role-playing game: choose your server"))
+			_adresses()
+		"vers":
+			_title(Serveurs.nom(serveur))
+			_say(Net.rust.phrase("Entrée dans le serveur...", "Entering the server..."))
+			_link(Langue.m("compte.retour"), revenir)
 		"login":
 			_title(Langue.m("compte.se_connecter"))
+			if not serveur.is_empty():
+				_box.add_child(UiTheme.label(Serveurs.nom(serveur), 16, UiTheme.WARN))
 			_field("ident", Langue.m("compte.identifiant_ou_email"), false, _email)
 			var pw := _field("pass", Langue.m("compte.mot_de_passe"), true)
 			pw.text_submitted.connect(func(_t: String) -> void: _do_login())
 			_box.add_child(UiTheme.button(Langue.m("compte.se_connecter"), _do_login, UiTheme.GOOD))
 			_link(Langue.m("compte.pas_encore_de_compte_creer_un"), func() -> void: _show("register"))
 			_link(Langue.m("compte.mot_de_passe_oublie"), func() -> void: _show("forgot"))
+			if not serveur.is_empty():
+				_link(Langue.m("compte.retour"), revenir)
+				return
 			_box.add_child(UiTheme.button(Langue.m("compte.jouer_en_invite_sans_compte"), func() -> void: guest_requested.emit(), UiTheme.PANEL_LIGHT))
 			_box.add_child(UiTheme.label(Langue.m("compte.invite_tu_joues_seul_sans"), 13, UiTheme.TEXT_DIM))
 			_link(Langue.m("compte.autres_facons_de_jouer_hors"), func() -> void: back_requested.emit())
@@ -229,6 +259,49 @@ func _show(view: String) -> void:
 			_link(Langue.m("compte.retour"), func() -> void: _show("login"))
 		"classes":
 			_build_classes()
+
+
+## Le jeu de rôle a plusieurs serveurs ; les groupes et les autres modes restent sur celui du compte.
+func _adresses() -> void:
+	var s := Serveurs.new()
+	_box.add_child(UiTheme.label(Net.rust.phrase("Tes personnages sont propres à chaque serveur.", "Each server has its own characters."), 14, UiTheme.TEXT_DIM))
+	for l: Dictionary in Serveurs.liste():
+		var b := UiTheme.button("", func() -> void: _aller(l), UiTheme.GOOD if l["id"] == Serveurs.dernier() else UiTheme.PANEL_LIGHT)
+		b.custom_minimum_size.y = 52
+		_box.add_child(b)
+		var montrer := func() -> void:
+			b.text = s.texte(l)
+			b.disabled = s.ferme(l)
+		s.change.connect(montrer)
+		montrer.call()
+	_box.add_child(s)
+	_link(Langue.m("compte.retour"), revenir)
+
+
+func _aller(s: Dictionary) -> void:
+	Serveurs.retenir(s)
+	if s["adresse"] == address and serveur.is_empty():
+		rpg_ready.emit()   # déjà connecté
+		return
+	serveur = s
+	Net.reset()
+	connect_server()
+
+
+## Le jeu de rôle : une page s'il y a plusieurs serveurs, sinon tout droit vers le seul.
+func choisir_serveur() -> void:
+	if Serveurs.liste().size() > 1:
+		_show("adresses")
+	else:
+		_aller(Serveurs.liste()[0])
+
+
+## Retour au serveur des groupes.
+func revenir() -> void:
+	if not serveur.is_empty():
+		serveur = {}
+		Net.reset()
+	connect_server()
 
 
 func _do_login() -> void:

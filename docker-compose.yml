@@ -11,7 +11,7 @@ services:
       context: .
       target: server
     environment:
-      MASTER_CODE: ${MASTER_CODE:-prof}     # code administrateur (creation des comptes maitres)
+      MASTER_CODE: ${MASTER_CODE:-}         # code administrateur (creation des comptes maitres) ; vide : personne ne peut en creer
       DATA_DIR: /data                        # comptes et classes : ./data/comptes.json
       # relais SMTP (conteneur smtp-graph, reseau Docker mail-relay)
       SMTP_HOST: ${SMTP_HOST:-smtp-graph}
