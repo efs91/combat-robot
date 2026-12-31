@@ -79,8 +79,9 @@ static func invite_au_repaire(w: RpgWorld, cid: String) -> bool:
 	return (w.chars[cid]["quetes"] as Dictionary).keys().any(func(q: Variant) -> bool: return RpgData.quest(str(q)).get("repaire", false))
 
 
+## Un objet qui ne quitte pas mon sac : ceux des quêtes, et le parchemin de refonte offert (« lie »).
 static func est_objet_de_quete(id: String) -> bool:
-	return str(RpgData.item(id).get("type", "")) == "quete"
+	return str(RpgData.item(id).get("type", "")) == "quete" or RpgData.item(id).get("lie", false)
 
 
 # ============================================================ avancer

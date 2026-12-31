@@ -42,6 +42,7 @@ const GuildeUi := preload("res://scripts/rpg/rpg_guilde_ui.gd")
 var _guilde_onglet := "guilde"      # chez le maitre de guilde : guilde, coffre ou membres
 var _guilde_ecrit := {}             # ce qu'on y tape (nom, SP), garde quand la fenetre se refait
 const MarcheUi := preload("res://scripts/rpg/rpg_marche_ui.gd")
+const ParcheminsUi := preload("res://scripts/rpg/rpg_parchemins_ui.gd")
 var _marche := {}                   # au marche des joueurs : onglet, recherche, objet choisi ; vide sinon
 var _npc := ""                      # PNJ dont la fenetre est ouverte
 var _npc_id := 0
@@ -2353,7 +2354,7 @@ func _hot_use(i: int) -> void:
 		return
 	if _potion_attend(str(inv[idx]["id"])):
 		return
-	if _send({"k": "use", "i": idx}) == "":
+	if not ParcheminsUi.lire(self, idx) and _send({"k": "use", "i": idx}) == "":
 		_play("forage", -6.0)
 
 
@@ -3236,7 +3237,7 @@ func _fill_bag() -> void:
 						return
 					if ev.ctrl_pressed:
 						_ask_split(idx)
-					elif not _potion_attend(str(m_inv()[idx]["id"])) and _send({"k": "use", "i": idx}) == "":
+					elif not _potion_attend(str(m_inv()[idx]["id"])) and not ParcheminsUi.lire(self, idx) and _send({"k": "use", "i": idx}) == "":
 						_play("ui_snap", -8.0)
 				elif ev.button_index == MOUSE_BUTTON_RIGHT:
 					if not (_me.get("echange", {}) as Dictionary).is_empty():
@@ -3517,7 +3518,15 @@ func _fill_quests() -> void:
 		quests_box.add_child(UiTheme.label(Langue.m("ecran.quetes_terminees", [finished]), 13, UiTheme.TEXT_DIM))
 
 
-## Onglet de boutique d'un objet : type d'arme, type d'armure, bouclier, bijou, elixirs.
+## Le parchemin de refonte : la version 3D ouvre sa page de création (rpg_screen_3d.gd).
+var en_3d := false
+
+
+func _refaire_mon_corps() -> void:
+	_print(Langue.m("jeu.parchemin_en_3d"), "warn")
+
+
+## Onglet de boutique d'un objet : type d'arme, type d'armure, bouclier, bijou, elixirs, potions, pilules, parchemins et familiers.
 func _shop_group(id: String) -> String:
 	var it := RpgData.item(id)
 	match str(it.get("type", "")):
@@ -3533,6 +3542,12 @@ func _shop_group(id: String) -> String:
 			return str(labs.get(sl, labs.get(sl + "1", "Bijoux")))
 		"elixir":
 			return Langue.m("ecran.elixirs")
+		"potion":
+			return Langue.m("ecran.potions")
+		"pilule":
+			return Langue.m("ecran.pilules")
+		"parchemin", "familier":
+			return Langue.m("ecran.parchemins_et_familiers")
 	return Langue.m("ecran.tout")
 
 
@@ -3782,6 +3797,8 @@ func _fill_npc() -> void:
 			if _shop_group(str(id)) != _shop_tab:
 				continue
 			var it := RpgData.item(str(id))
+			if str(it.get("effet", "")) == "apparence" and not en_3d:   # il ne sert que dans la version 3D
+				continue
 			var h := UiTheme.hbox(6)
 			npc_box.add_child(h)
 			var ic := _slot_button({"id": str(id), "q": 1, "dur": float(it.get("durabilite", 1))}, 40)
@@ -3796,7 +3813,7 @@ func _fill_npc() -> void:
 			h.add_child(UiTheme.button(Langue.m("ecran.acheter"), func() -> void:
 				if _send({"k": "buy", "it": sid, "n": 1}) == "":
 					_play("deposit", -6.0), UiTheme.GOOD.darkened(0.3)))
-			if RpgData.stack_max(sid) > 1:
+			if RpgData.stack_max(sid) > 1 and not it.get("a_la_main", false):
 				h.add_child(UiTheme.button("×10", func() -> void:
 					if _send({"k": "buy", "it": sid, "n": 10}) == "":
 						_play("deposit", -6.0), UiTheme.GOOD.darkened(0.4)))
@@ -4320,7 +4337,7 @@ func _print(txt: String, lvl: String) -> void:
 func _input(ev: InputEvent) -> void:
 	if watch:
 		return
-	if game_root != null and not win_prog.visible and ev is InputEventMouseButton and ev.pressed \
+	if game_root != null and game_root.visible and not win_prog.visible and ev is InputEventMouseButton and ev.pressed \
 			and ev.button_index == MOUSE_BUTTON_MIDDLE:
 		if win_map != null and win_map.visible and map_frame.get_global_rect().has_point(ev.position):
 			return

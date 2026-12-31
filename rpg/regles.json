@@ -5523,6 +5523,61 @@
    "prix": 150,
    "pile": 10
   },
+  "parchemin_apparence": {
+   "label": "Parchemin de refonte",
+   "type": "parchemin",
+   "effet": "apparence",
+   "a_la_main": true,
+   "prix": 10000,
+   "pile": 10,
+   "image": "parchemin_resurrection",
+   "teinte": "#ffd0f0",
+   "desc": "Change le corps, le visage et la coiffure de mon personnage. Seulement dans la version 3D du jeu."
+  },
+  "parchemin_competence": {
+   "label": "Parchemin de remise à zéro (compétence)",
+   "type": "parchemin",
+   "effet": "competence",
+   "a_la_main": true,
+   "prix": 100000,
+   "pile": 10,
+   "image": "parchemin_retour",
+   "teinte": "#a9d6ff",
+   "desc": "Remet au niveau 0 une compétence que je choisis, et me rend tous les SP que j'y avais mis."
+  },
+  "parchemin_force": {
+   "label": "Parchemin de remise à zéro (STR)",
+   "type": "parchemin",
+   "effet": "str",
+   "a_la_main": true,
+   "prix": 100000,
+   "pile": 10,
+   "image": "parchemin_retour",
+   "teinte": "#ffb3a6",
+   "desc": "Remet ma STR à son niveau de départ, et me rend tous les points que j'y avais mis."
+  },
+  "parchemin_intelligence": {
+   "label": "Parchemin de remise à zéro (INT)",
+   "type": "parchemin",
+   "effet": "int",
+   "a_la_main": true,
+   "prix": 100000,
+   "pile": 10,
+   "image": "parchemin_retour",
+   "teinte": "#cdb8ff",
+   "desc": "Remet mon INT à son niveau de départ, et me rend tous les points que j'y avais mis."
+  },
+  "parchemin_apparence_offert": {
+   "label": "Parchemin de refonte offert",
+   "type": "parchemin",
+   "effet": "apparence",
+   "a_la_main": true,
+   "lie": true,
+   "pile": 1,
+   "image": "parchemin_resurrection",
+   "teinte": "#ffd0f0",
+   "desc": "Change le corps, le visage et la coiffure de mon personnage, dans la version 3D du jeu. Offert : il ne se vend pas et ne se donne pas."
+  },
   "gelee": {
    "label": "Gelée de gloubi",
    "type": "butin",
@@ -11210,6 +11265,10 @@
     "pilule_1",
     "parchemin_retour",
     "parchemin_resurrection",
+    "parchemin_apparence",
+    "parchemin_competence",
+    "parchemin_force",
+    "parchemin_intelligence",
     "sifflet_fouineur",
     "sifflet_luciole"
    ]
@@ -11418,7 +11477,11 @@
     "pilule_1",
     "pilule_2",
     "parchemin_retour",
-    "parchemin_resurrection"
+    "parchemin_resurrection",
+    "parchemin_apparence",
+    "parchemin_competence",
+    "parchemin_force",
+    "parchemin_intelligence"
    ]
   },
   "v2_armes": {
@@ -11596,7 +11659,11 @@
     "pilule_2",
     "pilule_3",
     "parchemin_retour",
-    "parchemin_resurrection"
+    "parchemin_resurrection",
+    "parchemin_apparence",
+    "parchemin_competence",
+    "parchemin_force",
+    "parchemin_intelligence"
    ]
   },
   "v3_armes": {
@@ -11777,7 +11844,11 @@
     "pilule_3",
     "pilule_4",
     "parchemin_retour",
-    "parchemin_resurrection"
+    "parchemin_resurrection",
+    "parchemin_apparence",
+    "parchemin_competence",
+    "parchemin_force",
+    "parchemin_intelligence"
    ]
   },
   "v4_armes": {
@@ -11994,7 +12065,11 @@
     "pilule_4",
     "pilule_5",
     "parchemin_retour",
-    "parchemin_resurrection"
+    "parchemin_resurrection",
+    "parchemin_apparence",
+    "parchemin_competence",
+    "parchemin_force",
+    "parchemin_intelligence"
    ]
   },
   "v5_armes": {
@@ -12415,7 +12490,11 @@
     "pilule_4",
     "pilule_5",
     "parchemin_retour",
-    "parchemin_resurrection"
+    "parchemin_resurrection",
+    "parchemin_apparence",
+    "parchemin_competence",
+    "parchemin_force",
+    "parchemin_intelligence"
    ],
    "sprite": "v4_potions"
   },
@@ -12607,7 +12686,11 @@
     "pilule_4",
     "pilule_5",
     "parchemin_retour",
-    "parchemin_resurrection"
+    "parchemin_resurrection",
+    "parchemin_apparence",
+    "parchemin_competence",
+    "parchemin_force",
+    "parchemin_intelligence"
    ],
    "sprite": "v4_potions"
   },

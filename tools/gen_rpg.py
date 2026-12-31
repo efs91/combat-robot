@@ -283,6 +283,23 @@ R["familiers"] = {
 OBJ["parchemin_repaire"] = {"label": "Parchemin de repaire", "type": "parchemin", "effet": "repaire", "duree": 300, "prix": 40, "pile": 20,
                             "desc": "Pour les voleurs : m'emmène au repaire avec mon transport, 5 minutes après l'avoir lancé."}
 OBJ["parchemin_resurrection"] = {"label": "Parchemin de résurrection", "type": "parchemin", "effet": "resurrection", "prix": 150, "pile": 10}
+# parchemins qui refont le personnage (rpg_world.gd, _lire_a_la_main ; serveur : parchemins.rs) : jamais lus par un programme (« a_la_main »).
+# Le parchemin offert à un personnage né dans la version 2D ne se vend pas, ne se donne pas et ne se jette pas (« lie »).
+for _id, _lab, _eff, _prix, _img, _teinte, _desc in [
+        ("apparence", "Parchemin de refonte", "apparence", 10000, "resurrection", "#ffd0f0",
+         "Change le corps, le visage et la coiffure de mon personnage. Seulement dans la version 3D du jeu."),
+        ("competence", "Parchemin de remise à zéro (compétence)", "competence", 100000, "retour", "#a9d6ff",
+         "Remet au niveau 0 une compétence que je choisis, et me rend tous les SP que j'y avais mis."),
+        ("force", "Parchemin de remise à zéro (STR)", "str", 100000, "retour", "#ffb3a6",
+         "Remet ma STR à son niveau de départ, et me rend tous les points que j'y avais mis."),
+        ("intelligence", "Parchemin de remise à zéro (INT)", "int", 100000, "retour", "#cdb8ff",
+         "Remet mon INT à son niveau de départ, et me rend tous les points que j'y avais mis.")]:
+    OBJ["parchemin_" + _id] = {"label": _lab, "type": "parchemin", "effet": _eff, "a_la_main": True, "prix": _prix, "pile": 10,
+                               "image": "parchemin_" + _img, "teinte": _teinte, "desc": _desc}
+OBJ["parchemin_apparence_offert"] = {"label": "Parchemin de refonte offert", "type": "parchemin", "effet": "apparence", "a_la_main": True, "lie": True,
+                                     "pile": 1, "image": "parchemin_resurrection", "teinte": "#ffd0f0",
+                                     "desc": "Change le corps, le visage et la coiffure de mon personnage, dans la version 3D du jeu. Offert : il ne se vend pas et ne se donne pas."}
+PARCHEMINS = ["parchemin_retour", "parchemin_resurrection", "parchemin_apparence", "parchemin_competence", "parchemin_force", "parchemin_intelligence"]
 # objets de butin a revendre
 for oid, lab, prix in [("gelee", "Gelée de gloubi", 2), ("piquant", "Piquant de piquerat", 3), ("chapeau_champi", "Chapeau de champi", 4),
                        ("aile_bourdon", "Aile de bourdon", 5), ("croc_loupiot", "Croc de loupiot", 7), ("bave_crapouille", "Bave de crapouille", 8),
@@ -499,8 +516,8 @@ R["villes"] = {
 }
 R["pnj"] = {
     "marchand_potions": {"label": "Mamie Fiole", "role": "Marchande de potions", "ville": "ville_1", "dx": -5, "dy": -3,
-        "vend": ["potion_vie_1", "potion_mana_1", "potion_vie_2", "potion_mana_2", "pilule_1", "parchemin_retour", "parchemin_resurrection",
-                 "sifflet_fouineur", "sifflet_luciole"]},
+        "vend": ["potion_vie_1", "potion_mana_1", "potion_vie_2", "potion_mana_2", "pilule_1"] + PARCHEMINS
+                + ["sifflet_fouineur", "sifflet_luciole"]},
     "marchand_armes": {"label": "Bob l'Enclume", "role": "Marchand d'armes", "ville": "ville_1", "dx": 5, "dy": -3,
         "vend": ["%s_%d" % (a, d) for d in (1, 2) for a in ARMES] + ["bouclier_1", "bouclier_2"]},
     "marchand_armures": {"label": "Couturine", "role": "Marchande d'armures", "ville": "ville_1", "dx": 5, "dy": 3,
@@ -607,7 +624,7 @@ def town_npcs(n, tid, deg, names):
     lo, hi = deg
     R["pnj"][pre + "potions"] = {"label": names[0], "role": "Marchande de potions", "ville": tid, "dx": -5, "dy": -3,
         "vend": ["potion_vie_%d" % p for p in range(1, 6) if p <= n] + ["potion_mana_%d" % p for p in range(1, 6) if p <= n]
-                + ["pilule_%d" % p for p in range(1, 6) if p <= n] + ["parchemin_retour", "parchemin_resurrection"]}
+                + ["pilule_%d" % p for p in range(1, 6) if p <= n] + PARCHEMINS}
     R["pnj"][pre + "armes"] = {"label": names[1], "role": "Marchand d'armes", "ville": tid, "dx": 5, "dy": -3,
         "vend": ["%s_%d" % (a, d) for d in range(lo, hi + 1) for a in ARMES] + ["bouclier_%d" % d for d in range(lo, hi + 1)]}
     R["pnj"][pre + "armures"] = {"label": names[2], "role": "Marchande d'armures", "ville": tid, "dx": 5, "dy": 3,

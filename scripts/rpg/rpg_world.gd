@@ -585,7 +585,7 @@ static func new_character(cid: String, account: String, cname: String, color: St
 		"niveau": 1, "xp": 0, "sp": 0, "str": int(st.get("str_depart", 10)), "int": int(st.get("int_depart", 10)), "points": 0,
 		"maitrises": {}, "competences": {}, "eq": {}, "inv": inv, "stock": [], "or": 50,
 		"quetes": {}, "programmes": {}, "pos": [], "ville_retour": str(RpgData.section("monde").get("ville_depart", "ville_1")),
-		"stats": {"monstres": 0, "morts": 0}, "briques": false, "version": 0, "uid": 1, "vie": -1.0, "mana": -1.0}
+		"stats": {"monstres": 0, "morts": 0}, "briques": false, "barre_v": 2, "version": 0, "uid": 1, "vie": -1.0, "mana": -1.0}
 	_give_new(c, "epee_1", 1)
 	_give_new(c, "potion_vie_1", 5)
 	return c
@@ -2506,6 +2506,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 	match k:
 		"vue_3d":   # la version 3D le dit en entrant
 			vue_3d[cid] = true
+			_offrir_la_refonte(e)
 			return ""
 		"prog_set":
 			var prog: Array = BlockDefs.sanitize(cmd.get("prog", []))
@@ -2532,7 +2533,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 			return ""
 	if paused and k != "say":
 		return _err(e, Langue.m("jeu.le_professeur_a_mis_le_monde_en"))
-	if e.dead and k != "respawn":
+	if e.dead and not k in ["respawn", "corps"]:
 		return Langue.m("jeu.je_suis_k_o_il_faut_revenir")
 	var src := str(cmd.get("src", "mouse"))
 	if src != "prog" and k in ["move", "attack", "pickup", "talk", "skill", "cart_ride"] and vm != null and vm.is_running(cid):
@@ -2587,7 +2588,7 @@ func command(cid: String, cmd: Dictionary) -> String:
 			e.task = {"k": "idle"}
 			e.path = []
 		"use":
-			return _use(e, int(cmd.get("i", -1)), src)
+			return _use(e, int(cmd.get("i", -1)), src, str(cmd.get("s", "")))
 		"equip":
 			return _equip(e, int(cmd.get("i", -1)), str(cmd.get("slot", "")))
 		"unequip":
@@ -2795,14 +2796,17 @@ static func look_of(c: Dictionary) -> Array:
 	return out
 
 
-## Barre de raccourcis : 9 touches + bouton du milieu de la souris. Par defaut : potions, parchemin, competences.
+## Barre de raccourcis : 9 touches + bouton du milieu de la souris. Par defaut : potions, competences. Les personnages d'avant le
+## 31/12/2026 (sans « barre_v ») gardent la case du parchemin de retour, qu'on leur donnait au depart.
 const HOTBAR_SIZE := 10
 
 
 static func hotbar_of(c: Dictionary) -> Array:
 	if c.get("barre", null) is Array and (c["barre"] as Array).size() == HOTBAR_SIZE:
 		return c["barre"]
-	var out: Array = [{"t": "item", "id": "potion_vie_1"}, {"t": "item", "id": "potion_mana_1"}, {"t": "item", "id": "parchemin_retour"}]
+	var out: Array = [{"t": "item", "id": "potion_vie_1"}, {"t": "item", "id": "potion_mana_1"}]
+	if int(c.get("barre_v", 1)) < 2:
+		out.append({"t": "item", "id": "parchemin_retour"})
 	for sid in RpgData.section("competences"):
 		if c.get("competences", {}).has(sid) and str(RpgData.skill(sid).get("type", "")) != "passif" and out.size() < 9:
 			out.append({"t": "skill", "id": sid})
@@ -4468,9 +4472,18 @@ static func corps_hash(b: Variant) -> int:
 	return (hash(b) & 0x3fffffff) | 1
 
 
+## A la page de creation, c'est gratuit ; ensuite, il faut un parchemin de refonte : celui qu'on m'a offert d'abord.
 func _set_body(e: Ent, b: Variant) -> String:
 	if not (b is Dictionary):
 		return _err(e, Langue.m("jeu.apparence_invalide"))
+	var creation := _sans_corps(chars[e.cid]) and _jamais_joue(chars[e.cid])
+	if not creation:
+		var i := find_item(e.cid, REFONTE[0])
+		if i < 0:
+			i = find_item(e.cid, REFONTE[1])
+		if i < 0:
+			return _err(e, Langue.m("jeu.refonte_il_faut"))
+		_take(e.cid, i, 1)
 	var src: Dictionary = b
 	var out := {"macros": {}, "reglages": {}, "visage": 0.0}
 	var v: Variant = src.get("visage", 0.0)
@@ -4490,6 +4503,83 @@ func _set_body(e: Ent, b: Variant) -> String:
 	chars[e.cid]["corps"] = out
 	e.corps_h = corps_hash(out)
 	_dirty[e.cid] = true
+	if not creation:
+		tell(e, Langue.m("jeu.refonte_faite"), "ok")
+	return ""
+
+
+# ------------------------------------------------------------ parchemins qui refont le personnage (serveur : parchemins.rs)
+
+const REFONTE := ["parchemin_apparence_offert", "parchemin_apparence"]
+
+
+static func _sans_corps(c: Dictionary) -> bool:
+	return not (c.get("corps") is Dictionary) or (c["corps"] as Dictionary).is_empty()
+
+
+static func _jamais_joue(c: Dictionary) -> bool:
+	return int(c["niveau"]) <= 1 and int(c["xp"]) == 0
+
+
+## Il entre dans la version 3D. Un personnage qui a deja joue sans jamais choisir son corps (ne dans la version 2D) recoit
+## un parchemin de refonte, une seule fois. Sac plein : a sa prochaine entree.
+func _offrir_la_refonte(e: Ent) -> void:
+	var c: Dictionary = chars[e.cid]
+	if not _sans_corps(c) or _jamais_joue(c) or c.has("cadeau_3d"):
+		return
+	if _add_item(e.cid, {"id": REFONTE[0], "q": 1, "plus": 0, "rar": 0}) > 0:
+		tell(e, Langue.m("jeu.refonte_sac_plein"), "warn")
+		return
+	c["cadeau_3d"] = true
+	_dirty[e.cid] = true
+	tell(e, Langue.m("jeu.refonte_offerte"), "ok")
+
+
+## Ce que rendrait une remise a zero : les SP d'une competence (tous ses rangs), ou les points mis en STR ou en INT.
+static func sp_rendus(c: Dictionary, sid: String) -> int:
+	var d := RpgData.skill(sid)
+	var out := 0
+	for r in range(1, rank_of(c, sid) + 1):
+		out += rank_sp(d, r)
+	return out
+
+
+static func points_rendus(c: Dictionary, s: String) -> int:
+	return int(c[s]) - int(RpgData.num("stats", s + "_depart", 10))
+
+
+## Un parchemin « a la main » : jamais par un programme. sid : la competence choisie.
+func _lire_a_la_main(e: Ent, i: int, effet: String, sid: String, src: String) -> String:
+	var c: Dictionary = chars[e.cid]
+	if src == "prog":
+		return _err(e, Langue.m("jeu.parchemin_a_la_main"))
+	match effet:
+		"competence":
+			if RpgData.skill(sid).is_empty() or rank_of(c, sid) <= 0:
+				return _err(e, Langue.m("jeu.parchemin_choisir"))
+			var sp := sp_rendus(c, sid)
+			_take(e.cid, i, 1)
+			(c["competences"] as Dictionary).erase(sid)
+			c["sp"] = int(c["sp"]) + sp
+			if c.get("barre") is Array:
+				c["barre"] = (c["barre"] as Array).map(func(b: Variant) -> Dictionary:
+					return {} if b is Dictionary and str(b.get("t", "")) == "skill" and str(b.get("id", "")) == sid else b)
+			e.attend = e.attend.filter(func(q: Array) -> bool: return q[0] != sid)
+			if str(e.task.get("k", "")) == "skill" and str(e.task.get("s", "")) == sid:
+				e.task = {"k": "idle"}
+			tell(e, Langue.m("jeu.parchemin_competence_fait", [str(RpgData.skill(sid)["label"]), sp]), "ok")
+		"str", "int":
+			var points := points_rendus(c, effet)
+			if points <= 0:
+				return _err(e, Langue.m("jeu.parchemin_aucun_point", [effet.to_upper()]))
+			_take(e.cid, i, 1)
+			c[effet] = int(c[effet]) - points
+			c["points"] = int(c["points"]) + points
+			tell(e, Langue.m("jeu.parchemin_points_fait" + ("" if effet == "str" else "_int"), [effet.to_upper(), int(c[effet]), points]), "ok")
+		_:
+			return _err(e, Langue.m("jeu.parchemin_en_3d"))   # la version 3D ouvre sa page, puis envoie « corps »
+	_dirty[e.cid] = true
+	_derive(e)
 	return ""
 
 
@@ -4500,7 +4590,7 @@ func _err(e: Ent, msg: String) -> String:
 	return msg
 
 
-func _use(e: Ent, i: int, src: String) -> String:
+func _use(e: Ent, i: int, src: String, choix := "") -> String:
 	var inv := _inv(e.cid)
 	if i < 0 or i >= inv.size() or inv[i] == null:
 		return _err(e, Langue.m("jeu.il_n_y_a_rien_a_cet"))
@@ -4524,6 +4614,8 @@ func _use(e: Ent, i: int, src: String) -> String:
 			if find_item(e.cid, str(it["id"])) < 0 and vm != null:
 				vm.fire(e, "ev_no_potion", {})
 		"parchemin":
+			if d.get("a_la_main", false):
+				return _lire_a_la_main(e, i, str(d["effet"]), choix, src)
 			if str(d["effet"]) == "repaire":
 				return _den_start(e, d, src)
 			if str(d["effet"]) == "retour":

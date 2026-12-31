@@ -4,6 +4,7 @@ extends Control
 ##   godot --headless --path . -- --server [--code=...]
 
 const ServerLost := preload("res://scripts/ui/server_lost.gd")
+const Maintenance := preload("res://scripts/net/maintenance.gd")
 const SETTINGS := "user://reglages.cfg"
 const ONLINE_URL := "wss://combat-robot.efs91.fr/ws"
 
@@ -16,6 +17,8 @@ var status: Label
 var account_screen: AccountScreen = null
 var _cfg := ConfigFile.new()
 var _free: Control = null   # jeu de role ou strategie, lance depuis le compte (sans classe)
+var _maintenance: Maintenance   # une mise a jour du serveur est en cours
+var _version_refusee := false   # le serveur attend une version plus recente du jeu
 var _guest := false   # partie en invite lancee depuis l'ecran des comptes
 
 
@@ -29,6 +32,13 @@ func _ready() -> void:
 	Net.replaced.connect(func() -> void: _reload_box("Personnage déjà en jeu",
 		"Ton personnage vient d'entrer en jeu dans une autre fenêtre.", "pour le reprendre ici"))
 	Net.left_class.connect(_on_left_class)
+	_maintenance = Maintenance.new()
+	_maintenance.jeu = "rc"
+	_maintenance.montrer = _en_maintenance
+	_maintenance.finie.connect(_apres_maintenance)
+	add_child(_maintenance)
+	Net.rust.absent.connect(_maintenance.voir)
+	Net.rust.entre.connect(_maintenance.oublier)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--server"):
 		_start_dedicated(args)
@@ -447,22 +457,45 @@ func _on_disconnected(msg: String) -> void:
 	_reconnect(msg)
 
 
+## Le jeu de role ne peut plus entrer parce qu'une mise a jour est en cours : une fenetre en pleine partie, sinon un message sur la page du compte.
+func _en_maintenance(titre: String, texte: String) -> void:
+	if _version_refusee or is_instance_valid(_free) and _free is RpgScreen:
+		_reload_box(titre, texte, "", true)
+	elif account_screen != null and account_screen.is_visible_in_tree():
+		account_screen.show_message(titre + "\n" + texte)
+	else:
+		_maintenance.oublier()   # il fait autre chose, sans le serveur
+
+
+func _apres_maintenance() -> void:
+	if _version_refusee or is_instance_valid(_free) and _free is RpgScreen:
+		_reload_box("La mise à jour est terminée", "Tu peux reprendre la partie.", "pour jouer", true)
+	elif account_screen != null and account_screen.is_visible_in_tree():
+		account_screen.connect_server()
+
+
 func _on_outdated() -> void:
+	_version_refusee = true
+	if await _maintenance.voir():
+		return
+	_version_refusee = false
 	_reload_box("Nouvelle version du jeu", "Le serveur a été mis à jour, ta version du jeu est trop ancienne.", "pour la mettre à jour")
 
 
 ## Fenetre qui demande d'actualiser la page (hors navigateur : retour au menu).
-func _reload_box(title: String, text: String, why: String) -> void:
+func _reload_box(title: String, text: String, why: String, remplacer := false) -> void:
 	if OS.has_feature("web"):
-		ServerLost.show_box(self, title, "%s\nActualise la page %s." % [text, why], "Actualiser la page",
-			func() -> void: JavaScriptBridge.eval("window.location.reload()", true))
+		ServerLost.show_box(self, title, "%s\nActualise la page %s." % [text, why] if why != "" else text, "Actualiser la page",
+			func() -> void: JavaScriptBridge.eval("window.location.reload()", true), remplacer)
 	else:
 		ServerLost.show_box(self, title, text, "Retour au menu", func() -> void:
 			if is_instance_valid(_free):
 				_free.queue_free()
 			if account_screen != null:
 				account_screen.visible = false
-			_back_to_menu(title))
+			_maintenance.oublier()
+			_version_refusee = false
+			_back_to_menu(title), remplacer)
 
 
 ## Rien en cours : on se reconnecte tout seul.

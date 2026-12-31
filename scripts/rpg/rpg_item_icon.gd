@@ -60,7 +60,7 @@ func _draw() -> void:
 		var tex: Texture2D = _tex_cache.get(path) if _tex_cache.has(path) else load(path)
 		if tex == null:
 			return
-		draw_texture_rect_region(tex, Rect2(Vector2(4, 4), size - Vector2(8, 8)), image_region(id, tex), Color(1, 1, 1, a))
+		draw_texture_rect_region(tex, Rect2(Vector2(4, 4), size - Vector2(8, 8)), image_region(id, tex), Color(Color(str(d.get("teinte", "#ffffff"))), a))
 	else:
 		match str(d.get("type", "")):
 			"potion":

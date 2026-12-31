@@ -525,6 +525,9 @@ static func _make_choices() -> Dictionary:
 	var seen := {}
 	for id in RpgData.section("objets"):
 		var t := str(RpgData.item(id).get("type", ""))
+		if RpgData.item(id).get("a_la_main", false):   # jamais lu par un programme
+			seen[id] = true
+			continue
 		if t in ["potion", "pilule", "parchemin", "butin", "element", "poudre", "tablette", "transport"]:
 			ob.append([id, RpgData.label(id)])
 			seen[id] = true

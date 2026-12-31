@@ -7,6 +7,7 @@ extends Node
 
 signal serveurs_changes          # la liste, ou celui que j'ai choisi
 signal entre                     # je suis dans le serveur choisi
+signal absent                    # un serveur ne répond pas ou ne me laisse pas entrer : peut-être une mise à jour (maintenance.gd)
 
 const FIN := "/general"
 const PATIENCE := 12.0           # secondes pour entrer dans un serveur
@@ -342,6 +343,7 @@ func _ecouter_general() -> void:
 				if str(m[0]) == "s_auth" and str(m[1]) == "error" and not choisi.is_empty() and not dedans:
 					sortir()   # ce serveur est fermé
 					serveurs_changes.emit()
+					absent.emit.call_deferred()
 				Net.callv(m[0], m.slice(1))
 	if g == _general and g.ferme() and not dedans:
 		# En jeu, on n'a plus besoin de lui : il peut redémarrer sans déranger personne.
@@ -349,6 +351,7 @@ func _ecouter_general() -> void:
 			Net.server_silent()
 		else:
 			Net._on_connection_failed()
+		absent.emit()
 
 
 func _entrer(e: Dictionary) -> void:
@@ -386,10 +389,13 @@ func _dedans() -> void:
 ## Impossible d'entrer : on revient au choix du serveur.
 func rater(pourquoi: String) -> void:
 	sortir()
-	if pourquoi == "":
+	var muet := pourquoi == ""
+	if muet:
 		pourquoi = phrase("Impossible d'entrer dans ce serveur. Réessaie dans un moment.", "Can't enter this server. Try again in a moment.")
 	serveurs_changes.emit()
 	Net.auth_step.emit("error", pourquoi)
+	if muet:
+		absent.emit()
 
 
 func _ecouter_jeu() -> void:
@@ -406,6 +412,7 @@ func _ecouter_jeu() -> void:
 	if j == _jeu and j.ferme():
 		if dedans:
 			Net.server_silent()
+			absent.emit()
 		else:
 			rater("")
 
