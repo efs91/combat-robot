@@ -1,6 +1,7 @@
 """Batiments des villes pour la vue 2D, photographies dans Rare Earth Road Online (la scene 3D est seulement lue).
 
     python tools/batiments_2d.py [ville_1 ville_2 ...]     (sans rien : toutes)
+    python tools/batiments_2d.py stands                    (seulement les stands du marche des joueurs)
 
 Ecrit assets/rpg/batiments/<ville>/*.webp et rpg/batiments.json (place de chaque image, en cases de la carte).
 Le dossier du projet 3D : a cote de celui-ci, ou la variable RERO. A relancer si une ville change en 3D, puis : Godot --headless --path . --import
@@ -137,12 +138,19 @@ def photographier(tmp, villes):
                     "-s", os.path.join(ICI, "tools", "batiments_2d.gd").replace("\\", "/"), "--", tmp.replace("\\", "/")] + villes, check=True)
 
 
-tmp = tempfile.mkdtemp()
-plan = os.path.join(ICI, "rpg", "batiments.json")
-try:
+def les_stands(tmp, tout):
+    """Le stand du marche, le meme partout : une photo par ville, ajoutee (ou refaite) sans toucher aux autres."""
+    os.makedirs(os.path.join(SORTIE, "stands"), exist_ok=True)
+    for ville, info in json.load(open(os.path.join(tmp, "stands", "info.json"), encoding="utf8")).items():
+        photo = image(tmp, "stands", info["photo"], info["centre"])
+        photos = [p for p in tout[ville]["photos"] if not p["image"].startswith("stands/")] + [photo]
+        tout[ville]["photos"] = sorted(photos, key=lambda p: p["sol"])
+    print("stands du marche : fait")
+
+
+def les_villes(tmp, tout):
     with ThreadPoolExecutor(2) as pool:   # deux moteurs a la fois, pas plus : la carte graphique sert aussi a autre chose
-        list(pool.map(lambda v: photographier(tmp, v), [v for v in (VILLES[::2], VILLES[1::2]) if v]))
-    tout = json.load(open(plan, encoding="utf8")) if os.path.exists(plan) else {}
+        list(pool.map(lambda v: photographier(tmp, v), [v for v in (VILLES[::2], VILLES[1::2], ["stands"]) if v]))
     for ville in VILLES:
         info = json.load(open(os.path.join(tmp, ville, "info.json"), encoding="utf8"))
         os.makedirs(os.path.join(SORTIE, ville), exist_ok=True)
@@ -153,7 +161,20 @@ try:
         tout[ville] = {"photos": photos, "cases": info["cases"]}
         d = os.path.join(SORTIE, ville)
         print(ville, len(photos), "images,", round(sum(os.path.getsize(os.path.join(d, n)) for n in os.listdir(d)) / 1e6, 2), "Mo,", jardinieres, "jardinieres")
-    with open(plan, "w", encoding="utf8", newline="\n") as f:
-        json.dump(dict(sorted(tout.items())), f, ensure_ascii=False, separators=(",", ":"))
-finally:
-    shutil.rmtree(tmp)
+
+
+if __name__ == "__main__":
+    plan = os.path.join(ICI, "rpg", "batiments.json")
+    tout = json.load(open(plan, encoding="utf8")) if os.path.exists(plan) else {}
+    tmp = tempfile.mkdtemp()
+    try:
+        if VILLES == ["stands"]:
+            photographier(tmp, VILLES)
+        else:
+            les_villes(tmp, tout)
+        if os.path.exists(os.path.join(tmp, "stands", "info.json")):   # absent : le modele n'est pas encore la
+            les_stands(tmp, tout)
+        with open(plan, "w", encoding="utf8", newline="\n") as f:
+            json.dump(dict(sorted(tout.items())), f, ensure_ascii=False, separators=(",", ":"))
+    finally:
+        shutil.rmtree(tmp)

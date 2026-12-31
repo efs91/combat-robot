@@ -41,6 +41,8 @@ var _shop_npc := ""
 const GuildeUi := preload("res://scripts/rpg/rpg_guilde_ui.gd")
 var _guilde_onglet := "guilde"      # chez le maitre de guilde : guilde, coffre ou membres
 var _guilde_ecrit := {}             # ce qu'on y tape (nom, SP), garde quand la fenetre se refait
+const MarcheUi := preload("res://scripts/rpg/rpg_marche_ui.gd")
+var _marche := {}                   # au marche des joueurs : onglet, recherche, objet choisi ; vide sinon
 var _npc := ""                      # PNJ dont la fenetre est ouverte
 var _npc_id := 0
 var _pending_cmd: Dictionary = {}
@@ -1512,7 +1514,7 @@ static func npc_kind(n: Dictionary) -> Array:
 			["bijou", Langue.m("ecran.bijoux"), "ce93d8"], ["quête", Langue.m("ecran.quetes"), "ffd54f"], ["forgeron", Langue.m("ecran.reparations"), "ff8a65"],
 			["coffre", Langue.m("ecran.coffre"), "a1887f"], ["maître d'armes", Langue.m("ecran.competences"), "4dd0e1"], ["alchimiste", Langue.m("ecran.alchimie"), "26a69a"],
 			["téléport", Langue.m("ecran.teleporteur"), "f06292"], ["métier", Langue.m("ecran.metiers"), "ffb74d"], ["comptoir", Langue.m("ecran.marchandises"), "ffd740"],
-			["transport", Langue.m("ecran.transports_et_chevaux"), "bcaaa4"], ["guilde", Langue.m("ecran.guilde"), "9575cd"], ["passeur", Langue.m("ecran.voleurs"), "e57373"], ["receleur", Langue.m("ecran.receleur"), "9e9e9e"]]:
+			["transport", Langue.m("ecran.transports_et_chevaux"), "bcaaa4"], ["guilde", Langue.m("ecran.guilde"), "9575cd"], ["marché", Langue.m("ecran.marche"), "ffca28"], ["passeur", Langue.m("ecran.voleurs"), "e57373"], ["receleur", Langue.m("ecran.receleur"), "9e9e9e"]]:
 		if role.contains(str(row[0])):
 			return [row[1], Color(str(row[2]))]
 	return [str(n.get("role_nom", "")), Color("e0e0e0")]
@@ -1845,6 +1847,9 @@ func _build_windows() -> void:
 	npc_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(npc_box)
 	win_npc.set_meta("title", wn[2])
+	win_npc.visibility_changed.connect(func() -> void:
+		if not win_npc.visible:
+			MarcheUi.fermer(self))
 	# --- competences
 	var wk := _window(Langue.m("ecran.competences"), 560)
 	win_skills = wk[0]
@@ -2653,7 +2658,7 @@ func _update_windows() -> void:
 	if progs_dlg != null and progs_dlg.visible:
 		_fill_progs()
 	var sig := JSON.stringify([_me.get("inv"), _me.get("eq"), _me.get("st"), _me.get("str"), _me.get("int"), _me.get("points"), _me.get("niveau"),
-		_me.get("quetes"), _me.get("stock"), _me.get("coffre"), _guilde_sig(true), _me.get("fam"), win_pet.visible, _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
+		_me.get("quetes"), _me.get("stock"), _me.get("coffre"), _guilde_sig(true), MarcheUi.sig(self, false), MarcheUi.sig(self, true), _me.get("fam"), win_pet.visible, _me.get("or"), _me.get("dispo"), _me.get("pretes"), _npc, win_npc.visible, _suivi_sig(), win_recit.visible,
 		_me.get("sp"), _me.get("maitrises"), _me.get("competences"), _alc_eq, _alc_tool, win_alc.visible,
 		_me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		(_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type")])
@@ -2677,10 +2682,10 @@ func _update_windows() -> void:
 	_refill(win_quests, [_me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), bag, _suivi_sig(), _ordre], [], _fill_quests)
 	_refill(win_recit, [_recit, _me.get("quetes"), _ordre], [], _fill_recit)
 	_fill_tracker()
-	_refill(win_npc, [_npc, _npc_mots, _ordre, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("coffre"), _guilde_sig(false), _me.get("or"),
+	_refill(win_npc, [_npc, _npc_mots, _ordre, bag, _me.get("quetes"), _me.get("dispo"), _me.get("pretes"), _me.get("niveau"), _me.get("stock"), _me.get("coffre"), _guilde_sig(false), MarcheUi.sig(self, false), _me.get("or"),
 		_me.get("sp"), _me.get("metier"), _me.get("tenue"), _me.get("metier_pts"), _me.get("cours"),
 		_me.get("metier_niv"), (_me.get("transport", {}) as Dictionary).get("cargo"), (_me.get("transport", {}) as Dictionary).get("type"),
-		(_me.get("cheval", {}) as Dictionary).get("id"), win_alc.visible], [_me.get("reparation"), _guilde_sig(true)], _fill_npc)
+		(_me.get("cheval", {}) as Dictionary).get("id"), win_alc.visible], [_me.get("reparation"), _guilde_sig(true), MarcheUi.sig(self, true)], _fill_npc)
 	_refill(win_skills, [_me.get("maitrises"), _me.get("competences"), _me.get("niveau")], [_me.get("sp")], _fill_skills)
 	_refill(win_alc, [_alc_eq, _alc_tool, inv[_alc_eq] if _alc_eq >= 0 and _alc_eq < inv.size() else null,
 		inv[_alc_tool] if _alc_tool >= 0 and _alc_tool < inv.size() else null,
@@ -3745,6 +3750,7 @@ func _fill_npc() -> void:
 		c.queue_free()
 	var d := RpgData.npc(_npc)
 	(win_npc.get_meta("title") as Label).text = "%s — %s" % [d.get("label", ""), d.get("role_nom", "")]
+	MarcheUi.taille(self, d.get("marche", false))
 	_fill_npc_quests(d)
 	_fill_trade_npc(d)
 	if d.has("vend"):
@@ -3805,6 +3811,8 @@ func _fill_npc() -> void:
 		_fill_coffre()
 	if d.get("guilde", false):
 		GuildeUi.remplir(self)
+	if d.get("marche", false):
+		MarcheUi.remplir(self)
 	if d.get("teleport", false):
 		npc_box.add_child(UiTheme.label(Langue.m("ecran.ou_veux_tu_aller_pouf_tu_y"), 14))
 		var here := ""
@@ -4193,6 +4201,10 @@ func _on_event(ev: Dictionary) -> void:
 		_npc = str(ev["npc"])
 		_guilde_onglet = "guilde"
 		_guilde_ecrit = {}
+		if RpgData.npc(_npc).get("marche", false):
+			MarcheUi.ouvrir(self)
+		else:
+			MarcheUi.fermer(self)
 		_npc_id = int(ev.get("id", 0))
 		_npc_mots = ev.get("mots", [])
 		view.play_greeting(_npc_id)

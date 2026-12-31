@@ -4710,12 +4710,18 @@ static func roll_options(it: Dictionary, n: int, r: RandomNumberGenerator) -> vo
 		set_option(it, pool.pop_at(r.randi_range(0, pool.size() - 1)), roll_quality(r))
 
 
-## Prix de revente d'un objet (quart du prix, plus la rarete et l'amelioration).
+## Prix de revente d'un objet : une part de son prix (un quart), ou son montant à lui, puis plus avec un sceau, un +N et des options.
+## Les réglages de l'appli d'équilibrage ne sont dans les règles que s'ils ont changé. Pareil dans le serveur : objets.rs, prix_de_vente.
 static func sell_price(it: Dictionary) -> int:
 	var d := RpgData.item(str(it["id"]))
-	var p := float(d.get("prix", 0)) * 0.25 * (1.0 + float(RpgData.rarity(int(it.get("rar", 0))).get("bonus", 0.0)) * 2.0)
-	p *= 1.0 + 0.2 * int(it.get("plus", 0)) + 0.25 * (it.get("opt", {}) as Dictionary).size()
-	return maxi(1, int(p)) if float(d.get("prix", 0)) > 0 else 0
+	if float(d.get("prix", 0)) <= 0:
+		return 0
+	var r := RpgData.section("reprise")
+	var sceau := RpgData.rarity(int(it.get("rar", 0)))
+	var p := float(d["reprise"]) if d.has("reprise") else float(d["prix"]) * float(r.get("part", 0.25))
+	p *= 1.0 + (float(sceau["reprise"]) if sceau.has("reprise") else float(sceau.get("bonus", 0.0)) * 2.0)
+	p *= 1.0 + float(r.get("plus", 0.2)) * int(it.get("plus", 0)) + float(r.get("option", 0.25)) * (it.get("opt", {}) as Dictionary).size()
+	return maxi(1, int(p))
 
 
 func _sell(e: Ent, i: int, n: int) -> String:

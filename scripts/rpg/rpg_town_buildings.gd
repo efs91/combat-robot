@@ -27,6 +27,15 @@ const PORTAILS := {
 	"ville_7": [-46.0, -49.5, 0.0],
 }
 
+# Le stand du marché des joueurs : mètres depuis le centre de la ville (X vers l'est, Z vers le sud), orientation (0 : tourné vers le sud).
+# Obstacle pour le serveur, objet 3D dans stand_marche.gd ; la marchande est devant le comptoir, à droite.
+const MARCHES := {
+	"ville_1": [-3.0, 29.0, 1.571], "ville_2": [21.0, 25.0, 0.0], "ville_3": [-27.0, -15.0, 0.0],
+	"ville_4": [35.0, -35.0, 0.0], "ville_5": [-15.0, -7.0, 0.0], "ville_6": [9.0, -11.0, 0.0],
+	"ville_7": [9.0, 11.0, 0.0],
+}
+const STAND := Vector2(1.9, 1.4)   # demi-largeur et demi-profondeur
+
 # Boutiques dans l'ordre armes, armures, potions, bijoux et quêtes.
 const SHOP_PLACEMENT := {
 	"ville_2": [Vector2i(-30, 2), Vector2i(23, -10), Vector2i(-23, -26), Vector2i(27, 24), Vector2i(1, -30)],
@@ -116,6 +125,12 @@ static func outdoor_position(npc: Dictionary, varied: bool) -> Vector2i:
 	if varied and OUTDOOR_PLACEMENT.has(npc.ville):
 		return OUTDOOR_PLACEMENT[npc.ville][PLAZA.keys().find(npc.role)]
 	return PLAZA[npc.role]
+
+
+## La case de la marchande, devant son stand (depuis le centre de la ville).
+static func marchande(ville: String) -> Vector2i:
+	var place: Array = MARCHES[ville]
+	return Vector2i(((Vector2(place[0], place[1]) + Vector2(1.0, STAND.y + 1.6).rotated(-float(place[2]))) / 2.0).round())
 
 
 static func inside(plan: Dictionary, cell: Vector2i) -> bool:

@@ -117,6 +117,8 @@ static func map_rules(source: Dictionary, interiors := true, varied_towns := tru
 		for i in PASSEURS.size():
 			rules.pnj["passeur_%d" % (i + 1)].merge({"dx": PASSEURS[i].x, "dy": PASSEURS[i].y}, true)
 			rules.pnj["guilde_%d" % (i + 1)].merge({"dx": GUILDES[i].x, "dy": GUILDES[i].y}, true)
+			var vendeuse := TownBuildings.marchande("ville_%d" % (i + 1))
+			rules.pnj["marche_%d" % (i + 1)].merge({"dx": vendeuse.x, "dy": vendeuse.y}, true)
 	var den := _cell(REPAIRE) - _cell(C)
 	rules.pnj.receleur.merge({"ville": "ville_5", "dx": den.x, "dy": den.y}, true)
 	# PNJ des quêtes et lieux, hors des villes : « carte » = position sur le plan (blocs de 4 cases)
@@ -651,8 +653,10 @@ func _settlements() -> void:
 				navigation.set_point_solid(c / SCALE)
 	for id in TownBuildings.PORTAILS:
 		var place: Array = TownBuildings.PORTAILS[id]
+		var stand: Array = TownBuildings.MARCHES[id]
 		var cases: Array[Vector2i] = []
 		VillesPlan._bloc(cases, Vector2(place[0], place[1]), place[2], Vector2(2.07, 1.06))
+		VillesPlan._bloc(cases, Vector2(stand[0], stand[1]), stand[2], TownBuildings.STAND + Vector2(0.2, 0.2))
 		for decalage in cases:
 			var c := Vector2i(int(towns[id].x), int(towns[id].y)) + decalage
 			terr[_ti(c)] = T_WALL

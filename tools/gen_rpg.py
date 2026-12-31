@@ -875,6 +875,9 @@ for n, tid in enumerate(MARCHANDISES, 1):
     # le même maître de guilde dans chaque ville (grande carte : place exacte dans monde_routes.gd, GUILDES)
     R["pnj"]["guilde_%d" % n] = {"label": "Maître Blason", "role": "Maître de guilde", "ville": tid, "dx": -5, "dy": 6, "guilde": True,
                                  "sprite": "maitre_de_guilde"}
+    # le marché des joueurs : la même marchande et le même stand partout (grande carte : places exactes dans rpg_town_buildings.gd, MARCHES)
+    R["pnj"]["marche_%d" % n] = {"label": "Dame Criée", "role": "Marché des joueurs", "ville": tid, "dx": 6, "dy": 6, "marche": True,
+                                 "sprite": "marche"}
 # repaire des voleurs : hors des villes (pas de zone sure). Grande carte : place exacte dans monde_routes.gd (REPAIRE)
 R["pnj"]["receleur"] = {"label": "Œil-de-Pie", "role": "Receleur (repaire des voleurs)", "ville": "ville_5", "dx": -22, "dy": -27,
                         "receleur": True, "repaire": True, "sprite": "forgeron",
@@ -894,6 +897,16 @@ R["guilde"] = {
     "attente": 86400,          # une journée avant de rejoindre une autre guilde
 }
 
+# marché des joueurs (scripts/rpg/rpg_marche_ui.gd ; serveur : etals.rs). La taxe, une part du prix demandé, est payée en déposant l'objet
+# et va dans la caisse de la ville. Une guilde qui tiendra la ville pourra la choisir entre taxe_min et taxe_max.
+R["marche"] = {
+    "taxe": eq("marche.taxe", 0.1),            # tant qu'aucune guilde ne tient la ville
+    "taxe_min": eq("marche.taxe_min", 0), "taxe_max": eq("marche.taxe_max", 0.2),
+    "lots_max": int(eq("marche.lots_max", 20)),   # objets en vente à la fois, par personnage
+    "prix_max": 1000000000,
+    "par_page": 20,
+}
+
 R["chevaux"] = {hid: {"label": lab, "niveau": niv, "vitesse": vit, "prix": prix, "desc": desc, "vie": vie}
                 for hid, (lab, niv, vit, prix, desc, vie) in CHEVAUX.items()}
 
@@ -910,6 +923,17 @@ for _k in ("prix_base", "prix_niveau"):
     R["voyage"][_k] = eq("service.voyage." + _k, R["voyage"][_k])
 for _k in ("distance_prix", "prix_receleur"):
     R["commerce"][_k] = eq("service.commerce." + _k, R["commerce"][_k])
+# ce que les marchands en redonnent (rpg_world.gd, sell_price) : écrit dans les règles seulement si ça a changé
+for _k, _v in (("part", 0.25), ("plus", 0.2), ("option", 0.25)):
+    if eq("service.reprise." + _k, _v) != _v:
+        R.setdefault("reprise", {})[_k] = eq("service.reprise." + _k, _v)
+for _i, (_k, _v) in enumerate((("star", 0.3), ("moon", 0.6), ("sun", 1.0)), 1):
+    _r = R["raretes"][_i]
+    if eq("service.reprise." + _k, _v) != _r["bonus"] * 2:
+        _r["reprise"] = eq("service.reprise." + _k, _v)
+for _id, _o in OBJ.items():   # un montant exact ; 0 : la part ci-dessus
+    if _o.get("prix", 0) > 0 and _o["type"] != "marchandise" and eq("reprise." + _id, 0) > 0:
+        _o["reprise"] = int(eq("reprise." + _id, 0))
 
 # élément des monstres : celui de leur région (états anormaux), quelques exceptions
 ELEMENT_REGION = {"plaine": "terre", "marais": "terre", "desert": "feu", "neige": "glace", "forges": "feu", "citadelle": "foudre", "archives": "foudre"}

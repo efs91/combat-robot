@@ -12791,6 +12791,15 @@
    "guilde": true,
    "sprite": "maitre_de_guilde"
   },
+  "marche_1": {
+   "label": "Dame Criée",
+   "role": "Marché des joueurs",
+   "ville": "ville_1",
+   "dx": 6,
+   "dy": 6,
+   "marche": true,
+   "sprite": "marche"
+  },
   "metiers_2": {
    "label": "Grenouille-Sage",
    "role": "Maître des métiers",
@@ -12838,6 +12847,15 @@
    "dy": 6,
    "guilde": true,
    "sprite": "maitre_de_guilde"
+  },
+  "marche_2": {
+   "label": "Dame Criée",
+   "role": "Marché des joueurs",
+   "ville": "ville_2",
+   "dx": 6,
+   "dy": 6,
+   "marche": true,
+   "sprite": "marche"
   },
   "metiers_3": {
    "label": "Vieux Nomade",
@@ -12887,6 +12905,15 @@
    "guilde": true,
    "sprite": "maitre_de_guilde"
   },
+  "marche_3": {
+   "label": "Dame Criée",
+   "role": "Marché des joueurs",
+   "ville": "ville_3",
+   "dx": 6,
+   "dy": 6,
+   "marche": true,
+   "sprite": "marche"
+  },
   "metiers_4": {
    "label": "Ours-Doyen",
    "role": "Maître des métiers",
@@ -12934,6 +12961,15 @@
    "dy": 6,
    "guilde": true,
    "sprite": "maitre_de_guilde"
+  },
+  "marche_4": {
+   "label": "Dame Criée",
+   "role": "Marché des joueurs",
+   "ville": "ville_4",
+   "dx": 6,
+   "dy": 6,
+   "marche": true,
+   "sprite": "marche"
   },
   "metiers_5": {
    "label": "Grand Maître",
@@ -12983,6 +13019,15 @@
    "guilde": true,
    "sprite": "maitre_de_guilde"
   },
+  "marche_5": {
+   "label": "Dame Criée",
+   "role": "Marché des joueurs",
+   "ville": "ville_5",
+   "dx": 6,
+   "dy": 6,
+   "marche": true,
+   "sprite": "marche"
+  },
   "metiers_6": {
    "label": "Forgemaître",
    "role": "Maître des métiers",
@@ -13031,6 +13076,15 @@
    "guilde": true,
    "sprite": "maitre_de_guilde"
   },
+  "marche_6": {
+   "label": "Dame Criée",
+   "role": "Marché des joueurs",
+   "ville": "ville_6",
+   "dx": 6,
+   "dy": 6,
+   "marche": true,
+   "sprite": "marche"
+  },
   "metiers_7": {
    "label": "Astrolabe",
    "role": "Maître des métiers",
@@ -13078,6 +13132,15 @@
    "dy": 6,
    "guilde": true,
    "sprite": "maitre_de_guilde"
+  },
+  "marche_7": {
+   "label": "Dame Criée",
+   "role": "Marché des joueurs",
+   "ville": "ville_7",
+   "dx": 6,
+   "dy": 6,
+   "marche": true,
+   "sprite": "marche"
   },
   "receleur": {
    "label": "Œil-de-Pie",
@@ -20597,6 +20660,14 @@
   "niveaux_par_page": 20,
   "pages_max": 5,
   "attente": 86400
+ },
+ "marche": {
+  "taxe": 0.1,
+  "taxe_min": 0,
+  "taxe_max": 0.2,
+  "lots_max": 20,
+  "prix_max": 1000000000,
+  "par_page": 20
  },
  "chevaux": {
   "cheval_1": {

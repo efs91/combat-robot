@@ -19,6 +19,11 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var routes = load("res://scripts/rpg/monde_routes.gd").new()
 	routes.setup()
+	if args[1] == "stands":
+		_studio()
+		await _stands(routes, args[0])
+		quit()
+		return
 	var world: Node = (load("res://scenes/grandes_routes_3d.scn") as PackedScene).instantiate()
 	_studio()
 	for id in args.slice(1):
@@ -32,6 +37,32 @@ func run() -> void:
 		city.free()
 	world.free()
 	quit()
+
+
+## Le stand du marche des joueurs dans chaque ville : le meme modele, tourne comme en 3D (rpg_town_buildings.gd, MARCHES).
+func _stands(routes, out: String) -> void:
+	# lu directement : il n'a pas besoin d'avoir deja ete importe par l'editeur
+	var modele := GLTFDocument.new()
+	var lu := GLTFState.new()
+	if modele.append_from_file("res://models/marche/marche_stand.glb", lu) != OK:
+		return
+	DirAccess.make_dir_recursive_absolute(out + "/stands")
+	var places: Dictionary = load("res://scripts/rpg/rpg_town_buildings.gd").MARCHES
+	var info := {}
+	for id: String in places:
+		var place: Array = places[id]
+		var stand: Node3D = modele.generate_scene(lu)
+		vp.add_child(stand)
+		stand.position = Vector3(place[0], 0, place[1])
+		stand.rotation.y = place[2]
+		var photo := await _shot([stand], stand.position, AABB(), "%s/stands/%s.png" % [out, id])
+		photo.merge({"nom": id, "z": place[1], "genre": "stand"})
+		var town: Dictionary = routes.layout.villes[id]
+		info[id] = {"centre": [int(town.x), int(town.y)], "photo": photo}
+		stand.free()
+	var f := FileAccess.open(out + "/stands/info.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(info))
+	f.close()
 
 
 func _ville(id: String, city: Node3D, routes, out: String) -> void:
