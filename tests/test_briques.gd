@@ -86,8 +86,8 @@ func _go() -> void:
 
 	print("Au debut")
 	print("   ", palette())
-	check(palette().size() == 6, "6 briques au debut")
-	check(ed.palette_box.get_child_count() > 6, "la palette dit comment avoir les suivantes")
+	check(palette().size() == 7 and palette().has("g_pickup"), "7 briques au debut, avec « ramasser »")
+	check(ed.palette_box.get_child_count() > 7, "la palette dit comment avoir les suivantes")
 	c["quetes"]["q_bienvenue"] = {"etat": "finie"}
 	c["niveau"] = 2
 	check(not w.quests_available("h").has("q_potion_auto") and not w.quests_available("h").has("q_combo"), "les deux autres quetes attendent")
@@ -96,12 +96,12 @@ func _go() -> void:
 	var boucle := B("forever")
 	boucle["c"] = [B("g_target_near"), B("g_attack")]
 	jouer([BlockDefs.make_stack([B("start"), boucle], 0, 0)], 300.0, func() -> bool: return w.quest_done("h", "q_premier_programme"))
-	check(palette().size() == 6, "toujours 6 briques tant que la quete n'est pas rendue")
+	check(palette().size() == 7, "toujours 7 briques tant que la quete n'est pas rendue")
 	check(quete("q_premier_programme", "quest_done") == "", "quete niveau 2 rendue")
 
 	print("Apres la premiere")
 	print("   ", palette())
-	check(palette().size() == 11 and palette().has("g_use") and not palette().has("g_skill"), "les briques de la potion sont la")
+	check(palette().size() == 12 and palette().has("g_use") and not palette().has("g_skill") and not palette().has("g_attack_go"), "les briques de la potion sont la")
 	c["niveau"] = 3
 	check(quete("q_potion_auto", "quest_accept") == "", "quete niveau 3 acceptee")
 	h.pos = champ
@@ -115,7 +115,7 @@ func _go() -> void:
 
 	print("Apres la deuxieme")
 	print("   ", palette())
-	check(palette().size() == 18 and palette().has("g_skill"), "les briques des competences sont la")
+	check(palette().size() == 20 and palette().has("g_skill") and palette().has("g_attack_go"), "les briques des competences sont la")
 	c["niveau"] = 3   # la quete a pu le faire monter
 	check(not w.quests_available("h").has("q_combo"), "la troisieme attend le niveau 4")
 	c["niveau"] = 4

@@ -59,9 +59,9 @@ const RPG_CATS := ["g_depl", "g_combat", "g_comp", "g_groupe", "g_moi", "g_sac",
 ## Jeu de role : les briques arrivent petit a petit, avec les 3 premieres quetes de programmation du maitre des quetes.
 ## Chaque quete a deja les briques qu'il lui faut : elles arrivent quand la quete d'avant est finie. Apres la derniere, toutes les autres.
 const BRIQUES := [
-	["q_premier_programme", ["start", "repeat", "forever", "wait", "g_target_near", "g_attack"]],
+	["q_premier_programme", ["start", "repeat", "forever", "wait", "g_target_near", "g_attack", "g_pickup"]],
 	["q_potion_auto", ["ev_hp_low", "if", "lt", "g_hp_pct", "g_use"]],
-	["q_combo", ["g_skill", "g_skill_ready", "g_mp_pct", "gt", "if_else", "until", "g_target_dead"]],
+	["q_combo", ["g_attack_go", "g_skill", "g_skill_ready", "g_mp_pct", "gt", "if_else", "until", "g_target_dead"]],
 ]
 ## Jeu de role : ces evenements ne sont plus proposes (un « si » dans la boucle fait mieux, ou un autre evenement s'en charge).
 ## Les programmes qui les ont deja les gardent, et ils marchent toujours.

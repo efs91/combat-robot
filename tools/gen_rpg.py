@@ -897,6 +897,20 @@ R["guilde"] = {
 R["chevaux"] = {hid: {"label": lab, "niveau": niv, "vitesse": vit, "prix": prix, "desc": desc, "vie": vie}
                 for hid, (lab, niv, vit, prix, desc, vie) in CHEVAUX.items()}
 
+# ---------------------------------------------------------------- prix de chaque objet et des services (page « Prix » de l'appli)
+for _id, _o in OBJ.items():
+    if _o.get("prix", 0) > 0:
+        _o["prix"] = int(eq("prix." + _id, _o["prix"]))
+for _id, _t in R["transports"].items():
+    _t["prix"] = OBJ["carte_" + _id]["prix"]
+for _id, _c in R["chevaux"].items():
+    _c["prix"] = OBJ[_id]["prix"]
+R["guilde"]["prix"] = int(eq("service.guilde", R["guilde"]["prix"]))
+for _k in ("prix_base", "prix_niveau"):
+    R["voyage"][_k] = eq("service.voyage." + _k, R["voyage"][_k])
+for _k in ("distance_prix", "prix_receleur"):
+    R["commerce"][_k] = eq("service.commerce." + _k, R["commerce"][_k])
+
 # élément des monstres : celui de leur région (états anormaux), quelques exceptions
 ELEMENT_REGION = {"plaine": "terre", "marais": "terre", "desert": "feu", "neige": "glace", "forges": "feu", "citadelle": "foudre", "archives": "foudre"}
 ELEMENT_MOB = {"crapouille": "glace", "feu_follet": "foudre", "djinnou": "foudre", "spectre_givre": "glace"}
